@@ -3,7 +3,7 @@
 # usage: codegen.sh "<task>" [model] [tests_file] [rounds]
 # Prints a JSON report including the final code, static findings, runtime result.
 set -uo pipefail
-S="/Users/abhijeetmiskin/AI-Studio"
+S="${AI_STUDIO_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 TASK="${1:-}"; MODEL="${2:-qwen3.8-9b-distill}"; TESTS="${3:-}"; ROUNDS="${4:-2}"
 [ -z "$TASK" ] && { echo '{"ok":false,"error":"task required"}'; exit 2; }
 

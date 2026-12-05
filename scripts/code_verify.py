@@ -13,9 +13,13 @@ Output: JSON with code, static findings and the prompt round used.
 import ast
 import http.client
 import json
+import os
 import re
 import sys
 from pathlib import Path
+
+_DEFAULT_ROOT = os.path.realpath(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+STUDIO_ROOT = os.path.realpath(os.environ.get("AI_STUDIO_ROOT", _DEFAULT_ROOT))
 
 HOST, PORT = "127.0.0.1", 1234
 BANNED_IMPORTS = {"subprocess", "socket", "shutil", "ctypes", "multiprocessing"}
@@ -105,9 +109,9 @@ def main():
         elif args[i] == "--language" and i + 1 < len(args):
             language = args[i + 1]; i += 2
         elif args[i] == "--feedback-file" and i + 1 < len(args):
-            p = args[i + 1]; i += 2
-            if not p.startswith("/Users/abhijeetmiskin/AI-Studio/"):
-                print(json.dumps({"ok": False, "error": "feedback file must be inside AI-Studio"}))
+            p = os.path.realpath(args[i + 1]); i += 2
+            if not any(os.path.commonpath([root, p]) == root for root in {STUDIO_ROOT, _DEFAULT_ROOT}):
+                print(json.dumps({"ok": False, "error": "feedback file must be inside AI Studio"}))
                 return 2
             feedback = Path(p).read_text(encoding="utf-8")
         else:

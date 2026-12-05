@@ -190,7 +190,7 @@ struct ColabComputeView: View {
     @MainActor private func startBridge() async {
         busy = true; defer { busy = false }
         do {
-            try await ColabMCPClient.shared.start()
+            try ColabMCPClient.shared.start()
             mcpRunning = true
             mcpStatus = "Bridge started. Pair the existing notebook, then discover tools."
         } catch { self.error = error.localizedDescription }
@@ -198,14 +198,14 @@ struct ColabComputeView: View {
     @MainActor private func pairBrowser() async {
         busy = true; defer { busy = false }
         do {
-            let ok = try await ColabMCPClient.shared.openBrowserConnection()
+            let ok = try ColabMCPClient.shared.openBrowserConnection()
             mcpStatus = ok ? "Notebook paired." : "Pairing not completed within 60s. Retry in the notebook."
         } catch { self.error = error.localizedDescription }
     }
     @MainActor private func discoverTools() async {
         busy = true; defer { busy = false }
         do {
-            mcpTools = try await ColabMCPClient.shared.tools()
+            mcpTools = try ColabMCPClient.shared.tools()
             mcpStatus = mcpTools.isEmpty ? "No notebook tools yet — pair first." : "\(mcpTools.count) tools available."
         } catch { self.error = error.localizedDescription }
     }
@@ -224,7 +224,7 @@ struct ColabComputeView: View {
             }
             var args: [String: JSONValue] = [:]
             args["code"] = JSONValue.string(code)
-            let result = try await ColabMCPClient.shared.callTool(tool, arguments: args)
+            let result = try ColabMCPClient.shared.callTool(tool, arguments: args)
             if case .object(let obj) = result { mcpResult = obj }
             let text = Self.prettyJSON(result)
             mcpStatus = text.contains(challenge) ? "CPU check verified (challenge matched)." : "Executed, but challenge was not returned."

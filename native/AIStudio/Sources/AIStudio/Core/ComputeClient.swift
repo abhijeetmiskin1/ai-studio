@@ -415,7 +415,7 @@ actor ComputeClient {
         let out = Pipe()
         process.standardOutput = out
         process.standardError = Pipe()
-        return try await withCheckedContinuation { continuation in
+        return await withCheckedContinuation { continuation in
             process.terminationHandler = { _ in
                 let data = out.fileHandleForReading.readDataToEndOfFile()
                 try? FileManager.default.removeItem(at: tokenFile)

@@ -8,13 +8,14 @@ import datetime
 import html
 import http.server
 import json
+import os
 import socketserver
 
 HOST = "127.0.0.1"
-PORT = 17800
-STUDIO = "/Users/abhijeetmiskin/AI-Studio"
-STATUS = STUDIO + "/logs/status.json"
-TRANSACTIONS = STUDIO + "/logs/transaction.log"
+PORT = int(os.environ.get("AI_STUDIO_DASHBOARD_PORT", "17800"))
+STUDIO = os.environ.get("AI_STUDIO_ROOT", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+STATUS = os.path.join(STUDIO, "logs", "status.json")
+TRANSACTIONS = os.path.join(STUDIO, "logs", "transaction.log")
 
 
 def load_status():

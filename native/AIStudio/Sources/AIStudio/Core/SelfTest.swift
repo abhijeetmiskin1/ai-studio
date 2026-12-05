@@ -40,7 +40,7 @@ enum SelfTest {
                             detail: "\(modelCount) runtime models"))
 
         let registryURL = URL(fileURLWithPath: NSHomeDirectory())
-            .appendingPathComponent("AI-Studio/reports/MODEL_REGISTRY.json")
+            .appendingPathComponent("AppData/Ai studio/reports/MODEL_REGISTRY.json")
         var registryCount = 0
         if let data = try? Data(contentsOf: registryURL),
            let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -133,7 +133,7 @@ enum SelfTest {
             firstAt = cov["first_at"] as? String ?? ""
         }
         checks.append(.init(name: "usage_coverage", pass: coverage.status == 200,
-                            detail: "since \(firstAt)"))
+                            detail: "\(coverageEvents) events since \(firstAt)"))
 
         let clients = getJSON("http://127.0.0.1:17802/api/clients", token: token)
         var clientCount = 0
@@ -142,8 +142,8 @@ enum SelfTest {
         checks.append(.init(name: "api_clients", pass: clients.status == 200,
                             detail: "\(clientCount) named clients"))
 
-        checks.append(.init(name: "themes", pass: ThemePreset.allCases.count == 3,
-                            detail: "classic, silver, rgb"))
+        checks.append(.init(name: "themes", pass: ThemePreset.allCases.count >= 4,
+                            detail: "classic, silver, rgb, aurora"))
 
         let unknownTool = ChatToolRegistry.validate(callName: "run_shell", rawArguments: "{}",
                                                     allowed: ["calculator"])

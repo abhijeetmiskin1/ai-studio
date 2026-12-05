@@ -10,10 +10,12 @@ Rules:
   * idempotent: skips jobs that already have a usage event.
 """
 import json
+import os
 import sqlite3
 from datetime import datetime
 
-DB = "/Users/abhijeetmiskin/AI-Studio/registry/studio.db"
+_DEFAULT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DB = os.environ.get("AI_STUDIO_DB", os.path.join(_DEFAULT_ROOT, "registry", "studio.db"))
 
 
 def epoch(iso):

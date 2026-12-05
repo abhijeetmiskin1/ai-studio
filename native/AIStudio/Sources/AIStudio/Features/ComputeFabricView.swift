@@ -199,7 +199,7 @@ struct ComputeFabricView: View {
                 if let error {
                     ErrorBanner(message: error) { Task { await reload() } }
                 }
-                if let note {
+                if note != nil {
                     noteBanner
                 }
                 metrics
@@ -223,7 +223,7 @@ struct ComputeFabricView: View {
             }
             .padding(20)
         }
-        .background(Theme.background)
+        .background(Color.clear)
         .task { await reload() }
         .sheet(isPresented: $showConnectionWizard) {
             ComputeConnectionWizard(probe: { request in
