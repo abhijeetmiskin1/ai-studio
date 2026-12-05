@@ -1,0 +1,30 @@
+{
+  "app": "AI Studio Native 1.2.0 build 5",
+  "claude_code": {
+    "normal_binary": "/Users/abhijeetmiskin/Library/Application Support/Claude-3p/claude-code/2.1.331/5cdc5c10ac5c/claude.app/Contents/MacOS/claude",
+    "version": "2.1.331",
+    "provider": "existing Claude.app managed provider environment",
+    "official_login_required": false,
+    "mcp_user_scope": "written",
+    "mcp_connected": true,
+    "model_driven_tool": "mcp__ai-studio__calculate",
+    "tool_result": "400",
+    "client": "MCP Local 1.2"
+  },
+  "credential": {
+    "file": "~/AI-Studio/config/mcp_client_token",
+    "mode": "0600",
+    "scopes": ["status:read","chat:execute","image:generate","image:edit","music:generate","speech:generate","audio:transcribe","audio:process","knowledge:read","knowledge:write","calculator:execute","code:verify","jobs:read","jobs:cancel","artifacts:read","vision:analyze"],
+    "master_used": false
+  },
+  "export": {
+    "root": "~/AI-Studio/exports",
+    "scope": "artifacts:export",
+    "no_overwrite": true,
+    "traversal_blocked": true,
+    "cross_client_denied": true
+  },
+  "deferred": ["native chat creative tools", "semantic memory", "human aesthetic review"],
+  "models": 14,
+  "resident_models": 0
+}

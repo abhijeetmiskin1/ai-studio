@@ -1,0 +1,233 @@
+WINDOWS 1
+== window[0] title=AI Studio
+  AXWindow title="AI Studio"
+    AXGroup
+      AXSplitGroup
+        AXGroup
+          AXImage desc="Sparkle"
+          AXStaticText value="AI Studio"
+          AXUnknown
+          AXScrollArea
+            AXOutline desc="Sidebar"
+              AXRow
+                AXCell
+                  AXGroup
+              AXRow
+                AXCell
+                  AXStaticText value="Overview"
+              AXRow
+                AXCell
+                  AXStaticText value="Live Models"
+              AXRow
+                AXCell
+                  AXStaticText value="Performance"
+              AXRow
+                AXCell
+                  AXStaticText value="Usage"
+              AXRow
+                AXCell
+                  AXStaticText value="Jobs"
+              AXRow
+                AXCell
+                  AXGroup
+              AXRow
+                AXCell
+                  AXStaticText value="Chat"
+              AXRow
+                AXCell
+                  AXStaticText value="Developer"
+              AXRow
+                AXCell
+                  AXStaticText value="Image Studio"
+              AXRow
+                AXCell
+                  AXStaticText value="Voice Studio"
+              AXRow
+                AXCell
+                  AXStaticText value="Transcription"
+              AXRow
+                AXCell
+                  AXStaticText value="Music Studio"
+              AXRow
+                AXCell
+                  AXStaticText value="Audio Editor"
+              AXRow
+                AXCell
+                  AXStaticText value="Knowledge"
+              AXRow
+                AXCell
+                  AXStaticText value="Calculator"
+              AXRow
+                AXCell
+                  AXGroup
+              AXRow
+                AXCell
+                  AXStaticText value="Model Library"
+              AXRow
+                AXCell
+                  AXStaticText value="Downloads"
+              AXRow
+                AXCell
+                  AXStaticText value="Runtimes"
+              AXRow
+                AXCell
+                  AXStaticText value="API Server"
+              AXRow
+                AXCell
+                  AXStaticText value="Integrations"
+              AXRow
+                AXCell
+                  AXStaticText value="Security"
+              AXRow
+                AXCell
+                  AXStaticText value="Settings"
+              AXRow
+                AXCell
+                  AXStaticText value="Help"
+              AXColumn
+            AXScrollBar
+              AXValueIndicator
+              AXButton
+              AXButton
+              AXButton
+              AXButton
+          AXImage desc="memorychip"
+          AXStaticText value="65% free"
+          AXStaticText value="0 loaded"
+          AXStaticText value="com.apple.Virtualization.VirtualMachine:2009MB mediaanalysisd:776MB Claude:666MB "
+        AXSplitter
+        AXGroup
+          AXScrollArea
+            AXStaticText value="Live Models"
+            AXTextField
+            AXCheckBox desc="On-demand"
+            AXButton desc="Refresh"
+            AXStaticText value="Resident state comes from the LM Studio runtime. Unload is studio-owned only and honours leases."
+            AXStaticText value="RESIDENT"
+            AXStaticText value="AVAILABLE"
+            AXStaticText value="LEASES"
+            AXStaticText value="ACTIVE JOBS"
+            AXStaticText value="MEMORY FREE"
+            AXStaticText value="0"
+            AXStaticText value="14"
+            AXStaticText value="0"
+            AXStaticText value="0"
+            AXStaticText value="65%"
+            AXStaticText value="nothing loaded"
+            AXStaticText value="14 total installed"
+            AXStaticText value="no active job"
+            AXStaticText value="0 waiting"
+            AXStaticText value="admission 12902 MB"
+            AXStaticText value="Loaded"
+            AXStaticText value="0"
+            AXStaticText value="one-click unload, blocked while leased"
+            AXImage desc="Snooze"
+            AXStaticText value="No chat, vision or embedding model is resident. Loading is queued through the scheduler."
+            AXStaticText value="Available"
+            AXStaticText value="8"
+            AXStaticText value="llama.cpp / MLX — load on demand"
+            AXImage desc="Show"
+            AXStaticText value="gemma-4-12b-it-heretic"
+            AXButton desc="Load"
+            AXButton desc="Details"
+            AXStaticText value="llama.cpp / Metal · Q4_K_M"
+            AXImage desc="Comment Lines"
+            AXStaticText value="qwen3.8-9b-distill"
+            AXButton desc="Load"
+            AXButton desc="Details"
+            AXStaticText value="llama.cpp / Metal · Q4_K_M"
+            AXImage desc="Comment Lines"
+            AXStaticText value="mist-8b"
+            AXButton desc="Load"
+            AXButton desc="Details"
+            AXStaticText value="llama.cpp / Metal · Q4_K_S"
+            AXImage desc="Show"
+            AXStaticText value="qwen3.8-9b-distill-uncensored-heretic"
+            AXButton desc="Load"
+            AXButton desc="Details"
+            AXStaticText value="llama.cpp / Metal · Q4_K_S"
+            AXImage desc="Show"
+            AXStaticText value="qwen3.8-27b-mlx"
+            AXButton desc="Load"
+            AXButton desc="Details"
+            AXStaticText value="MLX · 4bit"
+            AXImage desc="Show"
+            AXStaticText value="qwen3.8-27b-darrellbest-heretic-mlx-g64-affine"
+            AXButton desc="Load"
+            AXButton desc="Details"
+            AXStaticText value="MLX · 4bit"
+            AXImage desc="Show"
+            AXStaticText value="qwen3.5-9b-heretic"
+            AXButton desc="Load"
+            AXButton desc="Details"
+            AXStaticText value="llama.cpp / Metal · Q4_K_M"
+            AXImage desc="Hdr"
+            AXStaticText value="text-embedding-nomic-embed-text-v1.5"
+            AXButton desc="Load"
+            AXButton desc="Details"
+            AXStaticText value="llama.cpp · Q4_K_M"
+            AXStaticText value="Creative runtimes"
+            AXStaticText value="6"
+            AXStaticText value="started on demand inside their own process; not LM Studio residents"
+            AXImage desc="Photo"
+            AXStaticText value="mflux-community/z-image-turbo-mflux-q4"
+            AXStaticText value="MFLUX / MLX"
+            AXStaticText value="ON DEMAND"
+            AXButton desc="Details"
+            AXImage desc="Photo"
+            AXStaticText value="mflux-community/flux2-klein-4b-mflux-q4"
+            AXStaticText value="MFLUX / MLX"
+            AXStaticText value="ON DEMAND"
+            AXButton desc="Details"
+            AXImage desc="waveform"
+            AXStaticText value="mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-4bit"
+            AXStaticText value="MLX-Audio"
+            AXStaticText value="ON DEMAND"
+            AXButton desc="Details"
+            AXImage desc="waveform"
+            AXStaticText value="mlx-community/Kokoro-82M-bf16"
+            AXStaticText value="MLX-Audio"
+            AXStaticText value="ON DEMAND"
+            AXButton desc="Details"
+            AXImage desc="Comment Lines"
+            AXStaticText value="mlx-community/whisper-large-v3-turbo-asr-fp16"
+            AXStaticText value="MLX-Audio"
+            AXStaticText value="ON DEMAND"
+            AXButton desc="Details"
+            AXImage desc="Song"
+            AXStaticText value="mlx-community/ACE-Step-1.5-turbo-bf16"
+            AXStaticText value="ACE-Step (native)"
+            AXStaticText value="ON DEMAND"
+            AXButton desc="Details"
+            AXStaticText value="Unload never stops a generation. A model held by a lease is left resident until the job releases it; creative runtimes are stopped from their own workspace or Settings."
+            AXScrollBar
+              AXValueIndicator
+              AXButton
+              AXButton
+              AXButton
+              AXButton
+          AXStaticText value="Online"
+          AXStaticText value="0 loaded"
+          AXStaticText value="Classic Gold"
+          AXStaticText value="v1.1.0"
+    AXToolbar
+      AXButton desc="Hide Sidebar"
+        AXButton desc="Hide Sidebar"
+      AXButton desc="Search"
+        AXButton desc="Search"
+      AXGroup
+        AXMenuButton title="Disconnect"
+      AXGroup
+        AXImage desc="memorychip"
+        AXStaticText value="65%"
+        AXStaticText value="· swap 9,078 MB"
+      AXGroup
+        AXMenuButton title="gauge.with.dots.needle.33percent"
+      AXButton desc="Refresh"
+        AXButton desc="Refresh"
+    AXButton
+    AXButton
+      AXGroup
+    AXButton
+    AXStaticText value="AI Studio"
+NODES 230

@@ -1,0 +1,96 @@
+{
+  "total": 18,
+  "passed": 18,
+  "results": [
+    {
+      "check": "status_without_token",
+      "pass": true,
+      "detail": "expect 401"
+    },
+    {
+      "check": "bad_token",
+      "pass": true,
+      "detail": "control: good token works"
+    },
+    {
+      "check": "wrong_token_rejected",
+      "pass": true,
+      "detail": "expect 401"
+    },
+    {
+      "check": "csrf_missing",
+      "pass": true,
+      "detail": "expect 403"
+    },
+    {
+      "check": "bad_host",
+      "pass": true,
+      "detail": "expect 421"
+    },
+    {
+      "check": "bad_origin",
+      "pass": true,
+      "detail": "expect 403"
+    },
+    {
+      "check": "good_host",
+      "pass": true,
+      "detail": "control: 200"
+    },
+    {
+      "check": "traversal_plain",
+      "pass": true,
+      "detail": "expect 400"
+    },
+    {
+      "check": "traversal_encoded",
+      "pass": true,
+      "detail": "expect 400"
+    },
+    {
+      "check": "symlink_escape",
+      "pass": true,
+      "detail": "O_NOFOLLOW must refuse a symlink to /etc/passwd"
+    },
+    {
+      "check": "sql_injection_model",
+      "pass": true,
+      "detail": "expect 400"
+    },
+    {
+      "check": "dotdot_model",
+      "pass": true,
+      "detail": "expect 400"
+    },
+    {
+      "check": "bad_capability",
+      "pass": true,
+      "detail": "expect 400"
+    },
+    {
+      "check": "job_output_missing",
+      "pass": true,
+      "detail": "expect 404"
+    },
+    {
+      "check": "unknown_path",
+      "pass": true,
+      "detail": "expect 404"
+    },
+    {
+      "check": "oversized_body",
+      "pass": true,
+      "detail": "expect 400/413"
+    },
+    {
+      "check": "invalid_parameters",
+      "pass": true,
+      "detail": "state=FAILED"
+    },
+    {
+      "check": "concurrent_submissions",
+      "pass": true,
+      "detail": "8 jobs, states={'COMPLETED'}"
+    }
+  ]
+}

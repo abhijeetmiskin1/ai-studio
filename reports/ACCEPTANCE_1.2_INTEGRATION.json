@@ -1,0 +1,37 @@
+{
+  "release": "AI Studio 1.2 integration completion",
+  "installed_app": "1.2.0 (build 5) — unchanged; no new app package",
+  "claude_code": {
+    "installed": true,
+    "version": "2.1.332",
+    "binary": "/Users/abhijeetmiskin/.npm/_npx/1befe94ab7d3b95d/node_modules/@anthropic-ai/claude-code-darwin-arm64/claude",
+    "on_path": false,
+    "logged_in": false,
+    "mcp_connection": "connected",
+    "evidence": "claude mcp list (temporary project-local config) → ai-studio … ✔ Connected",
+    "tool_call": "not_exercised",
+    "blocker": "Not logged in · Please run /login",
+    "user_scope_written": false,
+    "registration_command": "/Users/abhijeetmiskin/.npm/_npx/1befe94ab7d3b95d/node_modules/@anthropic-ai/claude-code-darwin-arm64/claude mcp add --transport stdio --scope user ai-studio -- /Users/abhijeetmiskin/.local/bin/ai-studio mcp serve"
+  },
+  "checks": [
+    {"name": "claude_code_binary_discovered", "status": "pass", "evidence": "npx cache binary 2.1.332; not a PATH issue alone"},
+    {"name": "claude_code_mcp_connected", "status": "pass", "evidence": "real Claude Code MCP client health check connected"},
+    {"name": "claude_code_tool_request", "status": "deferred", "reason": "Claude Code not logged in"},
+    {"name": "artifact_streaming", "status": "pass", "evidence": "full 243042 bytes image/png; Range 206 1024 bytes; 1 MB chunks, 1 GB cap"},
+    {"name": "artifact_export", "status": "pass", "evidence": "exported 243042 bytes to exports/test-export.png mode 0600"},
+    {"name": "export_no_silent_overwrite", "status": "pass", "evidence": "second export 409"},
+    {"name": "export_traversal_denied", "status": "pass", "evidence": "/tmp destination 403"},
+    {"name": "export_cross_client_denied", "status": "pass", "evidence": "foreign client 404"},
+    {"name": "mcp_tool_catalog", "status": "pass", "evidence": "19 tools for current client; export_artifact hidden without scope"},
+    {"name": "native_chat_creative", "status": "deferred", "reason": "experimental candidate stalled in native harness; not installed"},
+    {"name": "models_preserved", "status": "pass", "evidence": "14 registry models; none downloaded"},
+    {"name": "no_resident_models", "status": "pass", "evidence": "lms ps empty; gateway/music stopped"}
+  ],
+  "blockers": [
+    "Claude Code login required for a model-driven MCP tool call",
+    "Human aesthetic review still requested",
+    "Native chat creative tools deferred",
+    "Arbitrary project export roots require explicit allowlist approval"
+  ]
+}

@@ -1,0 +1,363 @@
+import AppKit
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct KnowledgeView: View {
+    @EnvironmentObject private var state: AppState
+    @StateObject private var ingestRunner = JobRunner()
+    @StateObject private var queryRunner = JobRunner()
+    @State private var collection = "studio"
+    @State private var filePath = ""
+    @State private var query = ""
+    @State private var k = 5
+    @State private var answer: String?
+    @State private var citations: [(String, Int, String)] = []
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Knowledge").font(.system(size: 20, weight: .semibold))
+                Text("Local hybrid retrieval over files you explicitly choose. Documents are treated as untrusted data.")
+                    .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+
+                SectionCard(title: "Add document", subtitle: "PDF, Markdown, text or source code under your home folder") {
+                    HStack(spacing: 10) {
+                        TextField("Collection", text: $collection).frame(width: 140)
+                        Text(filePath.isEmpty ? "No file selected" : filePath)
+                            .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                            .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                        Button("Choose file…") { chooseFile() }.buttonStyle(QuietButtonStyle())
+                        Button("Index") {
+                            let payload = RAGPayload(query: nil, path: filePath, collection: collection, k: nil, model: nil)
+                            Task { await ingestRunner.submit(capability: "rag_ingest", payload: payload) }
+                        }.buttonStyle(GoldButtonStyle())
+                        .disabled(filePath.isEmpty || ingestRunner.isRunning)
+                    }
+                    JobStatusLine(runner: ingestRunner) { ingestRunner.cancel() }
+                    Text("Credentials, keys and .env files are refused by the backend.")
+                        .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                }
+
+                SectionCard(title: "Ask", subtitle: "Grounded answer with citations; NOT_FOUND when absent") {
+                    HStack(spacing: 10) {
+                        TextField("Question", text: $query).textFieldStyle(.roundedBorder)
+                        Stepper("k \(k)", value: $k, in: 1...10).frame(width: 90)
+                        Button("Ask") {
+                            let payload = RAGPayload(query: query, path: nil, collection: collection, k: k,
+                                                     model: "qwen3.8-9b-distill")
+                            Task {
+                                answer = nil; citations = []
+                                await queryRunner.submit(capability: "rag_answer", payload: payload)
+                            }
+                        }.buttonStyle(GoldButtonStyle())
+                        .disabled(query.isEmpty || queryRunner.isRunning)
+                    }
+                    JobStatusLine(runner: queryRunner) { queryRunner.cancel() }
+                    if let answer {
+                        Text(answer).font(.system(size: 12)).textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(9)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Theme.background, in: RoundedRectangle(cornerRadius: 7))
+                        ForEach(Array(citations.enumerated()), id: \.offset) { _, cite in
+                            HStack(alignment: .top, spacing: 6) {
+                                Text("[\(cite.1)]").font(.system(size: 10, weight: .semibold))
+                                    .foregroundStyle(Theme.gold)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(cite.0).font(.system(size: 10)).lineLimit(1)
+                                    Text(cite.2).font(.system(size: 9.5))
+                                        .foregroundStyle(Theme.textSecondary).lineLimit(2)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(20)
+        }
+        .background(Color.clear)
+        .onChange(of: queryRunner.job?.state) { _, value in
+            guard value == "COMPLETED", let text = queryRunner.outputText,
+                  let data = text.data(using: .utf8),
+                  let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+            answer = obj["answer"] as? String
+            if let list = obj["citations"] as? [[String: Any]] {
+                citations = list.compactMap { item in
+                    guard let path = item["path"] as? String,
+                          let ordinal = item["ordinal"] as? Int else { return nil }
+                    return (path, ordinal, item["snippet"] as? String ?? "")
+                }
+            }
+        }
+    }
+
+    private func chooseFile() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.pdf, .plainText, .sourceCode, .text, .json]
+        panel.directoryURL = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("AppData/Ai studio")
+        if panel.runModal() == .OK { filePath = panel.url?.path ?? "" }
+    }
+}
+
+struct CalculatorView: View {
+    @State private var op = "eval"
+    @State private var expr = "17*23+9"
+    @State private var extra = ""
+    @State private var result = ""
+    @State private var history: [(String, String)] = []
+    @State private var working = false
+
+    private let ops = ["eval", "convert", "base", "stats", "symbolic", "solve", "matrix", "verify"]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Calculator").font(.system(size: 20, weight: .semibold))
+                Text("Deterministic engine on 127.0.0.1:17809. Bounded parsing, no eval, exact fractions.")
+                    .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+
+                SectionCard {
+                    HStack(spacing: 10) {
+                        Picker("", selection: $op) {
+                            ForEach(ops, id: \.self) { Text($0).tag($0) }
+                        }.labelsHidden().frame(width: 130)
+                        TextField(placeholder, text: $expr)
+                            .textFieldStyle(.roundedBorder).font(.system(size: 13, design: .monospaced))
+                        Button("Compute") { compute() }
+                            .buttonStyle(GoldButtonStyle()).disabled(working)
+                    }
+                    TextField("Extra JSON (optional), e.g. {\"to\":\"miles\"}", text: $extra)
+                        .textFieldStyle(.roundedBorder).font(.system(size: 11))
+                    if !result.isEmpty {
+                        Text(result).font(.system(size: 12, design: .monospaced))
+                            .textSelection(.enabled)
+                            .padding(9)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Theme.background, in: RoundedRectangle(cornerRadius: 7))
+                    }
+                    Text("Examples: 17*23+9 · 20% of 50 · 1/3+1/6 · 5 km to miles · 72 F to C")
+                        .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                }
+
+                if !history.isEmpty {
+                    SectionCard(title: "History") {
+                        ForEach(Array(history.enumerated()), id: \.offset) { _, entry in
+                            HStack {
+                                Text(entry.0).font(.system(size: 10.5, design: .monospaced))
+                                Spacer()
+                                Text(entry.1).font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                                    .foregroundStyle(Theme.gold)
+                                Button {
+                                    NSPasteboard.general.clearContents()
+                                    NSPasteboard.general.setString(entry.1, forType: .string)
+                                } label: { Image(systemName: "doc.on.doc") }.buttonStyle(.borderless)
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(20)
+        }
+        .background(Color.clear)
+    }
+
+    private var placeholder: String {
+        switch op {
+        case "convert": return "5 km to miles"
+        case "base": return "48879"
+        case "stats": return "1,2,3,4"
+        case "symbolic": return "sin(x)**2+cos(x)**2"
+        case "solve": return "2*x+3=7"
+        case "matrix": return "[[1,2],[3,4]]"
+        case "verify": return "17*23+9=400"
+        default: return "17*23+9"
+        }
+    }
+
+    private func compute() {
+        working = true
+        Task {
+            defer { working = false }
+            var request = CalcRequest(op: op, expr: expr)
+            if op == "stats" {
+                request.values = expr.split(separator: ",").compactMap { Double($0.trimmingCharacters(in: .whitespaces)) }
+            }
+            if op == "base" {
+                request.value = expr
+                request.from_base = 10
+                request.to_base = 16
+            }
+            if op == "verify" {
+                let parts = expr.split(separator: "=", maxSplits: 1).map(String.init)
+                request.expr = parts.first
+                request.claimed = parts.count > 1 ? parts[1].trimmingCharacters(in: .whitespaces) : ""
+            }
+            if op == "matrix" {
+                if let data = expr.data(using: .utf8),
+                   let rows = try? JSONDecoder().decode([[Double]].self, from: data) {
+                    request.a = rows
+                    request.expr = nil
+                }
+                if !extra.isEmpty, let data = extra.data(using: .utf8),
+                   let rows = try? JSONDecoder().decode([[Double]].self, from: data) {
+                    request.b = rows
+                }
+            }
+            if !extra.isEmpty, let data = extra.data(using: .utf8),
+               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                if let to = obj["to"] as? String { request.to = to }
+                if let from = obj["from"] as? String { request.from = from }
+                if let symbol = obj["symbol"] as? String { request.symbol = symbol }
+                if let action = obj["action"] as? String { request.action = action }
+                if let rate = obj["to_base"] as? Int { request.to_base = rate }
+            }
+            do {
+                let response = try await APIClient.shared.calc(request)
+                if let error = response.error {
+                    result = "Error: \(error)"
+                } else if let value = response.result {
+                    let text = calcText(value)
+                    result = text
+                    history.insert((expr, text), at: 0)
+                    if history.count > 20 { history.removeLast() }
+                } else if let match = response.match {
+                    result = match ? "verified: \(response.computed ?? "")" : "mismatch"
+                } else {
+                    result = "No result"
+                }
+            } catch {
+                result = error.localizedDescription
+            }
+        }
+    }
+
+    private func calcText(_ value: JSONValue) -> String {
+        switch value {
+        case .string(let s): return s
+        case .number(let n):
+            return n.rounded() == n ? String(Int64(n)) : String(n)
+        case .bool(let b): return b ? "true" : "false"
+        case .null: return "—"
+        case .array, .object:
+            if let data = try? JSONEncoder().encode(value),
+               let text = String(data: data, encoding: .utf8) { return text }
+            return "—"
+        }
+    }
+}
+
+struct DeveloperView: View {
+    @EnvironmentObject private var state: AppState
+    @StateObject private var runner = JobRunner()
+    @State private var task = "Implement an LRUCache class in Python with O(1) get and put. Standard library only."
+    @State private var model = "qwen3.8-9b-distill"
+    @State private var tests = NSHomeDirectory() + "/AppData/Ai studio/tests/codegen_lru_tests.py"
+    @State private var rounds = 2
+    @State private var report: [String: Any]?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Developer").font(.system(size: 20, weight: .semibold))
+                Text("Generate → static review → restricted execution → repair. The sandbox denies network and home reads; /etc remains readable.")
+                    .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+
+                SectionCard {
+                    TextEditor(text: $task).font(.system(size: 12)).frame(height: 70)
+                        .scrollContentBackground(.hidden).padding(7)
+                        .background(Theme.background, in: RoundedRectangle(cornerRadius: 7))
+                        .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Theme.separator))
+                    HStack(spacing: 12) {
+                        Picker("Model", selection: $model) {
+                            ForEach(state.models.filter { $0.type == nil || $0.type == "llm" }) { m in
+                                Text(m.id).tag(m.id)
+                            }
+                        }.frame(maxWidth: 240)
+                        Stepper("Rounds \(rounds)", value: $rounds, in: 1...3)
+                        Button("Choose tests…") { chooseTests() }.buttonStyle(QuietButtonStyle())
+                        Spacer()
+                        Button("Run") {
+                            let payload = CodegenPayload(task: task, tests: tests, rounds: rounds)
+                            Task { await runner.submit(capability: "codegen", model: model, payload: payload) }
+                        }.buttonStyle(GoldButtonStyle()).disabled(runner.isRunning)
+                    }
+                    Text(tests).font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary).lineLimit(1)
+                    JobStatusLine(runner: runner) { runner.cancel() }
+                }
+
+                if runner.job != nil {
+                    SectionCard(title: "Stages") {
+                        ForEach(["Generating", "Static review", "Restricted execution", "Verification", "Repair"], id: \.self) { stage in
+                            HStack(spacing: 7) {
+                                Circle().fill(Theme.stateColor(runner.job?.state)).frame(width: 5, height: 5)
+                                Text(stage).font(.system(size: 10.5))
+                                Spacer()
+                            }
+                        }
+                        Text("Actual state: \(runner.job?.state ?? "—")")
+                            .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                    }
+                }
+                if let report {
+                    SectionCard(title: "Result") {
+                        Text("passed: \(String(describing: report["passed"] ?? "—"))")
+                            .font(.system(size: 11, weight: .medium))
+                        if let staticInfo = report["static"] as? [String: Any],
+                           let findings = staticInfo["findings"] as? [String] {
+                            Text(findings.isEmpty ? "Static: no findings" : "Static: \(findings.joined(separator: "; "))")
+                                .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                        }
+                        if let runtime = report["runtime"] as? [String: Any] {
+                            Text("Runtime: \(runtime["passed"] as? Bool == true ? "tests passed" : "tests failed")")
+                                .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                        }
+                        if let code = report["code"] as? String {
+                            Text(code).font(.system(size: 10, design: .monospaced))
+                                .textSelection(.enabled)
+                                .padding(9)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(Theme.background, in: RoundedRectangle(cornerRadius: 7))
+                            HStack {
+                                Button("Copy code") {
+                                    NSPasteboard.general.clearContents()
+                                    NSPasteboard.general.setString(code, forType: .string)
+                                }.buttonStyle(QuietButtonStyle())
+                                Button("Export…") { export(code) }.buttonStyle(QuietButtonStyle())
+                                Spacer()
+                            }
+                        }
+                    }
+                }
+                if let error = runner.error { ErrorBanner(message: error) }
+            }
+            .padding(20)
+        }
+        .background(Color.clear)
+        .onChange(of: runner.job?.state) { _, _ in parseReport() }
+        .onChange(of: runner.outputText) { _, _ in parseReport() }
+    }
+
+    private func parseReport() {
+        guard runner.job?.state == "COMPLETED", let text = runner.outputText,
+              let data = text.data(using: .utf8),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+        report = obj
+    }
+
+    private func chooseTests() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.pythonScript, .plainText]
+        panel.directoryURL = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("AppData/Ai studio/tests")
+        if panel.runModal() == .OK, let url = panel.url {
+            if url.path.hasPrefix(NSHomeDirectory() + "/AppData/Ai studio/") { tests = url.path }
+        }
+    }
+
+    private func export(_ code: String) {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "generated.py"
+        if panel.runModal() == .OK, let url = panel.url {
+            try? code.write(to: url, atomically: true, encoding: .utf8)
+        }
+    }
+}

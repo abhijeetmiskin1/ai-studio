@@ -1,0 +1,9 @@
+Based on the provided screenshot, here is a review of the UI from a macOS-native perspective:
+
+1.  **Inconsistent Typography Scale:** The "Assistant" name and the model ID ("qwen3.8-9b-distill") are rendered in the same font size/weight as the primary chat message. This lacks visual hierarchy; the system metadata should be visually de-emphasized compared to the actual conversation content.
+2.  **Poor Contrast on Metadata:** The "10 out", "5.0 s", and "stop" text under the assistant's bubble is very low contrast against the dark background, making it difficult to read quickly without squinting.
+3.  **Non-Standard Chat Bubbles:** The chat bubbles use a thin, high-contrast border rather than a subtle fill or standard rounded corners typical of macOS apps (like iMessage or Mail). This makes them look like "web-style" components rather than native UI elements.
+4.  **Information Overload/Clutter:** The header area contains too many competing visual elements (status icons, model names, and buttons) packed into a single line, which feels cramped compared to the spaciousness of standard macOS system apps.
+5.  **Inconsistent Alignment:** In the sidebar, the "Chat" selection has a very thick highlight that doesn't align with the padding of the text above it, creating a disjointed visual flow in the navigation menu.
+
+**NEEDS WORK**

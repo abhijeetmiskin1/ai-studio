@@ -1,0 +1,74 @@
+{
+  "release": "AI Studio Native 1.2.0",
+  "installed": {
+    "version": "1.2.0", "build": 5, "path": "/Users/abhijeetmiskin/Applications/AI Studio.app",
+    "self_test": "18/18", "arch": "arm64", "signature": "adhoc", "rss_mb": 134
+  },
+  "capability_registry": {
+    "endpoint": "/api/capabilities",
+    "file": "reports/API_CAPABILITIES.json",
+    "capabilities": 16,
+    "scopes_enforced": true
+  },
+  "mcp": {
+    "command": "ai-studio mcp serve",
+    "transport": "stdio JSON-RPC 2.0",
+    "tools_visible_to_mcp_client": 19,
+    "auth": "0600 client token, not master",
+    "scope_filtered": true,
+    "tools": ["list_capabilities","get_model_status","get_resource_status","local_chat","calculate","search_knowledge","analyze_image","generate_image","edit_image","generate_music","generate_speech","transcribe_audio","process_audio","verify_code","get_job","wait_job","cancel_job","list_jobs","get_artifact"]
+  },
+  "checks": [
+    {"name": "models_preserved", "status": "pass", "evidence": "14 registry models; none downloaded"},
+    {"name": "api_registry_matches_routes", "status": "pass", "evidence": "16 capabilities returned; registry file; scoped filtering"},
+    {"name": "scoped_client_creation", "status": "pass", "evidence": "MCP Local 1.2 with 16 explicit scopes; isolation probe 3 scopes"},
+    {"name": "revoked_credential", "status": "pass", "evidence": "status 200 before revoke, 401 after"},
+    {"name": "unauthorized_model_unload", "status": "pass", "evidence": "403 missing models:manage"},
+    {"name": "unauthorized_artifact_access", "status": "pass", "evidence": "foreign artifact 404"},
+    {"name": "job_ownership", "status": "pass", "evidence": "isolation probe saw 0 jobs / 0 artifacts"},
+    {"name": "image_generation", "status": "pass", "evidence": "job 57e25ec40c32, 512x512 PNG, 243042 bytes, peak 3186 MB, SHA-256 cb621c7f..."},
+    {"name": "image_editing", "status": "pass", "evidence": "job 540280034c65, 334326-byte PNG, peak 2203 MB"},
+    {"name": "speech_generation", "status": "pass", "evidence": "job f9db56328eea, Kokoro WAV 142844 bytes, peak 779 MB"},
+    {"name": "transcription", "status": "pass", "evidence": "job e920a129d6f8; transcript 'AI Studio Speech Integration Test'"},
+    {"name": "music_generation", "status": "pass", "evidence": "job 2f9b8a54fafc; 5.12 s, 48 kHz, 2 ch, Int16 WAV, 983084 bytes; engine stopped"},
+    {"name": "audio_processing", "status": "pass", "evidence": "job 111630e1dbfd normalize; 1142502-byte WAV"},
+    {"name": "vision", "status": "pass", "evidence": "job fce24423cf62 described generated image correctly"},
+    {"name": "rag", "status": "pass", "evidence": "job f9caeb96015a; 3 cited passages; dashboard port 17800 present"},
+    {"name": "calculation", "status": "pass", "evidence": "17*23+9 = 400 via /api/calc"},
+    {"name": "tool_argument_validation", "status": "pass", "evidence": "self-test unknown-tool and malformed-JSON rejection"},
+    {"name": "duplicate_submission", "status": "pass", "evidence": "same idempotency key returned job 57e25ec40c32; one job row"},
+    {"name": "job_wait", "status": "pass", "evidence": "MCP wait_job completed image/music/speech/STT/audio/vision/RAG"},
+    {"name": "cancellation", "status": "pass", "evidence": "job 088986cb7948 CANCELLED before start; fixed job-next starvation defect"},
+    {"name": "usage_attribution", "status": "pass", "evidence": "creative events attributed to MCP Local 1.2; RAG tool job excluded from usage requests"},
+    {"name": "analytics_consistency", "status": "pass", "evidence": "summary 140 requests = day-series 140"},
+    {"name": "client_isolation", "status": "pass", "evidence": "separate scoped client cannot see MCP jobs/artifacts"},
+    {"name": "native_connect_ui", "status": "pass", "evidence": "capability registry, scoped clients, MCP credential 0600, integration previews; screenshots"},
+    {"name": "no_unrelated_config_changes", "status": "pass", "evidence": "Claude Desktop/Cursor/ZCode configs only previewed; not written"},
+    {"name": "rollback", "status": "pass", "evidence": "app/DB/source/config backups listed in release report"}
+  ],
+  "unverified_or_deferred": [
+    {"name": "Claude Code live session", "status": "unverified", "reason": "claude CLI is not installed; no registration performed; exact command supplied"},
+    {"name": "Claude Desktop live session", "status": "unverified", "reason": "config exists but was not modified without explicit approval; JSON preview supplied"},
+    {"name": "semantic memory", "status": "deferred", "reason": "optional P1 not implemented in this corrective release"},
+    {"name": "native chat creative tools", "status": "deferred", "reason": "calculator/RAG remain integrated; creative tools are available through MCP/REST"},
+    {"name": "artifact export to project directory", "status": "deferred", "reason": "local_path/URL retrieval implemented; arbitrary project export awaiting an explicit allowlist design"},
+    {"name": "exact tokenizer counting", "status": "deferred", "reason": "runtime exposes no tokenizer to the native app; chars/4 remains labelled estimated"},
+    {"name": "multi-agent concurrency", "status": "unavailable", "reason": "independent worker sessions were unavailable in this harness; work was performed by the Lead, not simulated"}
+  ],
+  "resource_measurements": {
+    "image": {"peak_mb": 3186, "infer_ms": 7000},
+    "image_edit": {"peak_mb": 2203, "infer_ms": 7000},
+    "music": {"infer_ms": 77000, "audio_seconds": 5.12, "sample_rate": 48000, "channels": 2},
+    "speech": {"peak_mb": 779, "infer_ms": 3000},
+    "stt": {"peak_mb": 2009, "infer_ms": 5000},
+    "audio_op": {"peak_mb": 2, "infer_ms": 1000},
+    "frontend_idle_mb": 134
+  },
+  "rollback": {
+    "previous_app": "~/AI-Studio/backups/AI Studio.app.1.1.2.replaced-20261201_011215",
+    "preinstall_app": "~/AI-Studio/backups/AI Studio.app.1.1.2.pre-1.2.0.20261201_011215",
+    "database": "~/AI-Studio/backups/studio.db.pre-1.2.0.20261201_011215",
+    "native_source": "~/AI-Studio/backups/native-source-1.1.2.20261201_011215.tar.gz",
+    "config_scripts": "~/AI-Studio/backups/studio-config_20261201_011215.tar.gz"
+  }
+}

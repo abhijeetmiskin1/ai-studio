@@ -1,0 +1,14 @@
+#!/bin/bash
+# Candidate-only AI Studio CLI. Uses a separate root, database, token set and API port.
+set -euo pipefail
+ROOT="/Users/abhijeetmiskin/AppData/Ai studio"
+export AI_STUDIO_ROOT="${ROOT}/candidate"
+export AI_STUDIO_PORT=17802
+export AI_STUDIO_CALC_PORT=17809
+export AI_STUDIO_DB="${AI_STUDIO_ROOT}/registry/studio.db"
+export AI_STUDIO_CANDIDATE=1
+export AI_STUDIO_COMPUTE_ROOT="${AI_STUDIO_ROOT}"
+export AI_STUDIO_COMPUTE_PORT=17810
+export AI_STUDIO_GATEWAY_PORT=17817
+export AI_STUDIO_MCP_SCRIPT="${ROOT}/integrations/mcp/candidate/studio_mcp.py"
+exec "${ROOT}/scripts/ai-studio" "$@"

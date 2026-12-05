@@ -1,0 +1,257 @@
+{
+  "schema_version": 1,
+  "generated_at_local": "2026-11-28",
+  "machine": {
+    "model_name": "MacBook Pro",
+    "model_identifier": "Mac17,9",
+    "chip": "Apple M5 Pro",
+    "cpu_cores_total": 18,
+    "cpu_cores_super": 6,
+    "cpu_cores_performance": 12,
+    "memory_bytes": 25769803776,
+    "memory_gib": 24.0,
+    "os_product_version": "26.3",
+    "os_build": "25D2125",
+    "darwin_kernel": "25.3.0",
+    "arch": "arm64"
+  },
+  "storage": {
+    "data_volume_size": "1.8Ti",
+    "data_volume_used": "302Gi",
+    "data_volume_avail": "1.5Ti",
+    "lmstudio_models_total": "63.49 GB",
+    "hf_cache_total_logical": "9.0G",
+    "hf_cache_blobs": "7.7G",
+    "hf_incomplete_downloads": "1.5G (2 partial blobs + 1 unreferenced revision)"
+  },
+  "runtimes": {
+    "lmstudio": {
+      "installed": true,
+      "app": "/Applications/LM Studio.app",
+      "cli": "/Users/abhijeetmiskin/.lmstudio/bin/lms",
+      "server_running": false,
+      "llama_cpp_selected": "llama.cpp-mac-arm64-apple-metal-advsimd@2.83.0",
+      "llama_cpp_also_installed": ["2.67.0"],
+      "mlx_selected": "mlx-llm-mac-arm64-apple-metal-nax-advsimd@1.14.0",
+      "mlx_also_installed": ["1.13.1"]
+    },
+    "mflux": {
+      "installed": true,
+      "version": "0.24.0",
+      "install": "uv tool (~/.local/share/uv/tools/mflux)",
+      "supports_flux2_klein_4b_builtin": true,
+      "supports_z_image_turbo_builtin": true
+    },
+    "mlx_audio": {
+      "installed": true,
+      "install": "uv tool (~/.local/share/uv/tools/mlx-audio)",
+      "mlx_version": "0.32.5",
+      "note": "mlx_audio.__version__ not exposed; import OK"
+    },
+    "python": {
+      "system_default": "/opt/homebrew/bin/python3 (3.15.2, arm64)",
+      "also": ["python@3.11 3.11.18"],
+      "mlx_in_default_python": false
+    },
+    "other": {
+      "uv": "0.13.10",
+      "ffmpeg": "9.1",
+      "hf_cli": "2.4.0",
+      "node": "v23.9.0 (custom) / brew node 26.13.0",
+      "jq": "1.7.1-apple /usr/bin",
+      "ripgrep": "14.1.1 (bundled with ZCode; not standalone brew)",
+      "brew_formulae": 57,
+      "brew_casks": 3
+    }
+  },
+  "models_lmstudio": [
+    {
+      "id": "gemma-4-12b-it-heretic",
+      "display_name": "Gemma 4 12B Instruct Heretic",
+      "source_repo": "SC117/Gemma-4-12B-it-heretic-GGUF",
+      "relative_path": "SC117/Gemma-4-12B-it-heretic-GGUF/Gemma-4-12B-it-heretic-Q4_K_M.gguf",
+      "format": "GGUF",
+      "architecture": "gemma4",
+      "quantization": "Q4_K_M",
+      "params": "12B",
+      "size_bytes": 7556497600,
+      "max_context": 262144,
+      "vision": true,
+      "tool_use": true,
+      "license": "UNVERIFIED",
+      "revision": "UNVERIFIED",
+      "status": "present_not_loaded"
+    },
+    {
+      "id": "mist-8b",
+      "display_name": "MiST 8B",
+      "source_repo": "mradermacher/MiST-8B-GGUF",
+      "relative_path": "mradermacher/MiST-8B-GGUF/MiST-8B.Q4_K_S.gguf",
+      "format": "GGUF",
+      "architecture": "qwen3",
+      "quantization": "Q4_K_S",
+      "params": "8B",
+      "size_bytes": 4802013024,
+      "max_context": 32768,
+      "vision": false,
+      "tool_use": true,
+      "license": "UNVERIFIED",
+      "revision": "UNVERIFIED",
+      "status": "present_not_loaded",
+      "intended_role": "security knowledge / technical analysis (no unrestricted tool execution)"
+    },
+    {
+      "id": "qwen3.5-9b-heretic",
+      "display_name": "Qwen3.5 9B Heretic",
+      "source_repo": "darrellbest/Qwen3.5-9B-Heretic-GGUF",
+      "relative_path": "darrellbest/Qwen3.5-9B-Heretic-GGUF/Qwen3.5-9B-Heretic-Q4_K_M.gguf",
+      "format": "GGUF",
+      "architecture": "qwen35",
+      "quantization": "Q4_K_M",
+      "params": "9B",
+      "size_bytes": 6698255808,
+      "max_context": 262144,
+      "vision": true,
+      "tool_use": true,
+      "license": "UNVERIFIED",
+      "revision": "UNVERIFIED",
+      "status": "present_not_loaded"
+    },
+    {
+      "id": "qwen3.8-9b-distill",
+      "display_name": "Qwen3.8 9B Distill",
+      "source_repo": "empero-ai/Qwen3.8-9B-Distill-GGUF",
+      "relative_path": "empero-ai/Qwen3.8-9B-Distill-GGUF/Qwen3.8-9B-Q4_K_M.gguf",
+      "format": "GGUF",
+      "architecture": "qwen35",
+      "quantization": "Q4_K_M",
+      "params": "9B",
+      "size_bytes": 5780090176,
+      "max_context": 262144,
+      "vision": false,
+      "tool_use": true,
+      "license": "UNVERIFIED",
+      "revision": "UNVERIFIED",
+      "status": "present_not_loaded"
+    },
+    {
+      "id": "qwen3.8-9b-distill-uncensored-heretic",
+      "display_name": "Qwen3.8 9B Distill Uncensored Heretic",
+      "source_repo": "mradermacher/Qwen3.8-9B-Distill-uncensored-heretic-GGUF",
+      "relative_path": "mradermacher/Qwen3.8-9B-Distill-uncensored-heretic-GGUF/",
+      "format": "GGUF",
+      "architecture": "qwen35",
+      "quantization": "Q4_K_S",
+      "params": "9B",
+      "size_bytes": 6406720416,
+      "max_context": 262144,
+      "vision": true,
+      "tool_use": true,
+      "license": "UNVERIFIED",
+      "revision": "UNVERIFIED",
+      "status": "present_not_loaded"
+    },
+    {
+      "id": "qwen3.8-27b-mlx",
+      "display_name": "Qwen3.8 27B MLX 4bit",
+      "source_repo": "lmstudio-community/Qwen3.8-27B-MLX-4bit",
+      "relative_path": "lmstudio-community/Qwen3.8-27B-MLX-4bit",
+      "format": "safetensors (MLX)",
+      "architecture": "qwen3_5",
+      "quantization": "4bit affine, group_size 64",
+      "params": "27B",
+      "size_bytes": 16081498220,
+      "max_context": 262144,
+      "vision": true,
+      "tool_use": true,
+      "license": "UNVERIFIED",
+      "revision": "UNVERIFIED (no local .git)",
+      "status": "present_not_loaded",
+      "intended_role": "POWER mode deep private reasoning"
+    },
+    {
+      "id": "qwen3.8-27b-darrellbest-heretic-mlx-g64-affine",
+      "display_name": "Qwen3.8 27B Darrellbest Heretic MLX 4bit g64 affine",
+      "source_repo": "strangecreator/Qwen3.8-27B-Darrellbest-Heretic-MLX-4bit-g64-affine",
+      "relative_path": "strangecreator/Qwen3.8-27B-Darrellbest-Heretic-MLX-4bit-g64-affine",
+      "format": "safetensors (MLX)",
+      "architecture": "qwen3_5",
+      "quantization": "4bit affine, group_size 64",
+      "params": "27B",
+      "size_bytes": 16081644704,
+      "max_context": 262144,
+      "vision": true,
+      "tool_use": true,
+      "license": "UNVERIFIED",
+      "revision": "UNVERIFIED",
+      "status": "present_not_loaded",
+      "intended_role": "POWER mode deep private reasoning (reduced-refusal variant)"
+    },
+    {
+      "id": "text-embedding-nomic-embed-text-v1.5",
+      "display_name": "Nomic Embed Text v1.5",
+      "source_repo": "nomic-ai/nomic-embed-text-v1.5-GGUF",
+      "relative_path": "nomic-ai/nomic-embed-text-v1.5-GGUF/nomic-embed-text-v1.5.Q4_K_M.gguf",
+      "format": "GGUF",
+      "architecture": "nomic-bert",
+      "quantization": "Q4_K_M",
+      "params": "137M",
+      "size_bytes": 84106624,
+      "max_context": 2048,
+      "vision": false,
+      "tool_use": false,
+      "license": "UNVERIFIED (nomic-embed licence to confirm: Apache-2.0 claimed upstream)",
+      "revision": "UNVERIFIED",
+      "status": "present_not_loaded",
+      "intended_role": "embeddings for RAG"
+    }
+  ],
+  "models_huggingface": [
+    {
+      "repo": "mflux-community/z-image-turbo-mflux-q4",
+      "revision": "f427e257d8e6ffa03edd4d9ac554a05809da456c",
+      "logical_size": "5.5G",
+      "state": "COMPLETE_VERIFIED",
+      "verify_result": "11 files, all checksums match",
+      "missing_local_metadata": [".gitattributes", "README.md"],
+      "missing_note": "Only documentation metadata absent; all weight/config/tokenizer files present.",
+      "components": {
+        "transformer": "0.safetensors 2135435241 B, 1.safetensors 127582075 B",
+        "text_encoder": "0.safetensors 2140225820 B, 1.safetensors 1323528823 B",
+        "vae": "0.safetensors 164654177 B",
+        "tokenizer": "tokenizer.json 11422650 B"
+      },
+      "license": "UNVERIFIED",
+      "intended_role": "image generation (primary)"
+    },
+    {
+      "repo": "mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-4bit",
+      "logical_size": "2.3G",
+      "state": "COMPLETE",
+      "license": "UNVERIFIED",
+      "intended_role": "expressive speech synthesis"
+    },
+    {
+      "repo": "Tongyi-MAI/Z-Image-Turbo",
+      "logical_size": "115.6M (completed part) + 1.3G incomplete blobs",
+      "state": "INCOMPLETE",
+      "action": "DO NOT RESUME (32.8 GB original); removal only after approval",
+      "cleanup_preview": "hf cache prune --dry-run -> 1.5G recoverable"
+    }
+  ],
+  "duplicate_analysis": {
+    "pair": ["qwen3.8-27b-mlx", "qwen3.8-27b-darrellbest-heretic-mlx-g64-affine"],
+    "same_shard_sizes": true,
+    "same_tokenizer_sha256": true,
+    "same_chat_template_sha256": true,
+    "same_index_sha256": true,
+    "different_inodes": true,
+    "shard1_sha256": {
+      "qwen3.8-27b-mlx": "3e904653f778f493ff8456240eb065ced55a47f30bec00b18bdfff9ac5cfaea2",
+      "heretic": "471a9a81b54dddbfef43e8a71960ca24ad3c727891c6b0750a9db9a214aab504"
+    },
+    "verdict": "NOT_DUPLICATES",
+    "reason": "First weight shard SHA-256 differs; identical byte size is an artifact of fixed 4-bit affine group-64 quantization. These are distinct checkpoints (stock vs Heretic fine-tune).",
+    "recommendation": "Retain both. No storage recovery available here."
+  }
+}

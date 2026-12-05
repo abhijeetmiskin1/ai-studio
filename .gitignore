@@ -1,0 +1,44 @@
+# OS & editor clutter
+.DS_Store
+*.swp
+*~
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+environments/
+candidate/environments/
+
+# Secrets & local tokens (NEVER commit)
+config/*token*
+candidate/config/*token*
+.env
+.env.*
+
+# Databases, logs, outputs, backups & runtime state
+registry/*.db
+registry/*.db-wal
+registry/*.db-shm
+candidate/registry/*.db
+candidate/registry/*.db-wal
+candidate/registry/*.db-shm
+logs/
+candidate/logs/
+outputs/
+candidate/outputs/
+backups/
+quarantine/
+candidate/kaggle/outputs/
+
+# Large model weights & staging
+ExternalModels/
+staging/
+ACE-Step-1.5/
+
+# Swift build artifacts & packaged app bundles
+native/AIStudio/.build/
+native/AIStudio/build/*.app/
+native/AIStudio/build/*.tar.gz
+native/AIStudio/build/*.zip
+*.zip
+*.tar.gz

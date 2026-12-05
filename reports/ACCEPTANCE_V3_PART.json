@@ -1,0 +1,31 @@
+[
+{"id":1001,"name":"Model lease protects active request","status":"PASS","evidence":"active lease for job 64bce79bba57; unload state=WAITING_FOR_LEASE"}
+,
+{"id":1002,"name":"Unload proceeds after grace","status":"PASS","evidence":"unload=COMPLETED"}
+,
+{"id":1003,"name":"Stale lease expires safely","status":"PASS","evidence":"expired lease not active"}
+,
+{"id":1004,"name":"Queue preserves FIFO order","status":"PASS","evidence":"\"cb29df204a3b\",\"7ccc9d015748\",\"69af211100f0\""}
+,
+{"id":1005,"name":"Admission refuses 27B","status":"PASS","evidence":"state=WAITING_FOR_MEMORY"}
+,
+{"id":1006,"name":"Partial downloads detected","status":"PASS","evidence":"About to delete 1 unreferenced revision(s) and 3 incomplete download(s) (2.6G total)."}
+,
+{"id":1007,"name":"Model checksum verification","status":"PASS","evidence":"ACE-Step 1.5 turbo verified"}
+,
+{"id":1008,"name":"Duplicate accounting (27B pair)","status":"PASS","evidence":"shard-1 hashes differ; not duplicates"}
+,
+{"id":1009,"name":"Grounded answer with citations","status":"PASS","evidence":"grounded=true"}
+,
+{"id":1010,"name":"Missing information returns NOT_FOUND","status":"PASS","evidence":"NOT_FOUND"}
+,
+{"id":1011,"name":"MCP client execution","status":"PASS","evidence":"3 responses, 12 tools, tools/call returned status"}
+,
+{"id":1012,"name":"Vantage adapter workflows","status":"PASS","evidence":"status/models/mode_set/wait/receipt"}
+,
+{"id":1013,"name":"Application startup and shutdown","status":"PASS","evidence":"down=000 up=200"}
+,
+{"id":1014,"name":"Security regression suite","status":"PASS","evidence":"18/18 probes"}
+,
+{"id":1015,"name":"Rollback archive valid","status":"PASS","evidence":"studio-config_20261129_142158.tar.gz contains config/studio.json"}
+]

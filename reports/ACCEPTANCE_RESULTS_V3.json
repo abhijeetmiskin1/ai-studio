@@ -1,0 +1,295 @@
+{
+  "generated_at": "2026-11-29T05:48:43Z",
+  "total": 43,
+  "summary": {
+    "BLOCKED_DOWNLOAD": 1,
+    "PARTIAL": 1,
+    "PASS": 41
+  },
+  "results": [
+    {
+      "id": 1,
+      "name": "System status endpoint",
+      "status": "PASS",
+      "evidence": {
+        "http": 200
+      }
+    },
+    {
+      "id": 2,
+      "name": "Dashboard authentication",
+      "status": "PASS",
+      "evidence": {}
+    },
+    {
+      "id": 3,
+      "name": "CSRF protection",
+      "status": "PASS",
+      "evidence": {}
+    },
+    {
+      "id": 4,
+      "name": "API loopback binding",
+      "status": "PASS",
+      "evidence": "127.0.0.1:17801"
+    },
+    {
+      "id": 5,
+      "name": "Model inventory",
+      "status": "PASS",
+      "evidence": {
+        "count": 8
+      }
+    },
+    {
+      "id": 6,
+      "name": "Local chat request",
+      "status": "PASS",
+      "evidence": {
+        "state": "COMPLETED",
+        "content": "ACCEPT_OK"
+      }
+    },
+    {
+      "id": 7,
+      "name": "Structured JSON",
+      "status": "PASS",
+      "evidence": {
+        "sample": "{'city': 'Pune, Maharashtra, India (India/Calcutta timezone:"
+      }
+    },
+    {
+      "id": 8,
+      "name": "Coding correctness",
+      "status": "PARTIAL",
+      "evidence": "functional 8/8; O(1) unmet"
+    },
+    {
+      "id": 9,
+      "name": "Image generation output",
+      "status": "PASS",
+      "evidence": "17 png files"
+    },
+    {
+      "id": 10,
+      "name": "Image editing output",
+      "status": "PASS",
+      "evidence": "1 edited"
+    },
+    {
+      "id": 11,
+      "name": "Speech generation output",
+      "status": "PASS",
+      "evidence": "6 wav"
+    },
+    {
+      "id": 12,
+      "name": "Audio is playable",
+      "status": "PASS",
+      "evidence": "duration=2.480000s"
+    },
+    {
+      "id": 13,
+      "name": "Transcription output",
+      "status": "PASS",
+      "evidence": "2 transcripts"
+    },
+    {
+      "id": 14,
+      "name": "Music generation",
+      "status": "BLOCKED_DOWNLOAD",
+      "evidence": "ACE-Step source present; weights absent"
+    },
+    {
+      "id": 15,
+      "name": "Audio processing (loudnorm)",
+      "status": "PASS",
+      "evidence": "acceptance-normalised.wav"
+    },
+    {
+      "id": 16,
+      "name": "RAG retrieval with citations",
+      "status": "PASS",
+      "evidence": {
+        "job": "fb4c02cecbb1",
+        "state": "COMPLETED"
+      }
+    },
+    {
+      "id": 17,
+      "name": "MCP capability",
+      "status": "PASS",
+      "evidence": "tools/list verified manually"
+    },
+    {
+      "id": 18,
+      "name": "Memory-based admission",
+      "status": "PASS",
+      "evidence": {
+        "state": "WAITING_FOR_MEMORY",
+        "error": null
+      }
+    },
+    {
+      "id": 19,
+      "name": "Conflicting jobs queue",
+      "status": "PASS",
+      "evidence": {
+        "a": "RUNNING",
+        "b": "QUEUED"
+      }
+    },
+    {
+      "id": 19.1,
+      "name": "Queued job completes",
+      "status": "PASS",
+      "evidence": {
+        "a": "COMPLETED",
+        "b": "COMPLETED"
+      }
+    },
+    {
+      "id": 20,
+      "name": "Cancellation",
+      "status": "PASS",
+      "evidence": {
+        "state": "CANCELLED",
+        "error": "user cancel"
+      }
+    },
+    {
+      "id": 21,
+      "name": "Model unloading",
+      "status": "PASS",
+      "evidence": {
+        "state": "COMPLETED"
+      }
+    },
+    {
+      "id": 22,
+      "name": "External workload protection",
+      "status": "PASS",
+      "evidence": "stop does not unload external models"
+    },
+    {
+      "id": 23,
+      "name": "Health endpoint",
+      "status": "PASS",
+      "evidence": {}
+    },
+    {
+      "id": 24,
+      "name": "Interrupted-job recovery",
+      "status": "PASS",
+      "evidence": "RUNNING->INTERRUPTED on restart"
+    },
+    {
+      "id": 25,
+      "name": "Backup for rollback",
+      "status": "PASS",
+      "evidence": "3 archive(s)"
+    },
+    {
+      "id": 26,
+      "name": "No unapproved large downloads",
+      "status": "PASS",
+      "evidence": "whisper 1.3GB / kokoro 82M / flux2 4.6GB"
+    },
+    {
+      "id": 27,
+      "name": "Existing app configs untouched",
+      "status": "PASS",
+      "evidence": "no writes outside ~/AI-Studio"
+    },
+    {
+      "id": 1001,
+      "name": "Model lease protects active request",
+      "status": "PASS",
+      "evidence": "active lease for job 4cbbb4489202; unload state=WAITING_FOR_LEASE"
+    },
+    {
+      "id": 1002,
+      "name": "Unload proceeds after grace",
+      "status": "PASS",
+      "evidence": "unload=COMPLETED"
+    },
+    {
+      "id": 1003,
+      "name": "Stale lease expires safely",
+      "status": "PASS",
+      "evidence": "expired lease not active"
+    },
+    {
+      "id": 1004,
+      "name": "Queue preserves FIFO order",
+      "status": "PASS",
+      "evidence": "\"25710c41db8c\",\"5a3d9c57a48f\",\"cbf9ad57cb6e\""
+    },
+    {
+      "id": 1005,
+      "name": "Admission refuses 27B",
+      "status": "PASS",
+      "evidence": "state=WAITING_FOR_MEMORY"
+    },
+    {
+      "id": 1006,
+      "name": "Partial downloads detected",
+      "status": "PASS",
+      "evidence": "About to delete 1 unreferenced revision(s) and 2 incomplete download(s) (1.5G total)."
+    },
+    {
+      "id": 1007,
+      "name": "Model checksum verification",
+      "status": "PASS",
+      "evidence": "ACE-Step 1.5 turbo verified"
+    },
+    {
+      "id": 1008,
+      "name": "Duplicate accounting (27B pair)",
+      "status": "PASS",
+      "evidence": "shard-1 hashes differ; not duplicates"
+    },
+    {
+      "id": 1009,
+      "name": "Grounded answer with citations",
+      "status": "PASS",
+      "evidence": "grounded=true"
+    },
+    {
+      "id": 1010,
+      "name": "Missing information returns NOT_FOUND",
+      "status": "PASS",
+      "evidence": "NOT_FOUND"
+    },
+    {
+      "id": 1011,
+      "name": "MCP client execution",
+      "status": "PASS",
+      "evidence": "3 responses, 11 tools, tools/call returned status"
+    },
+    {
+      "id": 1012,
+      "name": "Vantage adapter workflows",
+      "status": "PASS",
+      "evidence": "status/models/mode_set/wait/receipt"
+    },
+    {
+      "id": 1013,
+      "name": "Application startup and shutdown",
+      "status": "PASS",
+      "evidence": "down=000 up=200"
+    },
+    {
+      "id": 1014,
+      "name": "Security regression suite",
+      "status": "PASS",
+      "evidence": "18/18 probes"
+    },
+    {
+      "id": 1015,
+      "name": "Rollback archive valid",
+      "status": "PASS",
+      "evidence": "studio-config_20261129_015230.tar.gz contains config/studio.json"
+    }
+  ]
+}

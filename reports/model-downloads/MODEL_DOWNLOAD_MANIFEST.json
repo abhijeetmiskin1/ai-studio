@@ -1,0 +1,94 @@
+{
+  "schema": "ai-studio.model-download/1",
+  "generated_at": "2026-12-04",
+  "machine": {"arch": "arm64", "os": "macOS 26.3", "ram_bytes": 25769803776, "free_disk_bytes_approx": 1503238553600},
+  "network": {"hf_throughput_bytes_per_sec": 35888, "method": "curl 20s average", "status": "blocked", "estimated_days_for_full_set": 19.4},
+  "models": [
+    {
+      "id": "inkling-2-mini-ad-iq3-s",
+      "repo": "AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
+      "revision": "08c8d66f208fc48bb0d801cd5374e38fc691cfd3",
+      "file": "Inkling-2-Mini-Uncensored-AD-IQ3_S.gguf",
+      "expected_bytes": 13300000000,
+      "destination": "ExternalModels/LLM/Inkling-2-Mini-Uncensored-AD-IQ3_S",
+      "publisher_sha256": "23a8e6792481b6f1d0ebad51399e9ee2a2c2be8525b09ed1ae6737811159f892",
+      "downloaded_bytes": 13340510176,
+      "status": "downloaded_verified",
+      "sha256_verified": "23a8e6792481b6f1d0ebad51399e9ee2a2c2be8525b09ed1ae6737811159f892",
+      "runtime": "lmstudio-llamacpp >= b12600 (installed 2.84.0 = b12877, 2.83.0 = b12720)",
+      "runtime_status": "runtime_compatible",
+      "license": "see repo LICENSE",
+      "partial_files": [
+        {"path": "ExternalModels/LLM/Inkling-2-Mini-Uncensored-AD-IQ3_S/.cache/huggingface/download/EvzRLiw9xwP6zhAJwEA4VvQXb8Y=.23a8e6792481b6f1d0ebad51399e9ee2a2c2be8525b09ed1ae6737811159f892.d6f65111.incomplete", "bytes": 12049061, "sha256": "fc76be7969af266fe46655b267ed6c3d59d5c6c4d2a110cb0d9bfc3c0d6adc95"}
+      ]
+    },
+    {
+      "id": "ternary-bonsai-25-27b-ptq1-0",
+      "repo": "prism-ml/Ternary-Bonsai-2.5-27B-GGUF",
+      "revision": "28a7093cc25bc151cc2b284c5570f12ce343fdcf",
+      "file": "Ternary-Bonsai-2.5-27B-PTQ1_0.gguf",
+      "expected_bytes": 5990000000,
+      "destination": "ExternalModels/LLM/Ternary-Bonsai-2.5-27B-PTQ1_0",
+      "publisher_sha256": "929560ec9d37cf3cadd4b00cc87b51c570082a628dd830b4692dc0b2ed18dbbe",
+      "downloaded_bytes": 5993834848,
+      "status": "downloaded_verified",
+      "sha256_verified": "929560ec9d37cf3cadd4b00cc87b51c570082a628dd830b4692dc0b2ed18dbbe",
+      "runtime": "PrismML Metal fork (not installed)",
+      "runtime_status": "runtime_pending",
+      "license": "see repo LICENSE",
+      "partial_files": [
+        {"path": "ExternalModels/LLM/Ternary-Bonsai-2.5-27B-PTQ1_0/.cache/huggingface/download/1EwfeTd9xrHpBDeu4R7IWW04YVQ=.929560ec9d37cf3cadd4b00cc87b51c570082a628dd830b4692dc0b2ed18dbbe.b72fe317.incomplete", "bytes": 11180631, "sha256": "7acd5c5c067bbca9a4b34db6c28e3a4ba555e015f97cd3dda1a3407bde6a477e"}
+      ]
+    },
+    {
+      "id": "wan21-t2v-13b-mlx-8bit-lowmem",
+      "repo": "SarthakRawool/Wan2.1-T2V-1.3B-MLX-8bit-LowMem",
+      "revision": "a3029232d32ac0ed6ac5f7b2c7bf7b30df0adbdc",
+      "expected_bytes": 7900000000,
+      "destination": "ExternalModels/Video/Wan2.1-T2V-1.3B-MLX-8bit-LowMem",
+      "downloaded_bytes": 8239019837,
+      "status": "downloaded_verified",
+      "sha256_verified": "4e8a70de6a1a61b011c4e2a0591735a829a33861cff76b2052771349657d6d8a (shuttrr.json)",
+      "runtime": "Shuttrr + vendored mlx-video (not installed)",
+      "runtime_status": "runtime_pending",
+      "license": "see repo"
+    },
+    {
+      "id": "ltx-video-095",
+      "repo": "Lightricks/LTX-Video-0.9.5",
+      "revision": "e58e28c39631af4d1468ee57a853764e11c1d37e",
+      "expected_bytes": 25600000000,
+      "destination": "ExternalModels/Video/LTX-Video-0.9.5",
+      "downloaded_bytes": 0,
+      "status": "not_started_blocked_network_throughput",
+      "runtime": "diffusers 0.37.1 + torch 2.15.0 MPS (installed); memory unproven",
+      "runtime_status": "runtime_pending",
+      "license": "ltx-video-2b-v0.9.5.license.txt"
+    },
+    {
+      "id": "hunyuan3d-2mini-turbo",
+      "repo": "tencent/Hunyuan3D-2mini",
+      "revision": "f90a0f7df7d5e6f71109cf333f6a95a0ae3194a6",
+      "files": ["hunyuan3d-dit-v2-mini-turbo/config.yaml", "hunyuan3d-dit-v2-mini-turbo/model.fp16.safetensors"],
+      "expected_bytes": 3820000000,
+      "destination": "ExternalModels/3D/Hunyuan3D-2mini-Turbo",
+      "downloaded_bytes": 0,
+      "status": "not_started_blocked_network_throughput",
+      "runtime": "CUDA-only official ops; no MPS path",
+      "runtime_status": "runtime_pending",
+      "license": "see repo"
+    },
+    {
+      "id": "trellis-image-large",
+      "repo": "microsoft/TRELLIS-image-large",
+      "revision": "25e0d31ffbebe4b5a97464dd851910efc3002d96",
+      "expected_bytes": 3300000000,
+      "destination": "ExternalModels/3D/TRELLIS-image-large",
+      "downloaded_bytes": 0,
+      "status": "not_started_blocked_network_throughput",
+      "runtime": "NVIDIA 16GB+ (macOS unsupported)",
+      "runtime_status": "macOS_unsupported",
+      "license": "see repo"
+    }
+  ]
+}

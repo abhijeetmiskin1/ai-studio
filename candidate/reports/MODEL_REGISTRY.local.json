@@ -1,0 +1,28 @@
+{
+  "models": [
+    {
+      "id": "inkling-2-mini-uncensored",
+      "source": "AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
+      "format": "GGUF",
+      "quant": "AD-IQ3_S",
+      "size_bytes": 13340510176,
+      "runtime": "lmstudio-llamacpp",
+      "license": "UNVERIFIED",
+      "revision": "08c8d66f208fc48bb0d801cd5374e38fc691cfd3",
+      "verified": false,
+      "tasks": [
+        "chat",
+        "coding",
+        "reasoning"
+      ],
+      "publisher": "AtomicChat",
+      "integrity": "sha256 23a8e6792481b6f1d0ebad51399e9ee2a2c2be8525b09ed1ae6737811159f892 matched publisher",
+      "runtime_supported": true,
+      "download_completeness": "complete",
+      "known_limitations": [
+        "26.4B MoE (3.4B active); needs llama.cpp >= b12600",
+        "not smoke tested"
+      ]
+    }
+  ]
+}

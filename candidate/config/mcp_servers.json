@@ -1,0 +1,9 @@
+[
+  {
+    "id": "mcp-local-studio",
+    "name": "local-ai-studio",
+    "command": "python3",
+    "args": ["-I", "/Users/abhijeetmiskin/AppData/Ai studio/integrations/mcp/candidate/studio_mcp.py"],
+    "enabled": true
+  }
+]

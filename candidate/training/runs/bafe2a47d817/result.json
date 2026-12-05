@@ -1,0 +1,7 @@
+{
+  "ok": true,
+  "workload": "training",
+  "loss": "",
+  "adapters": "/Users/abhijeetmiskin/AppData/Ai studio/candidate/training/runs/bafe2a47d817/adapters",
+  "source": "mlx-lm-lora"
+}

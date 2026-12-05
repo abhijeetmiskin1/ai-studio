@@ -1,0 +1,17 @@
+{
+  "created_at": "2026-12-02T18:12:34Z",
+  "dataset_id": "ds4155b81712ef",
+  "duplicate_rows": 1,
+  "eval_path": "/Users/abhijeetmiskin/AppData/Ai studio/candidate/training/datasets/ds4155b81712ef/eval.jsonl",
+  "eval_rows": 1,
+  "invalid_rows": 0,
+  "rows": 4,
+  "schema": "messages",
+  "seed": 42,
+  "sha256": "4155b81712ef0830981e14acec4f72a2d2cd73f1f33a166b01f5425c2fe1a07a",
+  "source_path": "/Users/abhijeetmiskin/AppData/Ai studio/candidate/training/fixtures/train_fixture.jsonl",
+  "split": 0.25,
+  "train_path": "/Users/abhijeetmiskin/AppData/Ai studio/candidate/training/datasets/ds4155b81712ef/train.jsonl",
+  "train_rows": 2,
+  "valid_rows": 4
+}

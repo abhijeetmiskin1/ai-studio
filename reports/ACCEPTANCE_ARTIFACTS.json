@@ -1,0 +1,31 @@
+[
+{"id":4,"name":"API loopback binding","status":"PASS","evidence":"127.0.0.1:17801"}
+,
+{"id":8,"name":"Coding correctness","status":"PARTIAL","evidence":"functional 8/8; O(1) unmet"}
+,
+{"id":9,"name":"Image generation output","status":"PASS","evidence":"23 png files"}
+,
+{"id":10,"name":"Image editing output","status":"PASS","evidence":"1 edited"}
+,
+{"id":11,"name":"Speech generation output","status":"PASS","evidence":"15 wav"}
+,
+{"id":12,"name":"Audio is playable","status":"PASS","evidence":"duration=2.480000s"}
+,
+{"id":13,"name":"Transcription output","status":"PASS","evidence":"2 transcripts"}
+,
+{"id":14,"name":"Music generation","status":"PASS","evidence":"8423df56f998.wav 10.000000s via ACE-Step"}
+,
+{"id":15,"name":"Audio processing (loudnorm)","status":"PASS","evidence":"acceptance-normalised.wav"}
+,
+{"id":17,"name":"MCP capability","status":"PASS","evidence":"tools/list verified manually"}
+,
+{"id":22,"name":"External workload protection","status":"PASS","evidence":"stop does not unload external models"}
+,
+{"id":24,"name":"Interrupted-job recovery","status":"PASS","evidence":"RUNNING->INTERRUPTED on restart"}
+,
+{"id":25,"name":"Backup for rollback","status":"PASS","evidence":"5 archive(s)"}
+,
+{"id":26,"name":"No unapproved large downloads","status":"PASS","evidence":"whisper 1.3GB / kokoro 82M / flux2 4.6GB"}
+,
+{"id":27,"name":"Existing app configs untouched","status":"PASS","evidence":"no writes outside ~/AI-Studio"}
+]

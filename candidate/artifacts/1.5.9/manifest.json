@@ -1,0 +1,32 @@
+{
+  "version": "1.5.9",
+  "build": 1,
+  "file_count": 5,
+  "files": [
+    {
+      "path": "Contents/Info.plist",
+      "size": 1340,
+      "sha256": "a5260c50307540738e4774002472199942e151d4f85fd5fca331ad2a562c0aba"
+    },
+    {
+      "path": "Contents/PkgInfo",
+      "size": 8,
+      "sha256": "82502191c9484b04d685374f9879a0066069c49b8acae7a04b01d38d07e8eca0"
+    },
+    {
+      "path": "Contents/_CodeSignature/CodeResources",
+      "size": 2446,
+      "sha256": "474517c84ef47e843b6a8ad080acf03411edb57016262ef187a419ffa69f8689"
+    },
+    {
+      "path": "Contents/MacOS/AIStudio",
+      "size": 15692256,
+      "sha256": "6b1a34e6b496aee98592eaa99cdb651a1eeab5333f348857fc89715acb5b0f47"
+    },
+    {
+      "path": "Contents/Resources/AppIcon.icns",
+      "size": 240331,
+      "sha256": "58243ceed71905071fd71826c43c144fbd6c319e09abaf16592ce5f5f0478495"
+    }
+  ]
+}

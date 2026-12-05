@@ -1,0 +1,22 @@
+# Acceptance Matrix
+
+| Gate | Status | Evidence |
+|---|---|---|
+| A isolation | PASS | separate roots/DBs/ports/tokens |
+| B local preserved | PASS | 21/21; 16 models |
+| C hosted inference | BLOCKED_EXTERNAL | adapter test rc=1 no token |
+| D CPU notebook | BLOCKED_EXTERNAL | instance required |
+| E GPU workload | NOT RUN | authorization required |
+| F remote inference | NOT RUN | depends E |
+| G remote reconciliation | PASS | owner scoping, duplicate/tamper fixtures |
+| H scheduling | PASS | deterministic scheduler 31/31 |
+| I quota | PASS | quota levels and MCP compute_quota |
+| J MCP | PASS | least privilege, revocation, quota |
+| K native UI | PASS | Training/Workflow/Hosted Chat wired; app launched |
+| L security | PASS | GA blockers fixed after final review |
+| M rollback | PASS | final backup restored and verified |
+| N training | PASS_IMPLEMENTATION | manifest workflow 46/46; no training executed |
+| O creative | DEFERRED_WITH_REASON | existing local engines; remote not authorized |
+| P remote model mgmt | PASS_IMPLEMENTATION | inventory schema/validator; no remote models loaded |
+| Q artifact sync | PASS | transfer manifests |
+| R workflows | PASS_IMPLEMENTATION | native workflow cards; not executed |

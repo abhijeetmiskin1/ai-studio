@@ -1,0 +1,35 @@
+[
+{"id":2001,"name":"Calculator conformance","status":"PASS","evidence":"41/41 cases"}
+,
+{"id":2002,"name":"Exact arithmetic through chat","status":"PASS","evidence":"answer contains 400"}
+,
+{"id":2003,"name":"Calculator blocks code execution","status":"PASS","evidence":"function not allowed"}
+,
+{"id":2004,"name":"Symbolic equation solving","status":"PASS","evidence":"2*x+3=7 -> x=2"}
+,
+{"id":2005,"name":"Unit conversion","status":"PASS","evidence":"3.106855961 mile"}
+,
+{"id":2006,"name":"Codegen verify+repair (sandboxed)","status":"PASS","evidence":"static ok, runtime tests passed in sandbox"}
+,
+{"id":2007,"name":"Static check blocks dangerous imports","status":"PASS","evidence":"subprocess rejected"}
+,
+{"id":2008,"name":"Gateway service up","status":"PASS","evidence":"healthz 200"}
+,
+{"id":2009,"name":"Gateway auth enforced","status":"PASS","evidence":"unauth=401"}
+,
+{"id":2010,"name":"Gateway lock contention","status":"PASS","evidence":"429 while busy"}
+,
+{"id":2011,"name":"Vision understanding","status":"PASS","evidence":"The dominant background color is white, and the object in the center is a small "}
+,
+{"id":2012,"name":"Audio processing operations","status":"PASS","evidence":"12 distinct outputs"}
+,
+{"id":2013,"name":"Model provenance records","status":"PASS","evidence":"14/14 complete"}
+,
+{"id":2014,"name":"ActionMesh receipt shape","status":"PASS","evidence":"27e16b424a7a.json"}
+,
+{"id":2015,"name":"Dashboard served","status":"PASS","evidence":"HTTP 200"}
+,
+{"id":2016,"name":"Calc service loopback only","status":"PASS","evidence":"127.0.0.1:17806"}
+,
+{"id":2017,"name":"Music generation (ACE-Step)","status":"PASS","evidence":"7c9b0fdb7dcf.wav 8.000000s"}
+]

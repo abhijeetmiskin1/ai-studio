@@ -1,0 +1,48 @@
+{
+  "mission": "AI_STUDIO_COMPUTE_FABRIC",
+  "status": "ENGINEERING_COMPLETE_EXTERNAL_BLOCKERS",
+  "started_at": "2026-12-02T13:00:00Z",
+  "updated_at": "2026-12-02T13:05:00Z",
+  "candidate": {
+    "version": "1.3.0",
+    "build": "1",
+    "sha256": "a460b6b693014ce7dd2fe70884f1927829955fdcfc914a97ad4c7e61c198303d",
+    "api_port": 17802,
+    "calc_port": 17809,
+    "compute_port": 17810
+  },
+  "production": {
+    "version": "1.2.1",
+    "build": "6",
+    "sha256": "c79a30bdfd3bba26c9f4acc0bae1a6867641db2da2b5b4d54beffa42324783f4",
+    "api_port": 17801
+  },
+  "external_blockers": [
+    "MODELSCOPE_API_TOKEN not supplied",
+    "CPU notebook not started",
+    "GPU notebook not started / GPU authorization not granted",
+    "production installation approval not granted"
+  ],
+  "next_executable_action": "Full product audit completed; critical RAG exfiltration and cross-workspace defects fixed. Await ModelScope token/notebook/GPU authorization for live gates.",
+  "audit": {
+    "critical_fixed": "RAG sensitive-path exfiltration",
+    "candidate_self_test": "22/22",
+    "report": "reports/FULL_PRODUCT_AUDIT.md"
+  },
+  "p0": {
+    "decoding_failure": "FIXED",
+    "root_cause": "JSONDecoder.convertFromSnakeCase combined with explicit display_name CodingKeys",
+    "self_test": "22/22 including real provider contract decode",
+    "gui_evidence": "reports/screenshots/compute-workspace-final.png"
+  },
+  "recovery": {
+    "compute_health": "http://127.0.0.1:17810/healthz",
+    "compute_pid_file": "candidate/logs/run/compute.pid",
+    "verified": "stop/start recovery passed 2026-12-02"
+  },
+  "training": {
+    "report": "reports/TRAINING_STUDIO.md",
+    "status": "GUIDED_UI_AND_DATASET_ENGINE_VERIFIED",
+    "blocker": "mlx_lm not installed; no small trainable checkpoint"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "tasks": [
+    {"id":"A01","goal":"Candidate/production isolation","status":"VERIFIED","owner":"lead","evidence":"17801/17802/17809/17810 listeners; separate DBs"},
+    {"id":"B01","goal":"Hosted adapter and wizard","status":"VERIFIED","owner":"worker-A","evidence":"adapter no-token rejection; wizard built"},
+    {"id":"B02","goal":"Hosted chat client and native entry","status":"VERIFIED","owner":"worker-A2","evidence":"answer extraction fixtures; native sheet wired"},
+    {"id":"C01","goal":"Notebook package and transfer","status":"VERIFIED","owner":"worker-B","evidence":"duplicate/tamper fixtures"},
+    {"id":"D01","goal":"GPU smoke package","status":"VERIFIED_LOCAL","owner":"worker-B","evidence":"CPU fallback only"},
+    {"id":"F01","goal":"Least-privilege MCP","status":"VERIFIED","owner":"worker-C","evidence":"revocation 401; cancel denied"},
+    {"id":"F02","goal":"Deterministic scheduler policies","status":"VERIFIED","owner":"worker-C2","evidence":"31 checks across 23 tests"},
+    {"id":"G01","goal":"Quota accounting and warnings","status":"VERIFIED","owner":"worker-C3","evidence":"scheduler quota levels; MCP compute_quota"},
+    {"id":"H01","goal":"Training workflow scaffold","status":"VERIFIED","owner":"worker-E2","evidence":"46 self-test checks"},
+    {"id":"K01","goal":"Native training/workflow views","status":"VERIFIED","owner":"worker-D2","evidence":"built and wired"},
+    {"id":"L01","goal":"MCP compute quota tool","status":"VERIFIED","owner":"worker-C4","evidence":"tools/list and call"},
+    {"id":"M01","goal":"Rollback and release validation","status":"VERIFIED","owner":"worker-F2","evidence":"backup restored; 21/21"}
+  ]
+}

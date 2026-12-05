@@ -1,0 +1,20 @@
+              id = 7d883e5933e5
+      created_at = 2026-11-29T17:04:37Z
+      updated_at = 2026-11-29T17:04:39Z
+      capability = chat
+           state = COMPLETED
+           model = qwen3.8-9b-distill
+           owner = studio
+     payload_b64 = eyJyZWFzb25pbmdfZWZmb3J0IjogIm5vbmUiLCAibWVzc2FnZXMiOiBbeyJjb250ZW50IjogIndoYXQgaXMgeW91IG5hbWUiLCAicm9sZSI6ICJ1c2VyIn1dLCAibWF4X3Rva2VucyI6IDUxMn0=
+     output_path = /Users/abhijeetmiskin/AI-Studio/outputs/chat/7d883e5933e5.json
+   est_memory_mb = 6670
+  peak_memory_mb = 4
+           error = 
+    receipt_file = /Users/abhijeetmiskin/AI-Studio/outputs/receipts/7d883e5933e5.json
+             pid = 22509
+cancel_requested = 0
+        attempts = 0
+ next_attempt_at = 
+     wait_reason = 
+        lease_id = d92d8c97b43c
+          client = AI Studio (master)

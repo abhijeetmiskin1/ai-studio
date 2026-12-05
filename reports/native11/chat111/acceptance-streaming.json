@@ -1,0 +1,30 @@
+{
+  "conversation" : "4F63765C-F741-4CF6-A169-CA5200DB64C7",
+  "messages" : [
+    {
+      "completion_tokens" : 0,
+      "content" : "Reply with exactly: STREAM_OK",
+      "duration_ms" : 0,
+      "error" : "",
+      "job_id" : "",
+      "model" : "",
+      "prompt_tokens" : 0,
+      "role" : "user",
+      "status" : "none"
+    },
+    {
+      "completion_tokens" : 3,
+      "content" : "STREAM_OK",
+      "duration_ms" : 567,
+      "error" : "",
+      "job_id" : "",
+      "model" : "qwen3.8-9b-distill",
+      "prompt_tokens" : 18,
+      "role" : "assistant",
+      "status" : "completed"
+    }
+  ],
+  "mode" : "gateway_stream",
+  "started_at" : "2026-11-29T19:52:35Z",
+  "status" : "already_present"
+}

@@ -1,0 +1,5 @@
+1. **Typography Hierarchy**: The "Assistant" label and the model name ("qwen3.8-9b-distill") share very similar font weights/sizes, making it difficult to distinguish between the persona and the technical metadata at a glance.
+2. **Metadata Contrast**: The "Details" dropdown text is quite faint; while it follows a secondary hierarchy, it borders on low legibility against the white background in high-glare environments.
+3. **Spacing/Alignment**: In the chat history sidebar (middle pane), the active selection highlight ("Acceptance 1.1.1...") has inconsistent vertical padding compared to the "hi" entry below it.
+
+**NEEDS WORK**

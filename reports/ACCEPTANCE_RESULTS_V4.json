@@ -1,0 +1,396 @@
+{
+  "generated_at": "2026-11-29T09:42:07Z",
+  "total": 60,
+  "summary": {
+    "PARTIAL": 1,
+    "PASS": 59
+  },
+  "results": [
+    {
+      "id": 1,
+      "name": "System status endpoint",
+      "status": "PASS",
+      "evidence": {
+        "http": 200
+      }
+    },
+    {
+      "id": 2,
+      "name": "Dashboard authentication",
+      "status": "PASS",
+      "evidence": {}
+    },
+    {
+      "id": 3,
+      "name": "CSRF protection",
+      "status": "PASS",
+      "evidence": {}
+    },
+    {
+      "id": 4,
+      "name": "API loopback binding",
+      "status": "PASS",
+      "evidence": "127.0.0.1:17801"
+    },
+    {
+      "id": 5,
+      "name": "Model inventory",
+      "status": "PASS",
+      "evidence": {
+        "count": 8
+      }
+    },
+    {
+      "id": 6,
+      "name": "Local chat request",
+      "status": "PASS",
+      "evidence": {
+        "state": "COMPLETED",
+        "content": "ACCEPT_OK"
+      }
+    },
+    {
+      "id": 7,
+      "name": "Structured JSON",
+      "status": "PASS",
+      "evidence": {
+        "sample": "{'city': 'Pune, India (India/Pune timezone applied to all ti"
+      }
+    },
+    {
+      "id": 8,
+      "name": "Coding correctness",
+      "status": "PARTIAL",
+      "evidence": "functional 8/8; O(1) unmet"
+    },
+    {
+      "id": 9,
+      "name": "Image generation output",
+      "status": "PASS",
+      "evidence": "23 png files"
+    },
+    {
+      "id": 10,
+      "name": "Image editing output",
+      "status": "PASS",
+      "evidence": "1 edited"
+    },
+    {
+      "id": 11,
+      "name": "Speech generation output",
+      "status": "PASS",
+      "evidence": "15 wav"
+    },
+    {
+      "id": 12,
+      "name": "Audio is playable",
+      "status": "PASS",
+      "evidence": "duration=2.480000s"
+    },
+    {
+      "id": 13,
+      "name": "Transcription output",
+      "status": "PASS",
+      "evidence": "2 transcripts"
+    },
+    {
+      "id": 14,
+      "name": "Music generation",
+      "status": "PASS",
+      "evidence": "8423df56f998.wav 10.000000s via ACE-Step"
+    },
+    {
+      "id": 15,
+      "name": "Audio processing (loudnorm)",
+      "status": "PASS",
+      "evidence": "acceptance-normalised.wav"
+    },
+    {
+      "id": 16,
+      "name": "RAG retrieval with citations",
+      "status": "PASS",
+      "evidence": {
+        "job": "cb151b728455",
+        "state": "COMPLETED"
+      }
+    },
+    {
+      "id": 17,
+      "name": "MCP capability",
+      "status": "PASS",
+      "evidence": "tools/list verified manually"
+    },
+    {
+      "id": 18,
+      "name": "Memory-based admission",
+      "status": "PASS",
+      "evidence": {
+        "state": "WAITING_FOR_MEMORY",
+        "error": null
+      }
+    },
+    {
+      "id": 19,
+      "name": "Conflicting jobs queue",
+      "status": "PASS",
+      "evidence": {
+        "a": "RUNNING",
+        "b": "WAITING_FOR_LEASE"
+      }
+    },
+    {
+      "id": 19.1,
+      "name": "Queued job completes",
+      "status": "PASS",
+      "evidence": {
+        "a": "COMPLETED",
+        "b": "COMPLETED"
+      }
+    },
+    {
+      "id": 20,
+      "name": "Cancellation",
+      "status": "PASS",
+      "evidence": {
+        "state": "CANCELLED",
+        "error": "user cancel"
+      }
+    },
+    {
+      "id": 21,
+      "name": "Model unloading",
+      "status": "PASS",
+      "evidence": {
+        "state": "COMPLETED"
+      }
+    },
+    {
+      "id": 22,
+      "name": "External workload protection",
+      "status": "PASS",
+      "evidence": "stop does not unload external models"
+    },
+    {
+      "id": 23,
+      "name": "Health endpoint",
+      "status": "PASS",
+      "evidence": {}
+    },
+    {
+      "id": 24,
+      "name": "Interrupted-job recovery",
+      "status": "PASS",
+      "evidence": "RUNNING->INTERRUPTED on restart"
+    },
+    {
+      "id": 25,
+      "name": "Backup for rollback",
+      "status": "PASS",
+      "evidence": "5 archive(s)"
+    },
+    {
+      "id": 26,
+      "name": "No unapproved large downloads",
+      "status": "PASS",
+      "evidence": "whisper 1.3GB / kokoro 82M / flux2 4.6GB"
+    },
+    {
+      "id": 27,
+      "name": "Existing app configs untouched",
+      "status": "PASS",
+      "evidence": "no writes outside ~/AI-Studio"
+    },
+    {
+      "id": 1001,
+      "name": "Model lease protects active request",
+      "status": "PASS",
+      "evidence": "active lease for job 64bce79bba57; unload state=WAITING_FOR_LEASE"
+    },
+    {
+      "id": 1002,
+      "name": "Unload proceeds after grace",
+      "status": "PASS",
+      "evidence": "unload=COMPLETED"
+    },
+    {
+      "id": 1003,
+      "name": "Stale lease expires safely",
+      "status": "PASS",
+      "evidence": "expired lease not active"
+    },
+    {
+      "id": 1004,
+      "name": "Queue preserves FIFO order",
+      "status": "PASS",
+      "evidence": "\"cb29df204a3b\",\"7ccc9d015748\",\"69af211100f0\""
+    },
+    {
+      "id": 1005,
+      "name": "Admission refuses 27B",
+      "status": "PASS",
+      "evidence": "state=WAITING_FOR_MEMORY"
+    },
+    {
+      "id": 1006,
+      "name": "Partial downloads detected",
+      "status": "PASS",
+      "evidence": "About to delete 1 unreferenced revision(s) and 3 incomplete download(s) (2.6G total)."
+    },
+    {
+      "id": 1007,
+      "name": "Model checksum verification",
+      "status": "PASS",
+      "evidence": "ACE-Step 1.5 turbo verified"
+    },
+    {
+      "id": 1008,
+      "name": "Duplicate accounting (27B pair)",
+      "status": "PASS",
+      "evidence": "shard-1 hashes differ; not duplicates"
+    },
+    {
+      "id": 1009,
+      "name": "Grounded answer with citations",
+      "status": "PASS",
+      "evidence": "grounded=true"
+    },
+    {
+      "id": 1010,
+      "name": "Missing information returns NOT_FOUND",
+      "status": "PASS",
+      "evidence": "NOT_FOUND"
+    },
+    {
+      "id": 1011,
+      "name": "MCP client execution",
+      "status": "PASS",
+      "evidence": "3 responses, 12 tools, tools/call returned status"
+    },
+    {
+      "id": 1012,
+      "name": "Vantage adapter workflows",
+      "status": "PASS",
+      "evidence": "status/models/mode_set/wait/receipt"
+    },
+    {
+      "id": 1013,
+      "name": "Application startup and shutdown",
+      "status": "PASS",
+      "evidence": "down=000 up=200"
+    },
+    {
+      "id": 1014,
+      "name": "Security regression suite",
+      "status": "PASS",
+      "evidence": "18/18 probes"
+    },
+    {
+      "id": 1015,
+      "name": "Rollback archive valid",
+      "status": "PASS",
+      "evidence": "studio-config_20261129_142158.tar.gz contains config/studio.json"
+    },
+    {
+      "id": 2001,
+      "name": "Calculator conformance",
+      "status": "PASS",
+      "evidence": "41/41 cases"
+    },
+    {
+      "id": 2002,
+      "name": "Exact arithmetic through chat",
+      "status": "PASS",
+      "evidence": "answer contains 400"
+    },
+    {
+      "id": 2003,
+      "name": "Calculator blocks code execution",
+      "status": "PASS",
+      "evidence": "function not allowed"
+    },
+    {
+      "id": 2004,
+      "name": "Symbolic equation solving",
+      "status": "PASS",
+      "evidence": "2*x+3=7 -> x=2"
+    },
+    {
+      "id": 2005,
+      "name": "Unit conversion",
+      "status": "PASS",
+      "evidence": "3.106855961 mile"
+    },
+    {
+      "id": 2006,
+      "name": "Codegen verify+repair (sandboxed)",
+      "status": "PASS",
+      "evidence": "static ok, runtime tests passed in sandbox"
+    },
+    {
+      "id": 2007,
+      "name": "Static check blocks dangerous imports",
+      "status": "PASS",
+      "evidence": "subprocess rejected"
+    },
+    {
+      "id": 2008,
+      "name": "Gateway service up",
+      "status": "PASS",
+      "evidence": "healthz 200"
+    },
+    {
+      "id": 2009,
+      "name": "Gateway auth enforced",
+      "status": "PASS",
+      "evidence": "unauth=401"
+    },
+    {
+      "id": 2010,
+      "name": "Gateway lock contention",
+      "status": "PASS",
+      "evidence": "429 while busy"
+    },
+    {
+      "id": 2011,
+      "name": "Vision understanding",
+      "status": "PASS",
+      "evidence": "The dominant background color is white, and the object in the center is a small "
+    },
+    {
+      "id": 2012,
+      "name": "Audio processing operations",
+      "status": "PASS",
+      "evidence": "12 distinct outputs"
+    },
+    {
+      "id": 2013,
+      "name": "Model provenance records",
+      "status": "PASS",
+      "evidence": "14/14 complete"
+    },
+    {
+      "id": 2014,
+      "name": "ActionMesh receipt shape",
+      "status": "PASS",
+      "evidence": "27e16b424a7a.json"
+    },
+    {
+      "id": 2015,
+      "name": "Dashboard served",
+      "status": "PASS",
+      "evidence": "HTTP 200"
+    },
+    {
+      "id": 2016,
+      "name": "Calc service loopback only",
+      "status": "PASS",
+      "evidence": "127.0.0.1:17806"
+    },
+    {
+      "id": 2017,
+      "name": "Music generation (ACE-Step)",
+      "status": "PASS",
+      "evidence": "7c9b0fdb7dcf.wav 8.000000s"
+    }
+  ]
+}

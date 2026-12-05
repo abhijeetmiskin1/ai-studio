@@ -1,0 +1,99 @@
+{
+  "release": "AI Studio Native 1.1.0",
+  "kind": "targeted final verification addendum",
+  "verified_at": "2026-11-29T16:30:00Z",
+  "supersedes": ["ACCEPTANCE_1.1.json rows live_chat_smoke_1_1, gateway_usage_event, visual_judgement"],
+  "checks": {
+    "native_live_cycle": {
+      "status": "pass",
+      "chat_job": "846e375ebba1",
+      "content": "NATIVE_SMOKE_OK",
+      "usage_events_for_job": 1,
+      "tokens": { "input": 22, "output": 7, "total": 29 },
+      "measurement": "exact",
+      "infer_ms": 5000,
+      "model": "qwen3.8-9b-distill",
+      "client": "AI Studio (master)",
+      "source": "studio",
+      "load": "job 6d4dc535d53d COMPLETED; lms ps showed qwen3.8-9b-distill resident",
+      "unload": "job a0ec3ce625bd COMPLETED; lms ps empty; UI changed to 'nothing loaded' on next poll"
+    },
+    "gateway_named_client": {
+      "status": "pass",
+      "client": "Gateway Acceptance (revoked after test)",
+      "request": "non-stream /v1/chat/completions, model qwen3.8-9b-distill",
+      "response": "ONCE.",
+      "usage_event": "u-gwdf34d74855",
+      "input_tokens": 17,
+      "output_tokens": 4,
+      "total_tokens": 21,
+      "infer_ms": 233,
+      "tps": 17.1,
+      "model_attribution": "qwen3.8-9b-distill",
+      "measurement": "exact",
+      "exactly_once": "client event count rose 2 -> 3 for one request",
+      "defect_fixed": "non-stream gateway replies are pretty-printed JSON; usage parser now parses the whole body instead of SSE lines"
+    },
+    "aggregation": {
+      "status": "pass",
+      "day": { "2026-11-28": 45, "2026-11-29": 56, "sum": 101 },
+      "week": { "2026-W47": 101 },
+      "note": "includes the native chat and gateway verification events; day and week sums match the ledger total"
+    },
+    "export": {
+      "status": "deferred",
+      "reason": "NSSavePanel export requires interactive UI. osascript System Events keystrokes were denied (error 1002) and Accessibility is not trusted for the agent.",
+      "permission_needed": "System Settings > Privacy & Security > Accessibility (or Automation) for the terminal/ZCode process",
+      "not_claimed": "CSV/JSON files were not produced through the native interface in this run"
+    },
+    "appearance_contrast": {
+      "status": "pass_with_limit",
+      "themes_rendered": ["Classic Gold", "Silver Professional", "RGB Intelligence"],
+      "screenshots": 10,
+      "ocr": "all three themes rendered sidebar, metrics, charts, lists and controls without missing regions",
+      "contrast_method": "WCAG relative-luminance ratios computed from ThemePresets.swift tokens for light and dark appearance",
+      "worst_passing_text_pair": 4.63,
+      "button_contrast": { "classicGold": "5.30 light / 8.23 dark", "silver": "5.83 light / 9.66 dark", "rgb": "8.29 both" },
+      "defect_fixed": "on-accent foreground token added; Classic Gold accent darkened to #8A651F and light warnings darkened; all text pairs now >= 4.5:1",
+      "limit": "no human-style aesthetic judgement was possible; layout and content were verified by window capture, OCR and pixel sampling"
+    },
+    "rollback_coexistence": {
+      "status": "pass",
+      "method": "isolated SQLite copy of the live database",
+      "integrity_check": "ok",
+      "jobs_in_copy": 176,
+      "usage_events_in_copy": 101,
+      "additive_column_present": "jobs.client",
+      "v1_0_self_test": "9/9 against the additive backend",
+      "production_data_modified_for_test": false
+    },
+    "models_preserved": {
+      "status": "pass",
+      "registry_models": 14,
+      "runtime_models": 8,
+      "creative_model_files": 6,
+      "downloads_in_this_run": 0
+    },
+    "cleanup": {
+      "resident_models": 0,
+      "gateway": "stopped",
+      "music": "stopped",
+      "test_app_instances": 0,
+      "running": ["installed AI Studio 1.1.0", "studio API 17801", "job worker"],
+      "gateway_test_token_file_removed": true,
+      "named_test_clients": "all revoked"
+    }
+  },
+  "ledger_after_verification": {
+    "events": 101,
+    "exact_token_events": 25,
+    "note": "two earlier gateway test events recorded during the parser defect remain as partial records for audit; they are not duplicated requests"
+  },
+  "installed": {
+    "version": "1.1.0",
+    "build": 2,
+    "path": "/Users/abhijeetmiskin/Applications/AI Studio.app",
+    "self_test": "13/13",
+    "signature": "adhoc"
+  }
+}

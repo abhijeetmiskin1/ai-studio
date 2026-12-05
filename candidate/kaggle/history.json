@@ -1,0 +1,20 @@
+[
+  {
+    "job_id": "aistudiogpureal2",
+    "challenge": "c8291fe277a7a2005ff55d8e5fe5ad60",
+    "accelerator": "NvidiaTeslaT4",
+    "timeout": 600,
+    "response": "abhijeetmiskin1/aistudiogpureal2 version 1",
+    "kernel": "abhijeetmiskin1/aistudiogpureal2",
+    "last_status": "COMPLETE"
+  },
+  {
+    "job_id": "aistudio-cpu-real",
+    "challenge": "",
+    "accelerator": "none",
+    "timeout": 600,
+    "response": "abhijeetmiskin1/ai-studio-cpu-real version 1",
+    "kernel": "abhijeetmiskin1/ai-studio-cpu-real",
+    "last_status": "COMPLETE"
+  }
+]

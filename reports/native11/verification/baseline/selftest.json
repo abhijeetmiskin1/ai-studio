@@ -1,0 +1,71 @@
+{
+  "passed" : 13,
+  "total" : 13,
+  "checks" : [
+    {
+      "detail" : "token available",
+      "pass" : true,
+      "name" : "token_present"
+    },
+    {
+      "name" : "api_health",
+      "pass" : true,
+      "detail" : "http 200"
+    },
+    {
+      "pass" : true,
+      "name" : "status_mode",
+      "detail" : "mode=balanced"
+    },
+    {
+      "pass" : true,
+      "name" : "api_models",
+      "detail" : "8 runtime models"
+    },
+    {
+      "detail" : "14 registry entries",
+      "name" : "registry_models",
+      "pass" : true
+    },
+    {
+      "name" : "calculator_exact",
+      "pass" : true,
+      "detail" : "17*23+9=400"
+    },
+    {
+      "detail" : "http 200",
+      "name" : "jobs_reachable",
+      "pass" : true
+    },
+    {
+      "pass" : true,
+      "detail" : "\/Users\/abhijeetmiskin\/AI-Studio\/outputs",
+      "name" : "outputs_directory"
+    },
+    {
+      "name" : "bundle_identifier",
+      "pass" : true,
+      "detail" : "com.abhijeet.aistudio.native"
+    },
+    {
+      "name" : "usage_ledger",
+      "pass" : true,
+      "detail" : "104 events, 2376 runtime tokens"
+    },
+    {
+      "pass" : true,
+      "detail" : "since 2026-11-28T14:27:41Z",
+      "name" : "usage_coverage"
+    },
+    {
+      "name" : "api_clients",
+      "pass" : true,
+      "detail" : "4 named clients"
+    },
+    {
+      "pass" : true,
+      "name" : "themes",
+      "detail" : "classic, silver, rgb"
+    }
+  ]
+}

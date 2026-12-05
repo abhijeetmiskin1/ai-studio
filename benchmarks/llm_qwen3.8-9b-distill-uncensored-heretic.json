@@ -1,0 +1,22 @@
+{
+  "model": "qwen3.8-9b-distill-uncensored-heretic",
+  "reasoning_effort": "none",
+  "throughput": {
+    "ttft_s": 0.268,
+    "total_s": 6.47,
+    "completion_tokens": 297,
+    "reasoning_tokens": 0,
+    "prompt_tokens": 45,
+    "content_tokens": 297,
+    "gen_tokens_per_s": 47.89,
+    "words": 248
+  },
+  "coding_capture": {
+    "gen_tokens_per_s": 86.46,
+    "total_s": 2.2,
+    "ttft_s": 0.163,
+    "code_chars": 710,
+    "executed": false,
+    "code": "class LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        self.cache = {}\n        self.order = []\n\n    def get(self, key) -> int:\n        if key not in self.cache:\n            return -1\n        self.order.remove(key)\n        self.order.append(key)\n        return self.cache[key]\n\n    def put(self, key, value) -> None:\n        if key in self.cache:\n            self.cache[key] = value\n            self.order.remove(key)\n            self.order.append(key)\n        else:\n            if len(self.cache) >= self.capacity:\n                lru_key = self.order.pop(0)\n                del self.cache[lru_key]\n            self.cache[key] = value\n            self.order.append(key)"
+  }
+}

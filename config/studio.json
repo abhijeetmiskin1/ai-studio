@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "studio_root": "/Users/abhijeetmiskin/AI-Studio",
+  "mode": "balanced",
+  "ports": {
+    "lmstudio": 1234,
+    "dashboard": 17800,
+    "studio_manager": 17801,
+    "image_adapter": 17802,
+    "audio_api": 17803,
+    "music_api": 17804
+  },
+  "bind": "127.0.0.1",
+  "modes": {
+    "eco": {
+      "max_context": 4096,
+      "parallel": 1,
+      "reasoning_effort": "none",
+      "max_output_tokens": 1024,
+      "heavy_jobs": 0,
+      "preferred_model": "qwen3.8-9b-distill",
+      "note": "responsiveness first; small workloads only"
+    },
+    "balanced": {
+      "max_context": 8192,
+      "parallel": 1,
+      "reasoning_effort": "none",
+      "max_output_tokens": 2048,
+      "heavy_jobs": 1,
+      "preferred_model": "qwen3.8-9b-distill",
+      "incremental_memory_target_gib": 10,
+      "note": "default; one significant GPU workload at a time"
+    },
+    "power": {
+      "max_context": 4096,
+      "parallel": 1,
+      "reasoning_effort": "low",
+      "max_output_tokens": 2048,
+      "heavy_jobs": 1,
+      "preferred_model": "qwen3.8-27b-mlx",
+      "note": "explicit selection; unload idle competitors; refuse if headroom insufficient"
+    },
+    "creative": {
+      "max_context": 0,
+      "parallel": 1,
+      "heavy_jobs": 1,
+      "preferred_model": "z-image-turbo",
+      "batch_size": 1,
+      "note": "unload LLMs before media generation; release after completion"
+    }
+  },
+  "routing": {
+    "simple_local": "qwen3.8-9b-distill",
+    "coding": "qwen3.8-9b-distill",
+    "deep_private_reasoning": "qwen3.8-27b-mlx",
+    "image_understanding": "gemma-4-12b-it-heretic",
+    "security_knowledge": "mist-8b",
+    "image_creation": "mflux-community/z-image-turbo-mflux-q4",
+    "image_editing": "flux2-klein-4b (mflux builtin; weights not yet downloaded)",
+    "fast_speech": "kokoro (not installed)",
+    "expressive_speech": "mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-4bit",
+    "speech_recognition": "mlx-community/whisper-large-v3-turbo-asr-fp16",
+    "music": "ace-step-1.5 (weights not downloaded)",
+    "embeddings": "text-embedding-nomic-embed-text-v1.5",
+    "audio_enhancement": "DeepFilterNet (not installed)"
+  },
+  "resource_policy": {
+    "incremental_memory_target_gib": 10,
+    "min_free_disk_gb": 100,
+    "max_simultaneous_downloads": 1,
+    "approval_required_above_gb": 10,
+    "pause_new_heavy_jobs_on_pressure": "yellow",
+    "never_kill_unrelated_processes": true,
+    "external_workloads_controllable": false
+  },
+  "unload_policy": "grace"
+}

@@ -1,0 +1,115 @@
+{
+  "version": "1.2.0",
+  "generated_from": "actual studio API routes and installed registry",
+  "base_url": "http://127.0.0.1:17801",
+  "auth": {
+    "scheme": "Bearer",
+    "master": "AI Studio (master) from config/api_token",
+    "clients": "named client tokens, SHA-256 stored, scopes enforced",
+    "headers": ["Authorization: Bearer <token>", "X-Studio-Request: 1"]
+  },
+  "capabilities": [
+    {
+      "id": "chat", "name": "Local chat", "method": "POST", "endpoint": "/api/jobs",
+      "models": ["qwen3.8-9b-distill", "qwen3.5-9b-heretic", "mist-8b"],
+      "scope": "chat:execute", "job": true, "cancel": true,
+      "input": {"capability": "chat", "model": "qwen3.8-9b-distill", "payload": {"messages": [{"role": "user", "content": "hi"}], "max_tokens": 256, "reasoning_effort": "none"}},
+      "output": {"id": "job id", "status": "QUEUED", "poll": "/api/jobs/{id}", "output": "/api/job-output/{id}"},
+      "estimate_mb": 6670, "verified": true
+    },
+    {
+      "id": "image", "name": "Image generation", "method": "POST", "endpoint": "/api/jobs",
+      "models": ["z-image-turbo"], "scope": "image:generate", "job": true, "cancel": true,
+      "input": {"capability": "image", "model": "z-image-turbo", "payload": {"prompt": "a brass compass on white marble", "width": 768, "height": 768, "steps": 8, "seed": 42}},
+      "output": {"artifact": "/api/artifacts/{job}", "file": "/api/artifacts/{job}/file"},
+      "estimate_mb": 5000, "verified": true
+    },
+    {
+      "id": "image_edit", "name": "Image editing", "method": "POST", "endpoint": "/api/jobs",
+      "models": ["flux2-klein-4b"], "scope": "image:edit", "job": true, "cancel": true,
+      "input": {"capability": "image_edit", "model": "flux2-klein-4b", "payload": {"image": "/Users/.../outputs/images/<studio-owned>.png", "prompt": "make it warmer", "steps": 8, "seed": 42}},
+      "output": {"artifact": "/api/artifacts/{job}", "file": "/api/artifacts/{job}/file"},
+      "estimate_mb": 5000, "verified": true
+    },
+    {
+      "id": "music", "name": "Music generation", "method": "POST", "endpoint": "/api/jobs",
+      "models": ["acestep-v15-turbo"], "scope": "music:generate", "job": true, "cancel": true,
+      "input": {"capability": "music", "model": "acestep-v15-turbo", "payload": {"caption": "calm instrumental piano", "duration": 10, "steps": 8}},
+      "output": {"artifact": "/api/artifacts/{job}", "file": "/api/artifacts/{job}/file"},
+      "estimate_mb": 9000, "verified": true, "note": "instrumental only; vocals unverified"
+    },
+    {
+      "id": "tts", "name": "Speech generation", "method": "POST", "endpoint": "/api/jobs",
+      "models": ["qwen3-tts", "kokoro"], "scope": "speech:generate", "job": true, "cancel": true,
+      "input": {"capability": "tts", "model": "qwen3-tts", "payload": {"text": "Hello from AI Studio", "voice": "serena", "lang_code": "en"}},
+      "output": {"artifact": "/api/artifacts/{job}", "file": "/api/artifacts/{job}/file"},
+      "estimate_mb": 3000, "verified": true
+    },
+    {
+      "id": "stt", "name": "Transcription", "method": "POST", "endpoint": "/api/jobs",
+      "models": ["whisper-large-v3-turbo-asr-fp16"], "scope": "audio:transcribe", "job": true, "cancel": true,
+      "input": {"capability": "stt", "model": "whisper", "payload": {"audio": "/Users/.../outputs/audio/<studio-owned>.wav", "language": "en"}},
+      "output": {"text": "/api/job-output/{id}"}, "estimate_mb": 2500, "verified": true
+    },
+    {
+      "id": "audio_op", "name": "Audio processing", "method": "POST", "endpoint": "/api/jobs",
+      "models": ["ffmpeg"], "scope": "audio:process", "job": true, "cancel": true,
+      "input": {"capability": "audio_op", "payload": {"op": "normalize", "input": "/Users/.../outputs/audio/<studio-owned>.wav"}},
+      "output": {"artifact": "/api/artifacts/{job}"}, "estimate_mb": 500, "verified": true,
+      "ops": ["normalize", "trim", "convert", "resample", "extract", "waveform", "merge", "gain", "fade"]
+    },
+    {
+      "id": "vision", "name": "Image understanding", "method": "POST", "endpoint": "/api/jobs",
+      "models": ["gemma-4-12b-it-heretic"], "scope": "vision:analyze", "job": true, "cancel": true,
+      "input": {"capability": "vision", "model": "gemma-4-12b-it-heretic", "payload": {"image": "/Users/.../outputs/attachments/<studio-owned>.png", "prompt": "Describe this image"}},
+      "output": {"text": "/api/job-output/{id}"}, "estimate_mb": 8500, "verified": true
+    },
+    {
+      "id": "rag_query", "name": "Knowledge search", "method": "POST", "endpoint": "/api/jobs",
+      "models": ["text-embedding-nomic-embed-text-v1.5"], "scope": "knowledge:read", "job": true, "cancel": true,
+      "input": {"capability": "rag_query", "payload": {"query": "dashboard port", "collection": "studio", "k": 4}},
+      "output": {"text": "/api/job-output/{id}"}, "estimate_mb": 1500, "verified": true
+    },
+    {
+      "id": "rag_answer", "name": "Grounded answer", "method": "POST", "endpoint": "/api/jobs",
+      "models": ["qwen3.8-9b-distill"], "scope": "knowledge:read", "job": true, "cancel": true,
+      "input": {"capability": "rag_answer", "payload": {"query": "question", "collection": "studio", "k": 4, "model": "qwen3.8-9b-distill"}},
+      "output": {"text": "/api/job-output/{id}"}, "estimate_mb": 6500, "verified": true
+    },
+    {
+      "id": "rag_ingest", "name": "Knowledge ingestion", "method": "POST", "endpoint": "/api/jobs",
+      "models": ["text-embedding-nomic-embed-text-v1.5"], "scope": "knowledge:write", "job": true, "cancel": true,
+      "input": {"capability": "rag_ingest", "payload": {"path": "/Users/.../document.txt", "collection": "studio"}},
+      "output": {"text": "/api/job-output/{id}"}, "estimate_mb": 6500, "verified": true
+    },
+    {
+      "id": "calc", "name": "Deterministic calculator", "method": "POST", "endpoint": "/api/calc",
+      "models": ["sympy+pint"], "scope": "calculator:execute", "job": false, "cancel": false,
+      "input": {"op": "eval", "expr": "17*23+9"}, "output": {"ok": true, "result": "400"},
+      "estimate_mb": 0, "verified": true
+    },
+    {
+      "id": "codegen", "name": "Verified code generation", "method": "POST", "endpoint": "/api/jobs",
+      "models": ["qwen3.8-9b-distill"], "scope": "code:verify", "job": true, "cancel": true,
+      "input": {"capability": "codegen", "model": "qwen3.8-9b-distill", "payload": {"task": "write a function", "tests": "assert ...", "rounds": 1}},
+      "output": {"text": "/api/job-output/{id}"}, "estimate_mb": 6500, "verified": true,
+      "note": "sandbox-exec limited; no unrestricted shell"
+    },
+    {
+      "id": "model_load", "name": "Load model", "method": "POST", "endpoint": "/api/models/{id}/load",
+      "models": ["installed models"], "scope": "models:manage", "job": true, "cancel": true,
+      "input": {"context": 8192, "ttl": 600}, "output": {"id": "job id"}, "estimate_mb": 7000, "verified": true
+    },
+    {
+      "id": "model_unload", "name": "Unload model", "method": "POST", "endpoint": "/api/models/{id}/unload",
+      "models": ["installed models"], "scope": "models:manage", "job": true, "cancel": true,
+      "input": {}, "output": {"id": "job id"}, "estimate_mb": 0, "verified": true
+    },
+    {
+      "id": "jobs", "name": "Job lifecycle", "method": "GET", "endpoint": "/api/jobs",
+      "scope": "jobs:read", "job": false, "cancel": false,
+      "input": {}, "output": {"jobs": []}, "verified": true,
+      "related": ["/api/jobs/{id}", "/api/jobs/{id}/wait", "/api/jobs/{id}/cancel", "/api/artifacts/{id}"]
+    }
+  ]
+}

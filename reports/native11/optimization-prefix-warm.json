@@ -1,0 +1,58 @@
+{
+  "label": "prefix-warm",
+  "model": "qwen3.8-9b-distill",
+  "runs": [
+    {
+      "tag": "warmup",
+      "http": 200,
+      "prompt_tokens": 1872,
+      "completion_tokens": 61,
+      "reasoning_tokens": 0,
+      "ttft_s": 1.806,
+      "total_s": 2.647,
+      "decode_tps": 71.37,
+      "prefill_tps": 1036.3,
+      "chars": 306,
+      "content_head": "- The studio scheduler records a job upon receiving a user message and estimates its memory requirements.\n- After waiting for admission, it acquires a model lea"
+    },
+    {
+      "tag": "trial1",
+      "http": 200,
+      "prompt_tokens": 1872,
+      "completion_tokens": 70,
+      "reasoning_tokens": 0,
+      "ttft_s": 0.05,
+      "total_s": 1.081,
+      "decode_tps": 66.93,
+      "prefill_tps": 37578.01,
+      "chars": 358,
+      "content_head": "- The studio scheduler records a job upon receiving a user message and estimates its memory requirements.\n- After waiting for admission and acquiring a model le"
+    },
+    {
+      "tag": "trial2",
+      "http": 200,
+      "prompt_tokens": 1872,
+      "completion_tokens": 65,
+      "reasoning_tokens": 0,
+      "ttft_s": 0.039,
+      "total_s": 1.017,
+      "decode_tps": 65.48,
+      "prefill_tps": 47734.81,
+      "chars": 323,
+      "content_head": "- The studio scheduler records a job upon receiving a user message and estimates its memory requirements.\n- After waiting for admission and acquiring a model le"
+    },
+    {
+      "tag": "trial3",
+      "http": 200,
+      "prompt_tokens": 1872,
+      "completion_tokens": 74,
+      "reasoning_tokens": 0,
+      "ttft_s": 0.042,
+      "total_s": 1.288,
+      "decode_tps": 58.59,
+      "prefill_tps": 44777.95,
+      "chars": 394,
+      "content_head": "- The studio scheduler records a job upon receiving a user message and estimates its memory requirements before proceeding.\n- After waiting for admission, the s"
+    }
+  ]
+}

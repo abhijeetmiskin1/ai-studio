@@ -1,0 +1,355 @@
+import AppKit
+import SwiftUI
+
+struct ModelLibraryView: View {
+    @EnvironmentObject private var state: AppState
+    @StateObject private var registry = RegistryStore.shared
+    @StateObject private var prefs = PreferencesStore.shared
+
+    enum Filter: String, CaseIterable, Identifiable {
+        case all, llm, vision, embeddings, image, speech, transcription, music, loaded, unloaded, heavy, verified, favorites
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .all: return "All"
+            case .llm: return "LLMs"
+            case .vision: return "Vision"
+            case .embeddings: return "Embeddings"
+            case .image: return "Image"
+            case .speech: return "Speech"
+            case .transcription: return "Transcription"
+            case .music: return "Music"
+            case .loaded: return "Loaded"
+            case .unloaded: return "Unloaded"
+            case .heavy: return "Heavy (>10 GB)"
+            case .verified: return "Verified"
+            case .favorites: return "Favorites"
+            }
+        }
+    }
+    enum SortKey: String, CaseIterable, Identifiable {
+        case name, size, runtime, state
+        var id: String { rawValue }
+        var title: String { rawValue.capitalized }
+    }
+
+    @State private var filter: Filter = .all
+    @State private var sort: SortKey = .name
+    @State private var search = ""
+    @State private var selection: StudioModel.ID?
+    @State private var showLoad = false
+    @State private var loadContext = 8192
+
+    var body: some View {
+        VStack(spacing: 0) {
+            toolbar
+            Divider()
+            HSplitView {
+                list.frame(minWidth: 380)
+                detail.frame(minWidth: 300, idealWidth: 360)
+            }
+        }
+        .background(Theme.background)
+        .searchable(text: $search, placement: .toolbar, prompt: "Search models")
+        .onAppear { registry.loadIfNeeded() }
+        .sheet(isPresented: $showLoad) {
+            if let selected = selectedModel { LoadModelSheet(model: selected, context: $loadContext) }
+        }
+    }
+
+    private var toolbar: some View {
+        HStack(spacing: 10) {
+            Picker("Filter", selection: $filter) {
+                ForEach(Filter.allCases) { Text($0.title).tag($0) }
+            }
+            .labelsHidden().frame(width: 150)
+            Picker("Sort", selection: $sort) {
+                ForEach(SortKey.allCases) { Text($0.title).tag($0) }
+            }
+            .labelsHidden().frame(width: 110)
+            Spacer()
+            Text("\(filtered.count) of \(state.models.count)")
+                .font(.system(size: 11)).foregroundStyle(Theme.textSecondary).monospacedDigit()
+            Button { Task { await state.refresh(full: true) } } label: {
+                Image(systemName: "arrow.clockwise")
+            }.buttonStyle(.borderless)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 9)
+    }
+
+    private var list: some View {
+        VStack(spacing: 0) {
+            headerRow
+            Divider()
+            if filtered.isEmpty {
+                EmptyState(symbol: "cube.box", title: "No models match",
+                           message: "Adjust the filter or search text. All fourteen installed models remain available.")
+            } else {
+                List(selection: $selection) {
+                    ForEach(filtered) { model in row(model).tag(model.id) }
+                }
+                .listStyle(.inset)
+            }
+        }
+    }
+
+    private var headerRow: some View {
+        HStack(spacing: 8) {
+            Text("MODEL").frame(maxWidth: .infinity, alignment: .leading)
+            Text("RUNTIME").frame(width: 92, alignment: .leading)
+            Text("QUANT").frame(width: 74, alignment: .leading)
+            Text("SIZE").frame(width: 62, alignment: .trailing)
+            Text("STATE").frame(width: 70, alignment: .trailing)
+        }
+        .font(.system(size: 9.5, weight: .semibold)).tracking(0.5)
+        .foregroundStyle(Theme.textSecondary)
+        .padding(.horizontal, 14).padding(.vertical, 7)
+    }
+
+    private func row(_ model: StudioModel) -> some View {
+        let reg = registry.model(id: model.id)
+        let leaseCount = state.leases.filter { $0.model == model.id }.count
+        return HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 5) {
+                    if prefs.prefs.favorites.contains(model.id) {
+                        Image(systemName: "star.fill").font(.system(size: 8)).foregroundStyle(Theme.gold)
+                    }
+                    Text(model.id).font(.system(size: 12, weight: .medium)).lineLimit(1)
+                }
+                Text(model.publisher ?? reg?.publisher ?? "Unknown publisher")
+                    .font(.system(size: 10)).foregroundStyle(Theme.textSecondary).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(shortRuntime(model)).font(.system(size: 10.5))
+                .foregroundStyle(Theme.textSecondary).frame(width: 92, alignment: .leading)
+            Text(model.quantization ?? reg?.quant ?? "—").font(.system(size: 10.5))
+                .foregroundStyle(Theme.textSecondary).frame(width: 74, alignment: .leading)
+            Text(sizeText(reg)).font(.system(size: 10.5)).monospacedDigit()
+                .foregroundStyle(Theme.textSecondary).frame(width: 62, alignment: .trailing)
+            HStack(spacing: 4) {
+                if leaseCount > 0 { Text("\(leaseCount)L").font(.system(size: 9)).foregroundStyle(Theme.gold) }
+                Text(model.isLoaded ? "Loaded" : "Idle")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(model.isLoaded ? Theme.success : Theme.textSecondary)
+            }
+            .frame(width: 70, alignment: .trailing)
+        }
+        .padding(.vertical, 3)
+    }
+
+    @ViewBuilder private var detail: some View {
+        if let model = selectedModel {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(model.id).font(.system(size: 16, weight: .semibold))
+                        Text(registry.model(id: model.id)?.source ?? "source unknown")
+                            .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                            .textSelection(.enabled)
+                    }
+                    HStack(spacing: 6) {
+                        StatusPill(text: model.isLoaded ? "LOADED" : "IDLE",
+                                   color: model.isLoaded ? Theme.success : Theme.textSecondary)
+                        if let verified = registry.model(id: model.id)?.verified, verified {
+                            StatusPill(text: "VERIFIED", color: Theme.success)
+                        }
+                        if let lease = state.leases.first(where: { $0.model == model.id }) {
+                            StatusPill(text: "LEASED · \(lease.jobId ?? "")", color: Theme.gold)
+                        }
+                    }
+                    SectionCard(title: "Specification") {
+                        field("Architecture", model.arch ?? "Unknown")
+                        field("Quantization", model.quantization ?? registry.model(id: model.id)?.quant ?? "Unknown")
+                        field("Parameters", model.type ?? "Unknown")
+                        field("Size on disk", sizeText(registry.model(id: model.id)))
+                        field("Runtime", registry.model(id: model.id)?.runtime ?? shortRuntime(model))
+                        field("Context", model.maxContext.map(String.init) ?? "Unknown")
+                        field("Licence", registry.model(id: model.id)?.license ?? "Unverified")
+                        field("Revision", registry.model(id: model.id)?.revision ?? "Unverified")
+                        field("Integrity", registry.model(id: model.id)?.integrity ?? "Unverified")
+                    }
+                    SectionCard(title: "Measured") {
+                        if let usage = state.usage.first(where: { $0.model == model.id }) {
+                            field("Peak memory", usage.peakMemoryMb.map { "\($0) MB" } ?? "Unknown")
+                            field("Last used", usage.lastUsedAt ?? "Unknown")
+                            field("Load count", usage.loadCount.map(String.init) ?? "Unknown")
+                        } else {
+                            Text("No local measurement yet for this model.")
+                                .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                        }
+                        if let bench = benchmarkScore(for: model.id) {
+                            field("Local benchmark", String(format: "%.1f / 100", bench))
+                        }
+                        if let cap = registry.model(id: model.id)?.capabilitiesVerified, !cap.isEmpty {
+                            field("Verified capabilities", cap.joined(separator: ", "))
+                        }
+                        if let limits = registry.model(id: model.id)?.knownLimitations, !limits.isEmpty {
+                            field("Known limitations", limits.joined(separator: "; "))
+                        }
+                    }
+                    HStack(spacing: 8) {
+                        Button("Load…") { showLoad = true }
+                            .buttonStyle(GoldButtonStyle())
+                            .disabled(model.isLoaded)
+                        Button("Unload Studio Models") { Task { await state.unloadAll() } }
+                            .buttonStyle(QuietButtonStyle())
+                        Menu {
+                            Button("Copy identifier") {
+                                NSPasteboard.general.clearContents()
+                                NSPasteboard.general.setString(model.id, forType: .string)
+                            }
+                            Button(prefs.prefs.favorites.contains(model.id) ? "Remove favorite" : "Add favorite") {
+                                prefs.toggleFavorite(model.id)
+                            }
+                            if let source = registry.model(id: model.id)?.source,
+                               let url = URL(string: "https://huggingface.co/\(source)") {
+                                Button("Open upstream source") { NSWorkspace.shared.open(url) }
+                            }
+                            Button("Open model folder") {
+                                NSWorkspace.shared.open(URL(fileURLWithPath: NSHomeDirectory())
+                                    .appendingPathComponent(".lmstudio/models"))
+                            }
+                        } label: { Text("More") }
+                        .menuStyle(.borderlessButton).frame(width: 60)
+                    }
+                    if model.isLoaded {
+                        Text("To stop a running generation, use Jobs. Unloading releases the model.")
+                            .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                    }
+                }
+                .padding(16)
+            }
+            .background(Theme.surface)
+        } else {
+            EmptyState(symbol: "sidebar.right", title: "Select a model",
+                       message: "Inspect runtime state, licence, measured memory and load controls.")
+        }
+    }
+
+    private func field(_ label: String, _ value: String) -> some View {
+        HStack(alignment: .top) {
+            Text(label).font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                .frame(width: 118, alignment: .leading)
+            Text(value).font(.system(size: 11)).foregroundStyle(Theme.textPrimary)
+                .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    // MARK: Derived
+
+    private var selectedModel: StudioModel? { state.models.first { $0.id == selection } }
+
+    private var filtered: [StudioModel] {
+        var items = state.models
+        if !search.isEmpty {
+            items = items.filter {
+                $0.id.localizedCaseInsensitiveContains(search) ||
+                ($0.publisher ?? "").localizedCaseInsensitiveContains(search) ||
+                ($0.arch ?? "").localizedCaseInsensitiveContains(search)
+            }
+        }
+        items = items.filter { model in
+            switch filter {
+            case .all: return true
+            case .llm: return kind(model) == .llm
+            case .vision: return kind(model) == .vision
+            case .embeddings: return kind(model) == .embedding
+            case .image: return kind(model) == .image
+            case .speech: return kind(model) == .speech
+            case .transcription: return kind(model) == .transcription
+            case .music: return kind(model) == .music
+            case .loaded: return model.isLoaded
+            case .unloaded: return !model.isLoaded
+            case .heavy: return (registry.model(id: model.id)?.sizeGB ?? 0) > 10
+            case .verified: return registry.model(id: model.id)?.verified == true
+            case .favorites: return prefs.prefs.favorites.contains(model.id)
+            }
+        }
+        switch sort {
+        case .name: items.sort { $0.id < $1.id }
+        case .size: items.sort { (registry.model(id: $0.id)?.sizeGB ?? 0) > (registry.model(id: $1.id)?.sizeGB ?? 0) }
+        case .runtime: items.sort { shortRuntime($0) < shortRuntime($1) }
+        case .state: items.sort { ($0.isLoaded ? 0 : 1, $0.id) < ($1.isLoaded ? 0 : 1, $1.id) }
+        }
+        return items
+    }
+
+    private enum Kind { case llm, vision, embedding, image, speech, transcription, music }
+    private func kind(_ model: StudioModel) -> Kind {
+        let id = model.id.lowercased()
+        if id.contains("embed") || model.type == "embedding" { return .embedding }
+        if id.contains("z-image") || id.contains("flux") { return .image }
+        if id.contains("tts") || id.contains("kokoro") { return .speech }
+        if id.contains("whisper") { return .transcription }
+        if id.contains("ace-step") { return .music }
+        if (registry.model(id: model.id)?.tasks ?? []).contains("vision") || model.type == "vlm" { return .vision }
+        return .llm
+    }
+
+    private func shortRuntime(_ model: StudioModel) -> String {
+        if model.id.contains("27b") { return "MLX" }
+        if model.type == "embedding" { return "llama.cpp" }
+        return "llama.cpp"
+    }
+
+    private func sizeText(_ reg: RegistryModel?) -> String {
+        guard let gb = reg?.sizeGB else { return "Unknown" }
+        return String(format: "%.1f GB", gb)
+    }
+
+    private func benchmarkScore(for id: String) -> Double? {
+        state.benchmarks.first { $0.name.contains(id) }?.data?.weightedScore
+    }
+}
+
+struct LoadModelSheet: View {
+    @EnvironmentObject private var state: AppState
+    @Environment(\.dismiss) private var dismiss
+    let model: StudioModel
+    @Binding var context: Int
+    @State private var submitting = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Load \(model.id)").font(.system(size: 15, weight: .semibold))
+            Text("The request is queued through the studio scheduler. Admission is decided by the backend.")
+                .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+            SectionCard {
+                Picker("Context length", selection: $context) {
+                    Text("2048").tag(2048)
+                    Text("4096").tag(4096)
+                    Text("8192").tag(8192)
+                    Text("16384").tag(16384)
+                }
+                HStack {
+                    Text("Admission headroom").font(.system(size: 11))
+                        .foregroundStyle(Theme.textSecondary)
+                    Spacer()
+                    Text("\(state.status?.memory?.admissionMb ?? 0) MB")
+                        .font(.system(size: 11, weight: .medium)).monospacedDigit()
+                }
+                HStack {
+                    Text("Mode").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                    Spacer()
+                    Text((state.status?.mode ?? "balanced").capitalized).font(.system(size: 11))
+                }
+            }
+            HStack {
+                Spacer()
+                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(submitting ? "Queueing…" : "Load") {
+                    submitting = true
+                    Task {
+                        await state.loadModel(model.id, context: context)
+                        dismiss()
+                    }
+                }
+                .buttonStyle(GoldButtonStyle())
+                .disabled(submitting)
+            }
+        }
+        .padding(18)
+        .frame(width: 420)
+    }
+}

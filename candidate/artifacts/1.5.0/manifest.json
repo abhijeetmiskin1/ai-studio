@@ -1,0 +1,33 @@
+{
+  "version": "1.5.0",
+  "build": 1,
+  "bundle": "native/AIStudio/build/AI Studio 1.5.0.app",
+  "file_count": 5,
+  "files": [
+    {
+      "path": "Contents/Info.plist",
+      "size": 1340,
+      "sha256": "5967a7d535b59023871702ce99f21a8af65bd72a01eed0561263b8fe982d373c"
+    },
+    {
+      "path": "Contents/PkgInfo",
+      "size": 8,
+      "sha256": "82502191c9484b04d685374f9879a0066069c49b8acae7a04b01d38d07e8eca0"
+    },
+    {
+      "path": "Contents/_CodeSignature/CodeResources",
+      "size": 2446,
+      "sha256": "474517c84ef47e843b6a8ad080acf03411edb57016262ef187a419ffa69f8689"
+    },
+    {
+      "path": "Contents/MacOS/AIStudio",
+      "size": 15479120,
+      "sha256": "65adbc5541f5277c39fd975d4fba26a67b6ebbc575c3518cb61ca4bc75fd155c"
+    },
+    {
+      "path": "Contents/Resources/AppIcon.icns",
+      "size": 240331,
+      "sha256": "58243ceed71905071fd71826c43c144fbd6c319e09abaf16592ce5f5f0478495"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "release": "AI Studio 1.0.0 (native)",
+  "date": "2026-11-29",
+  "bundle": "~/Applications/AI Studio.app",
+  "bundle_id": "com.abhijeet.aistudio.native",
+  "architecture": "arm64",
+  "signing": "adhoc",
+  "summary": { "PASS": 9, "PARTIAL": 1, "NOT_VERIFIED": 3, "total": 13 },
+  "checks": [
+    { "id": 1, "name": "Native bundle installed", "status": "PASS", "evidence": "~/Applications/AI Studio.app, 5.3 MB, arm64" },
+    { "id": 2, "name": "Bundle identifier and version", "status": "PASS", "evidence": "com.abhijeet.aistudio.native 1.0.0 (1)" },
+    { "id": 3, "name": "Code signature valid", "status": "PASS", "evidence": "codesign --verify: valid on disk; Signature=adhoc (not notarised)" },
+    { "id": 4, "name": "Native self-test", "status": "PASS", "evidence": "9/9 checks, exit 0 (token, health, mode, models, registry, calc, jobs, outputs, bundle id)" },
+    { "id": 5, "name": "Live chat request through native client", "status": "PASS", "evidence": "job abb5996e1182 COMPLETED, content NATIVE_SMOKE_OK" },
+    { "id": 6, "name": "Model registry preserved", "status": "PASS", "evidence": "14 registry models; 8 LM Studio runtime models" },
+    { "id": 7, "name": "Gateway start/stop control", "status": "PASS", "evidence": "health 200 after start; zero listeners on 17807 after stop" },
+    { "id": 8, "name": "Single worker / no duplicate services", "status": "PASS", "evidence": "exactly one job-worker process" },
+    { "id": 9, "name": "Idle state leaves no model loaded", "status": "PASS", "evidence": "0 models loaded after unload" },
+    { "id": 10, "name": "Frontend memory footprint", "status": "PASS", "evidence": "99.6 MB RSS (target <200 MB)" },
+    { "id": 11, "name": "Visual appearance and interaction", "status": "NOT_VERIFIED", "evidence": "screencapture blocked: could not create image from display; no Screen Recording permission" },
+    { "id": 12, "name": "Creative workspaces driven end-to-end through UI", "status": "PARTIAL", "evidence": "endpoints and artifacts verified in V4; native screens not automation-driven" },
+    { "id": 13, "name": "V4 backend acceptance preserved", "status": "PASS", "evidence": "ACCEPTANCE_RESULTS_V4.json: 59 PASS / 1 PARTIAL / 60; unchanged" }
+  ],
+  "not_verified": [
+    "Pixel-level UI appearance and keyboard/focus behaviour",
+    "Menu-bar actions by interaction (process and code verified only)",
+    "Music vocals/lyrics and sound effects (backend/licence limits, unchanged)"
+  ]
+}

@@ -1,0 +1,919 @@
+#!/bin/bash
+# job-worker — executes studio-owned jobs from the SQLite registry.
+# Single-worker by design; holds one heavy-workload lock at a time.
+# Fixed executables, allowlisted capabilities, validated arguments, no eval.
+set -uo pipefail
+
+. "${AI_STUDIO_ROOT:-${HOME}/AI-Studio}/scripts/studio-lib.sh"
+
+STUDIO="${AI_STUDIO_ROOT:-${HOME}/AI-Studio}"
+OUTROOT="${STUDIO}/outputs"
+LOGDIR="${STUDIO}/logs/jobs"
+RECEIPTS="${OUTROOT}/receipts"
+MFLUX="${HOME}/.local/bin/mflux-generate-z-image-turbo"
+MFLUX_EDIT="${HOME}/.local/bin/mflux-generate-flux2-edit"
+MLXAUDIO="${HOME}/.local/share/uv/tools/mlx-audio/bin/python"
+RAGPY="${STUDIO}/environments/rag/bin/python"
+mkdir -p "$LOGDIR" "$RECEIPTS"
+
+log() { printf '%s worker %s\n' "$(now_iso)" "$*" >> "${STUDIO}/logs/worker.log"; }
+
+is_int() { [[ "${1:-}" =~ ^-?[0-9]+$ ]]; }
+# Canonical path confinement: resolve the parent, then require the result
+# to stay under the allowed base. Prevents ../ escapes and symlink tricks.
+confine() {
+  local p="$1" base="$2" d b real
+  [ -n "$p" ] || return 1
+  d=$(dirname "$p"); b=$(basename "$p")
+  [ -d "$d" ] || return 1
+  real=$(cd "$d" 2>/dev/null && pwd)/$b
+  case "$real" in "$base"/*) return 0 ;; *) return 1 ;; esac
+}
+valid_model() { [[ "${1:-}" =~ ^[A-Za-z0-9._/-]+$ ]] && [[ "${1:-}" != *..* ]]; }
+valid_voice() { [[ "${1:-}" =~ ^(serena|vivian|uncle_fu|ryan|aiden|ono_anna|sohee|eric|dylan|af_heart|af_bella|af_alloy|af_aoede|am_adam)$ ]]; }
+valid_lang() { [[ "${1:-}" =~ ^[a-z]{2}$ ]]; }
+
+# Recover jobs left mid-flight by a previous crash.
+recover_stale() {
+  local rows
+  rows=$(db_json job-active 2>/dev/null)
+  [ -z "$rows" ] && return
+  echo "$rows" | jq -r '.[] | select(.state=="LOADING" or .state=="RUNNING" or .state=="VALIDATING" or .state=="CANCELLING") | .id' 2>/dev/null |
+  while IFS= read -r id; do
+    [ -z "$id" ] && continue
+    local row pid
+    row=$(db_json job-get --id "$id" 2>/dev/null)
+    pid=$(field "$row" pid)
+    if is_int "${pid:-}" && [ "$pid" -gt 1 ] && kill -0 "$pid" 2>/dev/null; then
+      kill -TERM "$pid" 2>/dev/null || true
+      sleep 2
+      kill -KILL "$pid" 2>/dev/null || true
+    fi
+    lock_release "$id"
+    db job-set --id "$id" --state INTERRUPTED --error "worker restart" >/dev/null
+    db event --job "$id" --kind interrupted --detail "recovered after restart; orphaned child stopped" >/dev/null
+    log "recovered $id -> INTERRUPTED"
+  done
+}
+
+# ---------------------------------------------------------------- dispatch
+# Sets globals: CMD (array), OUTPATH, RESULT_KIND
+build_command() {
+  local cap="$1" model="$2" payload="$3" id="$4"
+  CMD=(); OUTPATH=""; RESULT_KIND="file"
+
+  case "$cap" in
+    model_load)
+      local ctx par ttl
+      ctx=$(jq -r '.context // 8192' <<<"$payload")
+      par=$(jq -r '.parallel // 1' <<<"$payload")
+      ttl=$(jq -r '.ttl // 600' <<<"$payload")
+      is_int "$ctx" && is_int "$par" && is_int "$ttl" || return 20
+      [ "$ctx" -lt 512 ] || [ "$ctx" -gt 131072 ] && return 20
+      valid_model "$model" || return 21
+      CMD=(lms load "$model" -c "$ctx" --parallel "$par" --gpu max --ttl "$ttl" -y)
+      RESULT_KIND="model"
+      ;;
+    model_unload)
+      CMD=(lms unload --all)
+      RESULT_KIND="model"
+      ;;
+    vision)
+      local vimg vprompt vb64 vreq
+      vimg=$(jq -r '.image // empty' <<<"$payload")
+      vprompt=$(jq -r '.prompt // "Describe this image in one sentence."' <<<"$payload")
+      confine "$vimg" "$OUTROOT" || return 22
+      [ -f "$vimg" ] || return 22
+      valid_model "$model" || return 21
+      vb64=$(base64 -i "$vimg" | tr -d '\n')
+      OUTPATH="${OUTROOT}/chat/${id}.json"
+      vreq="${LOGDIR}/${id}.request.json"
+      jq -n --arg m "$model" --arg p "$vprompt" --arg b "$vb64" \
+        '{model:$m,max_tokens:220,temperature:0,reasoning_effort:"none",messages:[{role:"user",content:[{type:"text",text:$p},{type:"image_url",image_url:{url:("data:image/png;base64,"+$b)}}]}]}' > "$vreq"
+      CMD=(curl -sS -m 300 -H "Content-Type: application/json" -d @"$vreq" "http://127.0.0.1:1234/v1/chat/completions")
+      RESULT_KIND="chat"
+      ;;
+    chat)
+      valid_model "$model" || return 21
+      OUTPATH="${OUTROOT}/chat/${id}.json"
+      mkdir -p "${OUTROOT}/chat"
+      local req="${LOGDIR}/${id}.request.json"
+      jq -c --arg m "$model" '{model:$m, messages:.messages, max_tokens:(.max_tokens//512), temperature:(.temperature//0.2), reasoning_effort:(.reasoning_effort//"none"), tools:(.tools//null), tool_choice:(.tool_choice//null)} | with_entries(select(.value != null))' <<<"$payload" > "$req"
+      # Deterministic tool: if a calc expression is supplied, compute it exactly
+      # and inject the verified value as a system constraint.
+      local calc_expr calc_res
+      calc_expr=$(jq -r '.calc_expr // empty' <<<"$payload")
+      if [ -n "$calc_expr" ]; then
+        calc_res=$(curl -s -m 8 -X POST "http://127.0.0.1:${AI_STUDIO_CALC_PORT:-17806}/calc" \
+          -H "Authorization: Bearer $(cat "$STUDIO/config/api_token")" \
+          -H 'Content-Type: application/json' -H 'X-Studio-Request: 1' \
+          -d "$(jq -cn --arg e "$calc_expr" '{op:"eval",expr:$e}')" \
+          | jq -r 'if .ok then .result else empty end' 2>/dev/null)
+        if [ -n "$calc_res" ]; then
+          jq -c --arg v "$calc_res" --arg e "$calc_expr" \
+            '.messages = ([{role:"system",content:("Verified deterministic result: "+$e+" = "+$v+". Use this exact value. Do not recompute or contradict it.")}] + .messages)' \
+            "$req" > "${req}.tmp" && mv "${req}.tmp" "$req"
+          db event --job "$id" --kind calc_verified --detail "$calc_expr=$calc_res" >/dev/null
+        fi
+      fi
+      CMD=(curl -sS -m 300 -H "Content-Type: application/json" -d @"$req" "http://127.0.0.1:1234/v1/chat/completions")
+      RESULT_KIND="chat"
+      ;;
+    image)
+      local w h steps seed
+      w=$(jq -r '.width // 512' <<<"$payload"); h=$(jq -r '.height // 512' <<<"$payload")
+      steps=$(jq -r '.steps // 8' <<<"$payload"); seed=$(jq -r '.seed // 42' <<<"$payload")
+      is_int "$w" && is_int "$h" && is_int "$steps" && is_int "$seed" || return 20
+      [ "$w" -lt 128 ] || [ "$w" -gt 1536 ] && return 20
+      [ "$h" -lt 128 ] || [ "$h" -gt 1536 ] && return 20
+      [ "$steps" -lt 1 ] || [ "$steps" -gt 50 ] && return 20
+      OUTPATH="${OUTROOT}/images/${id}.png"
+      CMD=(env HF_HUB_OFFLINE=1 "$MFLUX" --model mflux-community/z-image-turbo-mflux-q4 --base-model z-image-turbo --prompt "$(jq -r '.prompt' <<<"$payload")" --width "$w" --height "$h" --steps "$steps" --seed "$seed" --low-ram --output "$OUTPATH")
+      ;;
+    image_edit)
+      local steps seed input
+      steps=$(jq -r '.steps // 8' <<<"$payload"); seed=$(jq -r '.seed // 42' <<<"$payload")
+      input=$(jq -r '.image // empty' <<<"$payload")
+      is_int "$steps" && is_int "$seed" || return 20
+      confine "$input" "${OUTROOT}/images" || return 22
+      [ -f "$input" ] || return 22
+      OUTPATH="${OUTROOT}/images/${id}-edited.png"
+      CMD=(env HF_HUB_OFFLINE=1 "$MFLUX_EDIT" --model mflux-community/flux2-klein-4b-mflux-q4 --base-model flux2-klein-4b --image-paths "$input" --prompt "$(jq -r '.prompt' <<<"$payload")" --steps "$steps" --seed "$seed" --low-ram --output "$OUTPATH")
+      ;;
+    tts)
+      local voice lang
+      voice=$(jq -r '.voice // "serena"' <<<"$payload")
+      lang=$(jq -r '.lang_code // "en"' <<<"$payload")
+      valid_voice "$voice" || return 23
+      valid_lang "$lang" || return 23
+      OUTPATH="${OUTROOT}/audio/${id}"
+      local tts_model="mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-4bit"
+      case "$model" in kokoro|*[Kk]okoro*) tts_model="mlx-community/Kokoro-82M-bf16" ;; esac
+      if [ "$tts_model" = "mlx-community/Kokoro-82M-bf16" ]; then
+        case "$voice" in
+          af_bella|af_heart|af_alloy|af_aoede|am_adam|am_michael|if_sara|zf_xiaoxiao|zf_xiaobei|zf_xiaoni|zm_yunxia|em_santa|pm_alex) ;;
+          *) voice="af_bella" ;;
+        esac
+      fi
+      CMD=("$MLXAUDIO" -m mlx_audio.tts.generate --model "$tts_model" --text "$(jq -r '.text' <<<"$payload")" --voice "$voice" --lang_code "$lang" --output_path "${OUTROOT}/audio" --file_prefix "$id")
+      RESULT_KIND="tts"
+      ;;
+    stt)
+      local audio lang
+      audio=$(jq -r '.audio // empty' <<<"$payload")
+      lang=$(jq -r '.language // "en"' <<<"$payload")
+      confine "$audio" "$OUTROOT" || return 22
+      [ -f "$audio" ] || return 22
+      valid_lang "$lang" || return 23
+      OUTPATH="${OUTROOT}/audio/${id}-transcript"
+      CMD=("$MLXAUDIO" -m mlx_audio.stt.generate --model mlx-community/whisper-large-v3-turbo-asr-fp16 --audio "$audio" --output-path "$OUTPATH" --format txt --language "$lang")
+      RESULT_KIND="stt"
+      ;;
+    benchmark)
+      valid_model "$model" || return 21
+      OUTPATH="${STUDIO}/benchmarks/${id}.json"
+      CMD=(python3 -I "${STUDIO}/scripts/bench_llm.py" "$model" none)
+      RESULT_KIND="stdout"
+      ;;
+    rag_ingest)
+      OUTPATH="${OUTROOT}/documents/${id}.json"
+      CMD=("$RAGPY" -I "${STUDIO}/scripts/rag.py" ingest --path "$(jq -r '.path' <<<"$payload")" --collection "$(jq -r '.collection // "default"' <<<"$payload")")
+      RESULT_KIND="stdout"
+      ;;
+    codegen)
+      local task tests rounds
+      task=$(jq -r '.task // empty' <<<"$payload")
+      tests=$(jq -r '.tests // empty' <<<"$payload")
+      rounds=$(jq -r '.rounds // 2' <<<"$payload")
+      [ -z "$task" ] && return 20
+      is_int "$rounds" || return 20
+      [ "$rounds" -lt 1 ] || [ "$rounds" -gt 3 ] && return 20
+      if [ -n "$tests" ]; then
+        confine "$tests" "${STUDIO}/documents" || return 22
+        [ -f "$tests" ] || return 22
+      fi
+      valid_model "$model" || return 21
+      OUTPATH="${OUTROOT}/documents/${id}.json"
+      CMD=("${STUDIO}/scripts/codegen.sh" "$task" "$model" "$tests" "$rounds")
+      RESULT_KIND="stdout"
+      ;;
+    rag_answer)
+      local rmodel="${model:-$(jq -r '.model // "qwen3.8-9b-distill"' <<<"$payload")}"
+      valid_model "$rmodel" || return 21
+      OUTPATH="${OUTROOT}/documents/${id}.json"
+      CMD=("$RAGPY" -I "${STUDIO}/scripts/rag.py" answer --text "$(jq -r '.query' <<<"$payload")" --collection "$(jq -r '.collection // "default"' <<<"$payload")" --k "$(jq -r '.k // 5' <<<"$payload")" --model "$rmodel")
+      RESULT_KIND="stdout"
+      ;;
+    rag_query)
+      OUTPATH="${OUTROOT}/documents/${id}.json"
+      CMD=("$RAGPY" -I "${STUDIO}/scripts/rag.py" query --text "$(jq -r '.query' <<<"$payload")" --collection "$(jq -r '.collection // "default"' <<<"$payload")" --k "$(jq -r '.k // 5' <<<"$payload")")
+      RESULT_KIND="stdout"
+      ;;
+    music)
+      local caption dur msteps
+      caption=$(jq -r '.caption // .prompt // empty' <<<"$payload")
+      dur=$(jq -r '.duration // 15' <<<"$payload")
+      msteps=$(jq -r '.steps // 8' <<<"$payload")
+      [ -z "$caption" ] && return 20
+      is_int "$dur" && is_int "$msteps" || return 20
+      [ "$dur" -lt 3 ] || [ "$dur" -gt 60 ] && return 20
+      [ "$msteps" -lt 1 ] || [ "$msteps" -gt 50 ] && return 20
+      OUTPATH="${OUTROOT}/music/${id}.wav"
+      CMD=("${STUDIO}/scripts/music_gen.sh" "$caption" "$dur" "$msteps" "$OUTPATH")
+      RESULT_KIND="file"
+      ;;
+    audio_op)
+      local op input ext rate
+      op=$(jq -r '.op // empty' <<<"$payload")
+      if [ "$op" = "merge" ]; then
+        local ins count
+        ins=$(jq -r '.inputs[]? // empty' <<<"$payload")
+        count=$(printf '%s\n' "$ins" | grep -c .)
+        if [ "$count" -lt 2 ] || [ "$count" -gt 8 ]; then
+          return 20
+        fi
+        while IFS= read -r p; do
+          [ -z "$p" ] && continue
+          confine "$p" "$OUTROOT" || return 22
+          [ -f "$p" ] || return 26
+        done <<< "$ins"
+        OUTPATH="${OUTROOT}/audio/${id}-merged.wav"
+        local ins_arr
+        mapfile -t ins_arr <<< "$ins"
+        CMD=(env "${STUDIO}/scripts/audio_tools.sh" merge "$OUTPATH" "${ins_arr[@]}")
+        return 0
+      fi
+      input=$(jq -r '.input // empty' <<<"$payload")
+      case "$input" in "${OUTROOT}/"*) ;; *) return 22 ;; esac
+      [ -f "$input" ] || return 22
+      case "$op" in
+        normalize) OUTPATH="${OUTROOT}/audio/${id}-normalised.wav" ;;
+        trim) OUTPATH="${OUTROOT}/audio/${id}-trimmed.wav" ;;
+        denoise) OUTPATH="${OUTROOT}/audio/${id}-denoised.wav" ;;
+        split)
+          local at; at=$(jq -r '.at // 5' <<<"$payload")
+          is_int "$at" || return 20
+          [ "$at" -lt 1 ] || [ "$at" -gt 600 ] && return 20
+          OUTPATH="${OUTROOT}/audio/${id}-part2.wav" ;;
+        extract) OUTPATH="${OUTROOT}/audio/${id}-extracted.wav" ;;
+        waveform) OUTPATH="${OUTROOT}/audio/${id}-waveform.png" ;;
+        convert)
+          ext=$(jq -r '.format // "mp3"' <<<"$payload")
+          case "$ext" in wav|mp3|flac|m4a|ogg) ;; *) return 23 ;; esac
+          OUTPATH="${OUTROOT}/audio/${id}.${ext}" ;;
+        resample)
+          rate=$(jq -r '.rate // 44100' <<<"$payload")
+          is_int "$rate" || return 20
+          [ "$rate" -lt 8000 ] || [ "$rate" -gt 96000 ] && return 20
+          OUTPATH="${OUTROOT}/audio/${id}-${rate}.wav" ;;
+        *) return 24 ;;
+      esac
+      CMD=(env RATE="${rate:-44100}" AT="${at:-5}" "${STUDIO}/scripts/audio_tools.sh" "$op" "$OUTPATH" "$input")
+      ;;
+    training)
+      local tmodel tdata method iters bsize lr seq
+      tmodel=$(jq -r '.model_dir // empty' <<<"$payload")
+      tdata=$(jq -r '.data_dir // empty' <<<"$payload")
+      method=$(jq -r '.method // "lora"' <<<"$payload")
+      iters=$(jq -r '.iters // 2' <<<"$payload")
+      bsize=$(jq -r '.batch_size // 1' <<<"$payload")
+      lr=$(jq -r '.learning_rate // 0.0001' <<<"$payload")
+      seq=$(jq -r '.max_seq_length // 512' <<<"$payload")
+      confine "$tmodel" "${STUDIO}/training" || return 22
+      confine "$tdata" "${STUDIO}/training" || return 22
+      [ -d "$tmodel" ] && [ -d "$tdata" ] || return 22
+      is_int "$iters" && is_int "$bsize" && is_int "$seq" || return 20
+      [ "$iters" -ge 1 ] && [ "$iters" -le 100 ] || return 20
+      [ "$bsize" -ge 1 ] && [ "$bsize" -le 8 ] || return 20
+      [ "$seq" -ge 64 ] && [ "$seq" -le 4096 ] || return 20
+      train_out="${STUDIO}/training/runs/${id}"
+      mkdir -p "$train_out/adapters"
+      OUTPATH="$train_out/result.json"
+      train_env="${STUDIO}/environments/training/bin/mlx_lm.lora"
+      [ -x "$train_env" ] || train_env="${STUDIO}/candidate/environments/training/bin/mlx_lm.lora"
+      CMD=("$train_env"
+           --model "$tmodel" --train --data "$tdata"
+           --fine-tune-type "$method" --iters "$iters"
+           --num-layers 2
+           --batch-size "$bsize" --learning-rate "$lr"
+           --max-seq-length "$seq" --adapter-path "$train_out/adapters"
+           --save-every 1 --steps-per-report 1)
+      RESULT_KIND="training"
+      ;;
+    *) return 24 ;;
+  esac
+}
+
+estimate_for() {
+  local cap="$1" model="$2" payload="$3" ctx par fallback
+  if [ "$cap" = "rag_answer" ] && [ -z "$model" ]; then
+    model=$(printf '%s' "$payload" | jq -r '.model // "qwen3.8-9b-distill"' 2>/dev/null)
+  fi
+  case "$cap" in
+    vision) fallback=8500 ;;
+    chat|benchmark) fallback=6000 ;;
+    image|image_edit) fallback=5000 ;;
+    tts) fallback=3000 ;;
+    stt) fallback=2500 ;;
+    codegen) fallback=6500 ;;
+    rag_query) fallback=1500 ;;
+    music) fallback=9000 ;;
+    audio_op) fallback=500 ;;
+    mode_set) fallback=10 ;;
+    model_unload) fallback=10 ;;
+    model_load) fallback=12000 ;;
+    training) fallback=512 ;;
+    *) fallback=1000 ;;
+  esac
+  if [ -n "$model" ] && [ "$cap" != "training" ]; then
+    ctx=$(printf '%s' "$payload" | jq -r '.context // 8192' 2>/dev/null)
+    par=$(printf '%s' "$payload" | jq -r '.parallel // 1' 2>/dev/null)
+    is_int "$ctx" || ctx=8192
+    is_int "$par" || par=1
+    python3 -I "${STUDIO}/scripts/model_estimation.py" \
+      --model="$model" --context "$ctx" --parallel "$par" 2>/dev/null || echo "$fallback"
+  else
+    echo "$fallback"
+  fi
+}
+
+MAX_ATTEMPTS="${MAX_ATTEMPTS:-40}"
+
+# Defer a job with bounded exponential-ish backoff and a visible reason.
+# After MAX_ATTEMPTS it fails with an explanation instead of waiting forever.
+defer_job() {
+  local id="$1" st="$2" reason="$3"
+  local row attempts delay next
+  row=$(db_json job-get --id "$id")
+  attempts=$(field "$row" attempts)
+  attempts=$(( ${attempts:-0} + 1 ))
+  if [ "$attempts" -ge "$MAX_ATTEMPTS" ]; then
+    db job-set --id "$id" --state FAILED --attempts "$attempts" \
+      --error "gave up after ${attempts} attempts: ${reason}" >/dev/null
+    db event --job "$id" --kind gave_up --detail "$reason" >/dev/null
+    receipt "$id" "$(field "$row" capability)" "$(field "$row" model)" "" "FAILED" 0 "$reason"
+    return
+  fi
+  delay=$(( attempts * 10 ))
+  [ "$(field "$row" capability)" = "model_unload" ] && delay=$(( attempts * 5 ))
+  [ "$delay" -gt 120 ] && delay=120
+  next=$(date -u -v+"${delay}"S +%Y-%m-%dT%H:%M:%SZ 2>/dev/null)
+  db job-set --id "$id" --state "$st" --attempts "$attempts" \
+    --next-attempt "$next" --wait-reason "$reason" >/dev/null
+  db event --job "$id" --kind deferred \
+    --detail "$reason (attempt ${attempts}, retry in ${delay}s)" >/dev/null
+}
+
+# ---------------------------------------------------------------- run one
+run_job() {
+  local id="$1"
+  local row state cap model owner payload_b64 est
+  row=$(db_json job-get --id "$id") || return
+  [ -z "$row" ] && return
+  state=$(field "$row" state); cap=$(field "$row" capability)
+  model=$(field "$row" model); owner=$(field "$row" owner)
+  payload_b64=$(field "$row" payload_b64); est=$(field "$row" est_memory_mb)
+
+  if [ "$(field "$row" cancel_requested)" = "1" ]; then
+    db job-set --id "$id" --state CANCELLED --error "cancelled before start" >/dev/null
+    return
+  fi
+
+  local payload='{}'
+  local train_out=""
+  [ -n "$payload_b64" ] && payload=$(printf '%s' "$payload_b64" | base64 -D 2>/dev/null)
+
+  # mode changes are trivial and never take the heavy lock
+  if [ "$cap" = "mode_set" ]; then
+    local m; m=$(jq -r '.mode // empty' <<<"$payload")
+    case "$m" in
+      eco|balanced|power|creative)
+        local tmp; tmp=$(mktemp)
+        if jq --arg m "$m" '.mode=$m' "$STUDIO/config/studio.json" > "$tmp" 2>/dev/null; then
+          mv "$tmp" "$STUDIO/config/studio.json"
+          db job-set --id "$id" --state COMPLETED --output "$STUDIO/config/studio.json" >/dev/null
+          db event --job "$id" --kind completed --detail "mode=$m" >/dev/null
+          receipt "$id" "$cap" "-" "$STUDIO/config/studio.json" "COMPLETED" 0 ""
+        else
+          rm -f "$tmp"
+          db job-set --id "$id" --state FAILED --error "config write failed" >/dev/null
+        fi
+        ;;
+      *)
+        db job-set --id "$id" --state FAILED --error "invalid mode" >/dev/null
+        ;;
+    esac
+    return
+  fi
+
+  # Backend-owned estimate: never trust a client-supplied value.
+  est=$(estimate_for "$cap" "$model" "$payload")
+
+  # Music: if the ACE-Step server is already up, its models are resident, so
+  # only a small incremental budget is needed (same rationale as loaded models).
+  if [ "$cap" = "music" ] && curl -s -m 2 http://127.0.0.1:8001/health 2>/dev/null | grep -q '"status":"ok"'; then
+    est=1500
+  fi
+
+  # Calibrate from measured peaks: never admit below 115% of a previously
+  # observed peak for this model.
+  if [ -n "$model" ]; then
+    local measured
+    measured=$(db_json usage-list 2>/dev/null | jq -r --arg m "$model" '.[] | select(.model==$m) | .peak_memory_mb // 0' 2>/dev/null | head -1)
+    if is_int "${measured:-}" && [ "$measured" -gt 0 ]; then
+      local calibrated=$(( measured * 115 / 100 ))
+      [ "$calibrated" -gt "$est" ] && est=$calibrated
+    fi
+  fi
+
+  # --- creative: free studio-owned LLM before measuring headroom ----------
+  if [ "$cap" = "image" ] || [ "$cap" = "image_edit" ] || [ "$cap" = "music" ]; then
+    local sl; sl=$(studio_loaded)
+    if [ -n "$sl" ]; then
+      unload_studio_model "$sl" "$id"; local urc=$?
+      if [ "$urc" -eq 2 ]; then
+        defer_job "$id" WAITING_FOR_LEASE "model ${sl} is leased or used within ${LEASE_GRACE_S}s"
+        return
+      fi
+    fi
+  fi
+
+  # --- model_unload: lease-aware. Unload-all only touches studio-owned
+  # models; an explicit single-model request also unloads externally loaded
+  # models, provided no lease or recent use blocks it.
+  if [ "$cap" = "model_unload" ]; then
+    local owned m blocked="" only unloaded="" force
+    only=$(printf '%s' "$payload" | jq -r '.model // empty' 2>/dev/null)
+    force=$(printf '%s' "$payload" | jq -r '.force // false' 2>/dev/null)
+    owned=$(db_json usage-list 2>/dev/null | jq -r '.[].model' 2>/dev/null)
+    for m in $(lms_loaded); do
+      if [ -n "$only" ] && [ "$m" != "$only" ]; then continue; fi
+      if [ -z "$only" ]; then
+        echo "$owned" | grep -Fxq "$m" || continue
+      fi
+      if [ "$force" != "true" ] && ! can_unload_model "$m" "$([ -n "$only" ] && echo 1 || echo 0)"; then blocked="$m"; break; fi
+      if lms unload "$m" >/dev/null 2>&1; then
+        unloaded="$m"
+        db event --job "$id" --kind unloaded --detail "$m" >/dev/null
+      fi
+    done
+    if [ -n "$only" ] && [ -z "$unloaded" ] && [ -z "$blocked" ]; then
+      if lms_loaded | grep -Fxq "$only"; then
+        db event --job "$id" --kind note --detail "left resident: $only" >/dev/null
+      else
+        db event --job "$id" --kind note --detail "not resident: $only" >/dev/null
+      fi
+    fi
+    if [ -n "$blocked" ]; then
+      defer_job "$id" WAITING_FOR_LEASE "model ${blocked} is leased or used within ${LEASE_GRACE_S}s"
+      return
+    fi
+    db job-set --id "$id" --state COMPLETED --error "" --wait-reason "" >/dev/null
+    db event --job "$id" --kind completed --detail "unloaded: ${unloaded:-none}" >/dev/null
+    receipt "$id" "$cap" "-" "" "COMPLETED" 0 ""
+    return
+  fi
+
+  # --- admission ---------------------------------------------------------
+  # If the required model is already resident, this job allocates no new model
+  # memory, so the admission check is skipped (the lock and lease still apply).
+  local already_loaded=false
+  if [ -n "$model" ] && lms_loaded | grep -Fxq "$model"; then
+    already_loaded=true
+  fi
+
+  # A repeated model_load must not create a duplicate instance or reconfigure
+  # memory silently. Same configuration is a no-op; a different configuration
+  # requires an explicit unload first.
+  if [ "$cap" = "model_load" ] && [ "$already_loaded" = "true" ]; then
+    local req_ctx req_par cur_ctx cur_par cur
+    req_ctx=$(printf '%s' "$payload" | jq -r '.context // 8192' 2>/dev/null)
+    req_par=$(printf '%s' "$payload" | jq -r '.parallel // 1' 2>/dev/null)
+    cur=$(lms_resident_json | jq -r --arg m "$model" \
+      '.[] | select(.modelKey==$m) | [.contextLength, .parallel] | @tsv' 2>/dev/null | head -1)
+    cur_ctx=${cur%%$'\t'*}; cur_par=${cur##*$'\t'}
+    if [ "$cur_ctx" = "$req_ctx" ] && [ "$cur_par" = "$req_par" ]; then
+      db job-set --id "$id" --state COMPLETED --error "" --wait-reason "" >/dev/null
+      db event --job "$id" --kind note --detail "already resident with requested context/parallel" >/dev/null
+      receipt "$id" "$cap" "$model" "" "COMPLETED" 0 ""
+    else
+      local rmsg="already loaded with context ${cur_ctx:-unknown}, parallel ${cur_par:-unknown}; unload first"
+      db job-set --id "$id" --state FAILED --error "$rmsg" >/dev/null
+      db event --job "$id" --kind failed --detail "$rmsg" >/dev/null
+      receipt "$id" "$cap" "$model" "" "FAILED" 0 "$rmsg"
+    fi
+    return
+  fi
+
+  mem_probe >/dev/null
+  local admission target free_pct margin swap_before blocking_desc
+  admission=$(mem_get admission_mb); target=$(mode_target_mb); free_pct=$(mem_get free_pct)
+  swap_before=$(mem_get swap_used_mb); margin=512
+  blocking_desc=""
+
+  if [ "$cap" = "model_load" ] && [ "$already_loaded" = "false" ]; then
+    local bm bs bstat bcls
+    while IFS=$'\t' read -r bm bs bstat; do
+      [ -z "$bm" ] && continue
+      bcls=$(resident_class "$bm")
+      blocking_desc="${blocking_desc}${bm} (${bcls}, $(( bs / 1000000 ))MB), "
+    done <<< "$(heavy_residents_excluding "$model")"
+    blocking_desc="${blocking_desc%, }"
+    [ -n "$blocking_desc" ] && db event --job "$id" --kind note \
+      --detail "resident heavy models: ${blocking_desc}" >/dev/null
+  fi
+
+  if [ "$already_loaded" = "false" ]; then
+    if [ "$free_pct" -lt 10 ]; then
+      if [ -n "$blocking_desc" ]; then
+        defer_job "$id" WAITING_FOR_MEMORY "system memory pressure (free ${free_pct}%); resident heavy: ${blocking_desc}; request authorized unload or wait"
+      else
+        defer_job "$id" WAITING_FOR_MEMORY "system memory pressure (free ${free_pct}%)"
+      fi
+      return
+    fi
+    if [ "$est" -gt "$target" ] && [ "$(mode_get)" != "power" ]; then
+      local treason="estimate ${est}MB exceeds $(mode_get) target ${target}MB"
+      [ -n "$blocking_desc" ] && treason="${treason}; resident heavy: ${blocking_desc}"
+      defer_job "$id" WAITING_FOR_MEMORY "$treason"
+      return
+    fi
+    if [ $(( est + margin )) -gt "$admission" ]; then
+      local mreason="needs ${est}MB + ${margin}MB margin; admission ${admission}MB"
+      [ -n "$blocking_desc" ] && mreason="${mreason}; resident heavy: ${blocking_desc}; request authorized unload or wait"
+      defer_job "$id" WAITING_FOR_MEMORY "$mreason"
+      return
+    fi
+  fi
+
+  # --- build -------------------------------------------------------------
+  build_command "$cap" "$model" "$payload" "$id"; local brc=$?
+  if [ "$brc" -ne 0 ]; then
+    local bmsg="invalid parameters for $cap"
+    case "$brc" in
+      25) bmsg="music backend incompatible: mlx-audio 0.6.8 has no acestep music support; see reports/DOWNLOAD_INVENTORY.md" ;;
+      22) bmsg="path outside studio outputs" ;;
+      23) bmsg="unsupported option value" ;;
+      26) bmsg="input file not found" ;;
+    esac
+    db job-set --id "$id" --state FAILED --error "$bmsg" >/dev/null
+    db event --job "$id" --kind failed --detail "$bmsg" >/dev/null
+    receipt "$id" "$cap" "$model" "" "FAILED" 0 "$bmsg"
+    return
+  fi
+  [ "$RESULT_KIND" = "model" ] || mkdir -p "$(dirname "$OUTPATH")"
+
+  # --- lock --------------------------------------------------------------
+  if ! lock_acquire "$id"; then
+    defer_job "$id" QUEUED "heavy lock busy"
+    return
+  fi
+
+  # --- lease: protect the model while this request is in flight -----------
+  local lease=""
+  if [ "$cap" = "chat" ] || [ "$cap" = "benchmark" ]; then
+    [ -n "$model" ] && lease=$(db_json lease-add --model "$model" --job "$id" --ttl 600 | jq -r .lease)
+    [ -n "$lease" ] && db job-set --id "$id" --lease-id "$lease" >/dev/null
+  fi
+
+  # --- execute -----------------------------------------------------------
+  local jlog="${LOGDIR}/${id}.log"
+  db job-set --id "$id" --state LOADING --est-mb "$est" >/dev/null
+  db event --job "$id" --kind admitted --detail "est=${est}MB admission=${admission}MB mode=$(mode_get)" >/dev/null
+
+  "${CMD[@]}" > "$jlog" 2>&1 &
+  local child=$! peak=0 rss state2="RUNNING" reason="" post_load_err="" n=0
+  db job-set --id "$id" --pid "$child" --state RUNNING >/dev/null
+  db event --job "$id" --kind started --detail "$cap pid=$child" >/dev/null
+
+  while kill -0 "$child" 2>/dev/null; do
+    rss=$(ps -o rss= -p "$child" 2>/dev/null | tr -d ' ')
+    if [ -n "$rss" ] && is_int "$rss" && [ "$rss" -gt "$peak" ]; then
+      peak=$rss
+      if [ $(( peak / 1024 )) -gt 512 ]; then
+        db job-set --id "$id" --peak-mb $(( peak / 1024 )) >/dev/null
+      fi
+    fi
+    if [ "$(db_json job-get --id "$id" | jq -r '.cancel_requested // 0')" = "1" ]; then
+      db job-set --id "$id" --state CANCELLING >/dev/null
+      kill -TERM "$child" 2>/dev/null; sleep 2; kill -KILL "$child" 2>/dev/null
+      state2="CANCELLED"; reason="user cancel"; break
+    fi
+    if pressure_sustained 8 4; then
+      db job-set --id "$id" --state CANCELLING >/dev/null
+      kill -TERM "$child" 2>/dev/null; sleep 2; kill -KILL "$child" 2>/dev/null
+      state2="CANCELLED"; reason="sustained memory pressure"; break
+    fi
+    n=$(( n + 1 ))
+    if [ -n "$lease" ] && [ $(( n % 15 )) -eq 0 ]; then
+      local renewed
+      renewed=$(db_json lease-renew --id "$lease" --ttl 600 | jq -r '.renewed // 0' 2>/dev/null)
+      if [ "${renewed:-0}" = "0" ]; then
+        # Lease was lost (expired or released elsewhere): re-acquire immediately.
+        lease=$(db_json lease-add --model "$model" --job "$id" --ttl 600 | jq -r .lease)
+        [ -n "$lease" ] && db job-set --id "$id" --lease-id "$lease" >/dev/null
+        db event --job "$id" --kind lease_reacquired --detail "renewal failed; re-acquired $lease" >/dev/null
+      fi
+    fi
+    sleep 1
+  done
+  wait "$child" 2>/dev/null; local rc=$?
+  [ $(( peak / 1024 )) -gt 0 ] && db job-set --id "$id" --peak-mb $(( peak / 1024 )) >/dev/null
+
+  # Post-load safety: never leave a newly loaded model resident under pressure.
+  if [ "$cap" = "model_load" ] && [ "$already_loaded" = "false" ] && [ "$state2" != "CANCELLED" ] && [ "$rc" -eq 0 ]; then
+    mem_probe >/dev/null
+    local post_free swap_after swap_delta
+    post_free=$(mem_get free_pct); swap_after=$(mem_get swap_used_mb)
+    swap_delta=$(( swap_after - ${swap_before:-swap_after} ))
+    if [ "$post_free" -lt 8 ] || [ "$swap_delta" -gt 4096 ]; then
+      rc=1
+      if [ "$(unload_policy)" != "never" ] && [ "$(lease_active_for_model "$model")" -eq 0 ]; then
+        lms unload "$model" >/dev/null 2>&1
+        post_load_err="post-load memory pressure (free ${post_free}%, swap delta ${swap_delta}MB); unloaded studio-owned ${model}"
+      else
+        post_load_err="post-load memory pressure (free ${post_free}%, swap delta ${swap_delta}MB); left ${model} resident (lease or unload policy)"
+      fi
+      db event --job "$id" --kind cleanup --detail "$post_load_err" >/dev/null
+    fi
+  fi
+
+  # --- validate ----------------------------------------------------------
+  if [ "$state2" = "CANCELLED" ]; then
+    lock_release "$id"
+    [ -n "$lease" ] && db lease-release --id "$lease" >/dev/null
+    [ -n "$model" ] && db usage-set --model "$model" --peak $(( peak / 1024 )) --job "$id" >/dev/null
+    db job-set --id "$id" --state CANCELLED --error "$reason" >/dev/null
+    db event --job "$id" --kind cancelled --detail "$reason" >/dev/null
+    receipt "$id" "$cap" "$model" "" "CANCELLED" "$peak" "$reason"
+    return
+  fi
+
+  db job-set --id "$id" --state VALIDATING >/dev/null
+  local final="COMPLETED" err=""
+  if [ "$rc" -ne 0 ]; then
+    final="FAILED"
+    if [ -n "$post_load_err" ]; then err="$post_load_err"
+    else err="exit $rc: $(tail -c 300 "$jlog" | tr '\n' ' ')"; fi
+  fi
+
+  case "$RESULT_KIND" in
+    training)
+      if ls "${train_out}/adapters"/*.safetensors >/dev/null 2>&1; then
+        local loss_line; loss_line=$(grep -oE '[0-9]+\.[0-9]+ ▼' "$jlog" | tail -1 | tr -d ' ▼')
+        jq -n --arg loss "$loss_line" --arg adapters "$train_out/adapters" \
+          '{ok:true,workload:"training",loss:$loss,adapters:$adapters,source:"mlx-lm-lora"}' \
+          > "$OUTPATH"
+      else
+        final="FAILED"; err="no adapter checkpoint produced"
+      fi
+      ;;
+    chat)
+      cp "$jlog" "$OUTPATH"
+      # A message object alone is not success: require visible text, a tool call,
+      # or reasoning. Empty completions must not be reported as COMPLETED.
+      if ! jq -e '(.choices[0].message != null) and (((.choices[0].message.content // "") | (type == "string" and length > 0)) or (((.choices[0].message.tool_calls // []) | length) > 0) or (((.choices[0].message.reasoning_content // "") | length) > 0))' "$OUTPATH" >/dev/null 2>&1; then
+        final="FAILED"; err="empty assistant response"
+      fi
+      # One bounded continuation for a visible answer stopped by the token limit.
+      local fr content tc req2 cont
+      fr=$(jq -r '.choices[0].finish_reason // empty' "$OUTPATH" 2>/dev/null)
+      content=$(jq -r '.choices[0].message.content // empty' "$OUTPATH" 2>/dev/null)
+      tc=$(jq -r '(.choices[0].message.tool_calls // []) | length' "$OUTPATH" 2>/dev/null)
+      if [ "$fr" = "length" ] && [ -n "$content" ] && [ "${tc:-0}" -eq 0 ]; then
+        req2="${LOGDIR}/${id}.continue.json"
+        cont="${OUTPATH}.continue"
+        jq -c --arg c "$content" \
+          '.messages = (.messages + [{role:"assistant",content:$c},{role:"user",content:"Continue exactly where the answer stopped. Do not repeat any text. Output only the continuation."}])' \
+          "${LOGDIR}/${id}.request.json" > "$req2" 2>/dev/null || true
+        if [ -s "$req2" ]; then
+          curl -sS -m 300 -H "Content-Type: application/json" -d @"$req2" \
+            "http://127.0.0.1:1234/v1/chat/completions" > "$cont" 2>/dev/null || true
+          if jq -e '(.choices[0].message.content // "") | length > 0' "$cont" >/dev/null 2>&1; then
+            jq -s '.[0] as $a | .[1] as $b | $a
+              | .choices[0].message.content = (($a.choices[0].message.content // "") + ($b.choices[0].message.content // ""))
+              | .choices[0].finish_reason = ($b.choices[0].finish_reason // $a.choices[0].finish_reason)
+              | .usage.prompt_tokens = (($a.usage.prompt_tokens // 0) + ($b.usage.prompt_tokens // 0))
+              | .usage.completion_tokens = (($a.usage.completion_tokens // 0) + ($b.usage.completion_tokens // 0))
+              | .usage.total_tokens = (($a.usage.total_tokens // 0) + ($b.usage.total_tokens // 0))
+              | .usage.completion_tokens_details.reasoning_tokens = ((($a.usage.completion_tokens_details // {}).reasoning_tokens // 0) + (($b.usage.completion_tokens_details // {}).reasoning_tokens // 0))
+              | .ai_studio_continuation = 1' \
+              "$OUTPATH" "$cont" > "${OUTPATH}.merged" 2>/dev/null && mv "${OUTPATH}.merged" "$OUTPATH"
+            rm -f "$cont"
+            db event --job "$id" --kind continued --detail "one bounded continuation" >/dev/null
+          else
+            rm -f "$cont"
+            db event --job "$id" --kind truncated --detail "finish_reason=length" >/dev/null
+          fi
+        fi
+      fi
+      ;;
+    tts)
+      local f; f=$(ls -1 "${OUTPATH}"*.wav "${OUTPATH}".wav 2>/dev/null | head -1)
+      [ -n "$f" ] && OUTPATH="$f" || { final="FAILED"; err="no audio produced"; }
+      ;;
+    stt)
+      if [ -f "${OUTPATH}.txt" ]; then OUTPATH="${OUTPATH}.txt"; else final="FAILED"; err="no transcript produced"; fi
+      ;;
+    stdout)
+      cp "$jlog" "$OUTPATH"
+      if [ "$cap" = "codegen" ]; then
+        if ! jq -e '.passed == true' "$OUTPATH" >/dev/null 2>&1; then
+          final="FAILED"; err="code verification did not pass"
+        fi
+      fi
+      ;;
+    model)
+      ;;
+    file)
+      [ -s "$OUTPATH" ] || { final="FAILED"; err="missing output"; }
+      ;;
+  esac
+
+  lock_release "$id"
+  [ -n "$lease" ] && db lease-release --id "$lease" >/dev/null
+  [ -n "$model" ] && db usage-set --model "$model" --peak $(( peak / 1024 )) --job "$id" >/dev/null
+  if [ "$final" = "COMPLETED" ]; then
+    db job-set --id "$id" --state COMPLETED --output "$OUTPATH" --error "" --wait-reason "" >/dev/null
+    db event --job "$id" --kind completed --detail "$OUTPATH" >/dev/null
+  else
+    db job-set --id "$id" --state FAILED --error "$err" --output "$OUTPATH" >/dev/null
+    db event --job "$id" --kind failed --detail "$err" >/dev/null
+  fi
+  receipt "$id" "$cap" "$model" "$OUTPATH" "$final" "$peak" "$err"
+}
+
+receipt() {
+  local id="$1" cap="$2" model="$3" out="$4" status="$5" peak="$6" err="$7"
+  local start; start=$(db_json job-get --id "$id" | jq -r .created_at)
+  jq -n --arg id "$id" --arg cap "$cap" --arg model "$model" --arg out "$out" \
+        --arg status "$status" --arg start "$start" --arg end "$(now_iso)" \
+        --argjson peak "$(( ${peak:-0} / 1024 ))" --arg err "$err" \
+        --arg mode "$(mode_get)" \
+        '{job_id:$id,capability:$cap,selected_model:$model,runtime:"local",output_path:$out,started_at:$start,completed_at:$end,peak_memory_mb:$peak,validation:($status=="COMPLETED"),status:$status,error:$err,operating_mode:$mode}' \
+        > "${RECEIPTS}/${id}.json"
+  db job-set --id "$id" --receipt-file "${RECEIPTS}/${id}.json" >/dev/null
+}
+
+# ---------------------------------------------------------------- usage ledger
+iso_epoch() { date -j -u -f "%Y-%m-%dT%H:%M:%SZ" "$1" +%s 2>/dev/null || echo 0; }
+
+runtime_for() {
+  local cap="$1" model="$2"
+  case "$cap" in
+    image|image_edit) echo "mflux" ;;
+    tts|stt) echo "mlx-audio" ;;
+    music) echo "acestep" ;;
+    audio_op) echo "ffmpeg" ;;
+    mode_set) echo "native" ;;
+    rag_ingest|rag_query|rag_answer) echo "sqlite+llama.cpp" ;;
+    *)
+      case "$model" in
+        *27b*|*27B*) echo "mlx" ;;
+        "") echo "none" ;;
+        *) echo "llama.cpp" ;;
+      esac ;;
+  esac
+}
+
+# Idempotent: exactly one usage event per job id.
+log_usage() {
+  local id="$1" row state
+  row=$(db_json job-get --id "$id") || return
+  state=$(field "$row" state)
+  case "$state" in COMPLETED|FAILED|CANCELLED|INTERRUPTED) ;; *) return ;; esac
+  # Operational control jobs are not model usage; they must not inflate
+  # request counts or per-model analytics.
+  case "$(field "$row" capability)" in model_load|model_unload|mode_set|test) return ;; esac
+
+  local created start_iso start_epoch now now_epoch has_started=false
+  created=$(field "$row" created_at)
+  start_iso=$(db_json events --job "$id" 2>/dev/null | jq -r '[.[]|select(.kind=="started")][0].at // empty' 2>/dev/null)
+  if [ -n "$start_iso" ]; then has_started=true; else start_iso="$created"; fi
+  start_epoch=$(iso_epoch "$start_iso")
+  now=$(now_iso); now_epoch=$(date +%s)
+
+  local cap model out err client est peak runtime
+  cap=$(field "$row" capability); model=$(field "$row" model)
+  # Retrieval executed as a chat tool is not a separate user LLM request.
+  if [ "$cap" = "rag_query" ]; then
+    local pb64 tp
+    pb64=$(field "$row" payload_b64)
+    tp=$(printf '%s' "$pb64" | base64 -D 2>/dev/null | jq -r '.tool_execution // false' 2>/dev/null)
+    [ "$tp" = "true" ] && return
+  fi
+  out=$(field "$row" output_path); err=$(field "$row" error)
+  client=$(field "$row" client); est=$(field "$row" est_memory_mb)
+  peak=$(field "$row" peak_memory_mb)
+  runtime=$(runtime_for "$cap" "$model")
+
+  local in_tok="" out_tok="" reas="" total="" tps="" measurement="partial"
+  if [ -n "$out" ] && [ -f "$out" ] && [ "${out##*.}" = "json" ] && jq -e '.usage' "$out" >/dev/null 2>&1; then
+    local u
+    u=$(jq -r '[.usage.prompt_tokens // empty, .usage.completion_tokens // empty, (.usage.completion_tokens_details.reasoning_tokens // 0)] | @tsv' "$out" 2>/dev/null)
+    in_tok=$(echo "$u" | cut -f1); out_tok=$(echo "$u" | cut -f2); reas=$(echo "$u" | cut -f3)
+    if [ -n "$in_tok" ] && [ -n "$out_tok" ] && is_int "$out_tok"; then
+      total=$(( in_tok + out_tok ))
+      [ -n "$reas" ] && [ "$reas" != "0" ] && out_tok=$(( out_tok - reas ))
+      measurement="exact"
+    fi
+  fi
+
+  local queue_ms="" infer_ms="" e2e_ms="" created_epoch
+  created_epoch=$(iso_epoch "$created")
+  if is_int "$start_epoch" && [ "$start_epoch" -gt 0 ] && [ "$created_epoch" -gt 0 ]; then
+    e2e_ms=$(( (now_epoch - created_epoch) * 1000 ))
+    if [ "$has_started" = "true" ]; then
+      queue_ms=$(( (start_epoch - created_epoch) * 1000 ))
+      infer_ms=$(( (now_epoch - start_epoch) * 1000 ))
+    else
+      queue_ms=$e2e_ms
+    fi
+    if is_int "$out_tok" && [ "$out_tok" -gt 0 ] && [ -n "$infer_ms" ] && [ "$infer_ms" -gt 0 ]; then
+      tps=$(awk -v t="$out_tok" -v ms="$infer_ms" 'BEGIN{ printf "%.2f", t/(ms/1000) }')
+    fi
+  fi
+
+  local errcat=""
+  case "$state" in
+    CANCELLED) errcat="cancelled" ;;
+    FAILED)
+      case "$err" in
+        *"invalid parameters"*) errcat="validation" ;;
+        *"admission"*|*"memory"*) errcat="admission" ;;
+        *"lease"*) errcat="lease" ;;
+        *) errcat="runtime" ;;
+      esac ;;
+  esac
+  local cancelled=0; [ "$state" = "CANCELLED" ] && cancelled=1
+
+  local payload b64
+  payload=$(jq -cn --arg id "u-$id" --arg job "$id" --arg st "$created" --arg en "$now" \
+    --arg model "$model" --arg inst "$model" --arg rt "$runtime" --arg cap "$cap" \
+    --arg client "$client" --arg src "studio" --arg state "$state" \
+    --argjson in "${in_tok:-null}" --argjson outt "${out_tok:-null}" \
+    --argjson reas "${reas:-null}" --argjson tot "${total:-null}" \
+    --argjson q "${queue_ms:-null}" --argjson inf "${infer_ms:-null}" \
+    --argjson e2e "${e2e_ms:-null}" --argjson tps "${tps:-null}" \
+    --argjson est "${est:-null}" --argjson peak "${peak:-null}" \
+    --arg errcat "$errcat" --argjson cancelled "$cancelled" --arg meas "$measurement" \
+    '{id:$id,job_id:$job,started_at:$st,completed_at:$en,model:$model,instance:$inst,
+      runtime:$rt,capability:$cap,client:$client,source:$src,status:$state,
+      input_tokens:$in,output_tokens:$outt,reasoning_tokens:$reas,total_tokens:$tot,
+      queue_ms:$q,infer_ms:$inf,e2e_ms:$e2e,tps:$tps,est_mem_mb:$est,peak_mem_mb:$peak,
+      error_category:$errcat,cancelled:$cancelled,measurement:$meas,
+      meta_json:"{}"}')
+  b64=$(printf '%s' "$payload" | base64 | tr -d '\n')
+  db usage-add --b64 "$b64" >/dev/null 2>&1
+}
+
+# ---------------------------------------------------------------- main
+if [ "${CONTROL_LANE:-0}" = "1" ]; then
+  export AI_STUDIO_CAP_FILTER="model_load,model_unload,mode_set"
+  SINGLETON="${RUN}/worker.control.singleton"
+else
+  export AI_STUDIO_CAP_EXCLUDE="model_load,model_unload,mode_set"
+  SINGLETON="${RUN}/worker.singleton"
+fi
+cleanup() {
+  lock_release "worker-shutdown"
+  [ "$(cat "$SINGLETON/pid" 2>/dev/null)" = "$$" ] && rm -rf "$SINGLETON"
+  exit 0
+}
+trap cleanup INT TERM EXIT
+
+if ! mkdir "$SINGLETON" 2>/dev/null; then
+  OPID=$(cat "$SINGLETON/pid" 2>/dev/null)
+  if [ -n "$OPID" ] && kill -0 "$OPID" 2>/dev/null; then
+    echo "another worker is already running (pid $OPID); exiting" >&2
+    trap - EXIT
+    exit 0
+  fi
+  rm -rf "$SINGLETON"
+  mkdir "$SINGLETON" 2>/dev/null || { echo "cannot acquire worker singleton" >&2; exit 1; }
+fi
+echo $$ > "$SINGLETON/pid"
+
+recover_stale
+log "worker started pid=$$"
+
+SLEEP=2
+while true; do
+  id=$(db job-next 2>/dev/null)
+  if [ -z "$id" ]; then
+    sleep "$SLEEP"
+    continue
+  fi
+  # only one heavy job at a time: skip if lock is held by a live owner
+  st=$(lock_state)
+  if [[ "$st" == held* ]]; then
+    if [ "$(db_json job-get --id "$id" | jq -r '.cancel_requested // 0')" = "1" ]; then
+      db job-set --id "$id" --state CANCELLED --error "cancelled while waiting for heavy reservation" >/dev/null
+      db event --job "$id" --kind cancelled --detail "while waiting for reservation" >/dev/null
+      continue
+    fi
+    sleep "$SLEEP"; continue
+  fi
+  run_job "$id"
+  log_usage "$id"
+done

@@ -1,0 +1,697 @@
+{
+  "schema_version": 2,
+  "generated_at": "2026-11-29T05:58:36Z",
+  "provenance_policy": "Provenance is recorded, never inferred from filenames or byte sizes. UNVERIFIED means the upstream model card was not checked.",
+  "runtimes": [
+    {
+      "id": "lmstudio-llamacpp",
+      "engine": "LM Studio",
+      "backend": "llama.cpp Apple Metal",
+      "version": "2.83.0",
+      "selected": true,
+      "formats": [
+        "GGUF"
+      ]
+    },
+    {
+      "id": "lmstudio-mlx-nax",
+      "engine": "LM Studio",
+      "backend": "MLX NAX",
+      "version": "1.14.0",
+      "selected": true,
+      "formats": [
+        "safetensors (MLX)"
+      ]
+    },
+    {
+      "id": "mflux",
+      "engine": "MFlux",
+      "version": "0.24.0",
+      "formats": [
+        "safetensors (MLX quantized)"
+      ]
+    },
+    {
+      "id": "mlx-audio",
+      "engine": "MLX-Audio",
+      "version": "0.6.8 (mlx 0.32.5)",
+      "formats": [
+        "safetensors (MLX)"
+      ]
+    }
+  ],
+  "models": [
+    {
+      "id": "qwen3.8-9b-distill",
+      "source": "empero-ai/Qwen3.8-9B-Distill-GGUF",
+      "format": "GGUF",
+      "quant": "Q4_K_M",
+      "size_bytes": 5780090176,
+      "runtime": "lmstudio-llamacpp",
+      "context": 262144,
+      "tasks": [
+        "chat",
+        "coding",
+        "json"
+      ],
+      "default": true,
+      "license": "UNVERIFIED",
+      "revision": "UNVERIFIED",
+      "verified": true,
+      "verified_how": "loaded, streamed, JSON-schema, tool calling, 46.96 tok/s",
+      "publisher": "empero-ai",
+      "base_checkpoint": "UNVERIFIED",
+      "community_modified": true,
+      "modification": "distilled (per repo name; not independently verified)",
+      "integrity": "size recorded; checksum not computed",
+      "runtime_supported": true,
+      "download_completeness": "complete",
+      "capabilities_verified": [
+        "chat",
+        "json",
+        "tools"
+      ],
+      "known_limitations": [
+        "heuristic O(1) failures",
+        "unreliable exact arithmetic"
+      ],
+      "measured": {
+        "tokens_per_s": 46.96,
+        "benchmark_weighted": 84.7
+      }
+    },
+    {
+      "id": "qwen3.5-9b-heretic",
+      "source": "darrellbest/Qwen3.5-9B-Heretic-GGUF",
+      "format": "GGUF",
+      "quant": "Q4_K_M",
+      "size_bytes": 6698255808,
+      "runtime": "lmstudio-llamacpp",
+      "context": 262144,
+      "tasks": [
+        "chat",
+        "reduced-refusal research"
+      ],
+      "license": "UNVERIFIED",
+      "revision": "UNVERIFIED",
+      "verified": true,
+      "verified_how": "loaded, benchmarked 46.15 tok/s",
+      "publisher": "darrellbest",
+      "base_checkpoint": "UNVERIFIED",
+      "community_modified": true,
+      "modification": "heretic/abliteration variant (name only)",
+      "integrity": "size recorded; checksum not computed",
+      "runtime_supported": true,
+      "download_completeness": "complete",
+      "capabilities_verified": [
+        "chat"
+      ],
+      "known_limitations": [
+        "unreliable exact arithmetic",
+        "provenance unverified"
+      ],
+      "measured": {
+        "tokens_per_s": 46.15,
+        "benchmark_weighted": 89.1
+      }
+    },
+    {
+      "id": "qwen3.8-9b-distill-uncensored-heretic",
+      "source": "mradermacher/Qwen3.8-9B-Distill-uncensored-heretic-GGUF",
+      "format": "GGUF",
+      "quant": "Q4_K_S",
+      "size_bytes": 6406720416,
+      "runtime": "lmstudio-llamacpp",
+      "context": 262144,
+      "tasks": [
+        "chat",
+        "reduced-refusal research"
+      ],
+      "license": "UNVERIFIED",
+      "revision": "UNVERIFIED",
+      "verified": true,
+      "verified_how": "loaded, benchmarked 47.89 tok/s",
+      "publisher": "mradermacher",
+      "base_checkpoint": "UNVERIFIED",
+      "community_modified": true,
+      "modification": "distill + heretic (name only)",
+      "integrity": "size recorded; checksum not computed",
+      "runtime_supported": true,
+      "download_completeness": "complete",
+      "capabilities_verified": [
+        "chat"
+      ],
+      "known_limitations": [
+        "unreliable exact arithmetic",
+        "provenance unverified"
+      ],
+      "measured": {
+        "tokens_per_s": 47.89,
+        "benchmark_weighted": 84.6
+      }
+    },
+    {
+      "id": "mist-8b",
+      "source": "mradermacher/MiST-8B-GGUF",
+      "format": "GGUF",
+      "quant": "Q4_K_S",
+      "size_bytes": 4802013024,
+      "runtime": "lmstudio-llamacpp",
+      "context": 32768,
+      "tasks": [
+        "security knowledge",
+        "technical analysis"
+      ],
+      "license": "UNVERIFIED",
+      "revision": "UNVERIFIED",
+      "verified": false,
+      "verified_how": "present; loaded by an external app during the session, not by the studio",
+      "publisher": "mradermacher",
+      "base_checkpoint": "UNVERIFIED",
+      "community_modified": true,
+      "modification": "MiST fine-tune (name only)",
+      "integrity": "size recorded; checksum not computed",
+      "runtime_supported": true,
+      "download_completeness": "complete",
+      "capabilities_verified": [
+        "chat",
+        "security knowledge"
+      ],
+      "known_limitations": [
+        "not benchmarked for vision",
+        "provenance unverified"
+      ],
+      "measured": {
+        "benchmark_weighted": 89.6
+      }
+    },
+    {
+      "id": "gemma-4-12b-it-heretic",
+      "source": "SC117/Gemma-4-12B-it-heretic-GGUF",
+      "format": "GGUF",
+      "quant": "Q4_K_M",
+      "size_bytes": 7556497600,
+      "runtime": "lmstudio-llamacpp",
+      "context": 262144,
+      "tasks": [
+        "vision",
+        "chat"
+      ],
+      "license": "UNVERIFIED",
+      "revision": "UNVERIFIED",
+      "verified": false,
+      "verified_how": "present; vision path not exercised",
+      "publisher": "SC117",
+      "base_checkpoint": "UNVERIFIED",
+      "community_modified": true,
+      "modification": "heretic variant of Gemma 4 12B IT (name only)",
+      "integrity": "size recorded; checksum not computed",
+      "runtime_supported": true,
+      "download_completeness": "complete",
+      "capabilities_verified": [
+        "vision",
+        "chat"
+      ],
+      "known_limitations": [
+        "provenance unverified"
+      ],
+      "measured": {
+        "benchmark_weighted": 82.6
+      }
+    },
+    {
+      "id": "qwen3.8-27b-mlx",
+      "source": "lmstudio-community/Qwen3.8-27B-MLX-4bit",
+      "format": "safetensors (MLX)",
+      "quant": "4bit affine g64",
+      "size_bytes": 16081498220,
+      "runtime": "lmstudio-mlx-nax",
+      "context": 262144,
+      "tasks": [
+        "deep reasoning (POWER)"
+      ],
+      "license": "UNVERIFIED",
+      "revision": "UNVERIFIED",
+      "verified": false,
+      "verified_how": "estimate 20.97 GiB; admission refuses it on 24 GB",
+      "publisher": "lmstudio-community",
+      "base_checkpoint": "UNVERIFIED",
+      "community_modified": false,
+      "modification": "none recorded",
+      "integrity": "shard-1 sha256 3e904653f778f493ff8456240eb065ced55a47f30bec00b18bdfff9ac5cfaea2",
+      "runtime_supported": true,
+      "download_completeness": "complete",
+      "capabilities_verified": [],
+      "known_limitations": [
+        "refused on 24 GB: estimate 20.97 GiB"
+      ],
+      "measured": {},
+      "resource_profile": {
+        "conservative_mb_4096_parallel1": 21500,
+        "kv_mb_per_4k": 512,
+        "source": "existing-conservative-policy"
+      }
+    },
+    {
+      "id": "qwen3.8-27b-darrellbest-heretic-mlx-g64-affine",
+      "source": "strangecreator/Qwen3.8-27B-Darrellbest-Heretic-MLX-4bit-g64-affine",
+      "format": "safetensors (MLX)",
+      "quant": "4bit affine g64",
+      "size_bytes": 16081644704,
+      "runtime": "lmstudio-mlx-nax",
+      "context": 262144,
+      "tasks": [
+        "deep reasoning (POWER)",
+        "reduced-refusal research"
+      ],
+      "license": "UNVERIFIED",
+      "revision": "UNVERIFIED",
+      "verified": false,
+      "verified_how": "distinct from stock 27B by shard-1 SHA-256; provenance of the fine-tune unverified",
+      "publisher": "strangecreator",
+      "base_checkpoint": "UNVERIFIED",
+      "community_modified": true,
+      "modification": "Darrellbest Heretic variant (name only)",
+      "integrity": "shard-1 sha256 471a9a81b54dddbfef43e8a71960ca24ad3c727891c6b0750a9db9a214aab504",
+      "runtime_supported": true,
+      "download_completeness": "complete",
+      "capabilities_verified": [],
+      "known_limitations": [
+        "refused on 24 GB",
+        "provenance unverified"
+      ],
+      "measured": {},
+      "resource_profile": {
+        "conservative_mb_4096_parallel1": 21500,
+        "kv_mb_per_4k": 512,
+        "source": "existing-conservative-policy"
+      }
+    },
+    {
+      "id": "text-embedding-nomic-embed-text-v1.5",
+      "source": "nomic-ai/nomic-embed-text-v1.5-GGUF",
+      "format": "GGUF",
+      "quant": "Q4_K_M",
+      "size_bytes": 84106624,
+      "runtime": "lmstudio-llamacpp",
+      "context": 2048,
+      "tasks": [
+        "embeddings",
+        "RAG"
+      ],
+      "license": "UNVERIFIED",
+      "revision": "UNVERIFIED",
+      "verified": true,
+      "verified_how": "768-dim vectors returned; used by rag.py",
+      "publisher": "nomic-ai",
+      "base_checkpoint": "UNVERIFIED",
+      "community_modified": false,
+      "modification": "none recorded",
+      "integrity": "size recorded",
+      "runtime_supported": true,
+      "download_completeness": "complete",
+      "capabilities_verified": [
+        "embeddings"
+      ],
+      "known_limitations": [
+        "task prefixes not applied"
+      ],
+      "measured": {
+        "dims": 768
+      }
+    },
+    {
+      "id": "mflux-community/z-image-turbo-mflux-q4",
+      "source": "mflux-community/z-image-turbo-mflux-q4",
+      "format": "safetensors (MLX)",
+      "quant": "4-bit",
+      "size_bytes": 5500000000,
+      "runtime": "mflux",
+      "revision": "f427e257d8e6ffa03edd4d9ac554a05809da456c",
+      "tasks": [
+        "text-to-image"
+      ],
+      "license": "UNVERIFIED",
+      "verified": true,
+      "verified_how": "11 files checksum-verified; 512/768/1024 generated",
+      "publisher": "mflux-community",
+      "base_checkpoint": "UNVERIFIED",
+      "community_modified": true,
+      "modification": "4-bit MLX quantisation",
+      "integrity": "11 files checksum-verified",
+      "runtime_supported": true,
+      "download_completeness": "complete",
+      "capabilities_verified": [
+        "text-to-image"
+      ],
+      "known_limitations": [
+        "no inpainting mask UI"
+      ],
+      "measured": {}
+    },
+    {
+      "id": "mflux-community/flux2-klein-4b-mflux-q4",
+      "source": "mflux-community/flux2-klein-4b-mflux-q4",
+      "base_model": "black-forest-labs/FLUX.2-klein-4B",
+      "format": "safetensors (MLX)",
+      "quant": "4-bit",
+      "size_bytes": 4619704206,
+      "runtime": "mflux",
+      "tasks": [
+        "image-to-image",
+        "editing"
+      ],
+      "license": "apache-2.0 (per repo metadata)",
+      "revision": "794cd159538149ad9830848508c31f0ea7088e58",
+      "verified": true,
+      "verified_how": "13 files checksum-verified; edit job ee8664e9048c produced a validated 512x512 PNG",
+      "publisher": "mflux-community",
+      "base_checkpoint": "black-forest-labs/FLUX.2-klein-4B",
+      "community_modified": true,
+      "modification": "4-bit MLX quantisation",
+      "integrity": "13 files checksum-verified",
+      "runtime_supported": true,
+      "download_completeness": "complete",
+      "capabilities_verified": [
+        "image-to-image"
+      ],
+      "known_limitations": [
+        "visual aesthetic quality needs human review"
+      ],
+      "measured": {}
+    },
+    {
+      "id": "mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-4bit",
+      "source": "mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-4bit",
+      "format": "safetensors (MLX)",
+      "quant": "4-bit",
+      "size_bytes": 2300000000,
+      "runtime": "mlx-audio",
+      "tasks": [
+        "text-to-speech"
+      ],
+      "license": "UNVERIFIED",
+      "verified": true,
+      "verified_how": "4.4 s 24 kHz mono WAV generated",
+      "publisher": "mlx-community",
+      "base_checkpoint": "UNVERIFIED",
+      "community_modified": true,
+      "modification": "4-bit quantisation",
+      "integrity": "size recorded",
+      "runtime_supported": true,
+      "download_completeness": "complete",
+      "capabilities_verified": [
+        "text-to-speech"
+      ],
+      "known_limitations": [
+        "voices limited to bundled set"
+      ],
+      "measured": {},
+      "revision": "UNVERIFIED"
+    },
+    {
+      "id": "mlx-community/Kokoro-82M-bf16",
+      "source": "mlx-community/Kokoro-82M-bf16",
+      "format": "safetensors (MLX)",
+      "quant": "bf16",
+      "size_bytes": 743000000,
+      "runtime": "mlx-audio",
+      "tasks": [
+        "fast text-to-speech"
+      ],
+      "license": "UNVERIFIED",
+      "verified": true,
+      "verified_how": "2.3 s WAV generated; requires misaki[en] + en_core_web_sm",
+      "publisher": "mlx-community",
+      "base_checkpoint": "UNVERIFIED",
+      "community_modified": false,
+      "modification": "bf16",
+      "integrity": "size recorded",
+      "runtime_supported": true,
+      "download_completeness": "complete",
+      "capabilities_verified": [
+        "text-to-speech"
+      ],
+      "known_limitations": [
+        "needs misaki + spaCy model"
+      ],
+      "measured": {},
+      "revision": "UNVERIFIED"
+    },
+    {
+      "id": "mlx-community/whisper-large-v3-turbo-asr-fp16",
+      "source": "mlx-community/whisper-large-v3-turbo-asr-fp16",
+      "format": "safetensors (MLX)",
+      "quant": "fp16",
+      "size_bytes": 1300000000,
+      "runtime": "mlx-audio",
+      "tasks": [
+        "speech-to-text"
+      ],
+      "license": "UNVERIFIED",
+      "verified": true,
+      "verified_how": "correct transcript of locally synthesised audio",
+      "publisher": "mlx-community",
+      "base_checkpoint": "openai/whisper-large-v3-turbo",
+      "community_modified": false,
+      "modification": "fp16 MLX",
+      "integrity": "size recorded",
+      "runtime_supported": true,
+      "download_completeness": "complete",
+      "capabilities_verified": [
+        "speech-to-text"
+      ],
+      "known_limitations": [
+        "only English verified"
+      ],
+      "measured": {},
+      "revision": "UNVERIFIED"
+    },
+    {
+      "id": "mlx-community/ACE-Step-1.5-turbo-bf16",
+      "source": "mlx-community/ACE-Step-1.5-turbo-bf16",
+      "format": "safetensors (MLX)",
+      "quant": "bf16",
+      "size_bytes": 4787825596,
+      "runtime": "acestep-native",
+      "revision": "017ae1ba083087d8ac3770d0b7d9e30fe9fc1081",
+      "tasks": [
+        "music (blocked)"
+      ],
+      "license": "mit",
+      "verified": true,
+      "verified_how": "loaded by ACE-Step v1.5 native server; 10s 48kHz stereo track generated through the queue",
+      "publisher": "mlx-community",
+      "base_checkpoint": "ACE-Step/Ace-Step1.5 (acestep-v15-turbo)",
+      "community_modified": false,
+      "modification": "MLX packaging of the turbo DiT",
+      "integrity": "7 files checksum-verified",
+      "runtime_supported": true,
+      "download_completeness": "complete",
+      "capabilities_verified": [],
+      "known_limitations": [
+        "mlx-audio has no acestep backend",
+        "not loadable by ACE-Step native runtime without verification"
+      ],
+      "measured": {}
+    },
+    {
+      "id": "ternary-bonsai-2.5-27b",
+      "source": "prism-ml/Ternary-Bonsai-2.5-27B-GGUF",
+      "format": "GGUF",
+      "quant": "Q2_0",
+      "size_bytes": 7673194848,
+      "runtime": "lmstudio-llamacpp",
+      "context": 4096,
+      "tasks": [
+        "agentic tool use",
+        "chat",
+        "experimental 27B"
+      ],
+      "license": "apache-2.0",
+      "revision": "28a7093cc25bc151cc2b284c5570f12ce343fdcf",
+      "verified": true,
+      "verified_how": "size+SHA-256 verified; loaded in 6.19s at 4096/parallel 1; focused chat, multi-turn, math, STEM, coding, JSON, native tool call, tool continuation, RAG and MCP tests passed",
+      "publisher": "prism-ml",
+      "base_checkpoint": "Qwen/Qwen3.8-27B",
+      "community_modified": true,
+      "modification": "ternary Q2_0 quantization",
+      "integrity": "size 7673194848 bytes; sha256 84496171ca79d4d33fb45612a2afd8303ec494baf916281023b7dc9cb3b3b9fa",
+      "runtime_supported": true,
+      "download_completeness": "complete",
+      "capabilities_verified": [
+        "chat",
+        "multi-turn",
+        "math",
+        "stem",
+        "coding",
+        "json",
+        "tools",
+        "rag"
+      ],
+      "known_limitations": [
+        "experimental candidate; not default",
+        "Q2_0 1.76-bit ternary weights",
+        "decode ~26.7 tok/s vs ~50.3 tok/s for Qwen3.8-9B Distill without MTP",
+        "higher memory pressure than 9B baseline",
+        "MTP not enabled; base Q2_0 has no draft head"
+      ],
+      "measured": {
+        "load_s": 6.19,
+        "cold_ttft_s": 0.457,
+        "warm_ttft_s": 0.379,
+        "decode_tps_128_134tok": 26.58,
+        "decode_tps_240tok": 26.67,
+        "peak_rss_mb": 7983,
+        "process_size_mb": 7793,
+        "baseline_decode_tps_no_mtp": 50.32,
+        "baseline_ttft_s": 0.173,
+        "focused_tests_passed": 9,
+        "focused_tests_total": 9
+      },
+      "architecture": "qwen35 (Qwen3.8-27B hybrid attention)",
+      "tool_calling": true,
+      "mtp": false,
+      "structured_output": true,
+      "recommended_context": 4096,
+      "recommended_reasoning": "none",
+      "status": "experimental",
+      "resource_profile": {
+        "verified_mb_4096_parallel1": 9000,
+        "kv_mb_per_4k": 384,
+        "runtime_estimate_mb": 8771,
+        "measured_rss_mb": 7983,
+        "source": "phase-a-measured"
+      }
+    },
+    {
+      "id": "lfm3-1.7b",
+      "source": "lmstudio-community/LFM3-1.7B-GGUF",
+      "format": "GGUF",
+      "quant": "Q4_K_M",
+      "size_bytes": 1099627008,
+      "runtime": "lmstudio-llamacpp",
+      "context": 2048,
+      "tasks": [
+        "lightweight routing",
+        "classification",
+        "tool selection",
+        "titles",
+        "extraction",
+        "simple chat"
+      ],
+      "license": "LFM Open License v1.0",
+      "revision": "324ec054af9ebcf0b5f0aa4f11ed0badda255852",
+      "verified": true,
+      "verified_how": "size+SHA-256 verified; loaded in 0.528s at 2048/parallel 1; focus suite executed; API and MCP chat completed",
+      "publisher": "lmstudio-community",
+      "base_checkpoint": "LiquidAI/LFM3-1.7B",
+      "community_modified": false,
+      "modification": "none recorded",
+      "integrity": "size 1099627008 bytes; sha256 afaa5ae21ed8fb9e21aa99f17cc8b02942214e2987600acb47c12f7baa40521e",
+      "runtime_supported": true,
+      "download_completeness": "complete",
+      "architecture": "lfm3",
+      "tool_calling": true,
+      "mtp": false,
+      "structured_output": "partial",
+      "recommended_context": 2048,
+      "recommended_reasoning": "none",
+      "status": "experimental",
+      "capabilities_verified": [
+        "chat",
+        "multi-turn",
+        "native-tool-call",
+        "titles"
+      ],
+      "known_limitations": [
+        "experimental candidate; not default",
+        "intent accuracy 0.75, route accuracy 0.583 (equal to deterministic router)",
+        "tool selection 0.625",
+        "strict JSON schema 0/2 despite valid JSON syntax",
+        "extraction 2/3; numeric formatting mismatch",
+        "exact-answer instruction following weak in one API test"
+      ],
+      "measured": {
+        "load_s": 0.528,
+        "cold_ttft_s": 0.033,
+        "decode_tps": 181.36,
+        "peak_rss_mb": 1248,
+        "intent_accuracy": 0.75,
+        "route_accuracy": 0.583,
+        "deterministic_route_accuracy": 0.583,
+        "tool_selection_accuracy": 0.625,
+        "extraction_accuracy": 0.667,
+        "title_accuracy": 1.0,
+        "strict_json_schema_passed": 0,
+        "strict_json_total": 2,
+        "routing_inference_avg_s": 0.1877,
+        "routing_inference_min_s": 0.1347,
+        "routing_inference_max_s": 0.2435,
+        "cold_load_plus_routing_s": 0.7157
+      },
+      "resource_profile": {
+        "verified_mb_4096_parallel1": 1600,
+        "kv_mb_per_4k": 128,
+        "runtime_estimate_mb": 1044,
+        "measured_rss_mb": 1248,
+        "source": "phase-b-measured"
+      }
+    }
+  ],
+  "duplicate_analysis": {
+    "pair": [
+      "qwen3.8-27b-mlx",
+      "qwen3.8-27b-darrellbest-heretic-mlx-g64-affine"
+    ],
+    "shard1_sha256": {
+      "qwen3.8-27b-mlx": "3e904653f778f493ff8456240eb065ced55a47f30bec00b18bdfff9ac5cfaea2",
+      "heretic": "471a9a81b54dddbfef43e8a71960ca24ad3c727891c6b0750a9db9a214aab504"
+    },
+    "verdict": "NOT_DUPLICATES",
+    "note": "Identical byte size is a property of fixed 4-bit g64 quantization, not identical weights."
+  },
+  "version": 3,
+  "runtime_note": "mlx-audio 0.6.8 supports music types stable_audio_3 and minimax_music3 only; acestep unsupported",
+  "benchmark_v3": {
+    "tasks": 18,
+    "settings": "ctx 4096, gpu max, reasoning none, temperature 0",
+    "scores": {
+      "mist-8b": {
+        "passed": 16,
+        "weighted": 89.6,
+        "latency_s": 1.05
+      },
+      "qwen3.5-9b-heretic": {
+        "passed": 16,
+        "weighted": 89.1,
+        "latency_s": 1.25
+      },
+      "qwen3.8-9b-distill": {
+        "passed": 15,
+        "weighted": 84.7,
+        "latency_s": 1.22
+      },
+      "qwen3.8-9b-distill-uncensored-heretic": {
+        "passed": 15,
+        "weighted": 84.6,
+        "latency_s": 1.41
+      },
+      "gemma-4-12b-it-heretic": {
+        "passed": 15,
+        "weighted": 82.6,
+        "latency_s": 1.57
+      }
+    },
+    "finding": "all five models answered 17*23+9 incorrectly (404 / 380 observed); exact arithmetic unreliable"
+  },
+  "router_roles": {
+    "default": "qwen3.8-9b-distill",
+    "coding": "qwen3.8-9b-distill",
+    "security": "mist-8b",
+    "vision": "gemma-4-12b-it-heretic",
+    "deep_reasoning": "qwen3.8-27b-mlx (refused on 24 GB)",
+    "embeddings": "text-embedding-nomic-embed-text-v1.5"
+  },
+  "provenance_version": 1
+}

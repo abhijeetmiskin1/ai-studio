@@ -1,0 +1,72 @@
+{
+  "release": "AI Studio Native 1.1.0",
+  "generated_at": "2026-11-29T16:35:00Z",
+  "host": {
+    "model": "MacBook Pro M5 Pro",
+    "memory_gb": 24,
+    "os": "macOS 26.3 (darwin 25.3.0 arm64)",
+    "free_disk": "1.4 TiB"
+  },
+  "build": {
+    "version": "1.1.0",
+    "build": 2,
+    "arch": "arm64",
+    "signature": "adhoc (not notarised, no Developer ID)",
+    "size_mb": 7.8,
+    "installed_path": "/Users/abhijeetmiskin/Applications/AI Studio.app"
+  },
+  "checks": [
+    { "name": "bundle_version", "status": "pass", "evidence": "CFBundleShortVersionString 1.1.0, CFBundleVersion 2" },
+    { "name": "architecture", "status": "pass", "evidence": "Mach-O 64-bit executable arm64" },
+    { "name": "signature", "status": "pass", "evidence": "codesign --verify --deep --strict; Identifier com.abhijeet.aistudio.native; adhoc" },
+    { "name": "self_test", "status": "pass", "evidence": "13/13 checks from installed bundle" },
+    { "name": "usage_ledger_persistence", "status": "pass", "evidence": "SQLite ledger survived API and worker restarts; 97 events retained" },
+    { "name": "usage_bucket_consistency", "status": "pass", "evidence": "day/week/month series each sum to 97 requests" },
+    { "name": "token_exactness", "status": "pass", "evidence": "job 282f0c59043f ledger 20 total / 3 output matches runtime usage prompt 17 + completion 3" },
+    { "name": "client_attribution_api", "status": "pass", "evidence": "Client Test Agent: 1 request, 20 tokens, 5 s inference" },
+    { "name": "client_revocation", "status": "pass", "evidence": "named token 200 before revoke, 401 after revoke" },
+    { "name": "gateway_named_identity", "status": "pass", "evidence": "GET /v1/models with named token 200; last_used_at recorded; gateway stopped after test" },
+    { "name": "per_model_unload", "status": "pass", "evidence": "POST /api/models/z-image-turbo/unload queued job ae88448f689e; COMPLETED; payload carried model" },
+    { "name": "themes", "status": "pass", "evidence": "Classic Gold, Silver Professional, RGB Intelligence; persisted theme.json; OCR/pixel checks show distinct palettes" },
+    { "name": "live_models_inventory", "status": "pass", "evidence": "UI reports 14 installed (8 LM Studio + 6 registry creative runtimes)" },
+    { "name": "model_detail_tabs", "status": "pass", "evidence": "screenshot 07 shows Overview, Live, Usage, Performance, Configuration; Usage selected with 32 z-image requests" },
+    { "name": "screenshots", "status": "pass", "evidence": "8 real window captures at 2360x1536 (2x), OCR-verified; no fabricated imagery" },
+    { "name": "idle_footprint", "status": "pass", "evidence": "131 MB RSS, 0.0% CPU after 26 s" },
+    { "name": "models_preserved", "status": "pass", "evidence": "14 registry models; no downloads in 1.1" },
+    { "name": "operational_jobs_excluded", "status": "pass", "evidence": "model_load/model_unload removed from usage ledger and logging; 119 -> 97 events, tokens unchanged" },
+    { "name": "live_chat_smoke_1_1", "status": "not_exercised", "reason": "9B model needs 7,182 MB admission, 4,792 MB available; previous 1.0 native smoke and 1.1 API chat paths remain verified" },
+    { "name": "gateway_usage_event", "status": "not_exercised", "reason": "requires a resident chat model; identity and auth path verified without inference" },
+    { "name": "usage_export_ui", "status": "not_exercised", "reason": "NSSavePanel requires interactive UI; encoding and CSV escaping reviewed, not driven headlessly" },
+    { "name": "visual_judgement", "status": "partial", "reason": "window captures and OCR confirm content, layout regions and themes; no human-style aesthetic judgement was performed" },
+    { "name": "notarisation", "status": "not_applicable", "reason": "ad-hoc signed only; no Developer ID claimed" }
+  ],
+  "usage": {
+    "tracking_start": "2026-11-28T14:27:41Z",
+    "events": 97,
+    "events_with_exact_runtime_tokens": 23,
+    "total_tokens": 2248,
+    "input_tokens": 1138,
+    "output_tokens": 1110,
+    "reasoning_tokens": 0,
+    "p50_ms": 4000,
+    "p95_ms": 13000,
+    "attribution_sources": ["studio_api", "gateway", "backfill"],
+    "unattributed_path": "direct LM Studio :1234 (documented in UI)"
+  },
+  "cold_smoke_investigation": {
+    "job": "c911279fa707",
+    "total_seconds": 164,
+    "admission_wait_seconds": 157,
+    "inference_seconds": 7,
+    "detail": "Five deferrals between 14:35:07 and 14:36:51 (10/20/30/40/50 s backoff) because 7,182 MB was required and headroom was 6,266-7,004 MB; admitted 14:37:41, completed 14:37:48.",
+    "conclusion": "The 165 s cold smoke was memory-admission backoff, not model load or inference latency."
+  },
+  "backups": {
+    "app_1_0_0_copy": "/Users/abhijeetmiskin/AI-Studio/backups/AI Studio.app.1.0.0.20261129_215340",
+    "app_1_0_0_original": "/Users/abhijeetmiskin/AI-Studio/backups/AI Studio.app.1.0.0.20261129_215340.installed",
+    "app_1_1_0_pre_tabfix": "/Users/abhijeetmiskin/AI-Studio/backups/AI Studio.app.1.1.0.pre-tabfix.20261129_215811",
+    "app_1_1_0_replaced": "/Users/abhijeetmiskin/AI-Studio/backups/AI Studio.app.1.1.0.replaced.20261129_215811",
+    "database_snapshot_pre_install": "/Users/abhijeetmiskin/AI-Studio/backups/studio.db.pre-1.1.0.20261129_215340",
+    "config_archive": "/Users/abhijeetmiskin/AI-Studio/backups/studio-config_20261129_215340.tar.gz"
+  }
+}

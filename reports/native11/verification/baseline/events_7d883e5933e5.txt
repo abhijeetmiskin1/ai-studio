@@ -1,0 +1,19 @@
+    id = 666
+    at = 2026-11-29T17:04:37Z
+  kind = created
+detail = chat
+
+    id = 667
+    at = 2026-11-29T17:04:37Z
+  kind = admitted
+detail = est=6670MB admission=4055MB mode=balanced
+
+    id = 668
+    at = 2026-11-29T17:04:37Z
+  kind = started
+detail = chat pid=22509
+
+    id = 669
+    at = 2026-11-29T17:04:39Z
+  kind = completed
+detail = /Users/abhijeetmiskin/AI-Studio/outputs/chat/7d883e5933e5.json

@@ -1,0 +1,132 @@
+AXIsProcessTrusted=true
+AXApplication title="AI Studio"
+  AXMenuBar
+    AXMenuBarItem title="Apple"
+      AXMenu
+        AXMenuItem title="About This Mac"
+        AXMenuItem title="System Information"
+        AXMenuItem
+        AXMenuItem title="System Settings…, 1 update"
+        AXMenuItem title="App Store"
+        AXMenuItem
+        AXMenuItem title="Recent Items"
+          AXMenu
+        AXMenuItem
+        AXMenuItem title="Force Quit…"
+        AXMenuItem title="Force Quit AI Studio"
+        AXMenuItem
+        AXMenuItem title="Sleep"
+        AXMenuItem title="Restart…"
+        AXMenuItem title="Restart"
+        AXMenuItem title="Shut Down…"
+        AXMenuItem title="Shut Down"
+        AXMenuItem
+        AXMenuItem title="Lock Screen"
+        AXMenuItem title="Log Out Abhijeet Miskin…"
+        AXMenuItem title="Log Out Abhijeet Miskin"
+        AXMenuItem
+    AXMenuBarItem title="AI Studio"
+      AXMenu
+        AXMenuItem title="About AI Studio"
+        AXMenuItem
+        AXMenuItem title="Settings…"
+        AXMenuItem
+        AXMenuItem title="Services"
+          AXMenu
+        AXMenuItem
+        AXMenuItem title="Hide AI Studio"
+        AXMenuItem title="Hide Others"
+        AXMenuItem title="Show All"
+        AXMenuItem
+        AXMenuItem title="Quit AI Studio"
+        AXMenuItem title="Quit and Keep Windows"
+    AXMenuBarItem title="File"
+      AXMenu
+        AXMenuItem title="New Chat"
+        AXMenuItem
+        AXMenuItem
+        AXMenuItem title="Close"
+        AXMenuItem title="Close All"
+    AXMenuBarItem title="Edit"
+      AXMenu
+        AXMenuItem title="Undo"
+        AXMenuItem title="Redo"
+        AXMenuItem
+        AXMenuItem title="Cut"
+        AXMenuItem title="Copy"
+        AXMenuItem title="Paste"
+        AXMenuItem title="Delete"
+        AXMenuItem title="Select All"
+        AXMenuItem
+        AXMenuItem title="AutoFill"
+          AXMenu
+        AXMenuItem title="Start Dictation…"
+        AXMenuItem title="Emoji & Symbols"
+    AXMenuBarItem title="View"
+      AXMenu
+        AXMenuItem title="Show Tab Bar"
+        AXMenuItem title="Show All Tabs"
+        AXMenuItem
+        AXMenuItem title="Enter Full Screen"
+    AXMenuBarItem title="AI Studio"
+      AXMenu
+        AXMenuItem title="Refresh Status"
+        AXMenuItem title="Unload Studio Models"
+        AXMenuItem
+        AXMenuItem title="Start Managed Gateway"
+        AXMenuItem title="Stop Managed Gateway"
+        AXMenuItem
+        AXMenuItem title="Open Outputs Folder"
+        AXMenuItem title="Stop Studio Services"
+    AXMenuBarItem title="Window"
+      AXMenu
+        AXMenuItem title="Minimize"
+        AXMenuItem title="Minimize All"
+        AXMenuItem title="Zoom"
+        AXMenuItem title="Zoom All"
+        AXMenuItem title="Fill"
+        AXMenuItem title="Center"
+        AXMenuItem
+        AXMenuItem title="Move & Resize"
+          AXMenu
+        AXMenuItem title="Full Screen Tile"
+        AXMenuItem
+        AXMenuItem title="Remove Window from Set"
+        AXMenuItem
+        AXMenuItem title="Bring All to Front"
+        AXMenuItem title="Arrange in Front"
+        AXMenuItem
+        AXMenuItem title="AI Studio"
+        AXMenuItem
+        AXMenuItem title="Show Previous Tab"
+        AXMenuItem title="Show Next Tab"
+        AXMenuItem title="Move Tab to New Window"
+        AXMenuItem title="Merge All Windows"
+        AXMenuItem
+    AXMenuBarItem title="Help"
+      AXMenu
+        AXMenuItem title="AI Studio Help"
+  AXMenuBar
+    AXMenuBarItem/AXMenuExtra title="Sparkle"
+      AXMenu
+        AXMenuItem title="Backend connected"
+        AXMenuItem
+        AXMenuItem title="Balanced"
+        AXMenuItem title="0 loaded · 0 active · 65% free · 9,078 MB swap"
+        AXMenuItem title="Today · 75 requests · 2.2k tokens · 9.3 tok/s"
+        AXMenuItem
+        AXMenuItem title="Open AI Studio"
+        AXMenuItem title="New Chat"
+        AXMenuItem title="Live Models"
+        AXMenuItem title="Usage"
+        AXMenuItem title="Model Library"
+        AXMenuItem
+        AXMenuItem title="Start Managed API"
+        AXMenuItem title="No resident models"
+        AXMenuItem title="Operating Mode"
+          AXMenu
+        AXMenuItem
+        AXMenuItem title="Open Outputs Folder"
+        AXMenuItem title="Stop Studio Services"
+        AXMenuItem
+        AXMenuItem title="Quit AI Studio"

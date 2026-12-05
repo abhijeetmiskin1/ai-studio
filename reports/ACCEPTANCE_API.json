@@ -1,0 +1,111 @@
+{
+  "summary": {
+    "PASS": 13
+  },
+  "results": [
+    {
+      "id": 1,
+      "name": "System status endpoint",
+      "status": "PASS",
+      "evidence": {
+        "http": 200
+      }
+    },
+    {
+      "id": 2,
+      "name": "Dashboard authentication",
+      "status": "PASS",
+      "evidence": {}
+    },
+    {
+      "id": 3,
+      "name": "CSRF protection",
+      "status": "PASS",
+      "evidence": {}
+    },
+    {
+      "id": 5,
+      "name": "Model inventory",
+      "status": "PASS",
+      "evidence": {
+        "count": 8
+      }
+    },
+    {
+      "id": 6,
+      "name": "Local chat request",
+      "status": "PASS",
+      "evidence": {
+        "state": "COMPLETED",
+        "content": "ACCEPT_OK"
+      }
+    },
+    {
+      "id": 7,
+      "name": "Structured JSON",
+      "status": "PASS",
+      "evidence": {
+        "sample": "{'city': 'Pune, India (India/Pune timezone applied to all ti"
+      }
+    },
+    {
+      "id": 16,
+      "name": "RAG retrieval with citations",
+      "status": "PASS",
+      "evidence": {
+        "job": "cb151b728455",
+        "state": "COMPLETED"
+      }
+    },
+    {
+      "id": 18,
+      "name": "Memory-based admission",
+      "status": "PASS",
+      "evidence": {
+        "state": "WAITING_FOR_MEMORY",
+        "error": null
+      }
+    },
+    {
+      "id": 19,
+      "name": "Conflicting jobs queue",
+      "status": "PASS",
+      "evidence": {
+        "a": "RUNNING",
+        "b": "WAITING_FOR_LEASE"
+      }
+    },
+    {
+      "id": 19.1,
+      "name": "Queued job completes",
+      "status": "PASS",
+      "evidence": {
+        "a": "COMPLETED",
+        "b": "COMPLETED"
+      }
+    },
+    {
+      "id": 20,
+      "name": "Cancellation",
+      "status": "PASS",
+      "evidence": {
+        "state": "CANCELLED",
+        "error": "user cancel"
+      }
+    },
+    {
+      "id": 21,
+      "name": "Model unloading",
+      "status": "PASS",
+      "evidence": {
+        "state": "COMPLETED"
+      }
+    },
+    {
+      "id": 23,
+      "name": "Health endpoint",
+      "status": "PASS",
+      "evidence": {}
+    }
+  ]
+}

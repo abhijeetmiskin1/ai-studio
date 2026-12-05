@@ -1,0 +1,5 @@
+# SHA-256 verification record
+23a8e6792481b6f1d0ebad51399e9ee2a2c2be8525b09ed1ae6737811159f892  ExternalModels/LLM/Inkling-2-Mini-Uncensored-AD-IQ3_S/Inkling-2-Mini-Uncensored-AD-IQ3_S.gguf
+929560ec9d37cf3cadd4b00cc87b51c570082a628dd830b4692dc0b2ed18dbbe  ExternalModels/LLM/Ternary-Bonsai-2.5-27B-PTQ1_0/Ternary-Bonsai-2.5-27B-PTQ1_0.gguf
+4e8a70de6a1a61b011c4e2a0591735a829a33861cff76b2052771349657d6d8a  ExternalModels/Video/Wan2.1-T2V-1.3B-MLX-8bit-LowMem/shuttrr.json
+# LTX-Video 0.9.5 downloading

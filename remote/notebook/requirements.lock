@@ -1,0 +1,16 @@
+# AI Studio remote notebook dependencies (Directive 02 / Worker B).
+#
+# No third-party packages are required. Everything here runs on the Python
+# standard library alone:
+#
+#   worker.py            stdlib only (json, os, platform, sys)
+#   doctor.py            stdlib only (importlib.util, json, os, platform, shutil, sys)
+#   AI_STUDIO_REMOTE_SETUP.ipynb   stdlib only
+#
+# Optional, workload-specific runtimes are NOT pinned or installed here. They
+# must be approved per workload by the operator, e.g.:
+#
+#   numpy    (CPU numerics)
+#   torch    (CUDA / gpu_smoke tensor op)
+#
+# No privileged install, no model download is performed by this package.

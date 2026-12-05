@@ -1,0 +1,5 @@
+1. **Sidebar Selection Alignment**: The "Chat" item in the left sidebar is highlighted with a light beige background, but it does not perfectly align with the active conversation state or the primary content area's focus.
+2. **Metadata Legibility**: In the chat history (middle pane), the timestamp and model info ("37 min, 48 secs", "qwen3.8-9b-distill") are rendered in a very small font size that borders on low legibility against the white background.
+3. **Spacing/Clipping**: The "Acceptance 1.1.1..." title in the middle pane is partially cut off or visually crowded by the "queued" status and the edit icon, creating a cluttered header area.
+
+NEEDS WORK
