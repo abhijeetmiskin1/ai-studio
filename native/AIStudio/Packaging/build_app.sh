@@ -3,7 +3,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD="$ROOT/build"
-APP="$BUILD/AI Studio 1.5.19.app"
+APP="$BUILD/AI Studio 1.5.20.app"
 ICONSET="$BUILD/AppIcon.iconset"
 PY_ICON="/Users/abhijeetmiskin/.local/share/uv/tools/mflux/bin/python"
 

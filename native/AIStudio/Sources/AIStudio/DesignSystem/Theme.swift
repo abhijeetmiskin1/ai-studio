@@ -133,6 +133,26 @@ enum Theme {
     }
 }
 
+// MARK: - Typography Scale
+
+/// Unified typographic hierarchy using SF Pro Rounded for display/headings/numbers,
+/// SF Pro Text for crisp body readability, and SF Mono for technical identifiers.
+enum ThemeFont {
+    static let heroTitle     = Font.system(size: 24, weight: .bold, design: .rounded)
+    static let pageTitle     = Font.system(size: 22, weight: .bold, design: .rounded)
+    static let cardTitle     = Font.system(size: 14.5, weight: .semibold, design: .rounded)
+    static let cardSubtitle  = Font.system(size: 12, weight: .regular)
+    static let body          = Font.system(size: 13, weight: .regular)
+    static let bodyMedium    = Font.system(size: 13, weight: .medium)
+    static let caption       = Font.system(size: 11.5, weight: .regular)
+    static let micro         = Font.system(size: 10.5, weight: .medium)
+    static let metricLabel   = Font.system(size: 10, weight: .semibold)
+    static let metricValue   = Font.system(size: 22, weight: .bold, design: .rounded)
+    static let metricDetail  = Font.system(size: 11.5, weight: .regular)
+    static let mono          = Font.system(size: 11, weight: .regular, design: .monospaced)
+    static let monoSmall     = Font.system(size: 10, weight: .medium, design: .monospaced)
+}
+
 // MARK: - Shared components
 
 struct SectionCard<Content: View>: View {
@@ -143,11 +163,13 @@ struct SectionCard<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let title {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.system(size: 13, weight: .semibold))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .font(ThemeFont.cardTitle)
                         .foregroundStyle(Theme.textPrimary)
                     if let subtitle {
-                        Text(subtitle).font(.system(size: 11))
+                        Text(subtitle)
+                            .font(ThemeFont.cardSubtitle)
                             .foregroundStyle(Theme.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -155,6 +177,7 @@ struct SectionCard<Content: View>: View {
             }
             content
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
         .background(
             LinearGradient(
@@ -179,7 +202,7 @@ struct StatusPill: View {
     private var labelColor: Color {
         guard !Theme.isDark else { return color }
         guard let base = NSColor(color).usingColorSpace(.sRGB) else { return color }
-        let factor = 0.85
+        let factor = 0.82
         return Color(
             .sRGB,
             red: Double(base.redComponent) * factor,
@@ -190,18 +213,18 @@ struct StatusPill: View {
     }
 
     var body: some View {
-        HStack(spacing: 3.5) {
+        HStack(spacing: 4) {
             if let symbol {
-                Image(systemName: symbol).font(.system(size: 8.5, weight: .semibold))
+                Image(systemName: symbol).font(.system(size: 9.5, weight: .semibold))
             }
             Text(text)
-                .font(.system(size: 10.5, weight: .medium))
+                .font(.system(size: 11, weight: .semibold, design: .rounded))
                 .lineLimit(1)
         }
-        .padding(.horizontal, 7).padding(.vertical, 2.5)
+        .padding(.horizontal, 8.5).padding(.vertical, 3)
         .foregroundStyle(labelColor)
-        .background(color.opacity(0.12), in: Capsule())
-        .overlay(Capsule().strokeBorder(color.opacity(0.22), lineWidth: 0.6))
+        .background(color.opacity(0.13), in: Capsule())
+        .overlay(Capsule().strokeBorder(color.opacity(0.24), lineWidth: 0.6))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(text)
     }
@@ -214,28 +237,31 @@ struct Metric: View {
     var tint: Color = Theme.textPrimary
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 4) {
             Text(label.uppercased())
-                .font(.system(size: 9.5, weight: .semibold))
+                .font(ThemeFont.metricLabel)
                 .tracking(0.6)
                 .foregroundStyle(Theme.textSecondary)
                 .lineLimit(1)
+                .minimumScaleFactor(0.85)
             Text(value)
-                .font(.system(size: 21, weight: .semibold, design: .rounded))
+                .font(ThemeFont.metricValue)
                 .monospacedDigit()
                 .foregroundStyle(tint)
                 .lineLimit(1)
                 .minimumScaleFactor(0.72)
             if let detail {
-                Text(detail).font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                Text(detail)
+                    .font(ThemeFont.metricDetail)
+                    .foregroundStyle(Theme.textSecondary)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(13)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
+        .padding(14)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous)
             .strokeBorder(Theme.separator, lineWidth: 0.75))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(label)
@@ -249,17 +275,17 @@ struct EmptyState: View {
     var message: String
 
     var body: some View {
-        VStack(spacing: 9) {
-            Image(systemName: symbol).font(.system(size: 26, weight: .light))
+        VStack(spacing: 10) {
+            Image(systemName: symbol).font(.system(size: 28, weight: .light))
                 .foregroundStyle(Theme.textSecondary)
-            Text(title).font(.system(size: 13, weight: .medium))
+            Text(title).font(.system(size: 14.5, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.textPrimary)
-            Text(message).font(.system(size: 11.5)).multilineTextAlignment(.center)
-                .foregroundStyle(Theme.textSecondary).frame(maxWidth: 360)
+            Text(message).font(.system(size: 12.5)).multilineTextAlignment(.center)
+                .foregroundStyle(Theme.textSecondary).frame(maxWidth: 380)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(30)
+        .padding(32)
         .accessibilityElement(children: .combine)
     }
 }
@@ -269,20 +295,20 @@ struct ErrorBanner: View {
     var retry: (() -> Void)?
 
     var body: some View {
-        HStack(spacing: 9) {
+        HStack(spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.failure)
-            Text(message).font(.system(size: 11.5)).foregroundStyle(Theme.textPrimary)
+            Text(message).font(.system(size: 12.5)).foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer()
             if let retry {
                 Button("Retry", action: retry).buttonStyle(.borderless)
-                    .font(.system(size: 11.5, weight: .medium))
+                    .font(.system(size: 12, weight: .semibold))
                     .help("Try the operation again")
             }
         }
-        .padding(11)
-        .background(Theme.failure.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.failure.opacity(0.28)))
+        .padding(12)
+        .background(Theme.failure.opacity(0.08), in: RoundedRectangle(cornerRadius: 9))
+        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Theme.failure.opacity(0.28)))
         .accessibilityElement(children: .combine)
     }
 }
@@ -298,8 +324,8 @@ struct GoldButtonStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .font(.system(size: 12.5, weight: .semibold, design: .rounded))
-                .padding(.horizontal, 16).padding(.vertical, 7.5)
+                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .padding(.horizontal, 16).padding(.vertical, 8)
                 .foregroundStyle(Theme.onAccent)
                 .background(
                     LinearGradient(
@@ -332,8 +358,8 @@ struct QuietButtonStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .font(.system(size: 12, weight: .medium, design: .rounded))
-                .padding(.horizontal, 13).padding(.vertical, 6.5)
+                .font(.system(size: 12.5, weight: .medium, design: .rounded))
+                .padding(.horizontal, 13).padding(.vertical, 7)
                 .foregroundStyle(Theme.textPrimary)
                 .background(
                     (configuration.isPressed || hovering ? Theme.surfaceRaised : Theme.surface),

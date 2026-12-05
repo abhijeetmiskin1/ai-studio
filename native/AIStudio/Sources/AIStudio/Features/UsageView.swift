@@ -138,17 +138,21 @@ struct UsageView: View {
                 }.labelsHidden().frame(width: 100)
                 Spacer()
                 Text("\(UsageFormat.localDay(fromISO)) → \(UsageFormat.localDay(toISO))")
-                    .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                    .font(.system(size: 11, weight: .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
             HStack(spacing: 8) {
                 Picker("Model", selection: $modelFilter) {
                     Text("All models").tag("")
                     ForEach(modelNames, id: \.self) { Text($0).tag($0) }
-                }.labelsHidden().frame(width: 210)
+                }.labelsHidden().frame(width: 200)
                 Picker("Client", selection: $clientFilter) {
                     Text("All clients").tag("")
                     ForEach(clientNames, id: \.self) { Text($0).tag($0) }
-                }.labelsHidden().frame(width: 170)
+                }.labelsHidden().frame(width: 165)
                 Picker("Capability", selection: $capabilityFilter) {
                     Text("All capabilities").tag("")
                     ForEach(capabilityOptions, id: \.self) { Text($0).tag($0) }
@@ -156,7 +160,7 @@ struct UsageView: View {
                 if !modelFilter.isEmpty || !clientFilter.isEmpty || !capabilityFilter.isEmpty {
                     Button("Clear filters") {
                         modelFilter = ""; clientFilter = ""; capabilityFilter = ""
-                    }.buttonStyle(.borderless).font(.system(size: 10.5))
+                    }.buttonStyle(.borderless).font(.system(size: 11.5, weight: .medium))
                 }
                 Spacer()
             }
@@ -167,30 +171,26 @@ struct UsageView: View {
 
     private var metrics: some View {
         let s = summary ?? UsageSummary()
-        return VStack(spacing: 10) {
-            HStack(spacing: 10) {
-                Metric(label: "Requests", value: "\(s.requests ?? 0)",
-                       detail: deltaText(s.requests, previous?.requests, lowerIsBetter: false))
-                Metric(label: "Completed", value: "\(s.completed ?? 0)",
-                       detail: successDetail(s))
-                Metric(label: "Failed", value: "\(s.failed ?? 0)",
-                       detail: "\(s.cancelled ?? 0) cancelled",
-                       tint: (s.failed ?? 0) > 0 ? Theme.failure : Theme.textPrimary)
-                Metric(label: "Total tokens", value: UsageFormat.tokens(s.totalTokens),
-                       detail: "\(UsageFormat.tokens(s.inputTokens)) in · \(UsageFormat.tokens(s.outputTokens)) out")
-                Metric(label: "Reasoning", value: UsageFormat.tokens(s.reasoningTokens),
-                       detail: "reported separately")
-            }
-            HStack(spacing: 10) {
-                Metric(label: "P50 latency", value: UsageFormat.ms(s.p50Ms), detail: "inference only")
-                Metric(label: "P95 latency", value: UsageFormat.ms(s.p95Ms),
-                       detail: deltaText(s.p95Ms, previous?.p95Ms, lowerIsBetter: true))
-                Metric(label: "Throughput", value: UsageFormat.tps(s.avgTps),
-                       detail: "mean across measured requests")
-                Metric(label: "Inference", value: UsageFormat.duration(s.inferMs),
-                       detail: "queue \(UsageFormat.duration(s.queueMs))")
-                Metric(label: "Top model", value: shortModel(s.topModel), detail: s.topClient ?? "no client yet")
-            }
+        return LazyVGrid(columns: [GridItem(.adaptive(minimum: 168), spacing: 10)], spacing: 10) {
+            Metric(label: "Requests", value: "\(s.requests ?? 0)",
+                   detail: deltaText(s.requests, previous?.requests, lowerIsBetter: false))
+            Metric(label: "Completed", value: "\(s.completed ?? 0)",
+                   detail: successDetail(s))
+            Metric(label: "Failed", value: "\(s.failed ?? 0)",
+                   detail: "\(s.cancelled ?? 0) cancelled",
+                   tint: (s.failed ?? 0) > 0 ? Theme.failure : Theme.textPrimary)
+            Metric(label: "Total tokens", value: UsageFormat.tokens(s.totalTokens),
+                   detail: "\(UsageFormat.tokens(s.inputTokens)) in · \(UsageFormat.tokens(s.outputTokens)) out")
+            Metric(label: "Reasoning", value: UsageFormat.tokens(s.reasoningTokens),
+                   detail: "reported separately")
+            Metric(label: "P50 latency", value: UsageFormat.ms(s.p50Ms), detail: "inference only")
+            Metric(label: "P95 latency", value: UsageFormat.ms(s.p95Ms),
+                   detail: deltaText(s.p95Ms, previous?.p95Ms, lowerIsBetter: true))
+            Metric(label: "Throughput", value: UsageFormat.tps(s.avgTps),
+                   detail: "mean across measured requests")
+            Metric(label: "Inference", value: UsageFormat.duration(s.inferMs),
+                   detail: "queue \(UsageFormat.duration(s.queueMs))")
+            Metric(label: "Top model", value: shortModel(s.topModel), detail: s.topClient ?? "no client yet")
         }
     }
 

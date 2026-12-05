@@ -42,7 +42,7 @@ enum Workspace: String, CaseIterable, Identifiable, Hashable {
         case .overview: return "square.grid.2x2"
         case .liveModels: return "bolt.horizontal.circle"
         case .usage: return "chart.bar.xaxis"
-        case .compute: return "externaldrive.connected"
+        case .compute: return "cloud.fill"
         case .training: return "cpu"
         case .workflows: return "point.3.connected.trianglepath.dotted"
         case .chat: return "bubble.left.and.bubble.right"

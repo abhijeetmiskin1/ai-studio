@@ -67,16 +67,17 @@ struct WorkspaceHeroHeader<Trailing: View>: View {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 8) {
                         Text(title)
-                            .font(.system(size: 21, weight: .bold, design: .rounded))
+                            .font(.system(size: 22, weight: .bold, design: .rounded))
                             .foregroundStyle(Theme.textPrimary)
                         if let badge, !badge.isEmpty {
                             StatusPill(text: badge, color: colors.first ?? Theme.accent)
                         }
                     }
                     Text(subtitle)
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 12.5))
                         .foregroundStyle(Theme.textSecondary)
                         .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Spacer(minLength: 10)
@@ -170,7 +171,7 @@ struct VisualPipelineStrip: View {
         VStack(alignment: .leading, spacing: 8) {
             if let title {
                 Text(title.uppercased())
-                    .font(.system(size: 9.5, weight: .semibold))
+                    .font(.system(size: 10, weight: .semibold))
                     .tracking(0.6)
                     .foregroundStyle(Theme.textSecondary)
             }
@@ -183,7 +184,7 @@ struct VisualPipelineStrip: View {
                 }
             }
         }
-        .padding(12)
+        .padding(13)
         .background(
             LinearGradient(
                 colors: [Theme.surfaceRaised.opacity(0.9), Theme.surface.opacity(0.95)],
@@ -205,18 +206,20 @@ struct VisualPipelineStrip: View {
                     .fill(item.color.opacity(item.active ? 0.18 : 0.08))
                     .frame(width: 28, height: 28)
                 Image(systemName: item.symbol)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(item.active ? item.color : Theme.textTertiary)
             }
             VStack(alignment: .leading, spacing: 1.5) {
                 Text(item.title)
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.82)
                 Text(item.subtitle)
-                    .font(.system(size: 9.5))
+                    .font(.system(size: 10.5))
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.82)
             }
             Spacer(minLength: 0)
         }

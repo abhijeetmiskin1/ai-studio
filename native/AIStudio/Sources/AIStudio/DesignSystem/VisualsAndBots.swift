@@ -158,10 +158,10 @@ struct HeroNeuralWaveBanner: View {
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(spacing: 8) {
                         Text("AI Studio")
-                            .font(.system(size: 24, weight: .bold, design: .rounded))
+                            .font(.system(size: 26, weight: .bold, design: .rounded))
                             .foregroundStyle(Theme.textPrimary)
                         StatusPill(
-                            text: "v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.5.17")",
+                            text: "v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.5.20")",
                             color: Theme.vizPurple,
                             symbol: "cpu"
                         )
@@ -173,7 +173,7 @@ struct HeroNeuralWaveBanner: View {
                     }
 
                     Text("Private, loopback-isolated local inference, creative studios, training & hybrid compute fabric.")
-                        .font(.system(size: 12.5, weight: .regular))
+                        .font(.system(size: 13, weight: .regular))
                         .foregroundStyle(Theme.textSecondary)
                         .lineLimit(2)
 
@@ -307,19 +307,22 @@ struct RadialGaugeCard: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(title.uppercased())
-                    .font(.system(size: 9.5, weight: .semibold))
-                    .tracking(0.6)
+                    .font(.system(size: 10, weight: .semibold))
+                    .tracking(0.55)
                     .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 Text(valueText)
-                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .font(.system(size: 21, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                 Text(subtitle)
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 11.5))
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
             Spacer(minLength: 0)
         }
@@ -484,15 +487,17 @@ struct ArchitectureDiagramView: View {
                         .foregroundStyle(active ? color : Theme.textTertiary)
                 }
 
-                VStack(alignment: .leading, spacing: 1.5) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(size: 11.5, weight: .semibold))
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
                         .foregroundStyle(Theme.textPrimary)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                     Text(subtitle)
-                        .font(.system(size: 9.5, design: .monospaced))
+                        .font(.system(size: 10, design: .monospaced))
                         .foregroundStyle(Theme.textSecondary)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                 }
 
                 Spacer(minLength: 4)
@@ -501,9 +506,9 @@ struct ArchitectureDiagramView: View {
                     .fill(active ? color : Theme.textTertiary.opacity(0.4))
                     .frame(width: 6.5, height: 6.5)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-            .frame(maxWidth: 190)
+            .padding(.horizontal, 11)
+            .padding(.vertical, 9)
+            .frame(minWidth: 196, maxWidth: 245)
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 11, style: .continuous)
@@ -663,7 +668,7 @@ struct FloatingBotHub: View {
                 }
             }
             .padding(.trailing, 20)
-            .padding(.bottom, 30)
+            .padding(.bottom, 38)
             .onAppear {
                 guard !reduceMotion else { return }
                 withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) {

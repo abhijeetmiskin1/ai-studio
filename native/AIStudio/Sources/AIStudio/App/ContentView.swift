@@ -108,12 +108,12 @@ struct ContentView: View {
                     .font(.system(size: 9, weight: .bold))
                     .foregroundStyle(Theme.onAccent)
             }
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 1) {
                 Text("AI Studio")
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .font(.system(size: 13.5, weight: .bold, design: .rounded))
                     .foregroundStyle(Theme.textPrimary)
                 Text("Local inference")
-                    .font(.system(size: 9))
+                    .font(.system(size: 10))
                     .foregroundStyle(Theme.textSecondary)
             }
             Spacer(minLength: 4)
@@ -148,15 +148,15 @@ struct ContentView: View {
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 8, weight: .semibold))
+                    .font(.system(size: 8.5, weight: .semibold))
                     .rotationEffect(.degrees(isOpen.wrappedValue ? 90 : 0))
                 Text(group.title.uppercased())
-                    .font(.system(size: 9.5, weight: .semibold))
-                    .tracking(0.45)
+                    .font(.system(size: 10, weight: .semibold))
+                    .tracking(0.5)
                 Spacer(minLength: 4)
                 if !isOpen.wrappedValue {
                     Text("\(group.workspaces.count)")
-                        .font(.system(size: 9, weight: .medium))
+                        .font(.system(size: 9.5, weight: .medium))
                         .monospacedDigit()
                 }
             }
@@ -635,14 +635,14 @@ private struct SidebarRow: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 8) {
+            HStack(spacing: 8.5) {
                 Image(systemName: workspace.symbol)
-                    .font(.system(size: 12, weight: isSelected ? .semibold : .regular))
-                    .frame(width: 16, alignment: .center)
+                    .font(.system(size: 12.5, weight: isSelected ? .semibold : .regular))
+                    .frame(width: 17, alignment: .center)
                     .foregroundStyle(isSelected ? iconAccent
                                      : (hovering ? iconAccent.opacity(0.9) : Theme.textSecondary))
                 Text(workspace.title)
-                    .font(.system(size: 12, weight: isSelected ? .semibold : .regular, design: .rounded))
+                    .font(.system(size: 12.5, weight: isSelected ? .semibold : .medium, design: .rounded))
                     .foregroundStyle(isSelected ? Theme.textPrimary
                                      : (hovering ? Theme.textPrimary : Theme.textSecondary))
                     .lineLimit(1)
@@ -650,7 +650,7 @@ private struct SidebarRow: View {
                 Spacer(minLength: 4)
                 if let badgeCount, badgeCount > 0 {
                     Text("\(badgeCount)")
-                        .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                        .font(.system(size: 10, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(iconAccent)
                         .padding(.horizontal, 6)
@@ -905,15 +905,15 @@ struct StatusBar: View {
                 .accessibilityLabel("Theme")
                 .accessibilityValue("\(theme.preset.title), \(theme.appearance.title)")
 
-            Text("v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.2.1")")
+            Text("v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.5.20")")
                 .foregroundStyle(Theme.textTertiary)
                 .help("AI Studio version")
         }
-        .font(.system(size: 9.5))
+        .font(.system(size: 10.5))
         .lineLimit(1)
         .foregroundStyle(Theme.textSecondary)
-        .padding(.horizontal, 10)
-        .frame(height: 22)
+        .padding(.horizontal, 12)
+        .frame(height: 24)
         .background(Theme.sidebar)
         .help("Loopback-only studio — no cloud routing")
     }

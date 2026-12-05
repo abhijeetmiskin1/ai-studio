@@ -308,29 +308,43 @@ struct ComputeFabricView: View {
         }
     }
 
+    private func formatProviderKind(_ raw: String) -> String {
+        switch raw.lowercased() {
+        case "hosted_api": return "Hosted API"
+        case "ssh": return "SSH"
+        case "local": return "Local"
+        case "notebook": return "Notebook"
+        default: return raw.replacingOccurrences(of: "_", with: " ").capitalized
+        }
+    }
+
     @ViewBuilder private func providerCard(_ provider: ComputeProvider) -> some View {
         let resolvedState = state(for: provider)
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 6) {
-                Text(provider.displayName).font(.system(size: 11.5, weight: .semibold))
+                Text(provider.displayName)
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 StatusPill(text: resolvedState.label, color: resolvedState.tint, symbol: resolvedState.symbol)
             }
-            Text(provider.kind.replacingOccurrences(of: "_", with: " ").capitalized)
-                .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+            Text(formatProviderKind(provider.kind))
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Theme.textSecondary)
             if let notes = provider.notes, !notes.isEmpty {
-                Text(notes).font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
-                    .lineLimit(2)
+                Text(notes).font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if let result = testResults[provider.id] {
-                Text(result).font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                Text(result).font(.system(size: 10.5, design: .monospaced)).foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
             }
             providerActions(provider, state: resolvedState)
         }
-        .padding(10)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.separator))
+        .padding(12)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.separator))
     }
 
     @ViewBuilder private func providerActions(_ provider: ComputeProvider, state: ComputeProviderState) -> some View {
