@@ -48,19 +48,24 @@ struct WorkflowStudioView: View {
             }
             .padding(20)
         }
-        .background(Theme.background)
+        .background(Color.clear)
     }
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Workflow Studio").font(.system(size: 20, weight: .semibold))
-                Text("Reusable AI workflows, from research to evaluation")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Theme.textSecondary)
-            }
-            Spacer()
-            StatusPill(text: "Not executed", color: Theme.warning, symbol: "hand.raised")
+        VStack(spacing: 12) {
+            WorkspaceHeroHeader(
+                title: "Workflow Studio",
+                subtitle: "Declarative multi-stage AI pipeline contracts from research to evaluation",
+                symbol: "point.3.connected.trianglepath.dotted",
+                colors: [Theme.vizGreen, Theme.vizBlue],
+                badge: "5 stages"
+            )
+            VisualPipelineStrip(
+                title: "End-to-End Stage Dependency Graph",
+                nodes: WorkflowStage.allCases.map {
+                    PipelineNodeItem(title: $0.title, subtitle: $0.produces, symbol: $0.symbol, color: $0.tint, active: selection == nil || selection == $0.id)
+                }
+            )
         }
     }
 

@@ -86,7 +86,7 @@ struct UsageView: View {
             }
             .padding(18)
         }
-        .background(Theme.background)
+        .background(Color.clear)
         .task { await loadClients() }
         .task(id: reloadKey) { await load() }
         .onChange(of: state.usageModelFilter) { _, value in
@@ -100,21 +100,23 @@ struct UsageView: View {
     // MARK: Header and controls
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Usage").font(.system(size: 20, weight: .semibold))
-                Text("Persistent local ledger. Only requests routed through AI Studio are counted; port 1234 is not intercepted.")
-                    .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
+        WorkspaceHeroHeader(
+            title: "Usage Analytics",
+            subtitle: "Persistent local ledger · token accounting, latency percentiles & per-client attribution",
+            symbol: "chart.bar.xaxis",
+            colors: [Theme.vizBlue, Theme.vizPurple],
+            badge: "\(summary?.requests ?? 0) requests"
+        ) {
+            HStack(spacing: 8) {
+                if loading { ProgressView().controlSize(.small) }
+                Menu {
+                    Button("Export CSV…") { exportCSV() }
+                    Button("Export JSON…") { exportJSON() }
+                } label: { Label("Export", systemImage: "square.and.arrow.up") }
+                .disabled(events.isEmpty && summary == nil)
+                Button { Task { await load() } } label: { Image(systemName: "arrow.clockwise") }
+                    .buttonStyle(QuietButtonStyle())
             }
-            Spacer()
-            if loading { ProgressView().controlSize(.small) }
-            Menu {
-                Button("Export CSV…") { exportCSV() }
-                Button("Export JSON…") { exportJSON() }
-            } label: { Label("Export", systemImage: "square.and.arrow.up") }
-            .disabled(events.isEmpty && summary == nil)
-            Button { Task { await load() } } label: { Image(systemName: "arrow.clockwise") }
-                .buttonStyle(.borderless)
         }
     }
 

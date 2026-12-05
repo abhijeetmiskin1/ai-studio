@@ -22,16 +22,13 @@ struct PerformanceView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Performance").font(.system(size: 20, weight: .semibold))
-                        Text("Live from the studio memory probe (2 s while this page is visible)")
-                            .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
-                    }
-                    Spacer()
-                    StatusPill(text: (state.status?.memory?.pressure ?? "unknown").uppercased(),
-                               color: pressureColor)
-                }
+                WorkspaceHeroHeader(
+                    title: "Performance & Telemetry",
+                    subtitle: "Live memory pressure probe, swap telemetry & local runtime headroom",
+                    symbol: "speedometer",
+                    colors: [Theme.vizBlue, Theme.vizCyan],
+                    badge: (state.status?.memory?.pressure ?? "unknown").uppercased()
+                )
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 12) {
                     Metric(label: "Free", value: "\(state.status?.memory?.freePct ?? 0)%",
                            detail: "macOS free percentage", tint: pressureColor)
@@ -91,7 +88,7 @@ struct PerformanceView: View {
             }
             .padding(20)
         }
-        .background(Theme.background)
+        .background(Color.clear)
     }
 
     private func field(_ label: String, _ value: String) -> some View {
@@ -129,11 +126,12 @@ struct RuntimesView: View {
         let up = state.connection.isReady
         let services = state.status?.services
         return [
-            Service(id: "api", name: "AI Studio API", detail: "management API + dashboard", running: up, owned: true, port: "17801"),
-            Service(id: "worker", name: "Job worker", detail: "single queue consumer", running: state.status?.worker ?? false, owned: true, port: "—"),
+            Service(id: "api", name: "AI Studio API", detail: "management API + dashboard", running: up, owned: true, port: "17802"),
+            Service(id: "worker", name: "Dual-lane worker", detail: "control + main queue lanes", running: state.status?.worker ?? false, owned: true, port: "—"),
             Service(id: "lmstudio", name: "LM Studio", detail: "llama.cpp + MLX engines", running: up, owned: false, port: "1234"),
-            Service(id: "calc", name: "Calculator", detail: "deterministic engine", running: services?.calc ?? false, owned: true, port: "17806"),
-            Service(id: "gateway", name: "Managed gateway", detail: "opt-in streaming proxy", running: services?.gateway ?? false, owned: true, port: "17807"),
+            Service(id: "calc", name: "Calculator", detail: "deterministic engine", running: services?.calc ?? false, owned: true, port: "17809"),
+            Service(id: "compute", name: "Compute Fabric", detail: "provider/node/quota service", running: up, owned: true, port: "17810"),
+            Service(id: "gateway", name: "Managed gateway", detail: "opt-in streaming proxy", running: services?.gateway ?? false, owned: true, port: "17817"),
             Service(id: "music", name: "ACE-Step", detail: "on-demand music runtime", running: services?.music ?? false, owned: true, port: "8001"),
             Service(id: "mflux", name: "MFlux", detail: "on-demand image processes", running: true, owned: false, port: "—"),
             Service(id: "mlxaudio", name: "MLX-Audio", detail: "on-demand speech processes", running: true, owned: false, port: "—"),
@@ -144,9 +142,13 @@ struct RuntimesView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Runtimes").font(.system(size: 20, weight: .semibold))
-                Text("MFlux and MLX-Audio run as on-demand processes; they are not persistent servers.")
-                    .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                WorkspaceHeroHeader(
+                    title: "Runtimes & Services",
+                    subtitle: "Loopback service topology · MFlux & MLX-Audio launch on demand",
+                    symbol: "server.rack",
+                    colors: [Theme.vizGreen, Theme.vizBlue],
+                    badge: "\(services.filter(\.running).count)/\(services.count) active"
+                )
 
                 SectionCard {
                     ForEach(services) { service in
@@ -239,6 +241,6 @@ struct RuntimesView: View {
             }
             .padding(20)
         }
-        .background(Theme.background)
+        .background(Color.clear)
     }
 }

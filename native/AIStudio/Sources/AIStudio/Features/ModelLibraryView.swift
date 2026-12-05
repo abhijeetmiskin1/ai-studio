@@ -42,6 +42,16 @@ struct ModelLibraryView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            WorkspaceHeroHeader(
+                title: "Model Library",
+                subtitle: "Installed local GGUF, MLX & creative weights with registry metadata and load controls",
+                symbol: "books.vertical.fill",
+                colors: [Theme.vizBlue, Theme.accent],
+                badge: "\(state.models.count) models"
+            )
+            .padding(.horizontal, 14)
+            .padding(.top, 12)
+            .padding(.bottom, 6)
             toolbar
             Divider()
             HSplitView {
@@ -49,7 +59,7 @@ struct ModelLibraryView: View {
                 detail.frame(minWidth: 300, idealWidth: 360)
             }
         }
-        .background(Theme.background)
+        .background(Color.clear)
         .searchable(text: $search, placement: .toolbar, prompt: "Search models")
         .onAppear { registry.loadIfNeeded() }
         .sheet(isPresented: $showLoad) {

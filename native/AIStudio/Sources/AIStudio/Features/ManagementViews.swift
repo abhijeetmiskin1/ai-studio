@@ -10,13 +10,13 @@ struct DownloadsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Downloads").font(.system(size: 20, weight: .semibold))
-                        Text("Existing inventory only. This build never starts a download.")
-                            .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
-                    }
-                    Spacer()
+                WorkspaceHeroHeader(
+                    title: "Downloads & Storage",
+                    subtitle: "Hugging Face cache inventory & local disk footprint snapshot",
+                    symbol: "arrow.down.circle.fill",
+                    colors: [Theme.vizBlue, Theme.vizCyan],
+                    badge: "\(downloads.count) cached"
+                ) {
                     Button(refreshing ? "Refreshing…" : "Refresh snapshot") { refresh() }
                         .buttonStyle(QuietButtonStyle()).disabled(refreshing)
                 }
@@ -131,9 +131,13 @@ struct IntegrationsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Integrations").font(.system(size: 20, weight: .semibold))
-                Text("Configuration guidance only. Existing application configs are never modified automatically.")
-                    .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                WorkspaceHeroHeader(
+                    title: "Integrations & MCP",
+                    subtitle: "Local stdio MCP servers, skill packs & preview-only client configs",
+                    symbol: "puzzlepiece.extension.fill",
+                    colors: [Theme.vizPurple, Theme.vizCyan],
+                    badge: "\(mcpServers.count) MCP"
+                )
 
                 SectionCard(title: "MCP servers", subtitle: "Local stdio servers. Discovered tools become available in chat.") {
                     HStack(spacing: 6) {
@@ -357,9 +361,13 @@ struct SecurityView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Security").font(.system(size: 20, weight: .semibold))
-                Text("Backend audit facts. The native app adds Keychain storage and no new network exposure.")
-                    .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                WorkspaceHeroHeader(
+                    title: "Security & Boundaries",
+                    subtitle: "Loopback-only isolation, Keychain storage, canonical path confinement & audit",
+                    symbol: "lock.shield.fill",
+                    colors: [Theme.vizGreen, Theme.vizCyan],
+                    badge: "Loopback Only"
+                )
 
                 SectionCard(title: "Audit") {
                     if facts.isEmpty {
@@ -447,7 +455,13 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Settings").font(.system(size: 20, weight: .semibold))
+                WorkspaceHeroHeader(
+                    title: "Settings & Themes",
+                    subtitle: "Customize visual themes (Classic Gold, Silver, RGB, Aurora), defaults & modes",
+                    symbol: "gearshape.fill",
+                    colors: [Theme.accent, Theme.vizPurple],
+                    badge: theme.preset.title
+                )
 
                 SectionCard(title: "Appearance",
                             subtitle: "Theme and light/dark are independent; both are saved immediately.") {
@@ -715,7 +729,12 @@ struct HelpView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Help").font(.system(size: 20, weight: .semibold))
+                WorkspaceHeroHeader(
+                    title: "Help & Shortcuts",
+                    subtitle: "Keyboard commands, service ports & architectural guarantees",
+                    symbol: "questionmark.circle.fill",
+                    colors: [Theme.vizBlue, Theme.accent]
+                )
                 SectionCard(title: "Keyboard") {
                     shortcut("⌘K", "Command palette")
                     shortcut("⌘R", "Refresh status")

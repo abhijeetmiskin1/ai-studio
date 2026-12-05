@@ -238,24 +238,33 @@ struct ComputeFabricView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Compute Fabric").font(.system(size: 22, weight: .semibold))
-                Text("Local and authorized remote execution through one loopback service")
-                    .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
+        VStack(spacing: 12) {
+            WorkspaceHeroHeader(
+                title: "Compute Fabric",
+                subtitle: "Local & authorized remote execution through one loopback service (:17810)",
+                symbol: "cloud.fill",
+                colors: [Theme.vizGreen, Theme.vizCyan],
+                badge: "\(providers.count) providers"
+            ) {
+                HStack(spacing: 6) {
+                    Button("Add Provider") { showAddProvider = true }.buttonStyle(QuietButtonStyle())
+                    Button("Connect") { showRemoteWizard = true }.buttonStyle(QuietButtonStyle())
+                    Button("Kaggle") { showKaggle = true }.buttonStyle(QuietButtonStyle())
+                    Button("Colab") { showColab = true }.buttonStyle(GoldButtonStyle())
+                    Button(busy ? "…" : "Refresh") { Task { await reload() } }
+                        .buttonStyle(QuietButtonStyle())
+                        .disabled(busy)
+                }
             }
-            Spacer()
-            Button("Add Provider") { showAddProvider = true }
-                .buttonStyle(QuietButtonStyle())
-            Button("Connect Remote") { showRemoteWizard = true }
-                .buttonStyle(QuietButtonStyle())
-            Button("Kaggle") { showKaggle = true }
-                .buttonStyle(QuietButtonStyle())
-            Button("Google Colab") { showColab = true }
-                .buttonStyle(QuietButtonStyle())
-            Button(busy ? "Refreshing…" : "Refresh") { Task { await reload() } }
-                .buttonStyle(QuietButtonStyle())
-                .disabled(busy)
+            VisualPipelineStrip(
+                title: "Hybrid Compute Routing Topology",
+                nodes: [
+                    PipelineNodeItem(title: "Local Mac", subtitle: "MLX & GGUF", symbol: "desktopcomputer", color: Theme.accent),
+                    PipelineNodeItem(title: "Scheduler v4", subtitle: "Dry-run & Quota", symbol: "arrow.triangle.branch", color: Theme.vizCyan),
+                    PipelineNodeItem(title: "Kaggle Batch", subtitle: "CPU / 2× T4", symbol: "server.rack", color: Theme.vizGreen),
+                    PipelineNodeItem(title: "Colab CLI / MCP", subtitle: "Browser & VM", symbol: "bolt.horizontal.circle", color: Theme.vizPurple)
+                ]
+            )
         }
     }
 

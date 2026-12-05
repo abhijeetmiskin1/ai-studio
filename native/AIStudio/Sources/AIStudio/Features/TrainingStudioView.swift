@@ -68,7 +68,7 @@ struct TrainingStudioView: View {
             }
             .padding(20)
         }
-        .background(Theme.background)
+        .background(Color.clear)
         .fileImporter(isPresented: $chooseModel, allowedContentTypes: [.item]) { result in
             if case let .success(url) = result {
                 baseModel = url.lastPathComponent
@@ -85,15 +85,23 @@ struct TrainingStudioView: View {
     // MARK: - Header
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Training Studio").font(.system(size: 20, weight: .semibold))
-                Text("Assemble a fine-tuning manifest for review")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Theme.textSecondary)
-            }
-            Spacer()
-            StatusPill(text: "Not executed", color: Theme.warning, symbol: "hand.raised")
+        VStack(spacing: 12) {
+            WorkspaceHeroHeader(
+                title: "Training Studio",
+                subtitle: "Dataset validation, SHA-256 hashing & declarative MLX LoRA / QLoRA manifest builder",
+                symbol: "slider.horizontal.3",
+                colors: [Theme.vizPurple, Theme.vizRose],
+                badge: runtimeAvailable ? "MLX LM Ready" : "Review Only"
+            )
+            VisualPipelineStrip(
+                title: "MLX Fine-Tuning Pipeline",
+                nodes: [
+                    PipelineNodeItem(title: "Dataset Import", subtitle: "JSONL / CSV / TXT", symbol: "doc.text.magnifyingglass", color: Theme.vizBlue, active: !datasetPath.isEmpty),
+                    PipelineNodeItem(title: "Split & SHA-256", subtitle: "\(split)% / \(100 - split)%", symbol: "number.circle.fill", color: Theme.vizCyan, active: !datasetHash.isEmpty),
+                    PipelineNodeItem(title: "\(preset.title) Manifest", subtitle: "~\(estimatedMemoryGb) GB est.", symbol: "doc.badge.gearshape", color: Theme.vizPurple, active: builtManifest != nil),
+                    PipelineNodeItem(title: "Adapter Output", subtitle: "MLX Safetensors", symbol: "cpu.fill", color: Theme.vizRose, active: runtimeAvailable)
+                ]
+            )
         }
     }
 

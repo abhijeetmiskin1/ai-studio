@@ -16,9 +16,22 @@ struct KnowledgeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Knowledge").font(.system(size: 20, weight: .semibold))
-                Text("Local hybrid retrieval over files you explicitly choose. Documents are treated as untrusted data.")
-                    .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                WorkspaceHeroHeader(
+                    title: "Knowledge & Local RAG",
+                    subtitle: "Hybrid FTS5 + binary float32 semantic retrieval with grounded citations",
+                    symbol: "books.vertical.fill",
+                    colors: [Theme.vizGreen, Theme.vizCyan],
+                    badge: "Collection: \(collection)"
+                )
+                VisualPipelineStrip(
+                    title: "Hybrid Retrieval Pipeline",
+                    nodes: [
+                        PipelineNodeItem(title: "Local Docs", subtitle: "PDF / MD / Code", symbol: "doc.text.fill", color: Theme.vizBlue),
+                        PipelineNodeItem(title: "F32 Embed", subtitle: "Batched 32x Nomic", symbol: "square.grid.3x3.fill", color: Theme.vizCyan),
+                        PipelineNodeItem(title: "Hybrid Rank", subtitle: "FTS5 + Cosine", symbol: "sparkle.magnifyingglass", color: Theme.vizGreen),
+                        PipelineNodeItem(title: "Cited Answer", subtitle: "Grounded [n]", symbol: "checkmark.seal.fill", color: Theme.accent)
+                    ]
+                )
 
                 SectionCard(title: "Add document", subtitle: "PDF, Markdown, text or source code under your home folder") {
                     HStack(spacing: 10) {
@@ -112,9 +125,13 @@ struct CalculatorView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Calculator").font(.system(size: 20, weight: .semibold))
-                Text("Deterministic engine on 127.0.0.1:17809. Bounded parsing, no eval, exact fractions.")
-                    .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                WorkspaceHeroHeader(
+                    title: "Deterministic Calculator",
+                    subtitle: "Exact symbolic, matrix, unit conversion & fraction engine on 127.0.0.1:17809",
+                    symbol: "function",
+                    colors: [Theme.vizAmber, Theme.accent],
+                    badge: op.uppercased()
+                )
 
                 SectionCard {
                     HStack(spacing: 10) {
@@ -258,9 +275,22 @@ struct DeveloperView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Developer").font(.system(size: 20, weight: .semibold))
-                Text("Generate → static review → restricted execution → repair. The sandbox denies network and home reads; /etc remains readable.")
-                    .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                WorkspaceHeroHeader(
+                    title: "Developer & Verified Codegen",
+                    subtitle: "Generate → AST static review → restricted sandbox execution → targeted repair",
+                    symbol: "chevron.left.forwardslash.chevron.right",
+                    colors: [Theme.vizPurple, Theme.vizBlue],
+                    badge: "\(rounds) rounds"
+                )
+                VisualPipelineStrip(
+                    title: "Code Verification Loop",
+                    nodes: [
+                        PipelineNodeItem(title: "Generate", subtitle: model, symbol: "sparkles", color: Theme.vizPurple),
+                        PipelineNodeItem(title: "Static AST", subtitle: "Import & O(1) audit", symbol: "checkmark.shield.fill", color: Theme.vizBlue),
+                        PipelineNodeItem(title: "Sandbox Run", subtitle: "No net / no home", symbol: "lock.laptopcomputer", color: Theme.vizCyan),
+                        PipelineNodeItem(title: "Auto-Repair", subtitle: "Up to \(rounds)x", symbol: "wrench.and.screwdriver.fill", color: Theme.success)
+                    ]
+                )
 
                 SectionCard {
                     TextEditor(text: $task).font(.system(size: 12)).frame(height: 70)

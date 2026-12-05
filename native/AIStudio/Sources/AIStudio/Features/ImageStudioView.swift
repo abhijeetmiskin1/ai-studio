@@ -21,18 +21,28 @@ struct ImageStudioView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Image Studio").font(.system(size: 20, weight: .semibold))
-                        Text("Z-Image Turbo for creation · FLUX.2 Klein 4B for editing")
-                            .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
-                    }
-                    Spacer()
+                WorkspaceHeroHeader(
+                    title: "Image Studio",
+                    subtitle: "On-device diffusion · Z-Image Turbo Q4 for creation & FLUX.2 Klein 4B for editing",
+                    symbol: "photo.artframe",
+                    colors: [Theme.vizBlue, Theme.vizCyan],
+                    badge: mode == 0 ? "Create" : "Edit"
+                ) {
                     Picker("", selection: $mode) {
                         Text("Create").tag(0)
                         Text("Edit").tag(1)
-                    }.pickerStyle(.segmented).frame(width: 170)
+                    }.pickerStyle(.segmented).frame(width: 160)
                 }
+
+                VisualPipelineStrip(
+                    title: "On-Device MFlux Diffusion Pipeline",
+                    nodes: [
+                        PipelineNodeItem(title: mode == 0 ? "Text Prompt" : "Source + Edit", subtitle: "\(width)×\(height) · \(steps) steps", symbol: "text.bubble.fill", color: Theme.vizBlue),
+                        PipelineNodeItem(title: "Admission Gate", subtitle: "Unloads idle LLM", symbol: "memorychip", color: Theme.vizCyan),
+                        PipelineNodeItem(title: mode == 0 ? "Z-Image Turbo" : "FLUX.2 Klein 4B", subtitle: "Offline MLX", symbol: "wand.and.stars", color: Theme.vizPurple),
+                        PipelineNodeItem(title: "Studio Gallery", subtitle: "0600 Local PNG", symbol: "photo.stack.fill", color: Theme.success)
+                    ]
+                )
 
                 if mode == 0 { createForm } else { editForm }
 

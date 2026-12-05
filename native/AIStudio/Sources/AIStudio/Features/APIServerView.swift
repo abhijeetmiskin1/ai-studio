@@ -47,9 +47,22 @@ struct APIServerView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("API Server").font(.system(size: 20, weight: .semibold))
-                Text("Connect local applications to your models. All services bind to 127.0.0.1 only.")
-                    .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                WorkspaceHeroHeader(
+                    title: "API Server & Scoped Clients",
+                    subtitle: "Loopback-only REST, OpenAI streaming gateway & SHA-256 scoped keys",
+                    symbol: "network",
+                    colors: [Theme.vizCyan, Theme.vizPurple],
+                    badge: state.gatewayOn ? "GW :17817 LIVE" : "API :17802"
+                )
+                VisualPipelineStrip(
+                    title: "Zero-Trust Loopback Request Gate",
+                    nodes: [
+                        PipelineNodeItem(title: "0600 Key", subtitle: "Keychain / Scoped", symbol: "key.fill", color: Theme.accent),
+                        PipelineNodeItem(title: "Host & Origin", subtitle: "127.0.0.1 + CSRF", symbol: "shield.checkered", color: Theme.vizGreen),
+                        PipelineNodeItem(title: "Scope Enforcer", subtitle: "Exact Set Match", symbol: "lock.shield.fill", color: Theme.vizPurple),
+                        PipelineNodeItem(title: "API / Gateway", subtitle: ":17802 & :17817", symbol: "server.rack", color: Theme.vizCyan)
+                    ]
+                )
 
                 SectionCard(title: "Endpoints") {
                     ForEach(endpoints) { endpoint in
@@ -322,7 +335,7 @@ struct APIServerView: View {
             }
             .padding(20)
         }
-        .background(Theme.background)
+        .background(Color.clear)
         .task { await loadClients(); await loadCapabilities() }
         .confirmationDialog("Revoke \(pendingRevoke?.name ?? "client")?",
                             isPresented: Binding(get: { pendingRevoke != nil },

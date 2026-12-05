@@ -16,9 +16,18 @@ struct VoiceStudioView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Voice Studio").font(.system(size: 20, weight: .semibold))
-                Text("Qwen3-TTS CustomVoice (expressive) and Kokoro 82M (fast). Voice cloning is not supported by these models.")
-                    .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                WorkspaceHeroHeader(
+                    title: "Voice Studio",
+                    subtitle: "On-device neural speech · Qwen3-TTS CustomVoice (expressive) & Kokoro 82M (fast)",
+                    symbol: "waveform",
+                    colors: [Theme.vizCyan, Theme.vizGreen],
+                    badge: engine == 0 ? "Qwen3-TTS" : "Kokoro 82M"
+                )
+                AnimatedWaveformStrip(
+                    colors: [Theme.vizCyan, Theme.vizGreen],
+                    isActive: runner.isRunning,
+                    label: runner.isRunning ? "SYNTHESIZING…" : "READY · \(voice.uppercased())"
+                )
 
                 SectionCard {
                     Text("Text").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
@@ -100,9 +109,18 @@ struct TranscriptionView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Transcription").font(.system(size: 20, weight: .semibold))
-                Text("Whisper Large V3 Turbo, running locally").font(.system(size: 11))
-                    .foregroundStyle(Theme.textSecondary)
+                WorkspaceHeroHeader(
+                    title: "Transcription Studio",
+                    subtitle: "Local Whisper Large V3 Turbo ASR · private on-device speech-to-text",
+                    symbol: "text.bubble.fill",
+                    colors: [Theme.vizGreen, Theme.vizBlue],
+                    badge: "Whisper V3 Turbo"
+                )
+                AnimatedWaveformStrip(
+                    colors: [Theme.vizGreen, Theme.vizBlue],
+                    isActive: runner.isRunning,
+                    label: runner.isRunning ? "TRANSCRIBING…" : "LANG · \(language.uppercased())"
+                )
 
                 SectionCard {
                     HStack(spacing: 10) {
@@ -188,9 +206,18 @@ struct MusicStudioView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Music Studio").font(.system(size: 20, weight: .semibold))
-                Text("ACE-Step 1.5 Turbo via its native runtime. Instrumental generation is verified; vocals/lyrics are not.")
-                    .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                WorkspaceHeroHeader(
+                    title: "Music Studio",
+                    subtitle: "ACE-Step 1.5 Turbo MLX · local instrumental generation on loopback :8001",
+                    symbol: "music.note",
+                    colors: [Theme.vizRose, Theme.vizPurple],
+                    badge: state.musicOn ? "ENGINE LIVE" : "STANDBY"
+                )
+                AnimatedWaveformStrip(
+                    colors: [Theme.vizRose, Theme.vizPurple],
+                    isActive: runner.isRunning || state.musicOn,
+                    label: runner.isRunning ? "COMPOSING \(duration)s…" : (state.musicOn ? "ACE-STEP :8001 READY" : "START ENGINE TO COMPOSE")
+                )
 
                 SectionCard(title: "Engine") {
                     HStack(spacing: 10) {
@@ -282,9 +309,18 @@ struct AudioEditorView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Audio Editor").font(.system(size: 20, weight: .semibold))
-                Text("Nine verified FFmpeg operations. Originals are never overwritten.")
-                    .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                WorkspaceHeroHeader(
+                    title: "Audio Editor",
+                    subtitle: "Nine verified FFmpeg operations · non-destructive processing inside outputs/",
+                    symbol: "slider.vertical.3",
+                    colors: [Theme.vizCyan, Theme.vizAmber],
+                    badge: op.uppercased()
+                )
+                AnimatedWaveformStrip(
+                    colors: [Theme.vizCyan, Theme.vizAmber],
+                    isActive: runner.isRunning,
+                    label: "FFMPEG · \(op.uppercased())"
+                )
 
                 SectionCard {
                     HStack(spacing: 12) {

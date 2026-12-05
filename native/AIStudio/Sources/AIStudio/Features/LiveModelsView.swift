@@ -91,20 +91,30 @@ struct LiveModelsView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Live Models").font(.system(size: 20, weight: .semibold))
-                Text("Resident state comes from the LM Studio runtime. Unload is studio-owned only and honours leases.")
-                    .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
+        VStack(spacing: 12) {
+            WorkspaceHeroHeader(
+                title: "Live Models",
+                subtitle: "Resident state from the LM Studio runtime · lease-aware load & unload",
+                symbol: "cpu.fill",
+                colors: [Theme.vizCyan, Theme.vizBlue],
+                badge: "\(loaded.count) resident"
+            ) {
+                HStack(spacing: 8) {
+                    TextField("Filter models", text: $search)
+                        .textFieldStyle(.roundedBorder).frame(width: 190)
+                    Toggle("On-demand", isOn: $showOnDemand).toggleStyle(.checkbox)
+                        .font(.system(size: 11))
+                    Button { Task { await state.refresh(full: true) } } label: {
+                        Image(systemName: "arrow.clockwise")
+                    }.buttonStyle(QuietButtonStyle())
+                }
             }
-            Spacer()
-            TextField("Filter models", text: $search)
-                .textFieldStyle(.roundedBorder).frame(width: 210)
-            Toggle("On-demand", isOn: $showOnDemand).toggleStyle(.checkbox)
-                .font(.system(size: 11))
-            Button { Task { await state.refresh(full: true) } } label: {
-                Image(systemName: "arrow.clockwise")
-            }.buttonStyle(.borderless)
+            MemoryAllocationBar(
+                freePct: state.status?.memory?.freePct ?? 0,
+                admissionMb: state.status?.memory?.admissionMb ?? 0,
+                loadedCount: loaded.count,
+                totalCount: allModels.count
+            )
         }
     }
 

@@ -14,18 +14,24 @@ struct JobsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                Picker("", selection: $filter) {
-                    ForEach(states, id: \.self) { Text($0).tag($0) }
-                }.labelsHidden().frame(width: 170)
-                Spacer()
-                Text("\(filtered.count) jobs").font(.system(size: 11))
-                    .foregroundStyle(Theme.textSecondary).monospacedDigit()
-                Button { Task { await state.refresh(full: true) } } label: {
-                    Image(systemName: "arrow.clockwise")
-                }.buttonStyle(.borderless)
+            WorkspaceHeroHeader(
+                title: "Jobs & Scheduler Queue",
+                subtitle: "Real-time dual-lane execution, admission waits, cancellations & receipts",
+                symbol: "list.bullet.rectangle.portrait.fill",
+                colors: [Theme.vizAmber, Theme.vizPurple],
+                badge: "\(filtered.count) jobs"
+            ) {
+                HStack(spacing: 8) {
+                    Picker("", selection: $filter) {
+                        ForEach(states, id: \.self) { Text($0).tag($0) }
+                    }.labelsHidden().frame(width: 160)
+                    Button { Task { await state.refresh(full: true) } } label: {
+                        Image(systemName: "arrow.clockwise")
+                    }.buttonStyle(QuietButtonStyle())
+                }
             }
-            .padding(.horizontal, 14).padding(.vertical, 9)
+            .padding(.horizontal, 14)
+            .padding(.top, 12)
             DualLanePipelineDiagram()
                 .padding(.horizontal, 14)
                 .padding(.top, 10)
