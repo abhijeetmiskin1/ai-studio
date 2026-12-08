@@ -72,6 +72,11 @@ def main() -> int:
         )
         return 0
 
+    if cmd == "eval-run-detail":
+        runner = EvalRunner()
+        _out(runner.get_run(payload["run_id"]))
+        return 0
+
     if cmd == "obs-summary":
         tracer = StudioTracer()
         traces = tracer.list_traces(limit=30)

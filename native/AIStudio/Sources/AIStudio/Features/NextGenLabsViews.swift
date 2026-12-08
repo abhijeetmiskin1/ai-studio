@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 struct EvaluationLabView: View {
     @EnvironmentObject private var state: AppState
     @State private var summary: EvalSummaryEnvelope?
+    @State private var selectedEvalRun: EvalRunDetail?
     @State private var selectedSuite = "reasoning"
     @State private var selectedModel = ""
     @State private var running = false
@@ -67,19 +68,25 @@ struct EvaluationLabView: View {
                     }
                 }
 
-                SectionCard(title: "Evaluation History", subtitle: "Stored in canonical registry/studio.db with linked OTel traces") {
+                SectionCard(title: "Evaluation History", subtitle: "Click any evaluation run to inspect per-sample scores, latencies & linked OTel traces") {
                     if let runs = summary?.runs, !runs.isEmpty {
                         ForEach(runs) { run in
                             HStack(spacing: 10) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("\(run.suiteName) · \(run.modelId)")
-                                        .font(.system(size: 12.5, weight: .semibold, design: .rounded))
-                                        .foregroundStyle(Theme.textPrimary)
-                                    Text("\(run.framework) · \(run.startedAt) · \(run.totalTokens ?? 0) tok · P50 \(Int(run.p50LatencyMs ?? 0)) ms")
-                                        .font(.system(size: 10.5))
-                                        .foregroundStyle(Theme.textSecondary)
+                                Button {
+                                    Task { await inspectEval(run.runId) }
+                                } label: {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("\(run.suiteName) · \(run.modelId)")
+                                            .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                                            .foregroundStyle(Theme.textPrimary)
+                                        Text("\(run.framework) · \(run.startedAt) · \(run.totalTokens ?? 0) tok · P50 \(Int(run.p50LatencyMs ?? 0)) ms")
+                                            .font(.system(size: 10.5))
+                                            .foregroundStyle(Theme.textSecondary)
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .contentShape(Rectangle())
                                 }
-                                Spacer()
+                                .buttonStyle(.plain)
                                 if let pr = run.passRate {
                                     StatusPill(
                                         text: String(format: "%.0f%% (%d/%d)", pr * 100, run.passedSamples ?? 0, run.totalSamples ?? 0),
@@ -87,6 +94,10 @@ struct EvaluationLabView: View {
                                     )
                                 }
                                 StatusPill(text: run.status.uppercased(), color: Theme.stateColor(run.status))
+                                Button("Inspect") {
+                                    Task { await inspectEval(run.runId) }
+                                }
+                                .buttonStyle(QuietButtonStyle())
                             }
                             .padding(.vertical, 5)
                             if run.id != runs.last?.id { Divider() }
@@ -95,6 +106,42 @@ struct EvaluationLabView: View {
                         Text("No evaluation runs recorded yet. Select a model and click Run Suite.")
                             .font(.system(size: 12))
                             .foregroundStyle(Theme.textSecondary)
+                    }
+                }
+
+                if let detail = selectedEvalRun {
+                    SectionCard(title: "Evaluation Inspector · \(detail.runId)", subtitle: "\(detail.suiteName) on \(detail.modelId) (\(detail.framework))") {
+                        if let path = detail.rawArtifactPath, !path.isEmpty {
+                            HStack {
+                                Text(URL(fileURLWithPath: path).lastPathComponent)
+                                    .font(.system(size: 10.5, design: .monospaced))
+                                    .foregroundStyle(Theme.textSecondary)
+                                Spacer()
+                                Button("Reveal Report JSON") {
+                                    NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+                                }
+                                .buttonStyle(QuietButtonStyle())
+                            }
+                        }
+                        ForEach(detail.results) { sample in
+                            HStack(spacing: 8) {
+                                StatusPill(text: sample.passed != 0 ? "PASS" : "FAIL", color: sample.passed != 0 ? Theme.success : Theme.failure)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text("\(sample.sampleId) · scorer: \(sample.scorerName ?? "default")")
+                                        .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
+                                    Text("\(Int(sample.latencyMs ?? 0)) ms · \(sample.inputTokens ?? 0) in / \(sample.outputTokens ?? 0) out · trace \(sample.traceId.map { String($0.prefix(12)) } ?? "—")")
+                                        .font(.system(size: 10, design: .monospaced))
+                                        .foregroundStyle(Theme.textSecondary)
+                                    if let err = sample.errorMessage, !err.isEmpty {
+                                        Text(err).font(.system(size: 10)).foregroundStyle(Theme.failure).lineLimit(2)
+                                    }
+                                }
+                                Spacer()
+                                Text(String(format: "%.2f", sample.score))
+                                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                            }
+                            .padding(.vertical, 3)
+                        }
                     }
                 }
             }
@@ -118,6 +165,15 @@ struct EvaluationLabView: View {
             if selectedModel.isEmpty, let first = availableModels.first {
                 selectedModel = first
             }
+            error = nil
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    private func inspectEval(_ runId: String) async {
+        do {
+            selectedEvalRun = try await NextGenClient.shared.decode(EvalRunDetail.self, command: "eval-run-detail", payload: ["run_id": runId])
             error = nil
         } catch {
             self.error = error.localizedDescription

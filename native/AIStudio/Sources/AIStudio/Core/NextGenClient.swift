@@ -91,6 +91,33 @@ struct EvalRunRecord: Codable, Identifiable, Sendable {
     var id: String { runId }
 }
 
+struct EvalRunDetail: Codable, Sendable {
+    let runId: String
+    let framework: String
+    let suiteName: String
+    let modelId: String
+    let status: String
+    let passRate: Double?
+    let meanScore: Double?
+    let rawArtifactPath: String?
+    let results: [EvalSampleResult]
+}
+
+struct EvalSampleResult: Codable, Identifiable, Sendable {
+    let resultId: String
+    let sampleId: String
+    let promptVariant: String?
+    let passed: Int
+    let score: Double
+    let scorerName: String?
+    let latencyMs: Double?
+    let inputTokens: Int?
+    let outputTokens: Int?
+    let errorMessage: String?
+    let traceId: String?
+    var id: String { resultId }
+}
+
 // MARK: - Observability Lab Models
 
 struct ObsSummaryEnvelope: Codable, Sendable {
