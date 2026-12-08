@@ -291,6 +291,7 @@ print("GPU_SMOKE_OK", device_count, devices[0]["name"])
 - Writes verified `result.json` + `studio_telemetry/studio_run_manifest.json` + `studio_metrics.jsonl`.
 """
 import hashlib
+import inspect
 import json
 import os
 import subprocess
@@ -316,13 +317,17 @@ METRICS_FILE = TEL / "studio_metrics.jsonl"
 import torch
 assert torch.cuda.is_available(), "CUDA GPU required for Unsloth"
 props = torch.cuda.get_device_properties(0)
+free_b, total_b = torch.cuda.mem_get_info(0)
 assert props.major >= 7, f"Unsloth requires SM >= 7.0, found SM {{props.major}}.{{props.minor}}"
+print("STAGE: gpu_verified", props.name, f"SM={{props.major}}.{{props.minor}}", flush=True)
 
 # Install Apache-2.0 Unsloth Core if absent in the Kaggle container
 try:
     import unsloth  # noqa: F401
 except ImportError:
+    print("STAGE: installing_unsloth", flush=True)
     subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "unsloth"])
+print("STAGE: unsloth_ready", flush=True)
 
 from unsloth import FastLanguageModel  # noqa: E402
 from datasets import Dataset  # noqa: E402
@@ -346,6 +351,7 @@ model = FastLanguageModel.get_peft_model(
     use_gradient_checkpointing="unsloth",
     random_state=3407,
 )
+print("STAGE: model_loaded", BASE_MODEL, flush=True)
 
 rows = [
     {{"text": "User: What is 2+2?\\nAssistant: 4"}},
@@ -374,28 +380,42 @@ class StudioCallback(TrainerCallback):
             f.write(json.dumps(rec) + "\\n")
 
 
-trainer = SFTTrainer(
+cfg_params = inspect.signature(SFTConfig.__init__).parameters
+trainer_params = inspect.signature(SFTTrainer.__init__).parameters
+
+cfg_kwargs = dict(
+    per_device_train_batch_size=2,
+    gradient_accumulation_steps=1,
+    max_steps=MAX_STEPS,
+    learning_rate=2e-4,
+    fp16=True,
+    bf16=False,
+    optim="adamw_8bit",
+    logging_steps=1,
+    output_dir="/kaggle/working/unsloth_out",
+    report_to="none",
+)
+if "dataset_text_field" in cfg_params:
+    cfg_kwargs["dataset_text_field"] = "text"
+
+trainer_kwargs = dict(
     model=model,
-    tokenizer=tokenizer,
     train_dataset=ds,
-    dataset_text_field="text",
-    args=SFTConfig(
-        per_device_train_batch_size=2,
-        gradient_accumulation_steps=1,
-        max_steps=MAX_STEPS,
-        learning_rate=2e-4,
-        fp16=True,
-        bf16=False,
-        optim="adamw_8bit",
-        logging_steps=1,
-        output_dir="/kaggle/working/unsloth_out",
-        report_to="none",
-    ),
+    args=SFTConfig(**cfg_kwargs),
     callbacks=[StudioCallback()],
 )
+if "processing_class" in trainer_params:
+    trainer_kwargs["processing_class"] = tokenizer
+else:
+    trainer_kwargs["tokenizer"] = tokenizer
+if "dataset_text_field" in trainer_params and "dataset_text_field" not in cfg_kwargs:
+    trainer_kwargs["dataset_text_field"] = "text"
+
+trainer = SFTTrainer(**trainer_kwargs)
 train_res = trainer.train()
 elapsed_s = round(time.perf_counter() - t0, 2)
 peak_vram_gb = round(torch.cuda.max_memory_allocated(0) / 1e9, 3)
+print("STAGE: training_done", f"elapsed_s={{elapsed_s}}", f"peak_vram_gb={{peak_vram_gb}}", flush=True)
 
 adapter_dir = TEL / "adapter"
 model.save_pretrained(str(adapter_dir))
@@ -407,7 +427,8 @@ hw = {{
     "cuda_version": torch.version.cuda,
     "gpu_name": props.name,
     "compute_capability": f"{{props.major}}.{{props.minor}}",
-    "total_memory_gb": round(props.total_memory / (1024 ** 3), 2),
+    "total_memory_gb": round(total_b / (1024 ** 3), 2),
+    "free_memory_gb": round(free_b / (1024 ** 3), 2),
     "peak_vram_gb": peak_vram_gb,
     "visible_gpu_count": torch.cuda.device_count(),
     "single_gpu_pinned": True,
@@ -453,7 +474,7 @@ manifest = {{
     "checksums": checksums,
 }}
 (TEL / "studio_run_manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-print("UNSLOTH_SMOKE_OK", props.name, f"loss={{result['train_loss']:.4f}}", f"peak_vram={{peak_vram_gb}}GB")
+print("UNSLOTH_SMOKE_OK", props.name, f"loss={{result['train_loss']:.4f}}", f"peak_vram={{peak_vram_gb}}GB", flush=True)
 '''
 
     # ------------------------------------------------------------------
