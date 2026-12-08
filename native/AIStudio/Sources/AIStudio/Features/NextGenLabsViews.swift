@@ -392,6 +392,7 @@ struct DatasetLabView: View {
 
 struct ExperimentsLabView: View {
     @State private var summary: ExpSummaryEnvelope?
+    @State private var selectedRun: TrainingRunDetail?
     @State private var target = "kaggle_t4"
     @State private var paramsB = 8.0
     @State private var load4Bit = true
@@ -461,19 +462,30 @@ struct ExperimentsLabView: View {
                     }
                 }
 
-                SectionCard(title: "Training Runs & MLflow Export", subtitle: "Authoritative metrics in registry/studio.db; opt-in idempotent MLflow sync (UI on :17812, avoiding macOS :5000)") {
+                SectionCard(title: "Training Runs & MLflow Export", subtitle: "Click any run to inspect GPU metrics & LoRA adapter checkpoints; opt-in idempotent MLflow sync (UI on :17812)") {
                     if let runs = summary?.runs, !runs.isEmpty {
                         ForEach(runs) { run in
                             HStack(spacing: 10) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("\(run.experimentName ?? "experiment") · \(run.baseModelId)")
-                                        .font(.system(size: 12.5, weight: .semibold, design: .rounded))
-                                    Text("\(run.backend) · \(run.startedAt)")
-                                        .font(.system(size: 10.5))
-                                        .foregroundStyle(Theme.textSecondary)
+                                Button {
+                                    Task { await inspectRun(run.runId) }
+                                } label: {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("\(run.experimentName ?? "experiment") · \(run.baseModelId)")
+                                            .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                                            .foregroundStyle(Theme.textPrimary)
+                                        Text("\(run.backend) · \(run.kaggleKernelRef ?? run.runId) · \(run.startedAt)")
+                                            .font(.system(size: 10.5))
+                                            .foregroundStyle(Theme.textSecondary)
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .contentShape(Rectangle())
                                 }
-                                Spacer()
+                                .buttonStyle(.plain)
                                 StatusPill(text: run.status.uppercased(), color: Theme.stateColor(run.status))
+                                Button("Inspect") {
+                                    Task { await inspectRun(run.runId) }
+                                }
+                                .buttonStyle(QuietButtonStyle())
                                 Button(run.mlflowRunId != nil ? "Synced" : "Export MLflow") {
                                     Task { await exportMLflow(run.runId) }
                                 }
@@ -487,6 +499,58 @@ struct ExperimentsLabView: View {
                         Text("No tracked training runs yet. Ingest a Kaggle telemetry bundle or run a local MLX training job.")
                             .font(.system(size: 12))
                             .foregroundStyle(Theme.textSecondary)
+                    }
+                }
+
+                if let detail = selectedRun {
+                    SectionCard(title: "Run Inspector · \(detail.runId)", subtitle: "\(detail.baseModelId) · \(detail.kaggleKernelRef ?? detail.backend)") {
+                        if let dsSha = detail.datasetSha256, !dsSha.isEmpty {
+                            Text("Dataset provenance: \(detail.datasetId ?? "inline") · sha256 \(String(dsSha.prefix(16)))…")
+                                .font(.system(size: 10.5, design: .monospaced))
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        if !detail.metrics.isEmpty {
+                            Text("Recorded Metrics (\(detail.metrics.count))")
+                                .font(.system(size: 11.5, weight: .semibold))
+                                .padding(.top, 4)
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 155), spacing: 8)], spacing: 8) {
+                                ForEach(detail.metrics.prefix(12)) { m in
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("step \(m.step) · \(m.key)")
+                                            .font(.system(size: 10, design: .monospaced))
+                                            .foregroundStyle(Theme.textSecondary)
+                                        Text(String(format: "%.4g", m.value))
+                                            .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                                    }
+                                    .padding(8)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(Theme.surfaceSunken, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                }
+                            }
+                        }
+                        if !detail.artifacts.isEmpty {
+                            Text("Artifacts & LoRA Adapter Checkpoints (\(detail.artifacts.count))")
+                                .font(.system(size: 11.5, weight: .semibold))
+                                .padding(.top, 6)
+                            ForEach(detail.artifacts) { art in
+                                HStack(spacing: 8) {
+                                    StatusPill(text: art.kind, color: art.kind == "adapter_checkpoint" ? Theme.vizPurple : Theme.vizCyan)
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text(URL(fileURLWithPath: art.localPath).lastPathComponent)
+                                            .font(.system(size: 11.5, weight: .medium, design: .monospaced))
+                                        Text("\(ByteCountFormatter.string(fromByteCount: Int64(art.sizeBytes), countStyle: .file)) · sha256 \(String(art.sha256.prefix(12)))…")
+                                            .font(.system(size: 10, design: .monospaced))
+                                            .foregroundStyle(Theme.textSecondary)
+                                    }
+                                    Spacer()
+                                    Button("Reveal in Finder") {
+                                        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: art.localPath)])
+                                    }
+                                    .buttonStyle(QuietButtonStyle())
+                                }
+                                .padding(.vertical, 3)
+                            }
+                        }
                     }
                 }
 
@@ -569,6 +633,15 @@ struct ExperimentsLabView: View {
                 command: "unsloth-validate",
                 payload: ["target": target, "params_b": paramsB, "load_in_4bit": load4Bit, "bf16": bf16, "fp16": !bf16, "max_seq_length": seqLen]
             )
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    private func inspectRun(_ runId: String) async {
+        do {
+            selectedRun = try await NextGenClient.shared.decode(TrainingRunDetail.self, command: "exp-run", payload: ["run_id": runId])
+            error = nil
         } catch {
             self.error = error.localizedDescription
         }

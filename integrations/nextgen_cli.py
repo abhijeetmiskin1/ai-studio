@@ -113,6 +113,11 @@ def main() -> int:
         })
         return 0
 
+    if cmd == "exp-run":
+        store = ExperimentStore()
+        _out(store.get_run(payload["run_id"]))
+        return 0
+
     if cmd == "exp-export-mlflow":
         store = ExperimentStore()
         _out(store.export_to_mlflow(payload["run_id"], tracking_uri=payload.get("tracking_uri")))

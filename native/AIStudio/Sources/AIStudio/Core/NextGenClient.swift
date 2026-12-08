@@ -185,10 +185,46 @@ struct TrainingRunRecord: Codable, Identifiable, Sendable {
     let backend: String
     let status: String
     let baseModelId: String
+    let datasetId: String?
     let datasetSha256: String?
+    let kaggleKernelRef: String?
     let startedAt: String
     let mlflowRunId: String?
     var id: String { runId }
+}
+
+struct TrainingRunDetail: Codable, Sendable {
+    let runId: String
+    let backend: String
+    let status: String
+    let baseModelId: String
+    let datasetId: String?
+    let datasetSha256: String?
+    let kaggleKernelRef: String?
+    let startedAt: String
+    let endedAt: String?
+    let mlflowRunId: String?
+    let errorMessage: String?
+    let metrics: [TrainingMetricRecord]
+    let artifacts: [TrainingArtifactRecord]
+}
+
+struct TrainingMetricRecord: Codable, Identifiable, Sendable {
+    let step: Int
+    let epoch: Double?
+    let key: String
+    let value: Double
+    let recordedAt: String
+    var id: String { "\(step)-\(key)-\(recordedAt)" }
+}
+
+struct TrainingArtifactRecord: Codable, Identifiable, Sendable {
+    let artifactId: String
+    let kind: String
+    let localPath: String
+    let sha256: String
+    let sizeBytes: Int
+    var id: String { artifactId }
 }
 
 struct UnslothValidationDTO: Codable, Sendable {
