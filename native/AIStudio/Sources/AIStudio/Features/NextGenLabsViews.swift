@@ -1,0 +1,586 @@
+import AppKit
+import SwiftUI
+import UniformTypeIdentifiers
+
+// MARK: - 1. Evaluation Lab (Inspect AI + Promptfoo + Local Registry Suites)
+
+struct EvaluationLabView: View {
+    @EnvironmentObject private var state: AppState
+    @State private var summary: EvalSummaryEnvelope?
+    @State private var selectedSuite = "reasoning"
+    @State private var selectedModel = ""
+    @State private var running = false
+    @State private var error: String?
+    @State private var notice: String?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                WorkspaceHeroHeader(
+                    title: "Evaluation Lab",
+                    subtitle: "Inspect AI & Promptfoo benchmarks bound directly to MODEL_REGISTRY.json",
+                    symbol: "checkmark.seal.fill",
+                    colors: [Theme.vizPurple, Theme.vizCyan],
+                    badge: "\(summary?.runs.count ?? 0) runs"
+                ) {
+                    Button { Task { await reload() } } label: {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                    .buttonStyle(QuietButtonStyle())
+                }
+
+                if let error { ErrorBanner(message: error) { Task { await reload() } } }
+                if let notice {
+                    StatusPill(text: notice, color: Theme.success, symbol: "checkmark.circle.fill")
+                }
+
+                if let b = summary?.backends {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 168), spacing: 10)], spacing: 10) {
+                        Metric(label: "Registry Models", value: "\(b.registryModelCount)", detail: "single MODEL_REGISTRY.json")
+                        Metric(label: "Inspect AI CLI", value: b.inspectAiInstalled ? "Installed" : "Optional", detail: b.inspectAiInstalled ? "MIT · native arm64" : "uv pip install inspect-ai", tint: b.inspectAiInstalled ? Theme.success : Theme.textSecondary)
+                        Metric(label: "Promptfoo CLI", value: b.promptfooInstalled ? "Installed" : (b.npxAvailable ? "npx ready" : "Optional"), detail: "air-gapped local red-team", tint: (b.promptfooInstalled || b.npxAvailable) ? Theme.vizCyan : Theme.textSecondary)
+                        Metric(label: "Live Local Models", value: "\(b.liveLmstudioModels.count + b.liveGatewayModels.count)", detail: "LM Studio / Gateway")
+                    }
+                }
+
+                SectionCard(title: "Run Repeatable Benchmark Suite", subtitle: "Evaluates coding, reasoning, structured JSON, tool calling, agent planning, prompt A/B & local red-teaming") {
+                    HStack(spacing: 10) {
+                        Picker("Suite", selection: $selectedSuite) {
+                            ForEach(summary?.backends.suites ?? ["reasoning", "coding", "structured_json", "tool_calling", "agent_workflows", "prompt_compare", "redteam"], id: \.self) {
+                                Text($0.replacingOccurrences(of: "_", with: " ").capitalized).tag($0)
+                            }
+                        }
+                        .frame(width: 210)
+
+                        Picker("Model", selection: $selectedModel) {
+                            ForEach(availableModels, id: \.self) { Text($0).tag($0) }
+                        }
+                        .frame(maxWidth: 320)
+
+                        Spacer()
+
+                        Button(running ? "Evaluating…" : "Run Suite") {
+                            Task { await runSelected() }
+                        }
+                        .buttonStyle(GoldButtonStyle())
+                        .disabled(running || selectedModel.isEmpty)
+                    }
+                }
+
+                SectionCard(title: "Evaluation History", subtitle: "Stored in canonical registry/studio.db with linked OTel traces") {
+                    if let runs = summary?.runs, !runs.isEmpty {
+                        ForEach(runs) { run in
+                            HStack(spacing: 10) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("\(run.suiteName) · \(run.modelId)")
+                                        .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                                        .foregroundStyle(Theme.textPrimary)
+                                    Text("\(run.framework) · \(run.startedAt) · \(run.totalTokens ?? 0) tok · P50 \(Int(run.p50LatencyMs ?? 0)) ms")
+                                        .font(.system(size: 10.5))
+                                        .foregroundStyle(Theme.textSecondary)
+                                }
+                                Spacer()
+                                if let pr = run.passRate {
+                                    StatusPill(
+                                        text: String(format: "%.0f%% (%d/%d)", pr * 100, run.passedSamples ?? 0, run.totalSamples ?? 0),
+                                        color: pr >= 0.8 ? Theme.success : (pr >= 0.5 ? Theme.warning : Theme.failure)
+                                    )
+                                }
+                                StatusPill(text: run.status.uppercased(), color: Theme.stateColor(run.status))
+                            }
+                            .padding(.vertical, 5)
+                            if run.id != runs.last?.id { Divider() }
+                        }
+                    } else {
+                        Text("No evaluation runs recorded yet. Select a model and click Run Suite.")
+                            .font(.system(size: 12))
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                }
+            }
+            .padding(18)
+        }
+        .background(Color.clear)
+        .task { await reload() }
+    }
+
+    private var availableModels: [String] {
+        let live = (summary?.backends.liveLmstudioModels ?? []) + (summary?.backends.liveGatewayModels ?? [])
+        let reg = summary?.models ?? []
+        let merged = Array(NSOrderedSet(array: live + reg)) as? [String] ?? []
+        return merged.isEmpty ? ["qwen3.8-9b-distill"] : merged
+    }
+
+    private func reload() async {
+        do {
+            let env = try await NextGenClient.shared.decode(EvalSummaryEnvelope.self, command: "eval-summary")
+            summary = env
+            if selectedModel.isEmpty, let first = availableModels.first {
+                selectedModel = first
+            }
+            error = nil
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    private func runSelected() async {
+        running = true
+        notice = nil
+        defer { running = false }
+        do {
+            _ = try await NextGenClient.shared.runRaw(
+                command: "eval-run",
+                payload: ["suite": selectedSuite, "model_id": selectedModel, "framework": "studio_native"]
+            )
+            notice = "Completed \(selectedSuite) on \(selectedModel)"
+            await reload()
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+}
+
+// MARK: - 2. Observability Lab (OpenTelemetry Local Ledger + Opt-In Langfuse v4)
+
+struct ObservabilityLabView: View {
+    @State private var summary: ObsSummaryEnvelope?
+    @State private var selectedTrace: OtelTraceDetail?
+    @State private var error: String?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                WorkspaceHeroHeader(
+                    title: "Observability Lab",
+                    subtitle: "OpenTelemetry GenAI local trace ledger with opt-in Langfuse v4 OTLP/HTTP export",
+                    symbol: "waveform.path.ecg.rectangle.fill",
+                    colors: [Theme.vizCyan, Theme.vizBlue],
+                    badge: summary?.status.mode ?? "Local Only"
+                ) {
+                    Button { Task { await reload() } } label: {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                    .buttonStyle(QuietButtonStyle())
+                }
+
+                if let error { ErrorBanner(message: error) { Task { await reload() } } }
+
+                if let st = summary?.status {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 168), spacing: 10)], spacing: 10) {
+                        Metric(label: "Privacy Mode", value: st.mode, detail: st.otlpEnabled ? st.langfuseBaseUrl : "Zero egress by default", tint: st.otlpEnabled ? Theme.vizCyan : Theme.success)
+                        Metric(label: "Traces Stored", value: "\(st.traceCount)", detail: "canonical studio.db")
+                        Metric(label: "OTel Spans", value: "\(st.spanCount)", detail: "request · route · gen_ai · tool")
+                        Metric(label: "OTLP Exported", value: "\(st.exportCompleted)", detail: "\(st.exportPending) pending")
+                    }
+                }
+
+                SectionCard(title: "Recent Traces", subtitle: "Click any trace to inspect its nested span waterfall") {
+                    if let traces = summary?.traces, !traces.isEmpty {
+                        ForEach(traces) { tr in
+                            Button {
+                                Task { await loadTrace(tr.traceId) }
+                            } label: {
+                                HStack(spacing: 10) {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(tr.userRequestPreview?.isEmpty == false ? (tr.userRequestPreview ?? "") : tr.traceId)
+                                            .font(.system(size: 12, weight: .semibold))
+                                            .foregroundStyle(Theme.textPrimary)
+                                            .lineLimit(1)
+                                        Text("\(tr.source) · \(tr.selectedModelId ?? "—") · \(tr.totalInputTokens ?? 0) in / \(tr.totalOutputTokens ?? 0) out · \(Int(tr.durationMs ?? 0)) ms")
+                                            .font(.system(size: 10.5))
+                                            .foregroundStyle(Theme.textSecondary)
+                                    }
+                                    Spacer()
+                                    StatusPill(text: tr.status, color: tr.status == "OK" ? Theme.success : Theme.failure)
+                                }
+                                .padding(.vertical, 4)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            if tr.id != traces.last?.id { Divider() }
+                        }
+                    } else {
+                        Text("No OTel traces recorded yet. Run an evaluation or traced inference to populate the waterfall.")
+                            .font(.system(size: 12))
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                }
+
+                if let detail = selectedTrace {
+                    SectionCard(title: "Span Waterfall", subtitle: "Trace \(detail.traceId)") {
+                        ForEach(detail.spans) { sp in
+                            HStack(spacing: 10) {
+                                Text(sp.parentSpanId == nil ? "●" : "↳")
+                                    .foregroundStyle(Theme.accent)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(sp.name)
+                                        .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                                    Text("\(sp.spanType) · \(sp.modelId ?? "internal") · \(sp.inputTokens ?? 0) in / \(sp.outputTokens ?? 0) out")
+                                        .font(.system(size: 10.5))
+                                        .foregroundStyle(Theme.textSecondary)
+                                }
+                                Spacer()
+                                Text(String(format: "%.1f ms", sp.durationMs ?? 0))
+                                    .font(.system(size: 11, design: .monospaced))
+                                    .foregroundStyle(Theme.textSecondary)
+                                StatusPill(text: sp.statusCode, color: sp.statusCode == "OK" ? Theme.success : Theme.failure)
+                            }
+                            .padding(.vertical, 4)
+                        }
+                    }
+                }
+            }
+            .padding(18)
+        }
+        .background(Color.clear)
+        .task { await reload() }
+    }
+
+    private func reload() async {
+        do {
+            summary = try await NextGenClient.shared.decode(ObsSummaryEnvelope.self, command: "obs-summary")
+            error = nil
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    private func loadTrace(_ id: String) async {
+        do {
+            selectedTrace = try await NextGenClient.shared.decode(OtelTraceDetail.self, command: "obs-trace", payload: ["trace_id": id])
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+}
+
+// MARK: - 3. Dataset Lab (Hugging Face Hub + Local Import & Provenance)
+
+struct DatasetLabView: View {
+    @State private var summary: DatasetSummaryEnvelope?
+    @State private var hfRepo = ""
+    @State private var busy = false
+    @State private var error: String?
+    @State private var verifyStatus: String?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                WorkspaceHeroHeader(
+                    title: "Dataset Lab",
+                    subtitle: "Hugging Face Hub zero-download previews & local JSONL/CSV/Parquet SHA-256 provenance",
+                    symbol: "cylinder.split.1x2.fill",
+                    colors: [Theme.vizGreen, Theme.vizCyan],
+                    badge: "\(summary?.datasets.count ?? 0) datasets"
+                ) {
+                    HStack(spacing: 8) {
+                        Button("Import Local…") { pickLocalDataset() }
+                            .buttonStyle(GoldButtonStyle())
+                        Button { Task { await reload() } } label: {
+                            Image(systemName: "arrow.clockwise")
+                        }
+                        .buttonStyle(QuietButtonStyle())
+                    }
+                }
+
+                if let error { ErrorBanner(message: error) { Task { await reload() } } }
+                if let verifyStatus {
+                    StatusPill(text: verifyStatus, color: verifyStatus.contains("OK") ? Theme.success : Theme.warning)
+                }
+
+                SectionCard(title: "Inspect Hugging Face Dataset", subtitle: "Fetches commit SHA, license, splits & first-rows preview without downloading full shards") {
+                    HStack(spacing: 8) {
+                        TextField("e.g. tatsu-lab/alpaca or HuggingFaceH4/ultrachat_200k", text: $hfRepo)
+                            .textFieldStyle(.roundedBorder)
+                        Button(busy ? "Inspecting…" : "Inspect HF Hub") {
+                            Task { await inspectHF() }
+                        }
+                        .buttonStyle(QuietButtonStyle())
+                        .disabled(busy || hfRepo.trimmingCharacters(in: .whitespaces).isEmpty)
+                    }
+                }
+
+                SectionCard(title: "Registered Datasets", subtitle: "Immutable SHA-256 references verified before every local MLX or Kaggle training run") {
+                    if let items = summary?.datasets, !items.isEmpty {
+                        ForEach(items) { ds in
+                            HStack(spacing: 10) {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    HStack(spacing: 6) {
+                                        Text(ds.name)
+                                            .font(.system(size: 13, weight: .semibold, design: .rounded))
+                                        StatusPill(text: ds.modality, color: Theme.vizPurple)
+                                        StatusPill(text: ds.format.uppercased(), color: Theme.vizBlue)
+                                    }
+                                    Text("\(ds.totalRows) rows · sha256: \(String(ds.contentSha256.prefix(16)))… · \(ds.sourceUri)")
+                                        .font(.system(size: 10.5, design: .monospaced))
+                                        .foregroundStyle(Theme.textSecondary)
+                                        .lineLimit(1)
+                                }
+                                Spacer()
+                                Button("Verify SHA-256") {
+                                    Task { await verify(ds.datasetId) }
+                                }
+                                .buttonStyle(QuietButtonStyle())
+                            }
+                            .padding(.vertical, 5)
+                            if ds.id != items.last?.id { Divider() }
+                        }
+                    } else {
+                        Text("No datasets registered yet. Import a local JSONL/CSV/Parquet file or inspect a Hugging Face Hub dataset.")
+                            .font(.system(size: 12))
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                }
+            }
+            .padding(18)
+        }
+        .background(Color.clear)
+        .task { await reload() }
+    }
+
+    private func reload() async {
+        do {
+            summary = try await NextGenClient.shared.decode(DatasetSummaryEnvelope.self, command: "dataset-summary")
+            error = nil
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    private func pickLocalDataset() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        if panel.runModal() == .OK, let url = panel.url {
+            Task {
+                busy = true
+                defer { busy = false }
+                do {
+                    _ = try await NextGenClient.shared.runRaw(command: "dataset-import-local", payload: ["path": url.path])
+                    await reload()
+                } catch {
+                    self.error = error.localizedDescription
+                }
+            }
+        }
+    }
+
+    private func inspectHF() async {
+        busy = true
+        defer { busy = false }
+        do {
+            _ = try await NextGenClient.shared.runRaw(command: "dataset-inspect-hf", payload: ["repo_id": hfRepo.trimmingCharacters(in: .whitespaces)])
+            await reload()
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    private func verify(_ id: String) async {
+        do {
+            let res = try await NextGenClient.shared.decode(DatasetVerifyResult.self, command: "dataset-verify", payload: ["dataset_id": id])
+            verifyStatus = res.ok ? "SHA-256 OK (\(id))" : (res.error ?? "Checksum mismatch")
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+}
+
+// MARK: - 4. GPU Experiments (MLflow + Unsloth T4) & ComfyUI Visual AI Hub
+
+struct ExperimentsLabView: View {
+    @State private var summary: ExpSummaryEnvelope?
+    @State private var target = "kaggle_t4"
+    @State private var paramsB = 8.0
+    @State private var load4Bit = true
+    @State private var bf16 = false
+    @State private var seqLen = 2048
+    @State private var validation: UnslothValidationDTO?
+    @State private var exportNote: String?
+    @State private var error: String?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                WorkspaceHeroHeader(
+                    title: "Experiments, Unsloth & ComfyUI",
+                    subtitle: "MLflow lifecycle tracking, Kaggle T4 Unsloth VRAM guardrails & optional ComfyUI Visual AI engine",
+                    symbol: "flask.fill",
+                    colors: [Theme.accent, Theme.vizPurple],
+                    badge: "\(summary?.runs.count ?? 0) runs"
+                ) {
+                    Button { Task { await reload() } } label: {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                    .buttonStyle(QuietButtonStyle())
+                }
+
+                if let error { ErrorBanner(message: error) { Task { await reload() } } }
+                if let exportNote {
+                    StatusPill(text: exportNote, color: Theme.vizCyan, symbol: "arrow.up.doc")
+                }
+
+                SectionCard(title: "Unsloth Kaggle T4 Pre-Launch Validator", subtitle: "Enforces CUDA SM >= 7.0, 14.74 GB usable T4 VRAM ceiling & FP16-only guardrails (honestly blocks Apple Silicon local runs)") {
+                    HStack(spacing: 12) {
+                        Picker("Target", selection: $target) {
+                            Text("Kaggle T4 (16 GB)").tag("kaggle_t4")
+                            Text("Local Mac (Apple Silicon)").tag("apple_silicon")
+                            Text("Kaggle P100 (SM 6.0)").tag("kaggle_p100")
+                        }
+                        .frame(width: 220)
+
+                        Picker("Model Size", selection: $paramsB) {
+                            Text("3B").tag(3.0)
+                            Text("8B").tag(8.0)
+                            Text("14B").tag(14.0)
+                            Text("27B").tag(27.0)
+                        }
+                        .frame(width: 130)
+
+                        Toggle("4-bit QLoRA", isOn: $load4Bit)
+                        Toggle("BF16", isOn: $bf16)
+
+                        Button("Validate") { Task { await runValidate() } }
+                            .buttonStyle(GoldButtonStyle())
+                    }
+
+                    if let v = validation {
+                        HStack(spacing: 10) {
+                            StatusPill(text: v.ok ? "VALIDATED" : v.code, color: v.ok ? Theme.success : Theme.failure)
+                            Text(v.message)
+                                .font(.system(size: 12))
+                                .foregroundStyle(Theme.textPrimary)
+                        }
+                        if let rem = v.remediation, !rem.isEmpty {
+                            Text("Fix: \(rem)")
+                                .font(.system(size: 11))
+                                .foregroundStyle(Theme.warning)
+                        }
+                    }
+                }
+
+                SectionCard(title: "Training Runs & MLflow Export", subtitle: "Authoritative metrics in registry/studio.db; opt-in idempotent MLflow sync (UI on :17812, avoiding macOS :5000)") {
+                    if let runs = summary?.runs, !runs.isEmpty {
+                        ForEach(runs) { run in
+                            HStack(spacing: 10) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("\(run.experimentName ?? "experiment") · \(run.baseModelId)")
+                                        .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                                    Text("\(run.backend) · \(run.startedAt)")
+                                        .font(.system(size: 10.5))
+                                        .foregroundStyle(Theme.textSecondary)
+                                }
+                                Spacer()
+                                StatusPill(text: run.status.uppercased(), color: Theme.stateColor(run.status))
+                                Button(run.mlflowRunId != nil ? "Synced" : "Export MLflow") {
+                                    Task { await exportMLflow(run.runId) }
+                                }
+                                .buttonStyle(QuietButtonStyle())
+                                .disabled(run.mlflowRunId != nil)
+                            }
+                            .padding(.vertical, 4)
+                            if run.id != runs.last?.id { Divider() }
+                        }
+                    } else {
+                        Text("No tracked training runs yet. Ingest a Kaggle telemetry bundle or run a local MLX training job.")
+                            .font(.system(size: 12))
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                }
+
+                SectionCard(title: "ComfyUI External Visual AI Engine", subtitle: "Optional local HTTP/WS engine on port 8188 (image, video, audio & 3D workflow templates)") {
+                    if let comfy = summary?.comfyStatus {
+                        HStack(spacing: 10) {
+                            StatusPill(
+                                text: comfy.online ? "ONLINE · \(comfy.deviceName ?? "MPS")" : "OFFLINE (OPTIONAL)",
+                                color: comfy.online ? Theme.success : Theme.textSecondary,
+                                symbol: comfy.online ? "checkmark.circle.fill" : "bolt.slash"
+                            )
+                            Text(comfy.baseUrl)
+                                .font(.system(size: 11, design: .monospaced))
+                                .foregroundStyle(Theme.textSecondary)
+                            Spacer()
+                            if comfy.online {
+                                Button("Free MPS Memory") {
+                                    Task { _ = try? await NextGenClient.shared.runRaw(command: "comfy-free") }
+                                }
+                                .buttonStyle(QuietButtonStyle())
+                            }
+                        }
+
+                        if !comfy.online, let guide = comfy.setupGuide {
+                            VStack(alignment: .leading, spacing: 4) {
+                                ForEach(guide, id: \.self) { step in
+                                    Text("• \(step)")
+                                        .font(.system(size: 11))
+                                        .foregroundStyle(Theme.textSecondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                            .padding(.top, 4)
+                        }
+                    }
+
+                    if let templates = summary?.comfyTemplates, !templates.isEmpty {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 10)], spacing: 10) {
+                            ForEach(templates) { tpl in
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack {
+                                        Text(tpl.name)
+                                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                        Spacer()
+                                        StatusPill(text: tpl.modality.uppercased(), color: Theme.vizBlue)
+                                    }
+                                    if let desc = tpl.description {
+                                        Text(desc)
+                                            .font(.system(size: 10.5))
+                                            .foregroundStyle(Theme.textSecondary)
+                                            .lineLimit(2)
+                                    }
+                                }
+                                .padding(10)
+                                .background(Theme.surfaceSunken, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(18)
+        }
+        .background(Color.clear)
+        .task { await reload(); await runValidate() }
+    }
+
+    private func reload() async {
+        do {
+            summary = try await NextGenClient.shared.decode(ExpSummaryEnvelope.self, command: "exp-summary")
+            error = nil
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    private func runValidate() async {
+        do {
+            validation = try await NextGenClient.shared.decode(
+                UnslothValidationDTO.self,
+                command: "unsloth-validate",
+                payload: ["target": target, "params_b": paramsB, "load_in_4bit": load4Bit, "bf16": bf16, "fp16": !bf16, "max_seq_length": seqLen]
+            )
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    private func exportMLflow(_ runId: String) async {
+        do {
+            _ = try await NextGenClient.shared.runRaw(command: "exp-export-mlflow", payload: ["run_id": runId])
+            exportNote = "Exported \(runId) to MLflow"
+            await reload()
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+}

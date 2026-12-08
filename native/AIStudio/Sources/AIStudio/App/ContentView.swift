@@ -22,7 +22,7 @@ private enum SidebarGroup: String, CaseIterable, Identifiable {
     var workspaces: [Workspace] {
         switch self {
         case .controlCenter:
-            return [.overview, .liveModels, .usage, .compute, .training, .workflows, .performance, .jobs, .apiServer]
+            return [.overview, .liveModels, .usage, .observability, .evalLab, .compute, .training, .experiments, .datasets, .workflows, .performance, .jobs, .apiServer]
         case .aiWorkspace:
             return [.chat, .developer, .images, .video, .threeD, .library, .voice, .transcription,
                     .music, .audio, .knowledge, .calculator]
@@ -267,8 +267,12 @@ struct ContentView: View {
         case .overview: OverviewView()
         case .liveModels: LiveModelsView()
         case .usage: UsageView()
+        case .observability: ObservabilityLabView()
+        case .evalLab: EvaluationLabView()
         case .compute: ComputeFabricView()
         case .training: TrainingStudioView()
+        case .experiments: ExperimentsLabView()
+        case .datasets: DatasetLabView()
         case .workflows: WorkflowStudioView()
         case .chat: ChatView()
         case .developer: DeveloperView()

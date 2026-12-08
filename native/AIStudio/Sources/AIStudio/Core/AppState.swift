@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 
 enum Workspace: String, CaseIterable, Identifiable, Hashable {
-    case overview, liveModels, usage, compute, training, workflows, chat, developer, images, video, threeD, library, voice, transcription, music, audio, knowledge, calculator
+    case overview, liveModels, usage, observability, evalLab, compute, training, experiments, datasets, workflows, chat, developer, images, video, threeD, library, voice, transcription, music, audio, knowledge, calculator
     case models, downloads, runtimes, performance, jobs, apiServer, integrations, security, settings, help
 
     var id: String { rawValue }
@@ -12,8 +12,12 @@ enum Workspace: String, CaseIterable, Identifiable, Hashable {
         case .overview: return "Overview"
         case .liveModels: return "Live Models"
         case .usage: return "Usage"
+        case .observability: return "Observability Lab"
+        case .evalLab: return "Evaluation Lab"
         case .compute: return "Compute"
         case .training: return "Training"
+        case .experiments: return "Experiments & Comfy"
+        case .datasets: return "Dataset Lab"
         case .workflows: return "Workflows"
         case .chat: return "Chat"
         case .developer: return "Developer"
@@ -45,8 +49,12 @@ enum Workspace: String, CaseIterable, Identifiable, Hashable {
         case .overview: return "square.grid.2x2"
         case .liveModels: return "bolt.horizontal.circle"
         case .usage: return "chart.bar.xaxis"
+        case .observability: return "waveform.path.ecg"
+        case .evalLab: return "checkmark.seal"
         case .compute: return "cloud.fill"
         case .training: return "cpu"
+        case .experiments: return "flask"
+        case .datasets: return "cylinder.split.1x2"
         case .workflows: return "point.3.connected.trianglepath.dotted"
         case .chat: return "bubble.left.and.bubble.right"
         case .developer: return "chevron.left.forwardslash.chevron.right"
@@ -73,7 +81,7 @@ enum Workspace: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
-    static let controlSection: [Workspace] = [.overview, .liveModels, .performance, .usage, .compute, .training, .workflows, .jobs]
+    static let controlSection: [Workspace] = [.overview, .liveModels, .performance, .usage, .observability, .evalLab, .compute, .training, .experiments, .datasets, .workflows, .jobs]
     static let workspaceSection: [Workspace] = [
         .chat, .developer, .images, .video, .threeD, .library, .voice, .transcription,
         .music, .audio, .knowledge, .calculator,
