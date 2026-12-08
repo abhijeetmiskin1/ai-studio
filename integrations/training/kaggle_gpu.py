@@ -589,14 +589,22 @@ print("UNSLOTH_SMOKE_OK", props.name, f"loss={{result['train_loss']:.4f}}", f"pe
         max_wait_s: int = 600,
         initial_interval_s: float = 5.0,
         max_interval_s: float = 30.0,
+        verbose: bool = False,
     ) -> dict:
         t0 = time.monotonic()
         delay = initial_interval_s
         history: list[dict] = []
+        not_found_streak = 0
         while True:
             st = self.get_status(kernel_ref)
             history.append({"at": _now_iso(), "status": st["status"], "raw": st["raw"]})
-            if st["status"] in ("COMPLETE", "FAILED", "CANCELLED"):
+            if verbose:
+                print(f"[{_now_iso()}] poll #{len(history)}: {st['status']} — {st['raw']}", flush=True)
+            if st["status"] == "NOT_FOUND_OR_NEVER_RUN":
+                not_found_streak += 1
+            else:
+                not_found_streak = 0
+            if st["status"] in ("COMPLETE", "FAILED", "CANCELLED") or not_found_streak >= 2:
                 return {
                     "ok": st["status"] == "COMPLETE",
                     "kernel": kernel_ref,
