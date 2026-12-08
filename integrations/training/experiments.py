@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import shutil
 import sys
@@ -91,13 +92,18 @@ class ExperimentStore:
             c.commit()
         return self.get_run(rid)
 
-    def log_metric(self, run_id: str, step: int, key: str, value: float, epoch: float | None = None) -> None:
+    def log_metric(self, run_id: str, step: int, key: str, value: float, epoch: float | None = None) -> bool:
+        fval = float(value)
+        if not math.isfinite(fval):
+            return False
+        fepoch = float(epoch) if (epoch is not None and math.isfinite(float(epoch))) else None
         with self._conn() as c:
             c.execute(
                 "INSERT INTO training_metrics(run_id, step, epoch, key, value, recorded_at) VALUES(?,?,?,?,?,?)",
-                (run_id, int(step), epoch, key, float(value), _now_iso()),
+                (run_id, int(step), fepoch, key, fval, _now_iso()),
             )
             c.commit()
+        return True
 
     def register_artifact(self, run_id: str, kind: str, local_path: str | Path) -> dict:
         p = Path(local_path).expanduser().resolve()
@@ -149,26 +155,34 @@ class ExperimentStore:
         rid = run["run_id"]
         metrics_path = tdir / "studio_metrics.jsonl"
         metric_count = 0
-        if metrics_path.is_file():
-            for line in metrics_path.read_text(encoding="utf-8").splitlines():
-                line = line.strip()
-                if not line:
-                    continue
-                rec = json.loads(line)
-                step = int(rec.get("step", 0))
-                epoch = rec.get("epoch")
-                for k, v in rec.items():
-                    if k in ("step", "epoch", "recorded_at") or not isinstance(v, (int, float)):
+        skipped_nonfinite = 0
+        try:
+            if metrics_path.is_file():
+                for line in metrics_path.read_text(encoding="utf-8").splitlines():
+                    line = line.strip()
+                    if not line:
                         continue
-                    self.log_metric(rid, step, k, float(v), epoch=epoch)
-                    metric_count += 1
-        self.register_artifact(rid, "manifest", manifest_path)
-        if metrics_path.is_file():
-            self.register_artifact(rid, "metrics_jsonl", metrics_path)
-        final_status = manifest.get("status", "completed")
-        self.finish_run(rid, status=final_status, error_message=manifest.get("error_message"))
+                    rec = json.loads(line)
+                    step = int(rec.get("step", 0))
+                    epoch = rec.get("epoch")
+                    for k, v in rec.items():
+                        if k in ("step", "epoch", "recorded_at") or isinstance(v, bool) or not isinstance(v, (int, float)):
+                            continue
+                        if self.log_metric(rid, step, k, float(v), epoch=epoch):
+                            metric_count += 1
+                        else:
+                            skipped_nonfinite += 1
+            self.register_artifact(rid, "manifest", manifest_path)
+            if metrics_path.is_file():
+                self.register_artifact(rid, "metrics_jsonl", metrics_path)
+            final_status = manifest.get("status", "completed")
+            self.finish_run(rid, status=final_status, error_message=manifest.get("error_message"))
+        except Exception as exc:
+            self.finish_run(rid, status="failed", error_message=str(exc)[:400])
+            raise
         out = self.get_run(rid)
         out["ingested_metrics"] = metric_count
+        out["skipped_nonfinite_metrics"] = skipped_nonfinite
         return out
 
     def get_run(self, run_id: str) -> dict:

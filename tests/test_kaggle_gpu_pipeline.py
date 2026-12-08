@@ -76,6 +76,29 @@ def main() -> int:
         check("6b. Real aistudiogpureal2 imported into canonical schema with integrity ok",
               imp["ok"] and imp["db_integrity"] == "ok" and len(imp["sha256"]) == 64, f"run={imp['run_id']}")
 
+        # 7. Non-finite FP16 GradScaler metrics (NaN/Inf) are skipped safely without tripping SQLite NOT NULL
+        tel_tmp = Path(tmpdir) / "nan_telemetry"
+        tel_tmp.mkdir()
+        (tel_tmp / "studio_run_manifest.json").write_text(json.dumps({
+            "experiment_name": "kaggle-t4-gpu",
+            "backend": "kaggle_unsloth",
+            "base_model_id": "unsloth/Qwen2.5-0.5B-Instruct-bnb-4bit",
+            "status": "completed",
+            "config": {"fp16": True, "bf16": False, "optim": "adamw_8bit"},
+        }), encoding="utf-8")
+        (tel_tmp / "studio_metrics.jsonl").write_text(
+            '{"step": 1, "epoch": 0.25, "loss": 4.10, "grad_norm": NaN, "peak_vram_gb": 0.503}\n'
+            '{"step": 2, "epoch": 0.50, "loss": 3.84, "grad_norm": Infinity, "peak_vram_gb": 0.547}\n',
+            encoding="utf-8",
+        )
+        nan_run = runner.store.ingest_kaggle_telemetry(tel_tmp, kaggle_kernel_ref="owner/nan-test")
+        check("7. Non-finite FP16 metrics (NaN/Inf) skipped safely & kaggle_kernel_ref persisted",
+              nan_run["status"] == "completed"
+              and nan_run["kaggle_kernel_ref"] == "owner/nan-test"
+              and nan_run["ingested_metrics"] == 4
+              and nan_run["skipped_nonfinite_metrics"] == 2,
+              f"ingested={nan_run['ingested_metrics']}, skipped={nan_run['skipped_nonfinite_metrics']}")
+
     print(f"\nKAGGLE GPU PIPELINE VERIFICATION: {PASSED}/{TOTAL} checks passed")
     return 0
 
