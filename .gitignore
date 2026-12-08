@@ -30,8 +30,13 @@ backups/
 quarantine/
 candidate/kaggle/outputs/
 
-# Large model weights & staging
+# Large model weights, generated media & staging
 ExternalModels/
+candidate/ExternalModels
+Generated/
+candidate/Generated/
+runtimes/
+candidate/runtimes
 staging/
 ACE-Step-1.5/
 

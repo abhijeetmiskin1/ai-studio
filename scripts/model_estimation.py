@@ -167,6 +167,10 @@ FIXED = {
     "rag_query": 1500,
     "rag_ingest": 1500,
     "music": 9000,
+    "wan_video": 9000,
+    "fastmetal_video": 10000,
+    "ltx_video": 10000,
+    "training": 512,
     "audio_op": 500,
     "mode_set": 10,
     "model_unload": 10,
@@ -175,6 +179,10 @@ FIXED = {
 
 def estimate_capability(capability, model="", payload=None):
     payload = payload or {}
+    # PrismML PTQ1_0 is a ~1.1-bit ternary quant: bit-per-weight estimation
+    # assumes 2 bits and returns ~20 GB for a 6 GB file. Measure it honestly.
+    if model and "ptq1" in model.lower():
+        return 9000
     if capability in ("model_load", "chat", "benchmark", "codegen", "vision", "rag_answer") and model:
         # chat/benchmark do not apply a payload context at runtime; use the
         # conservative default so a client cannot lower the estimate.
@@ -194,6 +202,9 @@ def main():
     ap.add_argument("--parallel", type=int, default=1)
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
+    if "ptq1" in a.model.lower():
+        print(9000)
+        return 0
     r = estimate_model(a.model, a.context, a.parallel)
     if a.json:
         print(json.dumps(r, indent=2))

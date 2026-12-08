@@ -2,4 +2,11 @@
 23a8e6792481b6f1d0ebad51399e9ee2a2c2be8525b09ed1ae6737811159f892  ExternalModels/LLM/Inkling-2-Mini-Uncensored-AD-IQ3_S/Inkling-2-Mini-Uncensored-AD-IQ3_S.gguf
 929560ec9d37cf3cadd4b00cc87b51c570082a628dd830b4692dc0b2ed18dbbe  ExternalModels/LLM/Ternary-Bonsai-2.5-27B-PTQ1_0/Ternary-Bonsai-2.5-27B-PTQ1_0.gguf
 4e8a70de6a1a61b011c4e2a0591735a829a33861cff76b2052771349657d6d8a  ExternalModels/Video/Wan2.1-T2V-1.3B-MLX-8bit-LowMem/shuttrr.json
-# LTX-Video 0.9.5 downloading
+14d1974241a29026f6dea7bb7e1f89e35b58abc25a994ce3a903f33fa75e75d8  ExternalModels/Video/LTX-Video-0.9.5/model_index.json
+bdbcef30dd0149a281e17d5b5b1fdad1122c904e098a42f3100e04e03c247bc4  ExternalModels/3D/Hunyuan3D-2mini-Turbo/hunyuan3d-dit-v2-mini-turbo/model.fp16.safetensors
+2686b6c9b3b0a100b544d5f9dc7b3ecb15c9d98be9852d68e8731bd8dbe52a42  ExternalModels/3D/TRELLIS-image-large/pipeline.json
+652c322e954046dfea2fe5e5e239c2284ee5d8bcd18d40ed57d9c6cdf95b930a  ExternalModels/Video/FastMetal-5B-QAD/mlx_dit.safetensors
+a8e861969c7433e707cc5a74065d795d36cca07ec96eb6763eb4083df7248f58  ExternalModels/Video/FastMetal-5B-QAD/text_encoder/model-00001-of-00003.safetensors
+d57d948ece4837d850b7a859a4415121d57cacf8b9ee1d4db200c67f592902d7  ExternalModels/Video/FastMetal-5B-QAD/text_encoder/model-00002-of-00003.safetensors
+0da9ee284e21d1406df708788db1d502d95d75f69faa25cd26151bf8829b7c5f  ExternalModels/Video/FastMetal-5B-QAD/text_encoder/model-00003-of-00003.safetensors
+62cd18f19438e35b32ac63020e2852f566e9b02f46b6cdbd87972a356e3c6f4b  ExternalModels/Video/FastMetal-5B-QAD/vae/diffusion_pytorch_model.safetensors

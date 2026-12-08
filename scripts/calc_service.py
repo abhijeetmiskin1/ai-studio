@@ -4,18 +4,22 @@
 Binds 127.0.0.1:17806. Requires the studio bearer token and X-Studio-Request.
 The engine never uses eval/exec; this service adds transport, auth and bounds.
 """
+import hmac
 import http.server
 import json
 import os
 import socketserver
 import sys
+from pathlib import Path
 
-sys.path.insert(0, "/Users/abhijeetmiskin/AI-Studio/scripts")
+_SCRIPT_DIR = Path(__file__).resolve().parent
+_STUDIO_ROOT = Path(os.environ.get("AI_STUDIO_ROOT", str(_SCRIPT_DIR.parent)))
+sys.path.insert(0, str(_SCRIPT_DIR))
 import calc_engine
 
 HOST = "127.0.0.1"
-PORT = int(os.environ.get("AI_STUDIO_CALC_PORT", "17806"))
-TOKEN_FILE = os.environ.get("AI_STUDIO_CALC_TOKEN_FILE", "/Users/abhijeetmiskin/AI-Studio/config/api_token")
+PORT = int(os.environ.get("AI_STUDIO_CALC_PORT", "17809"))
+TOKEN_FILE = os.environ.get("AI_STUDIO_CALC_TOKEN_FILE", str(_STUDIO_ROOT / "config" / "api_token"))
 ALLOWED_HOSTS = {"127.0.0.1:%d" % PORT, "localhost:%d" % PORT, "[::1]:%d" % PORT}
 MAX_BODY = 32768
 
@@ -46,7 +50,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def authed(self):
         h = self.headers.get("Authorization", "")
         real = token()
-        return bool(real) and h.startswith("Bearer ") and h[len("Bearer "):].strip() == real
+        if not real or not h.startswith("Bearer "):
+            return False
+        return hmac.compare_digest(h[len("Bearer "):].strip(), real)
 
     def do_GET(self):
         if not self.host_ok():
@@ -65,7 +71,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.send_json(403, {"ok": False, "error": "missing X-Studio-Request"})
         if self.path != "/calc":
             return self.send_json(404, {"ok": False, "error": "unknown path"})
-        n = int(self.headers.get("Content-Length") or 0)
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            return self.send_json(400, {"ok": False, "error": "invalid Content-Length"})
         if n <= 0 or n > MAX_BODY:
             return self.send_json(400, {"ok": False, "error": "invalid body size"})
         try:

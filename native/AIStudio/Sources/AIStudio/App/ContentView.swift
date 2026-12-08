@@ -24,7 +24,7 @@ private enum SidebarGroup: String, CaseIterable, Identifiable {
         case .controlCenter:
             return [.overview, .liveModels, .usage, .compute, .training, .workflows, .performance, .jobs, .apiServer]
         case .aiWorkspace:
-            return [.chat, .developer, .images, .voice, .transcription,
+            return [.chat, .developer, .images, .video, .threeD, .library, .voice, .transcription,
                     .music, .audio, .knowledge, .calculator]
         case .management:
             return [.models, .downloads, .runtimes, .integrations, .security, .settings]
@@ -273,6 +273,9 @@ struct ContentView: View {
         case .chat: ChatView()
         case .developer: DeveloperView()
         case .images: ImageStudioView()
+        case .video: VideoStudioView()
+        case .threeD: ThreeDStudioView()
+        case .library: LibraryView()
         case .voice: VoiceStudioView()
         case .transcription: TranscriptionView()
         case .music: MusicStudioView()
@@ -625,6 +628,9 @@ private struct SidebarRow: View {
         case .compute, .workflows: return Theme.vizGreen
         case .training, .developer: return Theme.vizPurple
         case .images: return Theme.vizBlue
+        case .video: return Theme.vizCyan
+        case .threeD: return Theme.vizPurple
+        case .library: return Theme.accent
         case .voice, .transcription, .audio: return Theme.vizCyan
         case .music: return Theme.vizRose
         case .knowledge: return Theme.vizGreen

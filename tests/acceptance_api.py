@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """API-driven acceptance checks. Prints JSON to stdout; writes no files."""
-import http.client, json, time
+import http.client, json, os, time
+from pathlib import Path
 
-HOST, PORT = "127.0.0.1", 17801
+_ROOT = Path(os.environ.get("AI_STUDIO_ROOT", str(Path(__file__).resolve().parent.parent)))
+HOST, PORT = "127.0.0.1", int(os.environ.get("AI_STUDIO_API_PORT", "17802"))
 RESULTS = []
 
 
 def token():
-    with open("/Users/abhijeetmiskin/AI-Studio/config/api_token", "r", encoding="utf-8") as f:
+    with open(_ROOT / "config" / "api_token", "r", encoding="utf-8") as f:
         return f.read().strip()
 
 

@@ -3,7 +3,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD="$ROOT/build"
-APP="$BUILD/AI Studio 1.5.20.app"
+VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$ROOT/Packaging/Info.plist")"
+APP="$BUILD/AI Studio $VERSION.app"
 ICONSET="$BUILD/AppIcon.iconset"
 PY_ICON="/Users/abhijeetmiskin/.local/share/uv/tools/mflux/bin/python"
 

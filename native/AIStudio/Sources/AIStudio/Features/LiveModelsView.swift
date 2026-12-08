@@ -20,6 +20,10 @@ struct LiveModelsView: View {
         let runtimeIDs = Set(state.models.map(\.id))
         return registry.models
             .filter { !runtimeIDs.contains($0.id) }
+            .filter { model in
+                let tasks = model.tasks ?? []
+                return !tasks.contains("text_to_video") && !tasks.contains("image_to_3d")
+            }
             .map {
                 StudioModel(id: $0.id, state: "not-loaded", type: nil, arch: nil,
                             quantization: $0.quant, maxContext: nil, publisher: $0.publisher)

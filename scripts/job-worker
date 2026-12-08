@@ -64,14 +64,27 @@ build_command() {
 
   case "$cap" in
     model_load)
-      local ctx par ttl
+      local ctx par ttl mpath mrt
       ctx=$(jq -r '.context // 8192' <<<"$payload")
       par=$(jq -r '.parallel // 1' <<<"$payload")
       ttl=$(jq -r '.ttl // 600' <<<"$payload")
       is_int "$ctx" && is_int "$par" && is_int "$ttl" || return 20
       [ "$ctx" -lt 512 ] || [ "$ctx" -gt 131072 ] && return 20
       valid_model "$model" || return 21
-      CMD=(lms load "$model" -c "$ctx" --parallel "$par" --gpu max --ttl "$ttl" -y)
+      # PrismML PTQ1_0 is not an LM Studio model. "Load" verifies it by
+      # running one tiny Metal generation; the process exits afterwards, so
+      # it is an on-demand engine rather than a resident LM Studio model.
+      mpath=$(jq -r --arg id "$model" '.models[]?|select(.id==$id)|.path // empty' \
+                "${STUDIO}/reports/MODEL_REGISTRY.local.json" 2>/dev/null)
+      mrt=$(jq -r --arg id "$model" '.models[]?|select(.id==$id)|.runtime // empty' \
+                "${STUDIO}/reports/MODEL_REGISTRY.local.json" 2>/dev/null)
+      if [ "$mrt" = "prism-llama.cpp-metal" ] && [ -n "$mpath" ]; then
+        confine "${STUDIO}/${mpath}" "${STUDIO}/ExternalModels" || return 22
+        [ -f "${STUDIO}/${mpath}" ] || return 26
+        CMD=(bash "${STUDIO}/scripts/prism-run.sh" "${STUDIO}/${mpath}" "Reply with exactly: OK" 8)
+      else
+        CMD=(lms load "$model" -c "$ctx" --parallel "$par" --gpu max --ttl "$ttl" -y)
+      fi
       RESULT_KIND="model"
       ;;
     model_unload)
@@ -300,6 +313,83 @@ build_command() {
            --save-every 1 --steps-per-report 1)
       RESULT_KIND="training"
       ;;
+    fastmetal_video)
+      local prompt seed fh fw nf fast
+      prompt=$(jq -r '.prompt // empty' <<<"$payload")
+      seed=$(jq -r '.seed // 1234' <<<"$payload")
+      fh=$(jq -r '.height // 480' <<<"$payload")
+      fw=$(jq -r '.width // 832' <<<"$payload")
+      nf=$(jq -r '.num_frames // 41' <<<"$payload")
+      fast=$(jq -r '.fast // false' <<<"$payload")
+      [ -n "$prompt" ] || return 20
+      is_int "$seed" && is_int "$fh" && is_int "$fw" && is_int "$nf" || return 20
+      [ "$fh" -ge 256 ] && [ "$fh" -le 1280 ] || return 20
+      [ "$fw" -ge 256 ] && [ "$fw" -le 1920 ] || return 20
+      [ "$nf" -ge 8 ] && [ "$nf" -le 121 ] || return 20
+      mkdir -p "${STUDIO}/Generated/Videos/FastMetal-5B-QAD" "${STUDIO}/logs/FastMetal-5B-QAD"
+      OUTPATH="${STUDIO}/Generated/Videos/FastMetal-5B-QAD/${id}.mp4"
+      local fargs=(--mlx-checkpoint "${STUDIO}/ExternalModels/Video/FastMetal-5B-QAD"
+                   --text-encoder-root "${STUDIO}/ExternalModels/Video/FastMetal-5B-QAD"
+                   --vae-root "${STUDIO}/ExternalModels/Video/FastMetal-5B-QAD/vae"
+                   --height "$fh" --width "$fw" --num-frames "$nf"
+                   --seed "$seed" --prompt "$prompt"
+                   --output-path "$OUTPATH"
+                   --metrics-json "${STUDIO}/logs/FastMetal-5B-QAD/${id}.json")
+      [ "$fast" = "true" ] && fargs+=(--fast --fast-factor 2)
+      CMD=("${STUDIO}/runtimes/FastVideo-MLX/.venv/bin/python"
+           "${STUDIO}/runtimes/FastVideo-MLX/examples/inference/basic/mlx_wan22_generate.py"
+           "${fargs[@]}")
+      RESULT_KIND="file"
+      ;;
+    wan_video)
+      local prompt fw fh nf steps
+      prompt=$(jq -r '.prompt // empty' <<<"$payload")
+      fw=$(jq -r '.width // 480' <<<"$payload")
+      fh=$(jq -r '.height // 832' <<<"$payload")
+      nf=$(jq -r '.num_frames // 33' <<<"$payload")
+      steps=$(jq -r '.steps // 40' <<<"$payload")
+      [ -n "$prompt" ] || return 20
+      is_int "$fw" && is_int "$fh" && is_int "$nf" && is_int "$steps" || return 20
+      [ "$steps" -ge 10 ] && [ "$steps" -le 60 ] || return 20
+      [ "$fw" -ge 256 ] && [ "$fw" -le 1280 ] || return 20
+      [ "$fh" -ge 256 ] && [ "$fh" -le 1280 ] || return 20
+      [ "$nf" -ge 8 ] && [ "$nf" -le 121 ] || return 20
+      mkdir -p "${STUDIO}/Generated/Videos/Wan2.1"
+      lms unload --all >/dev/null 2>&1
+      if ! curl -s -m 2 http://127.0.0.1:8484/v1/jobs >/dev/null 2>&1; then
+        nohup "$HOME/.local/bin/shutter" serve > "${STUDIO}/logs/shutter.log" 2>&1 &
+        for _ in $(seq 1 25); do
+          curl -s -m 2 http://127.0.0.1:8484/v1/jobs >/dev/null 2>&1 && break
+          sleep 1
+        done
+      fi
+      OUTPATH="${STUDIO}/Generated/Videos/Wan2.1/${id}.mp4"
+      CMD=("$HOME/.local/bin/shutter" submit --model wan2.1-t2v-1.3b-8bit
+           --prompt "$prompt" --width "$fw" --height "$fh" --frames "$nf" --steps "$steps"
+           --output "$OUTPATH" --wait)
+      RESULT_KIND="file"
+      ;;
+    ternary_chat)
+      local prompt
+      prompt=$(jq -r '.prompt // empty' <<<"$payload")
+      [ -n "$prompt" ] || return 20
+      mkdir -p "${STUDIO}/Generated/Text/Ternary"
+      OUTPATH="${STUDIO}/Generated/Text/Ternary/${id}.txt"
+      CMD=(bash "${STUDIO}/scripts/prism-run.sh"
+           "${STUDIO}/ExternalModels/LLM/Ternary-Bonsai-2.5-27B-PTQ1_0/Ternary-Bonsai-2.5-27B-PTQ1_0.gguf"
+           "$prompt" 64)
+      RESULT_KIND="stdout"
+      ;;
+    ltx_video)
+      local prompt
+      prompt=$(jq -r '.prompt // empty' <<<"$payload")
+      [ -n "$prompt" ] || return 20
+      mkdir -p "${STUDIO}/Generated/Videos/LTX"
+      OUTPATH="${STUDIO}/Generated/Videos/LTX/${id}.mp4"
+      CMD=("${STUDIO}/environments/acestep/bin/python" "${STUDIO}/scripts/video_runner.py"
+           --prompt "$prompt" --output "$OUTPATH")
+      RESULT_KIND="file"
+      ;;
     *) return 24 ;;
   esac
 }
@@ -318,6 +408,9 @@ estimate_for() {
     codegen) fallback=6500 ;;
     rag_query) fallback=1500 ;;
     music) fallback=9000 ;;
+    wan_video) fallback=9000 ;;
+    fastmetal_video) fallback=10000 ;;
+    ltx_video) fallback=10000 ;;
     audio_op) fallback=500 ;;
     mode_set) fallback=10 ;;
     model_unload) fallback=10 ;;
@@ -325,7 +418,7 @@ estimate_for() {
     training) fallback=512 ;;
     *) fallback=1000 ;;
   esac
-  if [ -n "$model" ] && [ "$cap" != "training" ]; then
+  if [ -n "$model" ] && { [ "$cap" = "chat" ] || [ "$cap" = "vision" ] || [ "$cap" = "benchmark" ] || [ "$cap" = "rag_answer" ] || [ "$cap" = "codegen" ] || [ "$cap" = "model_load" ]; }; then
     ctx=$(printf '%s' "$payload" | jq -r '.context // 8192' 2>/dev/null)
     par=$(printf '%s' "$payload" | jq -r '.parallel // 1' 2>/dev/null)
     is_int "$ctx" || ctx=8192
@@ -583,6 +676,14 @@ run_job() {
 
   "${CMD[@]}" > "$jlog" 2>&1 &
   local child=$! peak=0 rss state2="RUNNING" reason="" post_load_err="" n=0
+  local started_ts deadline_s timeout_err=""
+  started_ts=$(date +%s)
+  case "$cap" in
+    wan_video) deadline_s=${AI_STUDIO_WAN_TIMEOUT:-1800} ;;
+    fastmetal_video) deadline_s=${AI_STUDIO_FASTMETAL_TIMEOUT:-3600} ;;
+    ltx_video) deadline_s=${AI_STUDIO_LTX_TIMEOUT:-1800} ;;
+    *) deadline_s=0 ;;
+  esac
   db job-set --id "$id" --pid "$child" --state RUNNING >/dev/null
   db event --job "$id" --kind started --detail "$cap pid=$child" >/dev/null
 
@@ -596,13 +697,49 @@ run_job() {
     fi
     if [ "$(db_json job-get --id "$id" | jq -r '.cancel_requested // 0')" = "1" ]; then
       db job-set --id "$id" --state CANCELLING >/dev/null
+      if [ "$cap" = "wan_video" ]; then
+        local sj
+        sj=$(grep -oE 'submitted [0-9a-f]{12}' "$jlog" 2>/dev/null | tail -1 | awk '{print $2}')
+        [ -n "$sj" ] && curl -s -m 3 -X POST "http://127.0.0.1:8484/v1/jobs/${sj}/cancel" >/dev/null 2>&1
+      fi
       kill -TERM "$child" 2>/dev/null; sleep 2; kill -KILL "$child" 2>/dev/null
       state2="CANCELLED"; reason="user cancel"; break
     fi
     if pressure_sustained 8 4; then
       db job-set --id "$id" --state CANCELLING >/dev/null
+      if [ "$cap" = "wan_video" ]; then
+        local sj
+        sj=$(grep -oE 'submitted [0-9a-f]{12}' "$jlog" 2>/dev/null | tail -1 | awk '{print $2}')
+        [ -n "$sj" ] && curl -s -m 3 -X POST "http://127.0.0.1:8484/v1/jobs/${sj}/cancel" >/dev/null 2>&1
+      fi
       kill -TERM "$child" 2>/dev/null; sleep 2; kill -KILL "$child" 2>/dev/null
       state2="CANCELLED"; reason="sustained memory pressure"; break
+    fi
+    # A detached engine (Shuttrr) can die and leave its client waiting forever.
+    # Bound every video run so a lost server becomes a visible failure.
+    if [ "$deadline_s" -gt 0 ] && [ $(( $(date +%s) - started_ts )) -gt "$deadline_s" ]; then
+      db job-set --id "$id" --state CANCELLING >/dev/null
+      if [ "$cap" = "wan_video" ]; then
+        local sjt
+        sjt=$(grep -oE 'submitted [0-9a-f]+' "$jlog" 2>/dev/null | tail -1 | awk '{print $2}')
+        [ -n "$sjt" ] && curl -s -m 3 -X POST "http://127.0.0.1:8484/v1/jobs/${sjt}/cancel" >/dev/null 2>&1
+      fi
+      kill -TERM "$child" 2>/dev/null; sleep 2; kill -KILL "$child" 2>/dev/null
+      state2="TIMEOUT"
+      timeout_err="engine exceeded ${deadline_s}s; no completion (check ${cap} log ${id}.log)"
+      reason="$timeout_err"
+      break
+    fi
+    # Surface engine-side memory waiting (Shuttrr holds the job until it fits)
+    # instead of showing a silent RUNNING state for many minutes.
+    if [ $(( n % 10 )) -eq 0 ] && [ -f "$jlog" ]; then
+      if tail -c 2000 "$jlog" 2>/dev/null | grep -q "waiting_memory"; then
+        local wmsg
+        wmsg=$(tail -c 600 "$jlog" 2>/dev/null | grep -oE "it needs [0-9.]+ GB, but macOS can give only [0-9.]+ GB" | tail -1)
+        db job-set --id "$id" --wait-reason "engine waiting for memory${wmsg:+: $wmsg}" >/dev/null
+      elif [ -n "$(db_json job-get --id "$id" | jq -r '.wait_reason // ""')" ]; then
+        db job-set --id "$id" --wait-reason "" >/dev/null
+      fi
     fi
     n=$(( n + 1 ))
     if [ -n "$lease" ] && [ $(( n % 15 )) -eq 0 ]; then
@@ -618,6 +755,7 @@ run_job() {
     sleep 1
   done
   wait "$child" 2>/dev/null; local rc=$?
+  [ "$state2" = "TIMEOUT" ] && rc=124
   [ $(( peak / 1024 )) -gt 0 ] && db job-set --id "$id" --peak-mb $(( peak / 1024 )) >/dev/null
 
   # Post-load safety: never leave a newly loaded model resident under pressure.
@@ -642,6 +780,11 @@ run_job() {
   if [ "$state2" = "CANCELLED" ]; then
     lock_release "$id"
     [ -n "$lease" ] && db lease-release --id "$lease" >/dev/null
+    if [ "$cap" = "wan_video" ]; then
+      local sj
+      sj=$(grep -oE 'submitted [a-f0-9]+' "$jlog" 2>/dev/null | tail -1 | awk '{print $2}')
+      [ -n "$sj" ] && "$HOME/.local/bin/shutter" cancel "$sj" >/dev/null 2>&1
+    fi
     [ -n "$model" ] && db usage-set --model "$model" --peak $(( peak / 1024 )) --job "$id" >/dev/null
     db job-set --id "$id" --state CANCELLED --error "$reason" >/dev/null
     db event --job "$id" --kind cancelled --detail "$reason" >/dev/null
@@ -653,7 +796,8 @@ run_job() {
   local final="COMPLETED" err=""
   if [ "$rc" -ne 0 ]; then
     final="FAILED"
-    if [ -n "$post_load_err" ]; then err="$post_load_err"
+    if [ -n "$timeout_err" ]; then err="$timeout_err"
+    elif [ -n "$post_load_err" ]; then err="$post_load_err"
     else err="exit $rc: $(tail -c 300 "$jlog" | tr '\n' ' ')"; fi
   fi
 

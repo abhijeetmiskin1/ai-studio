@@ -48,6 +48,9 @@ enum ModelFacts {
         case .speech, .transcription: return "MLX-Audio"
         case .embedding: return "llama.cpp"
         case .vision, .llm:
+            if let runtime = reg?.runtime?.lowercased(), runtime.contains("prism") {
+                return "PrismML ternary"
+            }
             if let runtime = reg?.runtime?.lowercased(), runtime.contains("mlx") { return "MLX" }
             if model.id.lowercased().contains("27b") { return "MLX" }
             return "llama.cpp / Metal"
@@ -59,6 +62,10 @@ enum ModelFacts {
     /// process and do not appear as loaded models.
     @MainActor
     static func isResidentRuntime(_ model: StudioModel, registry: RegistryStore = .shared) -> Bool {
+        let reg = registry.model(id: model.id)
+        // PrismML ternary GGUFs run in their own process and exit after each
+        // request; LM Studio never holds them, so they are not residents.
+        if let runtime = reg?.runtime?.lowercased(), runtime.contains("prism") { return false }
         switch kind(model, registry: registry) {
         case .llm, .vision, .embedding: return true
         case .image, .music, .speech, .transcription: return false

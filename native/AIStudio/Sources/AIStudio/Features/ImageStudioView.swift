@@ -16,6 +16,7 @@ struct ImageStudioView: View {
     // Edit
     @State private var sourceImage: String = ""
     @State private var editPrompt = ""
+    @State private var editSteps = 12
     @State private var selectedOutput: OutputItem?
 
     var body: some View {
@@ -129,6 +130,7 @@ struct ImageStudioView: View {
                     Text("512 × 512").tag(512)
                     Text("768 × 768").tag(768)
                     Text("1024 × 1024").tag(1024)
+                    Text("1280 × 1280").tag(1280)
                 }.frame(width: 200)
                 .onChange(of: width) { _, newValue in height = newValue }
                 Stepper("Steps \(steps)", value: $steps, in: 1...50)
@@ -173,9 +175,10 @@ struct ImageStudioView: View {
             HStack {
                 Text("The source image must be inside the studio outputs folder.")
                     .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                Stepper("Steps \(editSteps)", value: $editSteps, in: 4...30)
                 Spacer()
                 Button("Edit") {
-                    let payload = ImageEditPayload(image: sourceImage, prompt: editPrompt, steps: 8, seed: 42)
+                    let payload = ImageEditPayload(image: sourceImage, prompt: editPrompt, steps: editSteps, seed: 42)
                     Task { await runner.submit(capability: "image_edit", model: "flux2-klein-4b", payload: payload) }
                 }
                 .buttonStyle(GoldButtonStyle())

@@ -244,6 +244,11 @@ struct MusicStudioView: View {
                         .scrollContentBackground(.hidden).padding(7)
                         .background(Theme.background, in: RoundedRectangle(cornerRadius: 7))
                         .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Theme.separator))
+                    HStack(spacing: 8) {
+                        Button("Short") { duration = 10; steps = 8 }
+                        Button("Standard") { duration = 20; steps = 12 }
+                        Button("High") { duration = 30; steps = 20 }
+                    }.buttonStyle(QuietButtonStyle())
                     HStack(spacing: 14) {
                         Stepper("Duration \(duration)s", value: $duration, in: 3...60, step: 1)
                         Stepper("Steps \(steps)", value: $steps, in: 1...50)
@@ -255,8 +260,13 @@ struct MusicStudioView: View {
                         .disabled(caption.isEmpty || runner.isRunning || !state.musicOn)
                     }
                     if !state.musicOn {
-                        Text("Start the engine first. It is never started automatically at launch.")
-                            .font(.system(size: 10)).foregroundStyle(Theme.warning)
+                        HStack(spacing: 8) {
+                            Button("Start music engine") {
+                                Task { state.musicOn = await ServiceManager.shared.startMusic() }
+                            }.buttonStyle(QuietButtonStyle())
+                            Text("The engine is never started automatically at launch.")
+                                .font(.system(size: 10)).foregroundStyle(Theme.warning)
+                        }
                     }
                     JobStatusLine(runner: runner) { runner.cancel() }
                     if runner.isRunning {

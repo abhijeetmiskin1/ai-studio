@@ -40,6 +40,21 @@ struct ModelLibraryView: View {
     @State private var showLoad = false
     @State private var loadContext = 8192
 
+    private var registryOnly: [StudioModel] {
+        let runtimeIDs = Set(state.models.map(\.id))
+        return registry.models
+            .filter { !runtimeIDs.contains($0.id) }
+            .filter { model in
+                let tasks = model.tasks ?? []
+                return !tasks.contains("text_to_video") && !tasks.contains("image_to_3d")
+            }
+            .map {
+                StudioModel(id: $0.id, state: "not-loaded", type: nil, arch: nil,
+                            quantization: $0.quant, maxContext: nil, publisher: $0.publisher)
+            }
+    }
+    private var allModels: [StudioModel] { state.models + registryOnly }
+
     var body: some View {
         VStack(spacing: 0) {
             WorkspaceHeroHeader(
@@ -47,7 +62,7 @@ struct ModelLibraryView: View {
                 subtitle: "Installed local GGUF, MLX & creative weights with registry metadata and load controls",
                 symbol: "books.vertical.fill",
                 colors: [Theme.vizBlue, Theme.accent],
-                badge: "\(state.models.count) models"
+                badge: "\(allModels.count) models"
             )
             .padding(.horizontal, 14)
             .padding(.top, 12)
@@ -78,7 +93,7 @@ struct ModelLibraryView: View {
             }
             .labelsHidden().frame(width: 110)
             Spacer()
-            Text("\(filtered.count) of \(state.models.count)")
+            Text("\(filtered.count) of \(allModels.count)")
                 .font(.system(size: 11)).foregroundStyle(Theme.textSecondary).monospacedDigit()
             Button { Task { await state.refresh(full: true) } } label: {
                 Image(systemName: "arrow.clockwise")
@@ -226,6 +241,9 @@ struct ModelLibraryView: View {
                     if model.isLoaded {
                         Text("To stop a running generation, use Jobs. Unloading releases the model.")
                             .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                    } else if !ModelFacts.isResidentRuntime(model, registry: registry) {
+                        Text("On-demand engine: it runs for each request and is not kept resident, so memory returns to 0 after Load completes successfully.")
+                            .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
                     }
                 }
                 .padding(16)
@@ -248,10 +266,10 @@ struct ModelLibraryView: View {
 
     // MARK: Derived
 
-    private var selectedModel: StudioModel? { state.models.first { $0.id == selection } }
+    private var selectedModel: StudioModel? { allModels.first { $0.id == selection } }
 
     private var filtered: [StudioModel] {
-        var items = state.models
+        var items = allModels
         if !search.isEmpty {
             items = items.filter {
                 $0.id.localizedCaseInsensitiveContains(search) ||

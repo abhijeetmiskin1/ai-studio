@@ -50,6 +50,7 @@ CAPS = {
     "chat", "image", "image_edit", "tts", "stt", "benchmark",
     "model_load", "model_unload", "rag_ingest", "rag_query", "rag_answer",
     "mode_set", "music", "audio_op", "codegen", "vision", "training",
+    "fastmetal_video", "wan_video", "ternary_chat", "ltx_video",
 }
 MODEL_RE = re.compile(r"^[A-Za-z0-9._/-]{1,120}$")
 NAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,120}$")
@@ -69,12 +70,13 @@ CAP_SCOPES = {
     "model_load": "models:manage", "model_unload": "models:manage",
     "benchmark": "models:manage", "mode_set": "models:manage",
     "training": "training:execute",
+    "fastmetal_video": "video:generate",
 }
 SCOPES = {"status:read", "chat:execute", "image:generate", "image:edit",
           "music:generate", "speech:generate", "audio:transcribe", "audio:process",
           "knowledge:read", "knowledge:write", "calculator:execute", "code:verify",
           "jobs:read", "jobs:cancel", "artifacts:read", "artifacts:export",
-          "models:manage", "vision:analyze", "training:execute"}
+          "models:manage", "vision:analyze", "training:execute", "video:generate"}
 if os.environ.get("AI_STUDIO_CANDIDATE") == "1":
     SCOPES |= {"compute:read", "compute:execute"}
 CAP_REGISTRY = STUDIO + "/reports/API_CAPABILITIES.json"
@@ -793,6 +795,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 now_ts = time.time()
                 for k in [k for k, exp in SESSIONS.items() if exp <= now_ts]:
                     SESSIONS.pop(k, None)
+                # Bound the table even when sessions never expire: all entries
+                # share the same TTL, so the soonest-expiring are the oldest.
+                if len(SESSIONS) >= 256:
+                    for k, _ in sorted(SESSIONS.items(), key=lambda kv: kv[1])[:len(SESSIONS) - 255]:
+                        SESSIONS.pop(k, None)
                 sess = secrets.token_urlsafe(24)
                 SESSIONS[sess] = now_ts + 86400
                 body = json.dumps({"ok": True}).encode()

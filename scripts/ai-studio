@@ -429,6 +429,13 @@ cmd_worker_stop() {
     echo "worker not running"; rm -f "$WORKER_PID"
     rm -rf "${RUN}/worker.singleton"
   fi
+  # Sweep duplicate workers for THIS root left by an earlier launch: a second
+  # poller races the active one and can re-defer a job that already started.
+  local stray
+  for stray in $(pgrep -f "${STUDIO}/scripts/job-worker" 2>/dev/null); do
+    [ "$stray" = "$$" ] && continue
+    kill "$stray" 2>/dev/null && echo "stray worker stopped (pid $stray)"
+  done
 }
 
 cmd_downloads() {
@@ -625,7 +632,9 @@ cmd_codegen() {
 }
 
 ACESTEP_DIR="${STUDIO}/ACE-Step-1.5"
+[ -d "$ACESTEP_DIR" ] || ACESTEP_DIR="/Users/abhijeetmiskin/AppData/Ai studio/ACE-Step-1.5"
 ACESTEP_PY="${STUDIO}/environments/acestep/bin/python"
+[ -x "$ACESTEP_PY" ] || ACESTEP_PY="/Users/abhijeetmiskin/AppData/Ai studio/environments/acestep/bin/python"
 
 cmd_music_start() {
   if curl -s -m 3 http://127.0.0.1:8001/health 2>/dev/null | grep -q '"status":"ok"'; then

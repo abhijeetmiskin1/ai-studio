@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 
 enum Workspace: String, CaseIterable, Identifiable, Hashable {
-    case overview, liveModels, usage, compute, training, workflows, chat, developer, images, voice, transcription, music, audio, knowledge, calculator
+    case overview, liveModels, usage, compute, training, workflows, chat, developer, images, video, threeD, library, voice, transcription, music, audio, knowledge, calculator
     case models, downloads, runtimes, performance, jobs, apiServer, integrations, security, settings, help
 
     var id: String { rawValue }
@@ -18,6 +18,9 @@ enum Workspace: String, CaseIterable, Identifiable, Hashable {
         case .chat: return "Chat"
         case .developer: return "Developer"
         case .images: return "Image Studio"
+        case .video: return "Video Studio"
+        case .threeD: return "3D Studio"
+        case .library: return "Library"
         case .voice: return "Voice Studio"
         case .transcription: return "Transcription"
         case .music: return "Music Studio"
@@ -48,6 +51,9 @@ enum Workspace: String, CaseIterable, Identifiable, Hashable {
         case .chat: return "bubble.left.and.bubble.right"
         case .developer: return "chevron.left.forwardslash.chevron.right"
         case .images: return "photo"
+        case .video: return "film"
+        case .threeD: return "cube.transparent"
+        case .library: return "books.vertical.fill"
         case .voice: return "waveform"
         case .transcription: return "text.bubble"
         case .music: return "music.note"
@@ -69,7 +75,7 @@ enum Workspace: String, CaseIterable, Identifiable, Hashable {
 
     static let controlSection: [Workspace] = [.overview, .liveModels, .performance, .usage, .compute, .training, .workflows, .jobs]
     static let workspaceSection: [Workspace] = [
-        .chat, .developer, .images, .voice, .transcription,
+        .chat, .developer, .images, .video, .threeD, .library, .voice, .transcription,
         .music, .audio, .knowledge, .calculator,
     ]
     static let systemSection: [Workspace] = [

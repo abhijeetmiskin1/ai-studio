@@ -7,7 +7,9 @@ import json
 import math
 import sys
 
-sys.path.insert(0, "/Users/abhijeetmiskin/AI-Studio/scripts")
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import calc_engine as ce
 
 CASES = []
