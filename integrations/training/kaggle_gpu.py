@@ -651,7 +651,13 @@ print("UNSLOTH_SMOKE_OK", props.name, f"loss={{result['train_loss']:.4f}}", f"pe
                 checksum_checks[rel] = fp.is_file() and (_sha256_file(fp) == expected_sha)
             if checksum_checks and not all(checksum_checks.values()):
                 return {"ok": False, "error": "Artifact checksum verification failed", "checksums": checksum_checks}
-            ingested_run = self.store.ingest_kaggle_telemetry(tel_dir)
+            ingested_run = self.store.ingest_kaggle_telemetry(tel_dir, kaggle_kernel_ref=kernel_ref)
+            self.store.register_artifact(ingested_run["run_id"], "result_json", result_path)
+            adapter_dir = tel_dir / "adapter"
+            if adapter_dir.is_dir():
+                for ap in sorted(adapter_dir.rglob("*")):
+                    if ap.is_file():
+                        self.store.register_artifact(ingested_run["run_id"], "adapter_checkpoint", ap)
 
         integrity = nextgen_schema.ensure_schema(self.db_path)
         return {

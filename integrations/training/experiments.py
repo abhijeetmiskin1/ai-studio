@@ -123,7 +123,12 @@ class ExperimentStore:
             c.commit()
         return self.get_run(run_id)
 
-    def ingest_kaggle_telemetry(self, telemetry_dir: str | Path, experiment_name: str = "kaggle-training") -> dict:
+    def ingest_kaggle_telemetry(
+        self,
+        telemetry_dir: str | Path,
+        experiment_name: str = "kaggle-training",
+        kaggle_kernel_ref: str | None = None,
+    ) -> dict:
         """Ingest `/kaggle/working/studio_telemetry/` manifest + metrics JSONL transactionally."""
         tdir = Path(telemetry_dir).expanduser().resolve()
         manifest_path = tdir / "studio_run_manifest.json"
@@ -138,7 +143,7 @@ class ExperimentStore:
             dataset_id=manifest.get("dataset_id"),
             dataset_sha256=manifest.get("dataset_sha256"),
             hardware=manifest.get("hardware") or {},
-            kaggle_kernel_ref=manifest.get("kaggle_kernel_ref"),
+            kaggle_kernel_ref=kaggle_kernel_ref or manifest.get("kaggle_kernel_ref"),
             status="running",
         )
         rid = run["run_id"]
