@@ -8,6 +8,10 @@ struct KaggleComputeView: View {
     @State private var quotaText: String?
     @State private var accelerator = "NvidiaTeslaT4"
     @State private var timeout = 600
+    @State private var baseModel = "unsloth/Qwen2.5-0.5B-Instruct-bnb-4bit"
+    @State private var maxSteps = 5
+    @State private var selectedDatasetID = ""
+    @State private var datasets: [(id: String, label: String)] = []
     @State private var confirmGPU = false
     @State private var confirmUnsloth = false
     @State private var history: [KaggleJob] = []
@@ -57,13 +61,27 @@ struct KaggleComputeView: View {
                         Text("GPU T4 x2 (2× 16 GB, FP16)").tag("NvidiaTeslaT4")
                         Text("TPU v5e-8").tag("TpuV5E8")
                     }
-                    Stepper("Timeout \(timeout) s", value: $timeout, in: 60...1800, step: 60)
+                    Picker("Unsloth Base Model (4-bit QLoRA)", selection: $baseModel) {
+                        Text("Qwen2.5-0.5B-Instruct (4-bit)").tag("unsloth/Qwen2.5-0.5B-Instruct-bnb-4bit")
+                        Text("Llama-3.2-1B-Instruct (4-bit)").tag("unsloth/Llama-3.2-1B-Instruct-bnb-4bit")
+                        Text("Qwen2.5-3B-Instruct (4-bit)").tag("unsloth/Qwen2.5-3B-Instruct-bnb-4bit")
+                    }
+                    Picker("Training Dataset (Dataset Lab SHA-256 Verified)", selection: $selectedDatasetID) {
+                        Text("Built-in 8-row SFT smoke dataset").tag("")
+                        ForEach(datasets, id: \.id) { ds in
+                            Text(ds.label).tag(ds.id)
+                        }
+                    }
+                    HStack(spacing: 16) {
+                        Stepper("Timeout \(timeout) s", value: $timeout, in: 60...1800, step: 60)
+                        Stepper("Steps \(maxSteps)", value: $maxSteps, in: 5...50, step: 5)
+                    }
                     HStack(spacing: 8) {
                         Button(busy ? "Working…" : "Test CPU") { Task { await run("cpu_smoke", "none") } }
                             .buttonStyle(QuietButtonStyle()).disabled(busy)
                         Button("GPU T4 x2 Smoke") { confirmGPU = true }
                             .buttonStyle(GoldButtonStyle()).disabled(busy || accelerator == "none")
-                        Button("Unsloth T4 Smoke (5 steps)") { confirmUnsloth = true }
+                        Button("Unsloth T4 Train (\(maxSteps) steps)") { confirmUnsloth = true }
                             .buttonStyle(GoldButtonStyle()).disabled(busy || accelerator != "NvidiaTeslaT4")
                     }
                 }
@@ -118,6 +136,7 @@ struct KaggleComputeView: View {
         .background(Color.clear)
         .task {
             history = await KaggleClient.shared.history()
+            await loadDatasets()
             await check()
         }
         .onDisappear { pollingTask?.cancel() }
@@ -171,15 +190,38 @@ struct KaggleComputeView: View {
         } catch { self.error = error.localizedDescription }
     }
 
+    @MainActor private func loadDatasets() async {
+        do {
+            let data = try await NextGenClient.shared.runRaw(command: "dataset-summary")
+            if let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let list = obj["datasets"] as? [[String: Any]] {
+                datasets = list.compactMap { d in
+                    guard let id = d["dataset_id"] as? String, let name = d["name"] as? String else { return nil }
+                    let rows = (d["total_rows"] as? Int) ?? 0
+                    let mod = (d["modality"] as? String) ?? "sft"
+                    return (id: id, label: "\(name) (\(rows) rows · \(mod))")
+                }
+            }
+        } catch {}
+    }
+
     @MainActor private func submitManaged(_ workload: String) async {
         busy = true; defer { busy = false }
         do {
-            let data = try await NextGenClient.shared.runRaw(command: "kaggle-submit", payload: [
+            let paramsB: Double = baseModel.contains("3B") ? 3.0 : (baseModel.contains("1B") ? 1.0 : 0.5)
+            var req: [String: Any] = [
                 "workload": workload,
                 "accelerator": accelerator,
                 "timeout": timeout,
                 "authorized_gpu": true,
-            ])
+                "base_model": baseModel,
+                "params_b": paramsB,
+                "max_steps": maxSteps,
+            ]
+            if !selectedDatasetID.isEmpty {
+                req["dataset_id"] = selectedDatasetID
+            }
+            let data = try await NextGenClient.shared.runRaw(command: "kaggle-submit", payload: req)
             guard let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
             if (obj["ok"] as? Bool) != true {
                 error = (obj["error"] as? String) ?? "Kaggle submission failed"

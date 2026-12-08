@@ -99,6 +99,35 @@ def main() -> int:
               and nan_run["skipped_nonfinite_metrics"] == 2,
               f"ingested={nan_run['ingested_metrics']}, skipped={nan_run['skipped_nonfinite_metrics']}")
 
+        # 8. Dataset Lab -> Kaggle Unsloth SFT row loading + provenance script embedding
+        from integrations.datasets.dataset_lab import DatasetLab
+        lab = DatasetLab(db_path=db)
+        sft_file = Path(tmpdir) / "custom_sft.jsonl"
+        sft_file.write_text(
+            '{"instruction": "What is WAL?", "output": "Write-Ahead Logging"}\n'
+            '{"messages": [{"role": "user", "content": "Hi"}, {"role": "assistant", "content": "Hello"}]}\n',
+            encoding="utf-8",
+        )
+        ds = lab.import_local(sft_file, name="custom-sft")
+        loaded = runner._load_dataset_rows(ds["dataset_id"])
+        check("8a. Dataset Lab SFT rows verified & normalized",
+              loaded["ok"] and len(loaded["rows"]) == 2 and loaded["dataset_sha256"] == ds["content_sha256"])
+        custom_script = runner._unsloth_smoke_script(
+            "job3", "chal3", "exp3",
+            dataset_id=ds["dataset_id"],
+            dataset_sha256=ds["content_sha256"],
+            custom_rows=loaded["rows"],
+        )
+        ast.parse(custom_script)
+        check("8b. Custom Dataset Lab rows & SHA-256 embedded into valid Unsloth script",
+              ds["dataset_id"] in custom_script and ds["content_sha256"] in custom_script and "Write-Ahead Logging" in custom_script)
+
+        # 9. Tampered Dataset Lab file blocked before Kaggle push
+        sft_file.write_text(sft_file.read_text(encoding="utf-8") + " ", encoding="utf-8")
+        blocked = runner.submit_job("unsloth_smoke", accelerator="NvidiaTeslaT4", authorized_gpu=True, dataset_id=ds["dataset_id"])
+        check("9. Tampered Dataset Lab file blocked pre-push with DATASET_CHECKSUM_MISMATCH",
+              not blocked["ok"] and blocked.get("code") == "DATASET_CHECKSUM_MISMATCH")
+
     print(f"\nKAGGLE GPU PIPELINE VERIFICATION: {PASSED}/{TOTAL} checks passed")
     return 0
 

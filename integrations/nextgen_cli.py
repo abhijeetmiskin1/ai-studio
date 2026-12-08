@@ -171,6 +171,7 @@ def main() -> int:
             base_model=payload.get("base_model", "unsloth/Qwen2.5-0.5B-Instruct-bnb-4bit"),
             params_b=float(payload.get("params_b", 0.5)),
             max_steps=int(payload.get("max_steps", 5)),
+            dataset_id=payload.get("dataset_id") or None,
             idempotency_key=payload.get("idempotency_key"),
         ))
         return 0

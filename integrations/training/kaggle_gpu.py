@@ -29,6 +29,7 @@ STUDIO_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(STUDIO_ROOT))
 
 from integrations.core import schema as nextgen_schema  # noqa: E402
+from integrations.datasets.dataset_lab import DatasetLab  # noqa: E402
 from integrations.training.experiments import ExperimentStore  # noqa: E402
 from integrations.training.unsloth import validate_unsloth_job  # noqa: E402
 
@@ -275,19 +276,103 @@ print("GPU_SMOKE_OK", device_count, devices[0]["name"])
 '''
 
     @staticmethod
+    def _normalize_sft_row(obj: dict) -> dict | None:
+        if not isinstance(obj, dict):
+            return None
+        if isinstance(obj.get("text"), str) and obj["text"].strip():
+            return {"text": obj["text"].strip()[:2000]}
+        if isinstance(obj.get("instruction"), str) and isinstance(obj.get("output"), str):
+            inp = str(obj.get("input") or "").strip()
+            prompt = f"{obj['instruction'].strip()}\n{inp}" if inp else obj["instruction"].strip()
+            return {"text": f"User: {prompt}\nAssistant: {obj['output'].strip()}"[:2000]}
+        if isinstance(obj.get("prompt"), str) and isinstance(obj.get("completion"), str):
+            return {"text": f"User: {obj['prompt'].strip()}\nAssistant: {obj['completion'].strip()}"[:2000]}
+        if isinstance(obj.get("question"), str) and isinstance(obj.get("answer"), str):
+            return {"text": f"User: {obj['question'].strip()}\nAssistant: {obj['answer'].strip()}"[:2000]}
+        if isinstance(obj.get("messages"), list):
+            parts = []
+            for m in obj["messages"]:
+                if isinstance(m, dict) and m.get("content"):
+                    role = str(m.get("role", "user")).capitalize()
+                    parts.append(f"{role}: {str(m['content']).strip()}")
+            if parts:
+                return {"text": "\n".join(parts)[:2000]}
+        return None
+
+    def _load_dataset_rows(self, dataset_id: str, max_rows: int = 200) -> dict:
+        """Verify Dataset Lab SHA-256 provenance and load normalized SFT rows before launch."""
+        lab = DatasetLab(self.db_path)
+        ver = lab.verify_integrity(dataset_id)
+        if not ver.get("ok"):
+            return {"ok": False, "code": ver.get("code", "DATASET_CHECKSUM_MISMATCH"), "error": ver.get("error")}
+        ds = lab.get_dataset(dataset_id)
+        if ds.get("source_type") != "local_file":
+            return {"ok": False, "code": "UNSUPPORTED_DATASET_SOURCE", "error": "Kaggle inline SFT currently supports local_file datasets."}
+        p = Path(ds["source_uri"])
+        ext = p.suffix.lower().lstrip(".")
+        rows: list[dict] = []
+        if ext in ("jsonl", "ndjson"):
+            with p.open("r", encoding="utf-8", errors="replace") as f:
+                for line in f:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    norm = self._normalize_sft_row(json.loads(line))
+                    if norm:
+                        rows.append(norm)
+                    if len(rows) >= max_rows:
+                        break
+        elif ext == "json":
+            data = json.loads(p.read_text(encoding="utf-8"))
+            items = data if isinstance(data, list) else [data]
+            for item in items:
+                norm = self._normalize_sft_row(item)
+                if norm:
+                    rows.append(norm)
+                if len(rows) >= max_rows:
+                    break
+        elif ext == "csv":
+            import csv
+            with p.open("r", encoding="utf-8", errors="replace", newline="") as f:
+                for rec in csv.DictReader(f):
+                    norm = self._normalize_sft_row(dict(rec))
+                    if norm:
+                        rows.append(norm)
+                    if len(rows) >= max_rows:
+                        break
+        if not rows:
+            return {"ok": False, "code": "EMPTY_SFT_ROWS", "error": "No valid SFT rows (text / instruction+output / prompt+completion / messages) found."}
+        return {"ok": True, "dataset_id": dataset_id, "dataset_sha256": ds["content_sha256"], "rows": rows}
+
+    @staticmethod
     def _unsloth_smoke_script(
         job_id: str,
         challenge: str,
         experiment_name: str,
         base_model: str = "unsloth/Qwen2.5-0.5B-Instruct-bnb-4bit",
         max_steps: int = 5,
+        dataset_id: str | None = None,
+        dataset_sha256: str | None = None,
+        custom_rows: list[dict] | None = None,
     ) -> str:
+        default_rows = [
+            {"text": "User: What is 2+2?\nAssistant: 4"},
+            {"text": "User: Name the capital of France.\nAssistant: Paris"},
+            {"text": "User: Define SQLite WAL mode.\nAssistant: Write-Ahead Logging enables concurrent reads."},
+            {"text": "User: What is Python?\nAssistant: A high-level programming language."},
+            {"text": "User: Convert 1 km to meters.\nAssistant: 1000 meters."},
+            {"text": "User: What is H2O?\nAssistant: Water."},
+            {"text": "User: Reverse the word cat.\nAssistant: tac"},
+            {"text": "User: Is 7 prime?\nAssistant: Yes, 7 is prime."},
+        ]
+        rows_payload = custom_rows if custom_rows else default_rows
+        rows_json = json.dumps(rows_payload, ensure_ascii=False)
         return f'''#!/usr/bin/env python3
-"""AI Studio Minimal Kaggle GPU T4 x2 Unsloth Training Smoke Kernel.
+"""AI Studio Kaggle GPU T4 x2 Unsloth QLoRA Training Kernel.
 
 - Pins single GPU (`CUDA_VISIBLE_DEVICES=0`) — never assumes 2x T4 share one unified pool.
 - Enforces CUDA SM >= 7.0, FP16 (not BF16), 4-bit QLoRA, adamw_8bit, Unsloth grad checkpointing.
-- Trains 5 steps on a tiny 8-row inline SFT smoke dataset to minimize Kaggle GPU quota.
+- Supports either the built-in 8-row smoke dataset or a SHA-256 verified Dataset Lab SFT dataset.
 - Writes verified `result.json` + `studio_telemetry/studio_run_manifest.json` + `studio_metrics.jsonl`.
 """
 import hashlib
@@ -308,6 +393,8 @@ CHALLENGE = {challenge!r}
 EXPERIMENT = {experiment_name!r}
 BASE_MODEL = {base_model!r}
 MAX_STEPS = {int(max_steps)}
+DATASET_ID = {dataset_id!r}
+EXPECTED_DATASET_SHA256 = {dataset_sha256!r}
 
 OUT = Path("/kaggle/working")
 TEL = OUT / "studio_telemetry"
@@ -353,17 +440,8 @@ model = FastLanguageModel.get_peft_model(
 )
 print("STAGE: model_loaded", BASE_MODEL, flush=True)
 
-rows = [
-    {{"text": "User: What is 2+2?\\nAssistant: 4"}},
-    {{"text": "User: Name the capital of France.\\nAssistant: Paris"}},
-    {{"text": "User: Define SQLite WAL mode.\\nAssistant: Write-Ahead Logging enables concurrent reads."}},
-    {{"text": "User: What is Python?\\nAssistant: A high-level programming language."}},
-    {{"text": "User: Convert 1 km to meters.\\nAssistant: 1000 meters."}},
-    {{"text": "User: What is H2O?\\nAssistant: Water."}},
-    {{"text": "User: Reverse the word cat.\\nAssistant: tac"}},
-    {{"text": "User: Is 7 prime?\\nAssistant: Yes, 7 is prime."}},
-]
-ds_sha = hashlib.sha256(json.dumps(rows, sort_keys=True).encode("utf-8")).hexdigest()
+rows = json.loads({rows_json!r})
+ds_sha = EXPECTED_DATASET_SHA256 or hashlib.sha256(json.dumps(rows, sort_keys=True).encode("utf-8")).hexdigest()
 ds = Dataset.from_list(rows)
 
 
@@ -456,6 +534,7 @@ manifest = {{
     "experiment_name": EXPERIMENT,
     "backend": "kaggle_unsloth",
     "base_model_id": BASE_MODEL,
+    "dataset_id": DATASET_ID,
     "dataset_sha256": ds_sha,
     "job_id": JOB_ID,
     "challenge": CHALLENGE,
@@ -490,6 +569,7 @@ print("UNSLOTH_SMOKE_OK", props.name, f"loss={{result['train_loss']:.4f}}", f"pe
         params_b: float = 0.5,
         max_steps: int = 5,
         experiment_name: str = "kaggle-t4-gpu",
+        dataset_id: str | None = None,
         idempotency_key: str | None = None,
     ) -> dict:
         if accelerator in RETIRED_ACCELERATORS:
@@ -501,7 +581,9 @@ print("UNSLOTH_SMOKE_OK", props.name, f"loss={{result['train_loss']:.4f}}", f"pe
         if workload not in ("gpu_smoke", "unsloth_smoke"):
             raise ValueError("workload must be 'gpu_smoke' or 'unsloth_smoke'")
 
-        # Pre-launch Unsloth T4 validation
+        # Pre-launch Unsloth T4 validation + Dataset Lab SHA-256 tamper gate
+        ds_rows: list[dict] | None = None
+        ds_sha256: str | None = None
         if workload == "unsloth_smoke":
             val = validate_unsloth_job(
                 target="kaggle_t4",
@@ -517,6 +599,12 @@ print("UNSLOTH_SMOKE_OK", props.name, f"loss={{result['train_loss']:.4f}}", f"pe
             )
             if not val.ok:
                 return {"ok": False, "validation": val.to_dict(), "error": val.message}
+            if dataset_id:
+                loaded = self._load_dataset_rows(dataset_id)
+                if not loaded.get("ok"):
+                    return loaded
+                ds_rows = loaded["rows"]
+                ds_sha256 = loaded["dataset_sha256"]
 
         # Prevent duplicate submissions when retrying with same idempotency_key
         idem_file = KAGGLE_WORK_ROOT / "idempotency.json"
@@ -542,7 +630,16 @@ print("UNSLOTH_SMOKE_OK", props.name, f"loss={{result['train_loss']:.4f}}", f"pe
 
         enable_internet = workload == "unsloth_smoke"
         script_text = (
-            self._unsloth_smoke_script(job_id, challenge, experiment_name, base_model=base_model, max_steps=max_steps)
+            self._unsloth_smoke_script(
+                job_id,
+                challenge,
+                experiment_name,
+                base_model=base_model,
+                max_steps=max_steps,
+                dataset_id=dataset_id,
+                dataset_sha256=ds_sha256,
+                custom_rows=ds_rows,
+            )
             if workload == "unsloth_smoke"
             else self._gpu_smoke_script(job_id, challenge, experiment_name)
         )
