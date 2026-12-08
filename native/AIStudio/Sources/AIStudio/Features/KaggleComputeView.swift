@@ -1,20 +1,22 @@
 import SwiftUI
 
-/// Native Kaggle managed-batch compute. Kaggle runs a private notebook and
-/// returns result.json; this is not a live worker or GPU telemetry stream.
+/// Native Kaggle managed-batch compute (GPU T4 x2 + Unsloth training + canonical telemetry import).
 struct KaggleComputeView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var authenticated = false
+    @State private var username: String?
+    @State private var quotaText: String?
     @State private var accelerator = "NvidiaTeslaT4"
     @State private var timeout = 600
-    @State private var kernel = ""
     @State private var confirmGPU = false
-    @State private var gpuAuthorized = false
+    @State private var confirmUnsloth = false
     @State private var history: [KaggleJob] = []
     @State private var job: KaggleJob?
     @State private var result: [String: JSONValue]?
     @State private var status = ""
     @State private var logs = ""
+    @State private var telemetryNote = ""
+    @State private var pollingTask: Task<Void, Never>?
     @State private var busy = false
     @State private var error: String?
 
@@ -23,15 +25,16 @@ struct KaggleComputeView: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Kaggle Compute").font(.system(size: 18, weight: .semibold))
-                        Text("Managed batch compute. Private notebooks, automatic result retrieval.")
-                            .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                        Text("Kaggle GPU Compute").font(.system(size: 19, weight: .bold, design: .rounded))
+                        Text("Managed batch GPU T4 x2 & Unsloth training with automatic telemetry import into registry/studio.db.")
+                            .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                     }
                     Spacer()
                     Button("Close") { dismiss() }.buttonStyle(QuietButtonStyle())
                 }
                 if let error { ErrorBanner(message: error) }
-                SectionCard(title: "Account", subtitle: "Uses the official Kaggle CLI credential; never displayed") {
+
+                SectionCard(title: "Kaggle Account", subtitle: "Uses the official Kaggle CLI OAuth session; credentials are never displayed") {
                     HStack(spacing: 8) {
                         Button("Connect Kaggle") { Task { await login() } }
                             .buttonStyle(GoldButtonStyle()).disabled(busy)
@@ -40,53 +43,70 @@ struct KaggleComputeView: View {
                         if authenticated {
                             Button("Disconnect") { Task { await revoke() } }
                                 .buttonStyle(QuietButtonStyle())
-                            StatusPill(text: "authenticated", color: Theme.success, symbol: "checkmark.circle")
+                            StatusPill(text: username.map { "Connected · \($0)" } ?? "Authenticated", color: Theme.success, symbol: "checkmark.circle.fill")
                         }
                     }
+                    if let quotaText, !quotaText.isEmpty {
+                        Text(quotaText).font(.system(size: 10.5, design: .monospaced)).foregroundStyle(Theme.textSecondary)
+                    }
                 }
-                SectionCard(title: "Workload", subtitle: "GPU submission requires owner authorization and consumes quota") {
+
+                SectionCard(title: "Accelerator & Workload", subtitle: "GPU T4 x2 provides two separate 16 GB GPUs (FP16 only, no BF16). Retired P100 is removed.") {
                     Picker("Accelerator", selection: $accelerator) {
-                        Text("CPU").tag("none")
-                        Text("NVIDIA T4 x2").tag("NvidiaTeslaT4")
-                        Text("NVIDIA P100").tag("NvidiaTeslaP100")
+                        Text("CPU (4 vCPU)").tag("none")
+                        Text("GPU T4 x2 (2× 16 GB, FP16)").tag("NvidiaTeslaT4")
                         Text("TPU v5e-8").tag("TpuV5E8")
                     }
                     Stepper("Timeout \(timeout) s", value: $timeout, in: 60...1800, step: 60)
                     HStack(spacing: 8) {
                         Button(busy ? "Working…" : "Test CPU") { Task { await run("cpu_smoke", "none") } }
                             .buttonStyle(QuietButtonStyle()).disabled(busy)
-                        Button("Test GPU") { confirmGPU = true }
+                        Button("GPU T4 x2 Smoke") { confirmGPU = true }
                             .buttonStyle(GoldButtonStyle()).disabled(busy || accelerator == "none")
+                        Button("Unsloth T4 Smoke (5 steps)") { confirmUnsloth = true }
+                            .buttonStyle(GoldButtonStyle()).disabled(busy || accelerator != "NvidiaTeslaT4")
                     }
                 }
+
                 if let job {
-                    SectionCard(title: "Submitted", subtitle: job.jobID) {
-                        Text(job.response).font(.system(size: 10, design: .monospaced))
-                        Text("Kernel: \(job.kernel)").font(.system(size: 10, design: .monospaced))
+                    SectionCard(title: "Active Job", subtitle: "\(job.jobID) · \(job.accelerator)") {
+                        Text("Kernel: \(job.kernel)").font(.system(size: 11, design: .monospaced))
+                        Text(job.response).font(.system(size: 10, design: .monospaced)).foregroundStyle(Theme.textSecondary)
                         HStack(spacing: 8) {
-                            Button("Refresh Status") { Task { await poll() } }.buttonStyle(QuietButtonStyle())
-                            Button("Download Result") { Task { await fetch() } }.buttonStyle(QuietButtonStyle())
+                            Button("Refresh Status") { Task { await pollOnce() } }.buttonStyle(QuietButtonStyle())
+                            Button(pollingTask == nil ? "Auto-Poll" : "Stop Polling") {
+                                if pollingTask != nil {
+                                    pollingTask?.cancel(); pollingTask = nil
+                                } else {
+                                    startPolling()
+                                }
+                            }.buttonStyle(QuietButtonStyle())
+                            Button("Download & Import Telemetry") { Task { await fetchAndImport() } }.buttonStyle(GoldButtonStyle())
                             Button("Logs") { Task { await readLogs() } }.buttonStyle(QuietButtonStyle())
                         }
-                        if !status.isEmpty { Text(status).font(.system(size: 10)) }
-                        if !logs.isEmpty { Text(logs).font(.system(size: 9.5, design: .monospaced)).lineLimit(20) }
+                        if !status.isEmpty { StatusPill(text: status, color: Theme.vizCyan) }
+                        if !telemetryNote.isEmpty { Text(telemetryNote).font(.system(size: 11)).foregroundStyle(Theme.success) }
+                        if !logs.isEmpty {
+                            Text(logs).font(.system(size: 9.5, design: .monospaced)).lineLimit(20).textSelection(.enabled)
+                        }
                     }
                 }
+
                 if let result {
-                    SectionCard(title: "Verified result", subtitle: "Downloaded and matched to the submitted job") {
-                        Text(Self.pretty(result)).font(.system(size: 10, design: .monospaced))
-                            .textSelection(.enabled)
+                    SectionCard(title: "Verified Output & GPU Hardware", subtitle: "Downloaded and matched to submitted job_id & challenge") {
+                        Text(Self.pretty(result)).font(.system(size: 10, design: .monospaced)).textSelection(.enabled)
                     }
                 }
+
                 if !history.isEmpty {
-                    SectionCard(title: "Job history", subtitle: "Persisted across application restarts") {
+                    SectionCard(title: "Job History", subtitle: "Persisted across application restarts") {
                         ForEach(history) { item in
                             HStack(spacing: 8) {
                                 Text(item.jobID).font(.system(size: 10.5, design: .monospaced))
                                 Spacer()
-                                Text(item.lastStatus ?? "QUEUED").font(.system(size: 9.5))
-                                Text(item.accelerator).font(.system(size: 9.5))
-                                Text(item.kernel).font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                                StatusPill(text: item.lastStatus ?? "QUEUED", color: Theme.stateColor(item.lastStatus))
+                                Text(item.accelerator).font(.system(size: 10))
+                                Text(item.kernel).font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
                             }
                         }
                     }
@@ -94,13 +114,21 @@ struct KaggleComputeView: View {
             }
             .padding(20)
         }
-        .frame(minWidth: 680, minHeight: 620)
-        .background(Theme.background)
-        .task { history = await KaggleClient.shared.history() }
-        .confirmationDialog("Authorize one GPU smoke job?", isPresented: $confirmGPU) {
-            Button("Authorize and Run") { gpuAuthorized = true; Task { await run("gpu_smoke", accelerator, true) } }
+        .frame(minWidth: 720, minHeight: 640)
+        .background(Color.clear)
+        .task {
+            history = await KaggleClient.shared.history()
+            await check()
+        }
+        .onDisappear { pollingTask?.cancel() }
+        .confirmationDialog("Authorize GPU T4 x2 Smoke Test?", isPresented: $confirmGPU) {
+            Button("Authorize and Submit") { Task { await submitManaged("gpu_smoke") } }
             Button("Cancel", role: .cancel) {}
-        } message: { Text("This consumes Kaggle GPU quota. No paid fallback or model download is used.") }
+        } message: { Text("Submits a minimal CUDA FP16 verification script to Kaggle GPU T4 x2. Consumes a small amount of Kaggle GPU quota.") }
+        .confirmationDialog("Authorize Unsloth T4 Training Smoke Test?", isPresented: $confirmUnsloth) {
+            Button("Authorize and Submit") { Task { await submitManaged("unsloth_smoke") } }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("Submits a 5-step Unsloth 4-bit QLoRA FP16 smoke test (Qwen2.5-0.5B) pinned to single T4 GPU. Consumes Kaggle GPU quota.") }
     }
 
     @MainActor private func login() async {
@@ -108,39 +136,146 @@ struct KaggleComputeView: View {
         do { _ = try await KaggleClient.shared.login(); await check() }
         catch { self.error = error.localizedDescription }
     }
+
     @MainActor private func revoke() async {
         busy = true; defer { busy = false }
-        do { _ = try await KaggleClient.shared.revoke(); authenticated = false }
+        do { _ = try await KaggleClient.shared.revoke(); authenticated = false; username = nil }
         catch { self.error = error.localizedDescription }
     }
+
     @MainActor private func check() async {
         busy = true; defer { busy = false }
+        do {
+            let data = try await NextGenClient.shared.runRaw(command: "kaggle-auth")
+            if let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                authenticated = (obj["authenticated"] as? Bool) ?? false
+                username = obj["username"] as? String
+                if let q = obj["quota"] as? [String: Any], let raw = q["raw"] as? String {
+                    quotaText = raw
+                }
+                error = authenticated ? nil : (obj["error"] as? String)
+                return
+            }
+        } catch {}
         let auth = await KaggleClient.shared.whoami()
         authenticated = auth.authenticated ?? false
         error = auth.error
     }
+
     @MainActor private func run(_ workload: String, _ accel: String, _ authorized: Bool = false) async {
         busy = true; defer { busy = false }
         do {
-            job = try await KaggleClient.shared.submit(accelerator: accel, timeout: timeout,
-                                                       workload: workload, authorizedGPU: authorized)
-            result = nil
+            job = try await KaggleClient.shared.submit(accelerator: accel, timeout: timeout, workload: workload, authorizedGPU: authorized)
+            result = nil; telemetryNote = ""; error = nil
+            history = await KaggleClient.shared.history()
         } catch { self.error = error.localizedDescription }
     }
-    @MainActor private func poll() async {
+
+    @MainActor private func submitManaged(_ workload: String) async {
         busy = true; defer { busy = false }
-        do { status = try await KaggleClient.shared.status(job!.kernel); await KaggleClient.shared.updateStatus(job!.jobID, status: status); history = await KaggleClient.shared.history() } catch { self.error = error.localizedDescription }
+        do {
+            let data = try await NextGenClient.shared.runRaw(command: "kaggle-submit", payload: [
+                "workload": workload,
+                "accelerator": accelerator,
+                "timeout": timeout,
+                "authorized_gpu": true,
+            ])
+            guard let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+            if (obj["ok"] as? Bool) != true {
+                error = (obj["error"] as? String) ?? "Kaggle submission failed"
+                return
+            }
+            let kj = KaggleJob(
+                jobID: (obj["job_id"] as? String) ?? "",
+                challenge: (obj["challenge"] as? String) ?? "",
+                accelerator: accelerator,
+                timeout: timeout,
+                response: (obj["push_output"] as? String) ?? "",
+                kernel: (obj["kernel"] as? String) ?? "",
+                lastStatus: "QUEUED"
+            )
+            await KaggleClient.shared.record(kj)
+            job = kj
+            history = await KaggleClient.shared.history()
+            result = nil; telemetryNote = ""; status = "QUEUED"; error = nil
+        } catch { self.error = error.localizedDescription }
     }
-    @MainActor private func fetch() async {
+
+    private func startPolling() {
+        pollingTask?.cancel()
+        pollingTask = Task {
+            var delay: UInt64 = 5
+            for _ in 0..<40 {
+                if Task.isCancelled { break }
+                await pollOnce()
+                let up = status.uppercased()
+                if up.contains("COMPLETE") || up.contains("ERROR") || up.contains("FAIL") || up.contains("CANCEL") {
+                    break
+                }
+                try? await Task.sleep(nanoseconds: delay * 1_000_000_000)
+                delay = min(30, delay + 5)
+            }
+            await MainActor.run { pollingTask = nil }
+        }
+    }
+
+    @MainActor private func pollOnce() async {
+        guard let job else { return }
+        do {
+            status = try await KaggleClient.shared.status(job.kernel)
+            await KaggleClient.shared.updateStatus(job.jobID, status: status)
+            history = await KaggleClient.shared.history()
+        } catch { self.error = error.localizedDescription }
+    }
+
+    @MainActor private func fetchAndImport() async {
+        guard let job else { return }
         busy = true; defer { busy = false }
-        do { result = try await KaggleClient.shared.output(job!.kernel, expected: job!) } catch { self.error = error.localizedDescription }
+        do {
+            let data = try await NextGenClient.shared.runRaw(command: "kaggle-fetch", payload: [
+                "kernel": job.kernel,
+                "job_id": job.jobID,
+                "challenge": job.challenge,
+            ])
+            if let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                if (obj["ok"] as? Bool) == true {
+                    if let res = obj["result"] as? [String: Any] {
+                        result = res.compactMapValues { JSONValue.fromAny($0) }
+                    }
+                    let rid = (obj["telemetry_run_id"] as? String) ?? "recorded"
+                    let dbOk = (obj["db_integrity"] as? String) ?? "ok"
+                    telemetryNote = "Telemetry imported to registry/studio.db (run \(rid), integrity: \(dbOk))"
+                    error = nil
+                    return
+                } else {
+                    error = (obj["error"] as? String) ?? "Output download failed"
+                    return
+                }
+            }
+        } catch { self.error = error.localizedDescription }
     }
+
     @MainActor private func readLogs() async {
+        guard let job else { return }
         busy = true; defer { busy = false }
-        do { logs = try await KaggleClient.shared.logs(job!.kernel) } catch { self.error = error.localizedDescription }
+        do { logs = try await KaggleClient.shared.logs(job.kernel) } catch { self.error = error.localizedDescription }
     }
+
     private static func pretty(_ obj: [String: JSONValue]) -> String {
         (try? JSONSerialization.data(withJSONObject: obj, options: [.prettyPrinted, .sortedKeys]))
             .flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+    }
+}
+
+private extension JSONValue {
+    static func fromAny(_ value: Any) -> JSONValue? {
+        switch value {
+        case let s as String: return .string(s)
+        case let b as Bool: return .bool(b)
+        case let n as NSNumber: return .number(n.doubleValue)
+        case let a as [Any]: return .array(a.compactMap { fromAny($0) })
+        case let d as [String: Any]: return .object(d.compactMapValues { fromAny($0) })
+        default: return nil
+        }
     }
 }

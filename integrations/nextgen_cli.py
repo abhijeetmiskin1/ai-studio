@@ -20,6 +20,7 @@ from integrations.datasets.dataset_lab import DatasetLab  # noqa: E402
 from integrations.evals.runner import EvalRunner, detect_eval_backends, load_registry_models  # noqa: E402
 from integrations.training.experiments import ExperimentStore  # noqa: E402
 from integrations.training.unsloth import validate_unsloth_job, generate_kaggle_unsloth_script  # noqa: E402
+from integrations.training.kaggle_gpu import KaggleGPURunner  # noqa: E402
 from integrations.comfyui.service import ComfyUIService  # noqa: E402
 
 
@@ -154,6 +155,36 @@ def main() -> int:
     if cmd == "comfy-free":
         comfy = ComfyUIService()
         _out(comfy.free_memory())
+        return 0
+
+    if cmd == "kaggle-auth":
+        _out(KaggleGPURunner().check_auth())
+        return 0
+
+    if cmd == "kaggle-submit":
+        runner = KaggleGPURunner()
+        _out(runner.submit_job(
+            workload=payload.get("workload", "gpu_smoke"),
+            accelerator=payload.get("accelerator", "NvidiaTeslaT4"),
+            timeout=int(payload.get("timeout", 600)),
+            authorized_gpu=bool(payload.get("authorized_gpu", False)),
+            base_model=payload.get("base_model", "unsloth/Qwen2.5-0.5B-Instruct-bnb-4bit"),
+            params_b=float(payload.get("params_b", 0.5)),
+            max_steps=int(payload.get("max_steps", 5)),
+            idempotency_key=payload.get("idempotency_key"),
+        ))
+        return 0
+
+    if cmd == "kaggle-status":
+        _out(KaggleGPURunner().get_status(payload["kernel"]))
+        return 0
+
+    if cmd == "kaggle-fetch":
+        _out(KaggleGPURunner().fetch_and_import(payload["kernel"], payload["job_id"], payload["challenge"]))
+        return 0
+
+    if cmd == "kaggle-logs":
+        _out(KaggleGPURunner().get_logs(payload["kernel"]))
         return 0
 
     _out({"ok": False, "error": f"unknown command: {cmd}"})

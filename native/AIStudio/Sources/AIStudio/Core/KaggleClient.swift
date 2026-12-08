@@ -24,7 +24,7 @@ actor KaggleClient {
         .appendingPathComponent("AppData/Ai studio/candidate/environments/kaggle/bin/kaggle")
     private let root = URL(fileURLWithPath: NSHomeDirectory())
         .appendingPathComponent("AppData/Ai studio/candidate/kaggle")
-    private let accelerators = ["none", "NvidiaTeslaT4", "NvidiaTeslaP100", "TpuV5E8"]
+    private let accelerators = ["none", "NvidiaTeslaT4", "TpuV5E8"]
 
     private func run(_ args: [String], timeout: TimeInterval = 120) throws -> String {
         guard FileManager.default.isExecutableFile(atPath: cli.path) else {
@@ -112,12 +112,15 @@ func whoami() async -> KaggleAuthEnvelope {
         try script.replacingOccurrences(of: "__JOB_ID__", with: jobID)
             .replacingOccurrences(of: "__CHALLENGE__", with: challenge)
             .write(to: dir.appendingPathComponent("run.py"), atomically: true, encoding: .utf8)
-        let metadata: [String: Any] = [
+        var metadata: [String: Any] = [
             "id": "\(username)/\(jobID)", "title": jobID, "code_file": "run.py",
             "language": "python", "kernel_type": "script", "is_private": true,
             "enable_gpu": accelerator != "none", "enable_internet": false,
             "dataset_sources": [], "competition_sources": [], "kernel_sources": [],
         ]
+        if accelerator != "none" {
+            metadata["machine_shape"] = accelerator
+        }
         let data = try JSONSerialization.data(withJSONObject: metadata, options: [.prettyPrinted])
         try data.write(to: dir.appendingPathComponent("kernel-metadata.json"))
         let response = try run(["kernels", "push", "-p", dir.path, "--timeout", String(timeout),

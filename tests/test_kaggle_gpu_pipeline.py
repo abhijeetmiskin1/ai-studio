@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Automated verification for AI Studio 1.5.35 Kaggle GPU T4 x2 Pipeline."""
+from __future__ import annotations
+
+import ast
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+STUDIO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(STUDIO_ROOT))
+
+from integrations.training.kaggle_gpu import KaggleGPURunner, normalize_kaggle_status
+
+PASSED = 0
+TOTAL = 0
+
+
+def check(name: str, cond: bool, detail: str = "") -> None:
+    global PASSED, TOTAL
+    TOTAL += 1
+    if cond:
+        PASSED += 1
+        print(f"PASS  {name}" + (f" ({detail})" if detail else ""))
+    else:
+        print(f"FAIL  {name}" + (f" ({detail})" if detail else ""))
+        raise AssertionError(f"Failed: {name} {detail}")
+
+
+def main() -> int:
+    with tempfile.TemporaryDirectory(prefix="aistudio-kaggle-test-") as tmpdir:
+        db = Path(tmpdir) / "test.db"
+        runner = KaggleGPURunner(db_path=db)
+
+        # 1. Status normalization including HTTP 404 (draft/never-run notebooks)
+        check("1. Status normalization (COMPLETE/RUNNING/QUEUED/FAILED/CANCELLED/404)",
+              normalize_kaggle_status("complete") == "COMPLETE"
+              and normalize_kaggle_status("running") == "RUNNING"
+              and normalize_kaggle_status("queued") == "QUEUED"
+              and normalize_kaggle_status("error") == "FAILED"
+              and normalize_kaggle_status("cancelAcknowledged") == "CANCELLED"
+              and normalize_kaggle_status("404 Not Found") == "NOT_FOUND_OR_NEVER_RUN")
+
+        # 2. Retired P100 hard block
+        try:
+            runner.submit_job("gpu_smoke", accelerator="NvidiaTeslaP100", authorized_gpu=True)
+            p100_blocked = False
+        except ValueError:
+            p100_blocked = True
+        check("2. Retired NvidiaTeslaP100 rejected", p100_blocked)
+
+        # 3. GPU authorization gate
+        try:
+            runner.submit_job("gpu_smoke", accelerator="NvidiaTeslaT4", authorized_gpu=False)
+            auth_blocked = False
+        except PermissionError:
+            auth_blocked = True
+        check("3. GPU submission blocked without explicit owner authorization", auth_blocked)
+
+        # 4. Generated GPU T4 x2 smoke & Unsloth smoke scripts are valid Python & enforce safeguards
+        g_script = runner._gpu_smoke_script("job1", "chal1", "exp1")
+        ast.parse(g_script)
+        check("4. GPU T4 x2 smoke script valid Python with mem_get_info & per-device sync",
+              "mem_get_info" in g_script and "torch.cuda.synchronize" in g_script and "unified_memory_assumed" in g_script)
+
+        u_script = runner._unsloth_smoke_script("job2", "chal2", "exp2")
+        ast.parse(u_script)
+        check("5. Unsloth smoke script valid Python with single-GPU pin, FP16, no BF16, adamw_8bit",
+              'CUDA_VISIBLE_DEVICES"] = "0"' in u_script and "fp16=True" in u_script and "bf16=False" in u_script and 'optim="adamw_8bit"' in u_script)
+
+        # 6. Import actual downloaded real T4 x2 evidence (`aistudiogpureal2/result.json`)
+        real_res = STUDIO_ROOT / "candidate" / "kaggle" / "outputs" / "aistudiogpureal2" / "result.json"
+        check("6a. Real aistudiogpureal2/result.json exists", real_res.is_file())
+        imp = runner.import_local_result(real_res, "abhijeetmiskin1/aistudiogpureal2")
+        check("6b. Real aistudiogpureal2 imported into canonical schema with integrity ok",
+              imp["ok"] and imp["db_integrity"] == "ok" and len(imp["sha256"]) == 64, f"run={imp['run_id']}")
+
+    print(f"\nKAGGLE GPU PIPELINE VERIFICATION: {PASSED}/{TOTAL} checks passed")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
