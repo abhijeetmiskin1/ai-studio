@@ -107,7 +107,8 @@ fi
 # --- 10 Vantage adapter isolated test ----------------------------------------
 VAN=$(python3 -I - <<'PY' 2>/dev/null
 import sys
-sys.path.insert(0, "/Users/abhijeetmiskin/AI-Studio/integrations/vantage")
+import os
+sys.path.insert(0, os.path.join(os.environ.get("S", "."), "integrations", "vantage"))
 from vantage_adapter import StudioClient
 s = StudioClient()
 st = s.status()
