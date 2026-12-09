@@ -1,8 +1,11 @@
 #!/bin/bash
 # Artifact + CLI acceptance checks. Prints a JSON array to stdout.
 set -uo pipefail
-S="${HOME}/AI-Studio"
+S="${AI_STUDIO_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 OUT="${S}/outputs"
+CLI="${S}/scripts/ai-studio"
+[ -x "${S}/scripts/ai-studio-candidate" ] && [ "${AI_STUDIO_CANDIDATE:-0}" = "1" ] && CLI="${S}/scripts/ai-studio-candidate"
+PORT="${AI_STUDIO_PORT:-17802}"
 DBT() { python3 -I "${S}/scripts/studio_db.py" "$@"; }
 emit() { jq -cn --argjson id "$1" --arg name "$2" --arg status "$3" --arg ev "$4" \
   '{id:$id,name:$name,status:$status,evidence:$ev}'; }
@@ -12,8 +15,8 @@ first=1
 add() { if [ $first -eq 1 ]; then first=0; else echo ","; fi; emit "$@"; }
 
 # 4 loopback binding
-b=$(lsof -nP -iTCP:17801 -sTCP:LISTEN 2>/dev/null | awk 'NR>1{print $9}' | head -1)
-if [ "$b" = "127.0.0.1:17801" ]; then add 4 "API loopback binding" PASS "$b"; else add 4 "API loopback binding" FAIL "${b:-none}"; fi
+b=$(lsof -nP -iTCP:"${PORT}" -sTCP:LISTEN 2>/dev/null | awk 'NR>1{print $9}' | head -1)
+if [ "$b" = "127.0.0.1:${PORT}" ]; then add 4 "API loopback binding" PASS "$b"; else add 4 "API loopback binding" FAIL "${b:-none}"; fi
 
 # 8 coding artifact
 if [ -f "${S}/quarantine/lru_impl_generated.py" ]; then add 8 "Coding correctness" PARTIAL "functional 8/8; O(1) unmet"; else add 8 "Coding correctness" FAIL "no artifact"; fi

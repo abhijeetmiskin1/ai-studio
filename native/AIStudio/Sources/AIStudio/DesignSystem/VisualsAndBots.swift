@@ -389,7 +389,7 @@ struct ArchitectureDiagramView: View {
                     VStack(spacing: 12) {
                         nodePill(
                             title: "Native SwiftUI",
-                            subtitle: "24 Workspaces",
+                            subtitle: "\(Workspace.allCases.count) Workspaces",
                             symbol: "macwindow",
                             color: Theme.accent,
                             active: true

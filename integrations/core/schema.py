@@ -290,6 +290,9 @@ CREATE TABLE IF NOT EXISTS comfy_jobs (
 """
 
 
+SCHEMA_VERSION = 15
+
+
 def get_conn(db_path: Path | str | None = None) -> sqlite3.Connection:
     path = Path(db_path) if db_path else DEFAULT_DB_PATH
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -305,7 +308,11 @@ def ensure_schema(db_path: Path | str | None = None) -> dict:
     conn = get_conn(db_path)
     try:
         conn.executescript(SCHEMA_SQL)
+        current_ver = conn.execute("PRAGMA user_version").fetchone()[0]
+        if current_ver < SCHEMA_VERSION:
+            conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         conn.commit()
+        user_version = conn.execute("PRAGMA user_version").fetchone()[0]
         integrity = conn.execute("PRAGMA integrity_check").fetchone()[0]
         tables = [
             r[0]
@@ -316,6 +323,7 @@ def ensure_schema(db_path: Path | str | None = None) -> dict:
         return {
             "ok": integrity == "ok",
             "integrity": integrity,
+            "user_version": user_version,
             "db": str(db_path or DEFAULT_DB_PATH),
             "table_count": len(tables),
             "tables": tables,

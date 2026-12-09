@@ -63,6 +63,7 @@ struct UsageView: View {
     @State private var loading = false
     @State private var error: String?
     @State private var exportError: String?
+    @State private var eventDisplayLimit = 50
 
     private let capabilityOptions = ["chat", "chat_gateway", "codegen", "vision", "image", "image_edit",
                                      "tts", "stt", "audio_op", "music", "rag_ingest", "rag_query",
@@ -332,12 +333,18 @@ struct UsageView: View {
     }
 
     private var eventsCard: some View {
-        SectionCard(title: "Requests", subtitle: "most recent \(events.count) events in range") {
+        let visibleEvents = Array(events.prefix(eventDisplayLimit))
+        return SectionCard(
+            title: "Requests",
+            subtitle: events.count > visibleEvents.count
+                ? "showing \(visibleEvents.count) of \(events.count) events in range (full set included in export)"
+                : "most recent \(events.count) events in range"
+        ) {
             if events.isEmpty {
                 Text("No requests recorded.")
                     .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
             } else {
-                VStack(spacing: 0) {
+                LazyVStack(spacing: 0) {
                     HStack {
                         Text("WHEN").frame(width: 116, alignment: .leading)
                         Text("STATUS").frame(width: 74, alignment: .leading)
@@ -352,7 +359,8 @@ struct UsageView: View {
                     .foregroundStyle(Theme.textSecondary)
                     .padding(.bottom, 5)
                     .overlay(alignment: .bottom) { Divider() }
-                    ForEach(events) { event in
+                    .accessibilityHidden(true)
+                    ForEach(visibleEvents) { event in
                         HStack {
                             Text(UsageFormat.localTimestamp(event.startedAt))
                                 .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
@@ -375,7 +383,15 @@ struct UsageView: View {
                                 .frame(width: 62, alignment: .trailing)
                         }
                         .padding(.vertical, 3)
-                        if event.id != events.last?.id { Divider() }
+                        .accessibilityElement(children: .combine)
+                        if event.id != visibleEvents.last?.id { Divider() }
+                    }
+                    if events.count > visibleEvents.count {
+                        Button("Show 50 more (\(events.count - visibleEvents.count) remaining)") {
+                            eventDisplayLimit += 50
+                        }
+                        .buttonStyle(QuietButtonStyle())
+                        .padding(.top, 8)
                     }
                 }
             }

@@ -38,7 +38,7 @@ struct JobsView: View {
                 .padding(.bottom, 6)
             Divider()
             HSplitView {
-                list.frame(minWidth: 420)
+                list.frame(minWidth: 520)
                 detailPane.frame(minWidth: 280, idealWidth: 340)
             }
         }
@@ -50,11 +50,11 @@ struct JobsView: View {
     private var list: some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                Text("JOB").frame(maxWidth: .infinity, alignment: .leading)
-                Text("CAPABILITY").frame(width: 92, alignment: .leading)
-                Text("MODEL").frame(width: 130, alignment: .leading)
-                Text("STATE").frame(width: 108, alignment: .trailing)
-                Text("PEAK").frame(width: 62, alignment: .trailing)
+                Text("JOB").frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
+                Text("CAPABILITY").frame(width: 84, alignment: .leading)
+                Text("MODEL").frame(width: 120, alignment: .leading)
+                Text("STATE").frame(width: 96, alignment: .trailing)
+                Text("PEAK").frame(width: 56, alignment: .trailing)
             }
             .font(.system(size: 9.5, weight: .semibold)).tracking(0.5)
             .foregroundStyle(Theme.textSecondary)
@@ -64,23 +64,36 @@ struct JobsView: View {
                 ForEach(filtered) { job in
                     HStack(spacing: 8) {
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(job.id).font(.system(size: 11.5, weight: .medium)).monospacedDigit()
-                            Text(job.createdAt ?? "").font(.system(size: 9.5))
+                            Text(job.id)
+                                .font(.system(size: 11.5, weight: .medium))
+                                .monospacedDigit()
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            Text(job.createdAt ?? "")
+                                .font(.system(size: 9.5))
                                 .foregroundStyle(Theme.textSecondary)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
                         Text(job.capability ?? "—").font(.system(size: 10.5))
-                            .foregroundStyle(Theme.textSecondary).frame(width: 92, alignment: .leading)
-                        Text(job.model ?? "—").font(.system(size: 10.5)).lineLimit(1)
-                            .frame(width: 130, alignment: .leading)
+                            .foregroundStyle(Theme.textSecondary)
+                            .lineLimit(1)
+                            .frame(width: 84, alignment: .leading)
+                        Text(job.model ?? "—").font(.system(size: 10.5))
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .frame(width: 120, alignment: .leading)
                         Text(job.state ?? "")
                             .font(.system(size: 10, weight: .medium))
                             .foregroundStyle(Theme.stateColor(job.state))
-                            .frame(width: 108, alignment: .trailing)
+                            .lineLimit(1)
+                            .frame(width: 96, alignment: .trailing)
                         Text(job.peakMemoryMb.map { "\($0) MB" } ?? "—")
                             .font(.system(size: 9.5)).monospacedDigit()
                             .foregroundStyle(Theme.textSecondary)
-                            .frame(width: 62, alignment: .trailing)
+                            .lineLimit(1)
+                            .frame(width: 56, alignment: .trailing)
                     }
                     .tag(job.id)
                 }

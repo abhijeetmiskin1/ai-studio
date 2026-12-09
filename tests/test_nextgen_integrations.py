@@ -147,17 +147,27 @@ def main() -> int:
         to_res = hub.call_tool("mock-2025", "slow", {})
         check("2i. MCP stdio timeout kills hanging tool", not to_res["ok"] and to_res["status"] == "timeout")
 
-        # 3. Eval Lab + Registry + Linked OTel Traces
+        # 3. Eval Lab + Registry + Linked OTel Traces (strictly isolated artifacts_dir — BUG-0002)
         reg_models = load_registry_models()
         check("3a. Shared MODEL_REGISTRY.json loaded", len(reg_models) >= 5, f"{len(reg_models)} models")
-        ev = EvalRunner(db_path=db)
+        eval_art_dir = tmp / "eval_artifacts"
+        ev = EvalRunner(db_path=db, artifacts_dir=eval_art_dir)
         ev_res = ev.run_suite(
             suite_name="structured_json",
             model_id=reg_models[0]["id"],
             framework="inspect_ai",
             mock_responses={"json_city": '{"city": "Tokyo", "population_millions": 14}', "json_status": '{"ok": true, "code": 200}'},
         )
-        check("3b. Eval Lab structured_json suite + artifact", ev_res["pass_rate"] == 1.0 and len(ev.list_runs()) == 1)
+        check(
+            "3b. Eval Lab structured_json suite + isolated artifact + honesty metadata",
+            ev_res["pass_rate"] == 1.0
+            and len(ev.list_runs()) == 1
+            and ev_res.get("is_mock") is True
+            and ev_res.get("execution_engine") == "studio_native"
+            and bool(ev_res.get("started_at"))
+            and bool(ev_res.get("completed_at"))
+            and (eval_art_dir / f"{ev_res['run_id']}.json").is_file(),
+        )
         rt_res = ev.run_suite(
             suite_name="redteam",
             model_id=reg_models[0]["id"],
@@ -176,14 +186,16 @@ def main() -> int:
         rem_block = tracer.export_trace_otlp(sample_tid, base_url="https://cloud.langfuse.com", pub_id="pk", priv_val="sk", allow_remote=False)
         check("4c. Remote OTLP export blocked by default", not rem_block["ok"] and "blocked" in rem_block["error"].lower())
 
-        # 5. Experiment Store + Kaggle Telemetry Ingestion + Idempotent MLflow Export
+        # 5. Experiment Store + Kaggle Telemetry Ingestion + Idempotent MLflow Export (isolated bundles_dir — BUG-0011, BUG-0014)
         tdir = tmp / "studio_telemetry"
         tdir.mkdir()
         (tdir / "studio_run_manifest.json").write_text(json.dumps({
             "experiment_name": "kaggle-t4-qwen",
             "backend": "kaggle_unsloth",
             "base_model_id": "unsloth/Qwen2.5-7B-Instruct-bnb-4bit",
-            "dataset_sha256": "abc123",
+            "dataset_sha256": "0" * 64,
+            "started_at": "2026-12-08T13:24:18Z",
+            "ended_at": "2026-12-08T13:26:51Z",
             "status": "completed",
             "hardware": {"gpu": "Tesla T4", "vram_gb": 15.0},
             "config": {"lr": 2e-4, "lora_r": 16, "fp16": True},
@@ -193,12 +205,26 @@ def main() -> int:
             '{"step": 10, "epoch": 0.4, "train_loss": 1.31, "peak_vram_gb": 6.5}\n',
             encoding="utf-8",
         )
-        exp = ExperimentStore(db_path=db)
+        mlflow_dir = tmp / "mlflow_bundles"
+        exp = ExperimentStore(db_path=db, bundles_dir=mlflow_dir)
         ing = exp.ingest_kaggle_telemetry(tdir)
-        check("5a. Kaggle telemetry manifest & metrics ingested", ing["status"] == "completed" and ing["ingested_metrics"] == 4 and len(ing["artifacts"]) == 2)
+        check(
+            "5a. Kaggle telemetry manifest, distinct timestamps & metrics ingested",
+            ing["status"] == "completed"
+            and ing["ingested_metrics"] == 4
+            and len(ing["artifacts"]) == 2
+            and ing["started_at"] == "2026-12-08T13:24:18Z"
+            and ing["ended_at"] == "2026-12-08T13:26:51Z"
+            and ing["started_at"] != ing["ended_at"],
+        )
         ex1 = exp.export_to_mlflow(ing["run_id"])
         ex2 = exp.export_to_mlflow(ing["run_id"])
-        check("5b. Idempotent opt-in MLflow export", ex1["ok"] and ex2["ok"] and ex2.get("idempotent_skip") is True)
+        bundle_ok = True
+        if ex1.get("mode") == "portable_bundle":
+            bp = Path(ex1["bundle_path"])
+            bdata = json.loads(bp.read_text(encoding="utf-8"))
+            bundle_ok = bp.parent == mlflow_dir and bdata.get("is_fallback_bundle") is True and bdata.get("mlflow_sdk_installed") is False
+        check("5b. Idempotent opt-in MLflow export (isolated + marked fallback)", ex1["ok"] and ex2["ok"] and ex2.get("idempotent_skip") is True and bundle_ok)
 
         # 6. Unsloth Pre-Launch Guardrail Matrix (6 cases)
         check("6a. Unsloth refuses Apple Silicon local", validate_unsloth_job("apple_silicon", 8.0).code == "UNSLOTH_CUDA_REQUIRED")

@@ -40,6 +40,32 @@ final class RegistryStore: ObservableObject {
     @Published var models: [RegistryModel] = []
     private var loaded = false
 
+    /// BUG-0010 explicit precedence contract:
+    /// 1. Primary canonical registry (`reports/MODEL_REGISTRY.json`) always wins on ID collision.
+    /// 2. Candidate local overlay (`candidate/reports/MODEL_REGISTRY.local.json`) is additive-only
+    ///    for locally verified external/experimental models not already in the primary registry.
+    nonisolated static func mergeRegistries(
+        primary: [RegistryModel],
+        localOverlay: [RegistryModel]
+    ) -> [RegistryModel] {
+        var seen = Set<String>()
+        var merged: [RegistryModel] = []
+        for model in primary {
+            if seen.insert(model.id).inserted {
+                merged.append(model)
+            }
+        }
+        for var extra in localOverlay {
+            if seen.insert(extra.id).inserted {
+                if extra.source == nil || extra.source?.isEmpty == true {
+                    extra.source = "local_overlay"
+                }
+                merged.append(extra)
+            }
+        }
+        return merged
+    }
+
     func loadIfNeeded() {
         guard !loaded else { return }
         loaded = true
@@ -49,16 +75,16 @@ final class RegistryStore: ObservableObject {
         let url = FileManager.default.fileExists(atPath: primaryURL.path) ? primaryURL : fallbackURL
         guard let data = try? Data(contentsOf: url),
               let file = try? JSONDecoder().decode(RegistryFile.self, from: data) else { return }
-        models = file.models ?? []
-        // Candidate-only overlay: adds locally verified external assets without
-        // modifying the production registry.
+        let primaryModels = file.models ?? []
         let primaryLocal = home.appendingPathComponent("AppData/Ai studio/candidate/reports/MODEL_REGISTRY.local.json")
         let fallbackLocal = home.appendingPathComponent("AI-Studio/candidate/reports/MODEL_REGISTRY.local.json")
         let local = FileManager.default.fileExists(atPath: primaryLocal.path) ? primaryLocal : fallbackLocal
+        var localModels: [RegistryModel] = []
         if let data = try? Data(contentsOf: local),
            let extra = try? JSONDecoder().decode(RegistryFile.self, from: data) {
-            models.append(contentsOf: extra.models ?? [])
+            localModels = extra.models ?? []
         }
+        models = Self.mergeRegistries(primary: primaryModels, localOverlay: localModels)
     }
 
     func model(id: String) -> RegistryModel? { models.first { $0.id == id } }

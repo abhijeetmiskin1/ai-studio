@@ -40,8 +40,13 @@ def _sha256_file(path: Path) -> str:
 
 
 class ExperimentStore:
-    def __init__(self, db_path: Path | str | None = None):
+    def __init__(
+        self,
+        db_path: Path | str | None = None,
+        bundles_dir: Path | str | None = None,
+    ):
         self.db_path = db_path
+        self.bundles_dir = Path(bundles_dir) if bundles_dir is not None else (STUDIO_ROOT / "reports" / "mlflow_bundles")
         nextgen_schema.ensure_schema(db_path)
 
     def _conn(self):
@@ -71,6 +76,7 @@ class ExperimentStore:
         hardware: dict | None = None,
         kaggle_kernel_ref: str | None = None,
         status: str = "queued",
+        started_at: str | None = None,
     ) -> dict:
         exp = self.ensure_experiment(experiment_name)
         rid = f"run-{uuid.uuid4().hex[:10]}"
@@ -86,7 +92,7 @@ class ExperimentStore:
                 (
                     rid, exp["experiment_id"], backend, status, base_model_id,
                     dataset_id, dataset_sha256, json.dumps(config), json.dumps(hardware or {}),
-                    _now_iso(), kaggle_kernel_ref,
+                    started_at or _now_iso(), kaggle_kernel_ref,
                 ),
             )
             c.commit()
@@ -120,11 +126,17 @@ class ExperimentStore:
             c.commit()
         return {"artifact_id": aid, "run_id": run_id, "kind": kind, "local_path": str(p), "sha256": digest, "size_bytes": size}
 
-    def finish_run(self, run_id: str, status: str = "completed", error_message: str | None = None) -> dict:
+    def finish_run(
+        self,
+        run_id: str,
+        status: str = "completed",
+        error_message: str | None = None,
+        ended_at: str | None = None,
+    ) -> dict:
         with self._conn() as c:
             c.execute(
                 "UPDATE training_runs SET status=?, ended_at=?, error_message=? WHERE run_id=?",
-                (status, _now_iso(), error_message, run_id),
+                (status, ended_at or _now_iso(), error_message, run_id),
             )
             c.commit()
         return self.get_run(run_id)
@@ -141,6 +153,29 @@ class ExperimentStore:
         if not manifest_path.is_file():
             raise FileNotFoundError(f"Missing studio_run_manifest.json in {tdir}")
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        metrics_path = tdir / "studio_metrics.jsonl"
+        metric_timestamps: list[str] = []
+        if metrics_path.is_file():
+            for raw_line in metrics_path.read_text(encoding="utf-8").splitlines():
+                raw_line = raw_line.strip()
+                if not raw_line:
+                    continue
+                try:
+                    rec_ts = json.loads(raw_line).get("recorded_at")
+                    if isinstance(rec_ts, str) and rec_ts:
+                        metric_timestamps.append(rec_ts)
+                except Exception:
+                    pass
+        manifest_started = (
+            manifest.get("started_at")
+            or manifest.get("submitted_at")
+            or (metric_timestamps[0] if metric_timestamps else None)
+        )
+        manifest_ended = (
+            manifest.get("ended_at")
+            or manifest.get("completed_at")
+            or (metric_timestamps[-1] if metric_timestamps else None)
+        )
         run = self.create_run(
             experiment_name=manifest.get("experiment_name") or experiment_name,
             backend=manifest.get("backend", "kaggle_unsloth"),
@@ -151,9 +186,9 @@ class ExperimentStore:
             hardware=manifest.get("hardware") or {},
             kaggle_kernel_ref=kaggle_kernel_ref or manifest.get("kaggle_kernel_ref"),
             status="running",
+            started_at=manifest_started,
         )
         rid = run["run_id"]
-        metrics_path = tdir / "studio_metrics.jsonl"
         metric_count = 0
         skipped_nonfinite = 0
         try:
@@ -176,7 +211,12 @@ class ExperimentStore:
             if metrics_path.is_file():
                 self.register_artifact(rid, "metrics_jsonl", metrics_path)
             final_status = manifest.get("status", "completed")
-            self.finish_run(rid, status=final_status, error_message=manifest.get("error_message"))
+            self.finish_run(
+                rid,
+                status=final_status,
+                error_message=manifest.get("error_message"),
+                ended_at=manifest_ended,
+            )
         except Exception as exc:
             self.finish_run(rid, status="failed", error_message=str(exc)[:400])
             raise
@@ -247,19 +287,29 @@ class ExperimentStore:
             return {"ok": True, "mode": "mlflow_sdk", "tracking_uri": uri, "run_id": run_id, "mlflow_run_id": mrun_id}
 
         # Honest fallback: MLflow Python package not installed -> write portable MLflow export bundle
-        bundle_dir = STUDIO_ROOT / "reports" / "mlflow_bundles"
-        bundle_dir.mkdir(parents=True, exist_ok=True)
-        bundle_path = bundle_dir / f"{run_id}.mlflow.json"
-        bundle_id = f"mlf-bundle-{run_id}"
-        bundle_path.write_text(json.dumps({"tracking_uri_target": uri, "recommended_ui_port": 17812, "run": run}, indent=2), encoding="utf-8")
+        self.bundles_dir.mkdir(parents=True, exist_ok=True)
+        bundle_path = self.bundles_dir / f"{run_id}.fallback.mlflow.json"
+        bundle_id = f"mlf-fallback-{run_id}"
+        bundle_payload = {
+            "export_kind": "fallback_portable_bundle",
+            "is_fallback_bundle": True,
+            "mlflow_sdk_installed": False,
+            "warning": "FALLBACK PORTABLE BUNDLE — MLflow SDK is not installed; this file has not been synced to a live MLflow tracking server.",
+            "exported_at": _now_iso(),
+            "tracking_uri_target": uri,
+            "recommended_ui_port": 17812,
+            "run": run,
+        }
+        bundle_path.write_text(json.dumps(bundle_payload, indent=2), encoding="utf-8")
         with self._conn() as c:
             c.execute("UPDATE training_runs SET mlflow_run_id=? WHERE run_id=?", (bundle_id, run_id))
             c.commit()
         return {
             "ok": True,
             "mode": "portable_bundle",
+            "is_fallback_bundle": True,
             "mlflow_sdk_installed": False,
             "bundle_path": str(bundle_path),
             "mlflow_run_id": bundle_id,
-            "note": "mlflow SDK is not installed in this environment; wrote portable MLflow bundle. Install with `uv pip install mlflow` and launch UI on 127.0.0.1:17812 (avoiding macOS port 5000).",
+            "note": "mlflow SDK is not installed in this environment; wrote clearly marked fallback portable bundle. Install with `uv pip install mlflow` and launch UI on 127.0.0.1:17812 (avoiding macOS port 5000).",
         }

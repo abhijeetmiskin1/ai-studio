@@ -7,9 +7,9 @@ actor ServiceManager {
 
     private let cli = URL(fileURLWithPath: NSHomeDirectory())
         .appendingPathComponent("AppData/Ai studio/scripts/ai-studio-candidate")
-    private let apiHealth = URL(string: "http://127.0.0.1:17802/healthz")!
-    private let gatewayHealth = URL(string: "http://127.0.0.1:17817/healthz")!
-    private let musicHealth = URL(string: "http://127.0.0.1:8001/health")!
+    private let apiHealth = StudioPortConfig.shared.apiHealthURL
+    private let gatewayHealth = StudioPortConfig.shared.gatewayHealthURL
+    private let musicHealth = StudioPortConfig.shared.musicHealthURL
 
     struct RunResult: Sendable { var code: Int32; var output: String }
 

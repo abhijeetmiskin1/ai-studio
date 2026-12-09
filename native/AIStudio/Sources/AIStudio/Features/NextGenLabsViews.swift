@@ -19,7 +19,7 @@ struct EvaluationLabView: View {
             VStack(alignment: .leading, spacing: 14) {
                 WorkspaceHeroHeader(
                     title: "Evaluation Lab",
-                    subtitle: "Inspect AI & Promptfoo benchmarks bound directly to MODEL_REGISTRY.json",
+                    subtitle: "Studio Native benchmarks bound to MODEL_REGISTRY.json (optional Inspect AI & Promptfoo CLI detection)",
                     symbol: "checkmark.seal.fill",
                     colors: [Theme.vizPurple, Theme.vizCyan],
                     badge: "\(summary?.runs.count ?? 0) runs"

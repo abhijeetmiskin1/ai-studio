@@ -171,8 +171,13 @@ def _chat_completion(endpoint_url: str, model_id: str, prompt: str, timeout_s: f
 
 
 class EvalRunner:
-    def __init__(self, db_path: Path | str | None = None):
+    def __init__(
+        self,
+        db_path: Path | str | None = None,
+        artifacts_dir: Path | str | None = None,
+    ):
         self.db_path = db_path
+        self.artifacts_dir = Path(artifacts_dir) if artifacts_dir is not None else EVAL_ARTIFACTS_DIR
         nextgen_schema.ensure_schema(db_path)
         self.tracer = StudioTracer(db_path)
 
@@ -197,6 +202,10 @@ class EvalRunner:
         run_id = f"eval-{uuid.uuid4().hex[:10]}"
         started_at = _now_iso()
         hw = _hardware_info()
+        is_mock = mock_responses is not None
+        # External CLIs (inspect_ai / promptfoo) are detect-only today; execution
+        # always runs via the Studio Native engine and records that honestly.
+        execution_engine = "studio_native"
 
         with self._conn() as c:
             c.execute(
@@ -209,7 +218,12 @@ class EvalRunner:
                 (
                     run_id, framework, suite_name, suite_name, model_id, endpoint_url,
                     json.dumps(hw), "running", started_at, len(samples),
-                    json.dumps({"limit": limit, "air_gapped": True}),
+                    json.dumps({
+                        "limit": limit,
+                        "air_gapped": True,
+                        "execution_engine": execution_engine,
+                        "is_mock": is_mock,
+                    }),
                 ),
             )
             c.commit()
@@ -289,12 +303,17 @@ class EvalRunner:
         p50 = round(statistics.median(latencies), 2) if latencies else 0.0
         sorted_lat = sorted(latencies)
         p95 = round(sorted_lat[min(len(sorted_lat) - 1, int(len(sorted_lat) * 0.95))], 2) if sorted_lat else 0.0
+        completed_at = _now_iso()
 
-        EVAL_ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
-        art_path = EVAL_ARTIFACTS_DIR / f"{run_id}.json"
+        self.artifacts_dir.mkdir(parents=True, exist_ok=True)
+        art_path = self.artifacts_dir / f"{run_id}.json"
         summary_payload = {
             "run_id": run_id,
             "framework": framework,
+            "execution_engine": execution_engine,
+            "is_mock": is_mock,
+            "started_at": started_at,
+            "completed_at": completed_at,
             "suite_name": suite_name,
             "model_id": model_id,
             "endpoint_url": endpoint_url,
@@ -319,7 +338,7 @@ class EvalRunner:
                     failed_samples=?, total_tokens=?, p50_latency_ms=?, p95_latency_ms=?, raw_artifact_path=?
                 WHERE run_id=?
                 """,
-                (final_status, _now_iso(), pass_rate, mean_score, passed_cnt, failed_cnt, total_tokens, p50, p95, str(art_path), run_id),
+                (final_status, completed_at, pass_rate, mean_score, passed_cnt, failed_cnt, total_tokens, p50, p95, str(art_path), run_id),
             )
             c.commit()
         return summary_payload

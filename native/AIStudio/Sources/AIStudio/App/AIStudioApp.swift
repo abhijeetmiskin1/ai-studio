@@ -6,6 +6,9 @@ struct AIStudioApp: App {
 
     init() {
         let args = ProcessInfo.processInfo.arguments
+        if args.contains("--unit-tests") {
+            RemediationUnitTests.runAndExit()
+        }
         if args.contains("--self-test") || args.contains("--smoke-chat") {
             SelfTest.runAndExit()
         }
@@ -36,6 +39,10 @@ struct AIStudioApp: App {
                 .keyboardShortcut("n", modifiers: .command)
         }
         CommandMenu("AI Studio") {
+            Button("Command Palette") {
+                NotificationCenter.default.post(name: .aiStudioToggleCommandPalette, object: nil)
+            }
+            .keyboardShortcut("k", modifiers: .command)
             Button("Refresh Status") { Task { await state.refresh(full: true) } }
                 .keyboardShortcut("r", modifiers: .command)
             Button("Unload Studio Models") { Task { await state.unloadAll() } }
@@ -51,4 +58,8 @@ struct AIStudioApp: App {
             Button("Stop Studio Services") { Task { await ServiceManager.shared.stopStudioOwned(); await state.refresh(full: true) } }
         }
     }
+}
+
+extension Notification.Name {
+    static let aiStudioToggleCommandPalette = Notification.Name("ai.studio.toggleCommandPalette")
 }

@@ -182,12 +182,54 @@ enum ChatToolRegistry {
         case invalid(String)
     }
 
-    static func validate(callName: String, rawArguments: String, allowed: Set<String>) -> Validation {
+    /// BUG-0006 fix: Reject relative traversals, home tilde, null bytes, and absolute paths
+    /// outside the studio-authorised workspace directories.
+    static func isSafeStudioPath(_ rawPath: String) -> Bool {
+        let trimmed = rawPath.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty,
+              !trimmed.contains(".."),
+              !trimmed.contains("\0"),
+              !trimmed.hasPrefix("~") else {
+            return false
+        }
+        if trimmed.hasPrefix("/") {
+            let std = URL(fileURLWithPath: trimmed).standardizedFileURL.path
+            let home = NSHomeDirectory()
+            let allowedPrefixes = [
+                home + "/AppData/Ai studio/",
+                home + "/AI-Studio/",
+            ]
+            return allowedPrefixes.contains { std.hasPrefix($0) }
+        }
+        return true
+    }
+
+    static func validate(
+        callName: String,
+        rawArguments: String,
+        allowed: Set<String>,
+        mcpSpecs: [MCPToolSpec]? = nil
+    ) -> Validation {
         guard allowed.contains(callName) else {
             return .invalid("Unknown or unauthorised tool '\(callName)'.")
         }
         guard let args = parseArguments(rawArguments) else {
             return .invalid("Tool arguments were not a JSON object.")
+        }
+        // BUG-0004 fix: Validate advertised mcp__* tools against registered specs & required schema keys.
+        if callName.hasPrefix("mcp__") {
+            let specs = mcpSpecs ?? MCPRegistry.shared.toolSpecs()
+            guard let spec = specs.first(where: { $0.qualifiedName == callName }) else {
+                return .invalid("MCP tool '\(callName)' is not registered or its server is not approved.")
+            }
+            if case .array(let reqArr) = spec.inputSchema["required"] {
+                let requiredKeys = reqArr.compactMap(\.stringValue)
+                for reqKey in requiredKeys where args[reqKey] == nil {
+                    return .invalid("MCP tool '\(callName)' requires argument '\(reqKey)'.")
+                }
+            }
+            let sortedKeys = args.keys.sorted().map { "\($0)=\(args[$0]!)" }.joined(separator: "&")
+            return .valid(name: callName, args: args, canonical: "\(callName)|\(sortedKeys)")
         }
         switch callName {
         case "calculator":
@@ -252,7 +294,7 @@ enum ChatToolRegistry {
                   let image = args["image"]?.stringValue, let prompt = args["prompt"]?.stringValue else {
                 return .invalid("edit_image requires 'image' and 'prompt' strings.")
             }
-            guard !image.isEmpty, !image.contains(".."), !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            guard Self.isSafeStudioPath(image), !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 return .invalid("edit_image requires a safe studio image path and a non-empty prompt.")
             }
             let steps = intArg(args["steps"], default: 8, min: 1, max: 50)
@@ -296,7 +338,7 @@ enum ChatToolRegistry {
                   let audio = args["audio"]?.stringValue else {
                 return .invalid("transcribe_audio requires an 'audio' string.")
             }
-            guard !audio.isEmpty, !audio.contains("..") else { return .invalid("Audio path is unsafe.") }
+            guard Self.isSafeStudioPath(audio) else { return .invalid("Audio path is outside the studio workspace.") }
             let language = args["language"]?.stringValue ?? "en"
             guard language.count == 2 else { return .invalid("Language code must be two letters.") }
             return .valid(name: callName, args: ["audio": .string(audio), "language": .string(language)],

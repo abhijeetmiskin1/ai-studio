@@ -24,11 +24,13 @@ enum APIError: LocalizedError {
 actor APIClient {
     static let shared = APIClient()
 
-    let base = URL(string: "http://127.0.0.1:17802")!
-    private let gateway = URL(string: "http://127.0.0.1:17817")!
+    let base: URL
+    private let gateway: URL
     private let session: URLSession
 
-    init() {
+    init(ports: StudioPortConfig = .shared) {
+        self.base = ports.apiBaseURL
+        self.gateway = ports.gatewayBaseURL
         let cfg = URLSessionConfiguration.ephemeral
         cfg.timeoutIntervalForRequest = 30
         cfg.timeoutIntervalForResource = 300

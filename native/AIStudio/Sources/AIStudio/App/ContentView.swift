@@ -73,7 +73,32 @@ struct ContentView: View {
         .id(theme.rebuildKey)
         .background(PremiumBackground())
         .overlay(alignment: .bottomTrailing) { FloatingAssistant() }
+        .onReceive(NotificationCenter.default.publisher(for: .aiStudioToggleCommandPalette)) { _ in
+            showPalette.toggle()
+        }
         .task { await MCPToolBridge.shared.sync() }
+    }
+
+    private var orderedWorkspaces: [Workspace] {
+        var items: [Workspace] = []
+        if showControl { items.append(contentsOf: SidebarGroup.controlCenter.workspaces) }
+        if showWorkspace { items.append(contentsOf: SidebarGroup.aiWorkspace.workspaces) }
+        if showManagement { items.append(contentsOf: SidebarGroup.management.workspaces) }
+        items.append(.help)
+        return items
+    }
+
+    private func stepWorkspace(by delta: Int) {
+        let list = orderedWorkspaces
+        guard !list.isEmpty else { return }
+        if let idx = list.firstIndex(of: state.workspace) {
+            let next = max(0, min(list.count - 1, idx + delta))
+            state.workspace = list[next]
+            focusedWorkspace = list[next]
+        } else {
+            state.workspace = list[0]
+            focusedWorkspace = list[0]
+        }
     }
 
     // MARK: Sidebar
@@ -82,16 +107,32 @@ struct ContentView: View {
         VStack(spacing: 0) {
             sidebarHeader
 
-            ScrollView {
-                VStack(spacing: 1) {
-                    group(.controlCenter, isOpen: $showControl)
-                    group(.aiWorkspace, isOpen: $showWorkspace)
-                    group(.management, isOpen: $showManagement)
+            ScrollViewReader { proxy in
+                ScrollView(.vertical) {
+                    VStack(spacing: 1) {
+                        group(.controlCenter, isOpen: $showControl)
+                        group(.aiWorkspace, isOpen: $showWorkspace)
+                        group(.management, isOpen: $showManagement)
+                    }
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 6)
                 }
-                .padding(.horizontal, 7)
-                .padding(.vertical, 6)
+                .scrollIndicators(.automatic)
+                .onChange(of: state.workspace) { _, next in
+                    withAnimation(.easeInOut(duration: 0.15)) {
+                        proxy.scrollTo(next, anchor: .center)
+                    }
+                }
             }
-            .scrollIndicators(.never)
+            .focusable(false)
+            .onKeyPress(.downArrow) {
+                stepWorkspace(by: 1)
+                return .handled
+            }
+            .onKeyPress(.upArrow) {
+                stepWorkspace(by: -1)
+                return .handled
+            }
 
             sidebarFooter
         }
@@ -193,6 +234,7 @@ struct ContentView: View {
             state.workspace = workspace
             focusedWorkspace = workspace
         }
+        .id(workspace)
         .focused($focusedWorkspace, equals: workspace)
         .overlay(
             RoundedRectangle(cornerRadius: 6, style: .continuous)
@@ -306,6 +348,7 @@ struct ContentView: View {
             Button { showPalette = true } label: {
                 Image(systemName: "magnifyingglass")
             }
+            .keyboardShortcut("k", modifiers: .command)
             .help("Search workspaces, models and commands (⌘K)")
             .accessibilityLabel("Search")
         }
