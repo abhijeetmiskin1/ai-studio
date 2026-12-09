@@ -1,0 +1,12 @@
+PASS  BUG-0001 Eval Lab UI does not overstate Inspect/Promptfoo direct binding
+PASS  BUG-0002 EvalRunner writes isolated artifact with timestamps and is_mock
+PASS  BUG-0007 StudioPortConfig matches ai-studio-candidate defaults (17802/17817/17809/17810)
+PASS  BUG-0010 Primary & local overlay registries load with explicit mergeRegistries precedence (main=16, local_overlay=8)
+PASS  BUG-0014 training_runs preserves distinct started_at and ended_at from manifest
+PASS  BUG-0011 MLflow fallback bundle isolated and prominently marked
+PASS  BUG-0012 Canonical SQL reproduces full schema and sets PRAGMA user_version > 0 (tables=36, user_version=15)
+PASS  BUG-0013 Overview uses dynamic Workspace.allCases.count instead of stale '24 Workspaces'
+PASS  BUG-0015 acceptance_artifacts.sh does not hardcode ~/AI-Studio
+PASS  Zero pollution of shared reports/evals/ and reports/mlflow_bundles/ (evals=12, mlflow=6)
+
+QA REMEDIATION REGRESSION SUITE: 10/10 checks passed

@@ -1,0 +1,18 @@
+Generated: 2026-12-09T09:04:16Z
+Commit: d4eb343
+
+=== Candidate App Signature ===
+/Users/abhijeetmiskin/AppData/Ai studio/native/AIStudio/build/AI Studio 1.5.35.app: valid on disk
+/Users/abhijeetmiskin/AppData/Ai studio/native/AIStudio/build/AI Studio 1.5.35.app: satisfies its Designated Requirement
+
+=== Candidate Binary SHA-256 ===
+9355dd249f5af2dc3020a26a3ed389f1124de6978a90bcf84aed133c3116355b  /Users/abhijeetmiskin/AppData/Ai studio/native/AIStudio/build/AI Studio 1.5.35.app/Contents/MacOS/AIStudio
+
+=== Canonical DB Integrity Check (Read-Only URI) ===
+integrity_check: ok
+tables: 36
+user_version: 0
+
+=== Shared Artifact Directory Counts (Preserved Untouched) ===
+reports/evals: 12 files
+reports/mlflow_bundles: 6 files
