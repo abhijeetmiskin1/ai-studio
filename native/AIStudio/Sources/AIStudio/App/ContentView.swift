@@ -72,7 +72,11 @@ struct ContentView: View {
         .environmentObject(theme)
         .id(theme.rebuildKey)
         .background(PremiumBackground())
-        .overlay(alignment: .bottomTrailing) { FloatingAssistant() }
+        .overlay(alignment: .bottomTrailing) {
+            if state.workspace != .chat {
+                FloatingAssistant()
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .aiStudioToggleCommandPalette)) { _ in
             showPalette.toggle()
         }

@@ -70,8 +70,8 @@ struct ModelLibraryView: View {
             toolbar
             Divider()
             HSplitView {
-                list.frame(minWidth: 380)
-                detail.frame(minWidth: 300, idealWidth: 360)
+                list.frame(minWidth: 480)
+                detail.frame(minWidth: 300, idealWidth: 340)
             }
         }
         .background(Color.clear)
@@ -108,7 +108,7 @@ struct ModelLibraryView: View {
             Divider()
             if filtered.isEmpty {
                 EmptyState(symbol: "cube.box", title: "No models match",
-                           message: "Adjust the filter or search text. All fourteen installed models remain available.")
+                           message: "Adjust the filter or search text. All \(allModels.count) installed models remain available.")
             } else {
                 List(selection: $selection) {
                     ForEach(filtered) { model in row(model).tag(model.id) }
@@ -120,11 +120,11 @@ struct ModelLibraryView: View {
 
     private var headerRow: some View {
         HStack(spacing: 8) {
-            Text("MODEL").frame(maxWidth: .infinity, alignment: .leading)
-            Text("RUNTIME").frame(width: 92, alignment: .leading)
-            Text("QUANT").frame(width: 74, alignment: .leading)
-            Text("SIZE").frame(width: 62, alignment: .trailing)
-            Text("STATE").frame(width: 70, alignment: .trailing)
+            Text("MODEL").frame(minWidth: 160, maxWidth: .infinity, alignment: .leading)
+            Text("RUNTIME").frame(width: 82, alignment: .leading)
+            Text("QUANT").frame(width: 68, alignment: .leading)
+            Text("SIZE").frame(width: 58, alignment: .trailing)
+            Text("STATE").frame(width: 58, alignment: .trailing)
         }
         .font(.system(size: 9.5, weight: .semibold)).tracking(0.5)
         .foregroundStyle(Theme.textSecondary)
@@ -140,25 +140,25 @@ struct ModelLibraryView: View {
                     if prefs.prefs.favorites.contains(model.id) {
                         Image(systemName: "star.fill").font(.system(size: 8)).foregroundStyle(Theme.gold)
                     }
-                    Text(model.id).font(.system(size: 12, weight: .medium)).lineLimit(1)
+                    Text(model.id).font(.system(size: 12, weight: .medium)).lineLimit(1).truncationMode(.middle)
                 }
                 Text(model.publisher ?? reg?.publisher ?? "Unknown publisher")
                     .font(.system(size: 10)).foregroundStyle(Theme.textSecondary).lineLimit(1)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(minWidth: 160, maxWidth: .infinity, alignment: .leading)
             Text(shortRuntime(model)).font(.system(size: 10.5))
-                .foregroundStyle(Theme.textSecondary).frame(width: 92, alignment: .leading)
+                .foregroundStyle(Theme.textSecondary).lineLimit(1).frame(width: 82, alignment: .leading)
             Text(model.quantization ?? reg?.quant ?? "—").font(.system(size: 10.5))
-                .foregroundStyle(Theme.textSecondary).frame(width: 74, alignment: .leading)
+                .foregroundStyle(Theme.textSecondary).lineLimit(1).frame(width: 68, alignment: .leading)
             Text(sizeText(reg)).font(.system(size: 10.5)).monospacedDigit()
-                .foregroundStyle(Theme.textSecondary).frame(width: 62, alignment: .trailing)
+                .foregroundStyle(Theme.textSecondary).lineLimit(1).frame(width: 58, alignment: .trailing)
             HStack(spacing: 4) {
                 if leaseCount > 0 { Text("\(leaseCount)L").font(.system(size: 9)).foregroundStyle(Theme.gold) }
                 Text(model.isLoaded ? "Loaded" : "Idle")
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(model.isLoaded ? Theme.success : Theme.textSecondary)
             }
-            .frame(width: 70, alignment: .trailing)
+            .frame(width: 58, alignment: .trailing)
         }
         .padding(.vertical, 3)
     }
@@ -316,8 +316,13 @@ struct ModelLibraryView: View {
     }
 
     private func shortRuntime(_ model: StudioModel) -> String {
-        if model.id.contains("27b") { return "MLX" }
-        if model.type == "embedding" { return "llama.cpp" }
+        if let regRuntime = registry.model(id: model.id)?.runtime, !regRuntime.isEmpty {
+            if regRuntime.lowercased().contains("mlx") { return "MLX" }
+            if regRuntime.lowercased().contains("llama") { return "llama.cpp" }
+            return regRuntime
+        }
+        let low = model.id.lowercased()
+        if low.contains("mlx") || low.contains("27b") { return "MLX" }
         return "llama.cpp"
     }
 

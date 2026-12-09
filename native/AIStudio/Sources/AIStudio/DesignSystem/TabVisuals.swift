@@ -33,7 +33,50 @@ struct WorkspaceHeroHeader<Trailing: View>: View {
     }
 
     var body: some View {
-        ZStack(alignment: .leading) {
+        HStack(alignment: .center, spacing: 14) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: colors,
+                            startPoint: .topLeading, endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: 44, height: 44)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 13, style: .continuous)
+                            .strokeBorder(.white.opacity(0.35), lineWidth: 0.9)
+                    )
+                    .shadow(color: (colors.first ?? Theme.accent).opacity(0.42), radius: 10, y: 3)
+
+                Image(systemName: symbol)
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(.white)
+            }
+
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 8) {
+                    Text(title)
+                        .font(.system(size: 22, weight: .bold, design: .rounded))
+                        .foregroundStyle(Theme.textPrimary)
+                    if let badge, !badge.isEmpty {
+                        StatusPill(text: badge, color: colors.first ?? Theme.accent)
+                    }
+                }
+                Text(subtitle)
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: 10)
+
+            trailing
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 15)
+        .background {
             if reduceMotion {
                 waveCanvas(time: 0)
             } else {
@@ -42,50 +85,6 @@ struct WorkspaceHeroHeader<Trailing: View>: View {
                 }
                 .drawingGroup()
             }
-
-            HStack(alignment: .center, spacing: 14) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 13, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: colors,
-                                startPoint: .topLeading, endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: 44, height: 44)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 13, style: .continuous)
-                                .strokeBorder(.white.opacity(0.35), lineWidth: 0.9)
-                        )
-                        .shadow(color: (colors.first ?? Theme.accent).opacity(0.42), radius: 10, y: 3)
-
-                    Image(systemName: symbol)
-                        .font(.system(size: 19, weight: .semibold))
-                        .foregroundStyle(.white)
-                }
-
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 8) {
-                        Text(title)
-                            .font(.system(size: 22, weight: .bold, design: .rounded))
-                            .foregroundStyle(Theme.textPrimary)
-                        if let badge, !badge.isEmpty {
-                            StatusPill(text: badge, color: colors.first ?? Theme.accent)
-                        }
-                    }
-                    Text(subtitle)
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(Theme.textSecondary)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Spacer(minLength: 10)
-
-                trailing
-            }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 15)
         }
         .background(
             LinearGradient(
