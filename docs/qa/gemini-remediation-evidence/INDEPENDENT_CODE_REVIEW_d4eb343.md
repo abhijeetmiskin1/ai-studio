@@ -19,5 +19,5 @@
 
 ---
 
-## 2. Minor Non-Blocking Observation (Nit)
-- **`MCPRegistry.swift` (`setApproved(_:_:)`):** While `add()` rolls back the in-memory `servers` array if `saveLocked()` throws, `setApproved()` updates `servers[i].approved = value` before `try saveLocked()` without restoring the previous boolean on disk-write failure. Risk is low because `lastSaveError` is recorded and the error is thrown to the caller; can be tightened with a 1-line rollback in a future cleanup commit.
+## 2. Minor Non-Blocking Observation (Resolved)
+- **`MCPRegistry.swift` (`setApproved(_:_:)`):** Resolved in follow-up commit — `setApproved()` now snapshots `previous = servers[i].approved` and restores it if `saveLocked()` throws. Verified by native Swift unit test `SWIFT-1e` (`13/13` passing).

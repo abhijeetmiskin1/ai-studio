@@ -122,11 +122,13 @@ final class MCPRegistry: @unchecked Sendable {
     func setApproved(_ id: String, _ value: Bool) throws {
         lock.lock()
         guard let i = servers.firstIndex(where: { $0.id == id }) else { lock.unlock(); return }
+        let previous = servers[i].approved
         servers[i].approved = value
         do {
             try saveLocked()
             lock.unlock()
         } catch {
+            servers[i].approved = previous
             lock.unlock()
             throw error
         }

@@ -6,10 +6,10 @@
 - **Remediation Commit:** `d4eb343be15e5d210ee187a9bdbd0136960dfda0` (`main`, 24 files changed, `+1550 / -112`)
 - **Independent QA Reference:** `docs/qa/AI_STUDIO_QA_EVIDENCE_20261208_225356/` (read-only; unmodified)
 - **Remediation Evidence Directory:** `docs/qa/gemini-remediation-evidence/` (Phase 11 logs/manifest + Phase 12 independent code review)
-- **Candidate Build:** `native/AIStudio/build/AI Studio 1.5.35.app` (`arm64`, Swift 6.3.3 release, 0 errors/0 warnings, strict ad-hoc codesign PASS, binary SHA-256 `9355dd249f5af2dc3020a26a3ed389f1124de6978a90bcf84aed133c3116355b`)
+- **Candidate Build:** `native/AIStudio/build/AI Studio 1.5.35.app` (`arm64`, Swift 6.3.3 release, 0 errors/0 warnings, strict ad-hoc codesign PASS, binary SHA-256 `84b5f481afc6ef5be2093c00ff343b14c96488b5abf6028962ba23186ac15a25`)
 - **Installed App (`/Users/abhijeetmiskin/Applications/AI Studio.app`):** Outside sandboxed Connected Folders — owner install command provided in `LIVE_GUI_VERIFICATION_LOG.md`
-- **Independent Code Review (Phase 12):** **APPROVED** (0 blocking issues, 1 minor non-blocking nit in `MCPRegistry.setApproved` rollback; full audit in `docs/qa/gemini-remediation-evidence/INDEPENDENT_CODE_REVIEW_d4eb343.md`)
-- **Release Verdict:** **`SAFE_TO_INSTALL_WITH_DOCUMENTED_GUI_SPOTCHECK`** (151/151 automated checks passing, strict signature verified, independent diff review approved; live desktop GUI/AX recapture blocked only by macOS sandbox `-10827` and documented for 60-second owner spot-check after install)
+- **Independent Code Review (Phase 12):** **APPROVED** (0 blocking issues, 0 open nits — `MCPRegistry.setApproved` rollback fixed & verified by `SWIFT-1e`; full audit in `docs/qa/gemini-remediation-evidence/INDEPENDENT_CODE_REVIEW_d4eb343.md`)
+- **Release Verdict:** **`SAFE_TO_INSTALL_WITH_DOCUMENTED_GUI_SPOTCHECK`** (152/152 automated checks passing, strict signature verified, independent diff review approved; live desktop GUI/AX recapture blocked only by macOS sandbox `-10827` and documented for 60-second owner spot-check after install)
 
 ---
 

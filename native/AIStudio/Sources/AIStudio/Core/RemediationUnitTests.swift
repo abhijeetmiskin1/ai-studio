@@ -53,8 +53,26 @@ enum RemediationUnitTests {
             )
             try reg.setApproved(srv.id, true)
             check("SWIFT-1d. MCPRegistry includes server in enabled() after explicit approval", reg.enabled().count == 1)
+
+            // Verify setApproved rolls back in-memory state if persistence fails
+            let failFile = tmp.appendingPathComponent("mcp_fail_dir/mcp_servers.json")
+            let failReg = MCPRegistry(file: failFile)
+            let failSrv = try failReg.add(name: "rollback_srv", command: "/usr/bin/python3", args: [])
+            try FileManager.default.removeItem(at: failFile)
+            try FileManager.default.createDirectory(at: failFile.appendingPathComponent("blocker"), withIntermediateDirectories: true)
+            var threwOnSaveFail = false
+            do {
+                try failReg.setApproved(failSrv.id, true)
+            } catch {
+                threwOnSaveFail = true
+            }
+            let stillUnapproved = failReg.list().first(where: { $0.id == failSrv.id })?.approved == false
+            check(
+                "SWIFT-1e. MCPRegistry.setApproved rolls back in-memory state on save failure",
+                threwOnSaveFail && stillUnapproved && failReg.lastSaveError != nil
+            )
         } catch {
-            check("SWIFT-1b..1d. MCPRegistry round-trip", false, error.localizedDescription)
+            check("SWIFT-1b..1e. MCPRegistry round-trip", false, error.localizedDescription)
         }
 
         // 2. BUG-0003 & BUG-0006: Qualified name parsing with underscores & secret redaction
