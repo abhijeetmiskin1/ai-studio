@@ -836,6 +836,8 @@ _find_magnitude() {
     command -v magnitude
   elif [ -x "/opt/homebrew/bin/magnitude" ]; then
     echo "/opt/homebrew/bin/magnitude"
+  elif [ -x "${HOME}/.local/bin/magnitude" ]; then
+    echo "${HOME}/.local/bin/magnitude"
   elif [ -x "/usr/local/bin/magnitude" ]; then
     echo "/usr/local/bin/magnitude"
   else
@@ -881,7 +883,7 @@ cmd_magnitude_start() {
     echo "Magnitude CLI not installed. Run: ai-studio magnitude install" >&2
     return 1
   fi
-  nohup "$mbin" serve > "${STUDIO}/logs/magnitude.log" 2>&1 &
+  nohup "$mbin" serve </dev/null > "${STUDIO}/logs/magnitude.log" 2>&1 &
   new_pid=$!
   echo "$new_pid" > "$RUN/magnitude.pid"
   for i in $(seq 1 25); do

@@ -349,7 +349,7 @@ def get_backend_capability_matrix(hw: Optional[Dict[str, Any]] = None) -> List[D
             "name": "Ollama",
             "repo": "ollama/ollama",
             "license": "MIT",
-            "installed": bool(ollama_bin or runtimes.get("ollama", {}).get("available")),
+            "installed": bool(ollama_bin or ollama_up or runtimes.get("ollama", {}).get("available")),
             "running": ollama_up,
             "endpoint": "127.0.0.1:11434",
             "supported_architectures": ["Llama", "Qwen", "Gemma", "DeepSeek", "Mistral", "Phi", "Multimodal GGUFs"],

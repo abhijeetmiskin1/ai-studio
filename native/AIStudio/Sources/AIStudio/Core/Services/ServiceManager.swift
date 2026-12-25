@@ -100,6 +100,7 @@ actor ServiceManager {
         let home = NSHomeDirectory()
         let candidates = [
             "\(home)/.magnitude/bin/magnitude",
+            "\(home)/.local/bin/magnitude",
             "/Applications/Magnitude.app/Contents/Resources/magnitude",
             "/Applications/Magnitude.app/Contents/MacOS/magnitude",
             "/opt/homebrew/bin/magnitude",
