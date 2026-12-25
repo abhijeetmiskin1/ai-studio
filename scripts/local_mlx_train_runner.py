@@ -27,13 +27,43 @@ from pathlib import Path
 from typing import Any
 
 STUDIO_ROOT = Path(__file__).resolve().parent.parent
-PROGRESS_FILE = STUDIO_ROOT / "candidate" / "logs" / "training_progress.json"
-LOG_FILE = STUDIO_ROOT / "candidate" / "logs" / "training_live.log"
-TRAIN_PY = STUDIO_ROOT / "candidate" / "environments" / "training" / "bin" / "python"
+
+
+def _resolve_data_root() -> Path:
+    env_root = os.environ.get("AI_STUDIO_ROOT", "").strip()
+    if env_root:
+        return Path(env_root).expanduser()
+    cand = STUDIO_ROOT / "candidate"
+    if cand.is_dir():
+        return cand
+    return STUDIO_ROOT
+
+
+def _resolve_train_python(data_root: Path) -> Path:
+    env_py = os.environ.get("AI_STUDIO_TRAIN_PYTHON", "").strip()
+    if env_py:
+        p = Path(env_py).expanduser()
+        if p.is_file():
+            return p
+    candidates = [
+        data_root / "environments" / "training" / "bin" / "python",
+        STUDIO_ROOT / "candidate" / "environments" / "training" / "bin" / "python",
+        Path.home() / "AppData" / "Ai studio" / "candidate" / "environments" / "training" / "bin" / "python",
+    ]
+    for p in candidates:
+        if p.is_file():
+            return p
+    return Path(sys.executable)
+
+
+DATA_ROOT = _resolve_data_root()
+PROGRESS_FILE = DATA_ROOT / "logs" / "training_progress.json"
+LOG_FILE = DATA_ROOT / "logs" / "training_live.log"
+TRAIN_PY = _resolve_train_python(DATA_ROOT)
 
 HERETIC_9B_REPO = "nurdich/Qwen3.8-9B-Distill-uncensored-heretic"
 HERETIC_9B_MLX_CACHE = (
-    STUDIO_ROOT / "candidate" / "training" / "mlx_models" / "Qwen3.8-9B-Distill-uncensored-heretic-4bit"
+    DATA_ROOT / "training" / "mlx_models" / "Qwen3.8-9B-Distill-uncensored-heretic-4bit"
 )
 
 _ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
@@ -214,6 +244,61 @@ def _detect_metal_gpu(env: dict[str, str]) -> str:
     return "Apple Silicon Metal GPU (MLX)"
 
 
+def _sample_rss_gb(pid: int | None) -> float | None:
+    if not pid or pid <= 0:
+        return None
+    try:
+        pr = subprocess.run(["ps", "-o", "rss=", "-p", str(pid)], capture_output=True, text=True, timeout=2)
+        if pr.returncode == 0 and pr.stdout.strip():
+            kb = int(pr.stdout.strip().split()[0])
+            if kb > 0:
+                return round(kb / (1024.0 * 1024.0), 2)
+    except Exception:
+        pass
+    return None
+
+
+def build_lora_command(
+    train_py: Path,
+    model: str,
+    data_dir: Path,
+    adapter_dir: Path,
+    iters: int,
+    batch_size: int,
+    lr: float,
+    lora_layers: int,
+    save_every: int,
+    seed: int,
+    fine_tune_type: str = "lora",
+    max_seq_length: int = 1024,
+    grad_accumulation_steps: int = 1,
+    resume_adapter_file: Path | None = None,
+) -> list[str]:
+    ft = fine_tune_type if fine_tune_type in ("lora", "dora", "full") else "lora"
+    cmd = [
+        str(train_py), "-m", "mlx_lm", "lora",
+        "--model", model,
+        "--train",
+        "--fine-tune-type", ft,
+        "--grad-checkpoint",
+        "--data", str(data_dir),
+        "--adapter-path", str(adapter_dir),
+        "--iters", str(iters),
+        "--batch-size", str(max(1, batch_size)),
+        "--learning-rate", str(lr),
+        "--num-layers", str(lora_layers),
+        "--max-seq-length", str(max(64, max_seq_length)),
+        "--grad-accumulation-steps", str(max(1, grad_accumulation_steps)),
+        "--steps-per-report", "1",
+        "--steps-per-eval", str(max(10, iters // 5)),
+        "--save-every", str(max(10, min(save_every, iters))),
+        "--seed", str(seed),
+    ]
+    if resume_adapter_file is not None and resume_adapter_file.is_file():
+        cmd.extend(["--resume-adapter-file", str(resume_adapter_file)])
+    return cmd
+
+
 def _now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -352,6 +437,7 @@ def prepare_and_repair_datasets(
     split_ratio: float,
     seed: int,
     max_rows: int,
+    min_valid: int = 2,
 ) -> dict[str, Any]:
     work_dir.mkdir(parents=True, exist_ok=True)
     src_files = _collect_dataset_files(dataset_path)
@@ -485,7 +571,8 @@ def prepare_and_repair_datasets(
 
     rng = random.Random(seed)
     rng.shuffle(records)
-    n_train = max(2, min(len(records) - 2, int(len(records) * split_ratio)))
+    target_valid = max(2, min(min_valid, len(records) // 2))
+    n_train = max(2, min(len(records) - target_valid, int(len(records) * split_ratio)))
     train_recs = records[:n_train]
     valid_recs = records[n_train:]
 
@@ -530,6 +617,9 @@ def main() -> int:
     ap.add_argument("--batch-size", type=int, default=1)
     ap.add_argument("--lr", type=float, default=1e-5)
     ap.add_argument("--lora-layers", type=int, default=8)
+    ap.add_argument("--fine-tune-type", choices=["lora", "dora", "full"], default="lora")
+    ap.add_argument("--max-seq-length", type=int, default=1024)
+    ap.add_argument("--grad-accumulation-steps", type=int, default=1)
     ap.add_argument("--save-every", type=int, default=50)
     ap.add_argument("--split", type=float, default=0.9)
     ap.add_argument("--seed", type=int, default=42)
@@ -540,9 +630,9 @@ def main() -> int:
     dataset_p = Path(args.dataset).expanduser().resolve()
 
     if args.repair_only:
-        out_dir = Path(args.adapter_path).expanduser().resolve() if args.adapter_path else (STUDIO_ROOT / "candidate" / "training" / "repaired_datasets" / (dataset_p.name + "_repaired"))
+        out_dir = Path(args.adapter_path).expanduser().resolve() if args.adapter_path else (DATA_ROOT / "training" / "repaired_datasets" / (dataset_p.name + "_repaired"))
         try:
-            report = prepare_and_repair_datasets(dataset_p, out_dir, args.split, args.seed, args.max_rows)
+            report = prepare_and_repair_datasets(dataset_p, out_dir, args.split, args.seed, args.max_rows, min_valid=max(2, args.batch_size))
             print(json.dumps(report, indent=2))
             return 0
         except Exception as exc:
@@ -632,7 +722,7 @@ def main() -> int:
     _write_progress(state)
 
     try:
-        rep = prepare_and_repair_datasets(dataset_p, work_dir, args.split, args.seed, args.max_rows)
+        rep = prepare_and_repair_datasets(dataset_p, work_dir, args.split, args.seed, args.max_rows, min_valid=max(2, args.batch_size))
         state.update({
             "dataset_files_count": rep["files_used"],
             "rows_repaired": rep["rows_repaired"],
@@ -754,25 +844,24 @@ def main() -> int:
         log_fh.write(f"\n--- Loop {loop_idx} / {loops} ---\n")
         log_fh.flush()
 
-        cmd = [
-            str(TRAIN_PY), "-m", "mlx_lm", "lora",
-            "--model", effective_model,
-            "--train",
-            "--grad-checkpoint",
-            "--data", str(work_dir),
-            "--adapter-path", str(adapter_p),
-            "--iters", str(args.iters),
-            "--batch-size", str(args.batch_size),
-            "--learning-rate", str(args.lr),
-            "--num-layers", str(args.lora_layers),
-            "--steps-per-report", "1",
-            "--steps-per-eval", str(max(10, args.iters // 5)),
-            "--save-every", str(max(10, min(args.save_every, args.iters))),
-            "--seed", str(args.seed + loop_idx - 1),
-        ]
+        effective_batch_size = max(1, min(args.batch_size, int(rep["train_rows"]), int(rep["valid_rows"])))
         resume_file = adapter_p / "adapters.safetensors"
-        if loop_idx > 1 and resume_file.is_file():
-            cmd.extend(["--resume-adapter-file", str(resume_file)])
+        cmd = build_lora_command(
+            train_py=TRAIN_PY,
+            model=effective_model,
+            data_dir=work_dir,
+            adapter_dir=adapter_p,
+            iters=args.iters,
+            batch_size=effective_batch_size,
+            lr=args.lr,
+            lora_layers=args.lora_layers,
+            save_every=args.save_every,
+            seed=args.seed + loop_idx - 1,
+            fine_tune_type=args.fine_tune_type,
+            max_seq_length=args.max_seq_length,
+            grad_accumulation_steps=args.grad_accumulation_steps,
+            resume_adapter_file=resume_file if loop_idx > 1 else None,
+        )
 
         active_proc = subprocess.Popen(
             cmd,
@@ -835,6 +924,9 @@ def main() -> int:
                 rem = max(0, total_steps - global_step)
                 pct = min(100.0, (global_step / max(1, total_steps)) * 100.0)
                 eta = (rem / it_s) if it_s > 0 else None
+                rss_gb = _sample_rss_gb(active_proc.pid)
+                prev_peak = state.get("peak_mem_gb")
+                peak_mem = max(prev_peak, rss_gb) if (prev_peak is not None and rss_gb is not None) else (rss_gb if rss_gb is not None else prev_peak)
                 state.update({
                     "status": "training",
                     "stage": f"Loop {loop_idx}/{loops} · Step {global_step} / {total_steps}",
@@ -845,6 +937,7 @@ def main() -> int:
                     "initial_train_loss": state["initial_train_loss"] if state["initial_train_loss"] is not None else round(loss, 4),
                     "it_per_sec": round(it_s, 3),
                     "tokens_per_sec": round(tok_s, 1),
+                    "peak_mem_gb": peak_mem,
                     "eta_seconds": round(eta, 1) if eta is not None else None,
                 })
             else:

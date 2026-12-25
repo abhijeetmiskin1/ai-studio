@@ -100,10 +100,16 @@ def normalize(row, schema):
     if schema == "prompt_completion":
         return {"prompt": row["prompt"].strip(), "completion": row["completion"].strip()}
     if schema == "instruction":
-        out = {"instruction": row["instruction"].strip(), "output": row["output"].strip()}
-        if isinstance(row.get("input"), str):
-            out["input"] = row["input"].strip()
-        return out
+        user_msg = row["instruction"].strip()
+        extra_in = row.get("input")
+        if isinstance(extra_in, str) and extra_in.strip():
+            user_msg = f"{user_msg}\n\n{extra_in.strip()}"
+        return {
+            "messages": [
+                {"role": "user", "content": user_msg},
+                {"role": "assistant", "content": row["output"].strip()},
+            ]
+        }
     return {"text": row["text"].strip()}
 
 
@@ -143,7 +149,7 @@ def main():
         dsid = "ds" + digest[:12]
         outdir = os.path.join(ROOT, "datasets", dsid)
         os.makedirs(outdir, exist_ok=True)
-        for name, subset in (("train.jsonl", train_rows), ("eval.jsonl", eval_rows)):
+        for name, subset in (("train.jsonl", train_rows), ("eval.jsonl", eval_rows), ("valid.jsonl", eval_rows)):
             with open(os.path.join(outdir, name), "w", encoding="utf-8") as fh:
                 for row in subset:
                     fh.write(json.dumps(row, sort_keys=True) + "\n")
@@ -155,6 +161,7 @@ def main():
             "split": args.split, "seed": args.seed, "created_at": utc(),
             "train_path": os.path.join(outdir, "train.jsonl"),
             "eval_path": os.path.join(outdir, "eval.jsonl"),
+            "valid_path": os.path.join(outdir, "valid.jsonl"),
         }
         with open(os.path.join(outdir, "manifest.json"), "w", encoding="utf-8") as fh:
             json.dump(manifest, fh, indent=2, sort_keys=True)

@@ -385,8 +385,9 @@ PYEOF
       OUTPATH="$train_out/result.json"
       train_env="${STUDIO}/environments/training/bin/mlx_lm.lora"
       [ -x "$train_env" ] || train_env="${STUDIO}/candidate/environments/training/bin/mlx_lm.lora"
+      [ -x "$train_env" ] || train_env="${HOME}/AppData/Ai studio/candidate/environments/training/bin/mlx_lm.lora"
       CMD=("$train_env"
-           --model "$tmodel" --train --data "$tdata"
+           --model "$tmodel" --train --grad-checkpoint --data "$tdata"
            --fine-tune-type "$method" --iters "$iters"
            --num-layers 2
            --batch-size "$bsize" --learning-rate "$lr"
@@ -911,7 +912,9 @@ run_job() {
   case "$RESULT_KIND" in
     training)
       if ls "${train_out}/adapters"/*.safetensors >/dev/null 2>&1; then
-        local loss_line; loss_line=$(grep -oE '[0-9]+\.[0-9]+ ▼' "$jlog" | tail -1 | tr -d ' ▼')
+        local loss_line
+        loss_line=$(grep -oE '[0-9]+\.[0-9]+ [▼▲]' "$jlog" | tail -1 | awk '{print $1}')
+        [ -n "$loss_line" ] || loss_line=$(grep -oE 'Train loss [0-9]+\.[0-9]+' "$jlog" | tail -1 | awk '{print $3}')
         jq -n --arg loss "$loss_line" --arg adapters "$train_out/adapters" \
           '{ok:true,workload:"training",loss:$loss,adapters:$adapters,source:"mlx-lm-lora"}' \
           > "$OUTPATH"

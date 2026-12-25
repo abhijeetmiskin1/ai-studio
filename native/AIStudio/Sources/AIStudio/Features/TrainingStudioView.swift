@@ -46,8 +46,7 @@ struct LocalTrainingProgressDTO: Codable, Sendable, Equatable {
     let error: String?
 
     static func readCurrent() -> LocalTrainingProgressDTO? {
-        let url = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("AppData/Ai studio/candidate/logs/training_progress.json")
+        let url = StudioPaths.logsRoot.appendingPathComponent("training_progress.json")
         guard let data = try? Data(contentsOf: url) else { return nil }
         let dec = JSONDecoder()
         dec.keyDecodingStrategy = .convertFromSnakeCase
@@ -59,8 +58,7 @@ struct LocalTrainingProgressDTO: Codable, Sendable, Equatable {
         if let p = path, !p.isEmpty {
             url = URL(fileURLWithPath: p)
         } else {
-            url = FileManager.default.homeDirectoryForCurrentUser
-                .appendingPathComponent("AppData/Ai studio/candidate/logs/training_live.log")
+            url = StudioPaths.logsRoot.appendingPathComponent("training_live.log")
         }
         guard let text = try? String(contentsOf: url, encoding: .utf8), !text.isEmpty else {
             return "No training log file yet."
@@ -235,12 +233,26 @@ struct TrainingStudioView: View {
         StudioPaths.dataRoot.path
     }
 
+    private var resolvedTrainingPythonPath: String? {
+        let fm = FileManager.default
+        let candidates = [
+            StudioPaths.environmentsRoot.appendingPathComponent("training/bin/python").path,
+            NSHomeDirectory() + "/AppData/Ai studio/candidate/environments/training/bin/python",
+        ]
+        return candidates.first { fm.isExecutableFile(atPath: $0) }
+    }
+
     private var runtimeAvailable: Bool {
-        FileManager.default.isExecutableFile(atPath: studioRoot + "/candidate/environments/training/bin/python")
+        resolvedTrainingPythonPath != nil
     }
 
     private var kaggleCliAvailable: Bool {
-        FileManager.default.isExecutableFile(atPath: studioRoot + "/candidate/environments/kaggle/bin/kaggle")
+        let fm = FileManager.default
+        let candidates = [
+            StudioPaths.environmentsRoot.appendingPathComponent("kaggle/bin/kaggle").path,
+            NSHomeDirectory() + "/AppData/Ai studio/candidate/environments/kaggle/bin/kaggle",
+        ]
+        return candidates.contains { fm.isExecutableFile(atPath: $0) }
     }
 
     private var localMLXModels: [LocalModelEntry] {
@@ -272,7 +284,7 @@ struct TrainingStudioView: View {
         let fm = FileManager.default
         let home = NSHomeDirectory()
         let roots: [(path: String, source: String, maxDepth: Int)] = [
-            (studioRoot + "/ExternalModels/LLM", "ExternalModels", 3),
+            (StudioPaths.externalModelsRoot.appendingPathComponent("LLM").path, "ExternalModels", 3),
             (home + "/.lmstudio/models", "LM Studio", 4),
             (home + "/.cache/lm-studio/models", "LM Studio", 4),
             (studioRoot + "/staging", "Staging", 3),
@@ -547,7 +559,7 @@ struct TrainingStudioView: View {
             return "—"
         }()
         let loopLabel = "\(tp.currentLoop ?? 1) / \(tp.totalLoops ?? 1)"
-        let resolvedLogPath = tp.logFile ?? (studioRoot + "/candidate/logs/training_live.log")
+        let resolvedLogPath = tp.logFile ?? StudioPaths.logsRoot.appendingPathComponent("training_live.log").path
 
         return SectionCard(
             title: alive ? "Current Model Training Status — RUNNING" : (succeeded ? "Training Complete — SUCCESS" : "Current Model Training Status — \(tp.status.uppercased())"),
@@ -1166,11 +1178,10 @@ struct TrainingStudioView: View {
         let ds = datasetPath.trimmingCharacters(in: .whitespacesAndNewlines)
         if adapterPath.trimmingCharacters(in: .whitespaces).isEmpty {
             let stamp = Int(Date().timeIntervalSince1970)
-            adapterPath = studioRoot + "/candidate/training/adapters/mlx_run_\(stamp)"
+            adapterPath = StudioPaths.trainingRoot.appendingPathComponent("adapters/mlx_run_\(stamp)").path
         }
-        let runner = studioRoot + "/scripts/local_mlx_train_runner.py"
-        let trainingPy = studioRoot + "/candidate/environments/training/bin/python"
-        let pyExec = FileManager.default.isExecutableFile(atPath: trainingPy) ? trainingPy : "/usr/bin/python3"
+        let runner = StudioPaths.scriptsRoot.appendingPathComponent("local_mlx_train_runner.py").path
+        let pyExec = resolvedTrainingPythonPath ?? "/usr/bin/python3"
         let outAdapter = adapterPath
         let loops = trainLoops
         let steps = trainSteps
@@ -1181,10 +1192,13 @@ struct TrainingStudioView: View {
         let sp = Double(split) / 100.0
         let sd = seed
         let mr = maxRows
+        let fineTuneType = (preset == .smallSFT) ? "full" : "lora"
 
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: pyExec)
         var childEnv = ProcessInfo.processInfo.environment
+        childEnv["AI_STUDIO_ROOT"] = StudioPaths.dataRoot.path
+        childEnv["AI_STUDIO_TRAIN_PYTHON"] = pyExec
         childEnv["HF_HUB_DISABLE_TELEMETRY"] = "1"
         childEnv["WANDB_DISABLED"] = "true"
         childEnv["DO_NOT_TRACK"] = "1"
@@ -1192,11 +1206,15 @@ struct TrainingStudioView: View {
             childEnv["HF_TOKEN"] = hfToken
         }
         proc.environment = childEnv
+        let errPipe = Pipe()
+        proc.standardError = errPipe
         proc.arguments = [
             runner,
             "--model", model,
             "--dataset", ds,
             "--adapter-path", outAdapter,
+            "--fine-tune-type", fineTuneType,
+            "--max-seq-length", "1024",
             "--loops", String(loops),
             "--iters", String(steps),
             "--lr", lr,
@@ -1207,9 +1225,23 @@ struct TrainingStudioView: View {
             "--seed", String(sd),
             "--max-rows", String(mr),
         ]
+        proc.terminationHandler = { finished in
+            let status = finished.terminationStatus
+            guard status != 0 else { return }
+            let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
+            let errText = String(data: errData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            Task { @MainActor in
+                let latest = LocalTrainingProgressDTO.readCurrent()
+                if latest == nil || latest?.active == false {
+                    let snippet = errText.isEmpty ? "exit code \(status)" : PluginKeychainStore.redactSecrets(String(errText.suffix(400)))
+                    prepareError = "Local MLX trainer exited early: \(snippet)"
+                    trainNotice = nil
+                }
+            }
+        }
         do {
             try proc.run()
-            trainNotice = "Started MLX LoRA training on Apple Silicon Metal GPU (\(loops) loop\(loops == 1 ? "" : "s") × \(steps) steps = \(loops * steps) total)"
+            trainNotice = "Started MLX \(fineTuneType.uppercased()) training on Apple Silicon Metal GPU (\(loops) loop\(loops == 1 ? "" : "s") × \(steps) steps = \(loops * steps) total)"
         } catch {
             prepareError = "Failed to launch local MLX trainer: \(PluginKeychainStore.redactSecrets(error.localizedDescription))"
         }
@@ -1222,8 +1254,7 @@ struct TrainingStudioView: View {
         if let pid = tp.pid, pid > 0 {
             _ = Darwin.kill(pid, SIGTERM)
         }
-        let progressURL = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("AppData/Ai studio/candidate/logs/training_progress.json")
+        let progressURL = StudioPaths.logsRoot.appendingPathComponent("training_progress.json")
         if let data = try? Data(contentsOf: progressURL),
            var obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
             obj["active"] = false
@@ -1294,7 +1325,7 @@ struct TrainingStudioView: View {
                 if let match = registeredDatasets.first(where: { $0.localCachePath == local }) {
                     datasetHash = match.contentSha256
                 }
-                setAutoAdapterPath(studioRoot + "/candidate/training/adapters/" + URL(fileURLWithPath: local).lastPathComponent)
+                setAutoAdapterPath(StudioPaths.trainingRoot.appendingPathComponent("adapters/" + URL(fileURLWithPath: local).lastPathComponent).path)
             }
         } catch {
             prepareError = error.localizedDescription
@@ -1553,7 +1584,7 @@ struct TrainingStudioView: View {
         panel.canChooseFiles = true
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
-        let extLLM = URL(fileURLWithPath: studioRoot + "/ExternalModels/LLM")
+        let extLLM = StudioPaths.externalModelsRoot.appendingPathComponent("LLM")
         if FileManager.default.fileExists(atPath: extLLM.path) {
             panel.directoryURL = extLLM
         }
@@ -1579,7 +1610,7 @@ struct TrainingStudioView: View {
         if panel.runModal() == .OK, let url = panel.url {
             datasetPath = url.path
             repairReport = nil
-            setAutoAdapterPath(studioRoot + "/candidate/training/adapters/" + url.lastPathComponent)
+            setAutoAdapterPath(StudioPaths.trainingRoot.appendingPathComponent("adapters/" + url.lastPathComponent).path)
         }
     }
 
@@ -1592,12 +1623,13 @@ struct TrainingStudioView: View {
         trainNotice = nil
         defer { repairingDataset = false }
 
-        let runner = studioRoot + "/scripts/local_mlx_train_runner.py"
-        let trainingPy = studioRoot + "/candidate/environments/training/bin/python"
-        let pyExec = FileManager.default.isExecutableFile(atPath: trainingPy) ? trainingPy : "/usr/bin/python3"
+        let runner = StudioPaths.scriptsRoot.appendingPathComponent("local_mlx_train_runner.py").path
+        let pyExec = resolvedTrainingPythonPath ?? "/usr/bin/python3"
+        let dataRootPath = StudioPaths.dataRoot.path
         let args = [
             runner,
             "--dataset", ds,
+            "--batch-size", String(batchSize),
             "--split", String(Double(split) / 100.0),
             "--seed", String(seed),
             "--max-rows", String(maxRows),
@@ -1606,6 +1638,9 @@ struct TrainingStudioView: View {
         let result: (code: Int32, stdout: Data, stderr: String) = await Task.detached(priority: .userInitiated) {
             let process = Process()
             process.executableURL = URL(fileURLWithPath: pyExec)
+            var env = ProcessInfo.processInfo.environment
+            env["AI_STUDIO_ROOT"] = dataRootPath
+            process.environment = env
             process.arguments = args
             let outPipe = Pipe()
             let errPipe = Pipe()
@@ -1666,7 +1701,7 @@ struct TrainingStudioView: View {
                                     datasetPath = p
                                     datasetHash = ds.contentSha256
                                     repairReport = nil
-                                    setAutoAdapterPath(studioRoot + "/candidate/training/adapters/" + ds.datasetId)
+                                    setAutoAdapterPath(StudioPaths.trainingRoot.appendingPathComponent("adapters/" + ds.datasetId).path)
                                 } label: {
                                     let sizeStr = ds.totalBytes > 0 ? " · \(ByteCountFormatter.string(fromByteCount: Int64(ds.totalBytes), countStyle: .file))" : ""
                                     Text("\(ds.name) (\(ds.totalRows) rows\(sizeStr))")
@@ -1716,7 +1751,7 @@ struct TrainingStudioView: View {
                                 datasetPath = p
                                 datasetHash = ds.contentSha256
                                 repairReport = nil
-                                setAutoAdapterPath(studioRoot + "/candidate/training/adapters/" + ds.datasetId)
+                                setAutoAdapterPath(StudioPaths.trainingRoot.appendingPathComponent("adapters/" + ds.datasetId).path)
                             } label: {
                                 let shortName = ds.name.components(separatedBy: "/").last ?? ds.name
                                 Text("\(shortName) (\(ds.totalRows) rows)")
@@ -1972,8 +2007,7 @@ struct TrainingStudioView: View {
     @MainActor
     private func buildManifest() async {
         prepareError = nil
-        let root = StudioPaths.dataRoot
-        let tool = root.appendingPathComponent("scripts/training_workflow.py")
+        let tool = StudioPaths.scriptsRoot.appendingPathComponent("training_workflow.py")
         let validationSplit = Double(100 - split) / 100.0
         let normalized = Self.manifestSafeModelID(baseModel)
         var args = [
@@ -2084,32 +2118,30 @@ private enum TrainingResource: String, CaseIterable, Identifiable, Hashable {
         case .kaggleGPU, .colabGPU:
             return [
                 "nurdich/Qwen3.8-9B-Distill-uncensored-heretic",
+                "unsloth/gemma-4-E4B-it-unsloth-bnb-4bit",
+                "unsloth/Qwen3.5-9B-unsloth-bnb-4bit",
                 "unsloth/Qwen3-8B-unsloth-bnb-4bit",
-                "unsloth/Qwen2.5-7B-Instruct-bnb-4bit",
                 "unsloth/Qwen2.5-Coder-7B-Instruct-bnb-4bit",
-                "unsloth/gemma-2-9b-it-bnb-4bit",
-                "unsloth/Llama-3.1-8B-Instruct-bnb-4bit",
-                "unsloth/Llama-3.2-3B-Instruct-bnb-4bit",
             ]
         case .kaggleCPU, .colabCPU:
             return [
+                "LiquidAI/LFM2.5-1.2B-Instruct",
+                "Qwen/Qwen3-1.7B",
                 "Qwen/Qwen2.5-0.5B-Instruct",
-                "Qwen/Qwen2.5-1.5B-Instruct",
-                "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
             ]
         case .thisMac:
             return [
                 "nurdich/Qwen3.8-9B-Distill-uncensored-heretic",
-                "mlx-community/Qwen2.5-7B-Instruct-4bit",
-                "mlx-community/Qwen2.5-3B-Instruct-4bit",
-                "mlx-community/Llama-3.2-3B-Instruct-4bit",
-                "mlx-community/gemma-2-9b-it-4bit",
+                "mlx-community/gemma-4-e4b-it-4bit",
+                "mlx-community/Qwen3.5-9B-4bit",
+                "mlx-community/Qwen3-8B-4bit",
+                "mlx-community/LFM2.5-1.2B-Instruct-4bit",
             ]
         case .modelScopeGPU, .modelScopeCPU:
             return [
-                "Qwen/Qwen2.5-7B-Instruct",
+                "Qwen/Qwen3.5-9B",
+                "Qwen/Qwen3-8B",
                 "Qwen/Qwen2.5-Coder-7B-Instruct",
-                "Qwen/Qwen2.5-3B-Instruct",
             ]
         }
     }
