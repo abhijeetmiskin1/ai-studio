@@ -1,6 +1,7 @@
 #!/bin/bash
 # Build a self-contained, multi-user macOS AI Studio.app and distributable DMG.
 set -euo pipefail
+export COPYFILE_DISABLE=1
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "${SCRIPT_DIR}/.." && pwd)"

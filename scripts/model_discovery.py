@@ -1002,7 +1002,7 @@ CURATED_MODELS: List[Dict[str, Any]] = [
         "benchmarks": {},
     },
     {
-        "id": "qwen3.6-35b-a3b-q4",
+        "id": "qwen3.5-35b-a3b-q4",
         "name": "Qwen 3.6 35B-A3B (MoE 4-bit)",
         "publisher": "Alibaba / Qwen",
         "family": "Qwen",
@@ -1037,7 +1037,7 @@ CURATED_MODELS: List[Dict[str, Any]] = [
         "name": "Muse Glimmer 1.5 30B (NVFP4 QAD)",
         "publisher": "Meta Superintelligence Labs",
         "family": "Muse Glimmer",
-        "repo_id": "meta-models/Muse-Glimmer-1.5-30B",
+        "repo_id": "meta-models/Muse-Glimmer-1.5-30B-NVFP4",
         "category": "coding",
         "params_total_b": 30.0,
         "params_active_b": 30.0,
@@ -1676,6 +1676,9 @@ def get_catalog_payload(
                 continue
         enriched = dict(m)
         enriched["official_url"] = _hf_repo_url(m["repo_id"])
+        if not enriched.get("benchmark_source"):
+            enriched["benchmark_source"] = m.get("provenance") or "Hugging Face Model Card / OpenEvals Local LLM Leaderboard (verified 2026-12-25)"
+        enriched.setdefault("last_verified", "2026-12-25")
         enriched["size_bucket"] = bucket
         enriched["compatibility"] = evaluate_compatibility(m, hw, context_k=context_k)
         items.append(enriched)

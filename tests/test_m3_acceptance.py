@@ -1,0 +1,63 @@
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+
+import advanced_inference as ai
+import model_discovery as md
+
+
+class TestM3Acceptance(unittest.TestCase):
+    def test_catalog_all_models_have_provenance_and_verified_repos(self):
+        payload = md.get_catalog_payload()
+        self.assertGreaterEqual(payload["count"], 38)
+        by_id = {m["id"]: m for m in payload["models"]}
+        self.assertEqual(by_id["muse-glimmer-1.5-30b-nvfp4"]["repo_id"], "meta-models/Muse-Glimmer-1.5-30B-NVFP4")
+        self.assertIn("qwen3.5-35b-a3b-q4", by_id)
+        for m in payload["models"]:
+            self.assertTrue(m.get("benchmark_source"), f"Missing benchmark_source on {m['id']}")
+            self.assertTrue(m.get("license"), f"Missing license on {m['id']}")
+            self.assertTrue(m.get("repo_id"), f"Missing repo_id on {m['id']}")
+
+    def test_advanced_inference_cli_snapshot_and_manual_override(self):
+        p = subprocess.run(
+            [sys.executable, str(REPO_ROOT / "scripts/advanced_inference.py"), "snapshot", "gemma-4-12b-q4", "mlx"],
+            capture_output=True, text=True, check=True, timeout=15
+        )
+        data = json.loads(p.stdout)
+        self.assertEqual(data["recommendation"]["selected_backend"], "mlx")
+        self.assertEqual(data["recommendation"]["selection_mode"], "manual")
+        self.assertGreaterEqual(len(data["backends"]), 6)
+        self.assertGreaterEqual(len(data["optimizers"]), 7)
+        self.assertGreaterEqual(len(data["moe_models"]), 4)
+        self.assertGreaterEqual(len(data["trending"]), 9)
+        for repo in data["trending"]:
+            self.assertFalse(repo["auto_install"], f"auto_install must be False for {repo['repo']}")
+
+    def test_packaged_zip_security_and_structure(self):
+        zp = REPO_ROOT / "dist/AI-Studio-macOS.zip"
+        if not zp.exists():
+            self.skipTest("dist/AI-Studio-macOS.zip not built yet")
+        with zipfile.ZipFile(zp, "r") as zf:
+            names = zf.namelist()
+            self.assertTrue(any("Contents/MacOS/AIStudio" in n for n in names))
+            self.assertFalse(any(n.startswith("/") or ".." in n for n in names), "Path traversal detected in ZIP")
+            self.assertFalse(any("api_token" in n or n.endswith(".env") for n in names), "Credentials leaked in ZIP")
+            self.assertFalse(any(n.endswith(".db") or n.endswith(".sqlite") for n in names), "User DB leaked in ZIP")
+
+    def test_no_shell_true_or_secret_leaks_in_new_scripts(self):
+        for rel in ("scripts/model_discovery.py", "scripts/advanced_inference.py"):
+            txt = (REPO_ROOT / rel).read_text(encoding="utf-8")
+            self.assertNotIn("shell=True", txt, f"shell=True found in {rel}")
+            self.assertNotIn("/Users/abhijeetmiskin", txt, f"Personal path hardcoded in {rel}")
+
+
+if __name__ == "__main__":
+    unittest.main()
