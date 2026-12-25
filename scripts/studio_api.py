@@ -38,6 +38,8 @@ for _p in (_SCRIPT_DIR, _DEFAULT_STUDIO, _REPO_ROOT):
 import router as studio_router
 import model_estimation as model_est
 import studio_diagnostics
+import model_discovery
+import advanced_inference
 
 HOST = "127.0.0.1"
 REMOTE_ENABLED = os.environ.get("AI_STUDIO_REMOTE_ENABLED", "0") == "1"
@@ -1734,6 +1736,66 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                         "storage": read_json(STUDIO + "/logs/storage.json", {}),
                                         "disk": disk()})
 
+        if path == "/api/hardware/profile":
+            if self.scope_denied("status:read"): return
+            return self.send_json(200, {"ok": True, "hardware": model_discovery.detect_hardware_profile()})
+
+        if path == "/api/discovery/catalog":
+            if self.scope_denied("status:read"): return
+            return self.send_json(200, {"ok": True, **model_discovery.get_catalog_payload()})
+
+        if path == "/api/discovery/search":
+            if self.scope_denied("status:read"): return
+            q = self.param("q", "").strip()
+            limit = self.int_param("limit", 20, 1, 50)
+            pipeline = self.param("pipeline", "").strip()
+            res = model_discovery.search_hf_live(query=q, limit=limit, filter_tag=pipeline)
+            return self.send_json(200, {"ok": True, **res})
+
+        if path == "/api/discovery/variants":
+            if self.scope_denied("status:read"): return
+            repo_id = self.param("repo", "").strip()
+            if not repo_id or "/" not in repo_id or not valid_model(repo_id):
+                return self.send_json(400, {"ok": False, "error": "valid repo=owner/name required"})
+            res = model_discovery.resolve_repo_variants(repo_id)
+            return self.send_json(200, {"ok": True, **res})
+
+        if path == "/api/advanced/backends":
+            if self.scope_denied("status:read"): return
+            hw = model_discovery.detect_hardware_profile()
+            return self.send_json(200, {
+                "ok": True,
+                "hardware": hw,
+                "magnitude": advanced_inference.MagnitudeAdapter().detect_installation(),
+                "backends": advanced_inference.get_backend_capability_matrix(hw),
+            })
+
+        if path == "/api/advanced/recommend":
+            if self.scope_denied("status:read"): return
+            mid = self.param("model_id", "gemma-4-12b-q4").strip()
+            override = self.param("backend", "").strip() or None
+            return self.send_json(200, {
+                "ok": True,
+                "recommendation": advanced_inference.recommend_backend_for_model(mid, manual_override=override),
+            })
+
+        if path == "/api/advanced/optimizers":
+            if self.scope_denied("status:read"): return
+            return self.send_json(200, {"ok": True, "optimizers": advanced_inference.get_optimization_registry()})
+
+        if path == "/api/advanced/moe":
+            if self.scope_denied("status:read"): return
+            return self.send_json(200, {"ok": True, "moe_models": advanced_inference.MOE_CATALOG})
+
+        if path == "/api/advanced/trending":
+            if self.scope_denied("status:read"): return
+            return self.send_json(200, {"ok": True, "repositories": advanced_inference.TRENDING_REPOS})
+
+        if path == "/api/advanced/lab/candidates":
+            if self.scope_denied("status:read"): return
+            mid = self.param("model_id", "gemma-4-12b-q4").strip()
+            return self.send_json(200, {"ok": True, **advanced_inference.build_lab_candidates(mid)})
+
         if path.startswith("/api/job-output/"):
             if self.scope_denied("jobs:read"): return
             jid = path[len("/api/job-output/"):]
@@ -2150,6 +2212,24 @@ class Handler(http.server.BaseHTTPRequestHandler):
             c.commit()
             c.close()
             return self.send_json(200, {"ok": True})
+
+        if path == "/api/advanced/lab/benchmark":
+            if self.scope_denied("models:manage"): return
+            body = self.body() or {}
+            mid = str(body.get("model_id") or "").strip() or None
+            trials = max(1, min(5, int(body.get("trials") or 3)))
+            max_tok = max(16, min(256, int(body.get("max_tokens") or 96)))
+            port = int(body.get("port") or 1234)
+            res = advanced_inference.run_live_local_benchmark(model_id=mid, trials=trials, max_tokens=max_tok, port=port)
+            return self.send_json(200, {"ok": res.get("status") == "PASS", **res})
+
+        if path == "/api/advanced/lab/profiles":
+            if self.scope_denied("models:manage"): return
+            body = self.body() or {}
+            if not body.get("name"):
+                return self.send_json(400, {"ok": False, "error": "profile name required"})
+            saved = advanced_inference.save_optimization_profile(body)
+            return self.send_json(201, {"ok": True, "profile": saved})
 
         if path == "/api/mode":
             if self.scope_denied("models:manage"): return

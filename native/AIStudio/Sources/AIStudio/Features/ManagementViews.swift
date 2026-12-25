@@ -11,14 +11,21 @@ struct DownloadsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 WorkspaceHeroHeader(
-                    title: "Downloads & Storage",
-                    subtitle: "Hugging Face cache inventory & local disk footprint snapshot",
+                    title: "Downloads & Model Hub",
+                    subtitle: "Download top models for Text, Coding, Image, Video, Voice, Transcription, Music & 3D by size range and Mac RAM",
                     symbol: "arrow.down.circle.fill",
                     colors: [Theme.vizBlue, Theme.vizCyan],
                     badge: "\(downloads.count) cached"
                 ) {
                     Button(refreshing ? "Refreshing…" : "Refresh snapshot") { refresh() }
                         .buttonStyle(QuietButtonStyle()).disabled(refreshing)
+                }
+
+                TopHFRecommendationsSection()
+
+                AllModelsDownloadHubView {
+                    refresh()
+                    Task { await state.refresh(full: true) }
                 }
 
                 SectionCard(title: "Model cache") {

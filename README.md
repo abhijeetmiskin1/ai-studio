@@ -1,44 +1,49 @@
-# AI Studio for macOS
+# AI Studio (macOS)
 
-A native SwiftUI control center and local AI workspace for Apple Silicon Macs. Run local LLMs, vision, speech, image, music, RAG, and coding agents through a memory-aware scheduler and OpenAI/Anthropic-compatible local gateway.
+**Local-first, hardware-aware multimodal AI workstation for macOS.**
 
-## Features
+AI Studio combines a native SwiftUI desktop application with a loopback-only Python orchestration backend so you can discover, compare, download, optimize, and run open-weight LLMs, vision-language models, image/video/audio/music/3D generators, and embeddings on your own Mac—without cloud lock-in.
 
-- **Live Models & Instant Local Import**: Import `.gguf` files or MLX / Safetensors folders directly into `~/.lmstudio/models/local-imports/` with automatic disk discovery and lease-aware load/unload.
-- **Managed Local API Gateway (`127.0.0.1:17817/v1`)**: OpenAI (`/v1/chat/completions`, `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/models`) and Anthropic (`/v1/messages`) compatible local endpoint for Claude Code, Cursor, ZCode, Vantage, and any OpenAI SDK client.
-- **Multi-User Ready**: Zero hardcoded user paths. Each macOS user account automatically initializes isolated state under `~/Library/Application Support/AI Studio/`.
-- **Loopback-Only Security**: Services bind strictly to `127.0.0.1` by default, with `0600` bearer tokens and macOS Keychain storage.
+## Key Capabilities
 
-## Requirements
+- **Model Intelligence & Benchmarks (`Model Intelligence` workspace)**: Interactive Intelligence vs. Model Size charts (`SwiftUI Charts`) with Pareto frontier overlay, 2–5 model side-by-side comparison, live Hugging Face Hub discovery, and strict benchmark provenance badges (`Official benchmark`, `Independent evaluation`, `Community evaluation`, `Vendor-reported`, `Not evaluated`).
+- **11-Bucket Universal Model Download Center**: Granular size categories (`0–2 GB` through `64 GB+`) across Text/LLM, Vision, Image, Video, Audio/Voice, Music, 3D, and Embeddings with **Download, Pause, Resume, Cancel, Retry, Verify Integrity, Remove, Open in Finder**, custom destination folder selection, and persistent queue state.
+- **Hardware & Runtime Compatibility Engine**: Live detection of Apple Silicon chip, macOS version, unified memory, free disk space, and 7 local inference runtimes (LM Studio, Ollama, MLX, llama.cpp, ComfyUI, MFlux, Magnitude) with 6-state compatibility classification (`Optimal`, `Compatible`, `Tight`, `Heavy / Offload`, `Unsupported`, `Missing Runtime`).
+- **Multimodal Local Studios & Verified Export**: Chat (streaming + web/URL/PDF/calculator/knowledge tools), Image Studio (Z-Image Turbo Q4 & FLUX.2 Klein 4B), Video Studio, Voice & Transcription, Music Studio, 3D Studio, Dataset Lab, Training Studio, and verified `NSSavePanel` export (`Markdown`, `TXT`, `JSON`, `HTML`, `PNG`, `JPEG`, `TIFF`, media files).
+- **First-Run Onboarding & Experience Modes**: 4-step Setup Wizard with hardware detection, Beginner/Advanced UI mode toggle, and starter model recommendations.
+- **Privacy & Loopback-Only Architecture**: Studio API (`127.0.0.1:17802`) and Managed Gateway (`127.0.0.1:17817`) bind exclusively to loopback by default. No telemetry or cloud routing.
 
-- macOS 14.0 (Sonoma) or later on Apple Silicon (arm64)
-- Python 3 (macOS system or Homebrew `python3`) and `jq` (`brew install jq`)
-- [LM Studio](https://lmstudio.ai) installed in `/Applications/LM Studio.app` (open once to enable the `lms` CLI at `~/.lmstudio/bin/lms`)
-
-## Download & Install
-
-1. Download **`AI-Studio-macOS.dmg`** from GitHub Releases.
-2. Open the DMG and drag **AI Studio.app** into **Applications**.
-3. Launch **AI Studio** from Applications (on first launch, right-click -> **Open** if unsigned/ad-hoc signed).
-4. Open **Live Models** -> **Add Model** to import any `.gguf` file or MLX folder, then click **Load**.
-
-## Build from Source & Package Release DMG
+## Quick Start
 
 ```bash
 git clone <your-repo-url>
-cd ai-studio
-./scripts/package_release.sh
+cd "Ai studio"
+cp .env.example .env
+# Build and package the native macOS app
+bash scripts/package_release.sh
 ```
 
-This builds the SwiftUI release binary, bundles the backend scripts and resources into `dist/AI Studio.app`, codesigns it, and generates `dist/AI-Studio-macOS.dmg` ready for distribution.
+Or download the latest packaged macOS release (`AI-Studio-macOS.zip`) from Releases, verify its SHA-256 checksum against `SHA256SUMS.txt`, unzip `AI Studio.app` into `/Applications`, and launch it.
 
-## Data Locations
+## Documentation
 
-| Path | Purpose |
-| --- | --- |
-| `~/Library/Application Support/AI Studio/` | Per-user config, SQLite job registry, API tokens, logs, and generated outputs |
-| `~/.lmstudio/models/` | Local GGUF and MLX model weights (including `local-imports/`) |
+- [Installation Guide](docs/INSTALLATION.md)
+- [Quickstart Guide](docs/QUICKSTART.md)
+- [Feature Overview](docs/FEATURES.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Model Discovery & Benchmarks](docs/MODEL_DISCOVERY.md)
+- [Universal Model Downloads](docs/MODEL_DOWNLOADS.md)
+- [Supported Models](docs/SUPPORTED_MODELS.md)
+- [Hardware Compatibility](docs/HARDWARE_COMPATIBILITY.md)
+- [Inference Engines](docs/INFERENCE_ENGINES.md)
+- [Multimodal Generation](docs/MULTIMODAL_GENERATION.md)
+- [Troubleshooting](docs/TROUBLESHOOTING.md)
+- [Security Policy](SECURITY.md)
+- [Privacy Policy](PRIVACY.md)
+- [Contributing](CONTRIBUTING.md)
+- [Third-Party Notices](THIRD_PARTY_NOTICES.md)
+- [Changelog](CHANGELOG.md)
 
 ## License
 
-MIT License — see [LICENSE](LICENSE).
+AI Studio application source code is open-source (see `LICENSE`). Downloaded model weights and external inference runtimes retain their own respective licenses (e.g., Apache 2.0, MIT, Gemma Terms, Llama Community License); always review each model's license before commercial use.

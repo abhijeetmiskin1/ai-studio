@@ -349,6 +349,10 @@ struct DeveloperView: View {
                     ]
                 )
 
+                SectionModelDownloadCard(category: .coding) {
+                    Task { await state.refresh(full: true) }
+                }
+
                 SectionCard {
                     TextEditor(text: $task).font(.system(size: 12)).frame(height: 70)
                         .scrollContentBackground(.hidden).padding(7)

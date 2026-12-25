@@ -62,6 +62,12 @@ struct VideoStudioView: View {
                     }
                 }
 
+                SectionModelDownloadCard(category: .video) {
+                    fastMetalReady = Self.fastMetalAssetsPresent()
+                    ltxReady = Self.ltxAssetsPresent()
+                    Task { await state.refresh(full: true) }
+                }
+
                 SectionCard(title: "Prompt", subtitle: "Describe motion, subject and camera") {
                     TextEditor(text: $prompt)
                         .font(.system(size: 12))
@@ -143,8 +149,8 @@ struct VideoStudioView: View {
 
     /// All FastMetal weights the runner needs before it can start.
     private static func fastMetalAssetsPresent() -> Bool {
-        let base = StudioFiles.home
-            .appendingPathComponent("AppData/Ai studio/ExternalModels/Video/FastMetal-5B-QAD")
+        let base = StudioPaths.externalModelsRoot
+            .appendingPathComponent("Video/FastMetal-5B-QAD")
         let required = [
             "mlx_dit.safetensors",
             "vae/diffusion_pytorch_model.safetensors",
@@ -160,8 +166,8 @@ struct VideoStudioView: View {
 
     /// LTX needs its transformer + VAE weights, not just the text encoder.
     private static func ltxAssetsPresent() -> Bool {
-        let base = StudioFiles.home
-            .appendingPathComponent("AppData/Ai studio/ExternalModels/Video/LTX-Video-0.9.5")
+        let base = StudioPaths.externalModelsRoot
+            .appendingPathComponent("Video/LTX-Video-0.9.5")
         let fm = FileManager.default
         guard fm.fileExists(atPath: base.appendingPathComponent("model_index.json").path),
               fm.fileExists(atPath: base.appendingPathComponent("vae/config.json").path)
@@ -258,6 +264,12 @@ struct ThreeDStudioView: View {
                     Button("Open Compute Fabric") { state.workspace = .compute }
                         .buttonStyle(QuietButtonStyle())
                 }
+
+                SectionModelDownloadCard(category: .threeD) {
+                    registry.loadIfNeeded()
+                    Task { await state.refresh(full: true) }
+                }
+
                 if items.isEmpty {
                     SectionCard(title: "No 3D models", subtitle: "Install Hunyuan3D or TRELLIS") {
                         Text("No image-to-3D models are registered.")
