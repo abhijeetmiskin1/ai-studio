@@ -467,15 +467,13 @@ actor ServiceManager {
     }
 
     func magnitudeUp() async -> Bool {
-        var req = URLRequest(url: magnitudeHealth)
-        req.timeoutInterval = 1.5
+        let req = magnitudeRequest(url: magnitudeHealth, timeout: 1.5)
         if let (_, resp) = try? await URLSession.shared.data(for: req),
            let code = (resp as? HTTPURLResponse)?.statusCode,
            (200...399).contains(code) {
             return true
         }
-        var baseReq = URLRequest(url: magnitudeBase)
-        baseReq.timeoutInterval = 1.5
+        let baseReq = magnitudeRequest(url: magnitudeBase, timeout: 1.5)
         if let (_, resp) = try? await URLSession.shared.data(for: baseReq),
            let code = (resp as? HTTPURLResponse)?.statusCode,
            (200...399).contains(code) {

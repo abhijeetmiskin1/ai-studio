@@ -59,11 +59,11 @@ struct BackendCapability: Decodable, Identifiable, Sendable {
     let supportedQuantizations: [String]
     let requiredMlxVersion: String
     let requiredMacosVersion: String
-    let supportedHardware: [String]
+    let supportedHardware: String
     let contextLimitations: String
-    let kvCacheQuantSupport: String
+    let kvCacheQuantSupport: Bool
     let promptCaching: Bool
-    let speculativeDecoding: String
+    let speculativeDecoding: Bool
     let moeDiskStreaming: Bool
     let visionSupport: Bool
     let performanceProfile: String
@@ -155,7 +155,7 @@ struct TrendingRepoItem: Decodable, Identifiable, Sendable {
     let category: String
     let license: String
     let approxStars: String
-    let platforms: [String]
+    let platforms: String
     let reviewStatus: String
     let securityStatus: String
     let autoInstall: Bool
@@ -644,7 +644,7 @@ struct OptimizationLabView: View {
                         pill(b.running ? "Running" : (b.installed ? "Installed" : "Not Installed"),
                              color: b.running ? Theme.success : (b.installed ? Theme.accent : Theme.textTertiary))
                     }
-                    Text("\(b.performanceProfile) · macOS \(b.requiredMacosVersion) · KV: \(b.kvCacheQuantSupport) · Speculative: \(b.speculativeDecoding)")
+                    Text("\(b.performanceProfile) · macOS \(b.requiredMacosVersion) · KV Quant: \(b.kvCacheQuantSupport ? "Yes" : "No") · Speculative: \(b.speculativeDecoding ? "Yes" : "No")")
                         .font(.system(size: 11))
                         .foregroundStyle(Theme.textSecondary)
                     HStack(spacing: 8) {
@@ -908,7 +908,7 @@ struct OptimizationLabView: View {
                         pill(item.securityStatus, color: Theme.success)
                         pill("Auto-Install: OFF", color: Theme.textSecondary)
                     }
-                    Text("\(item.category) · Platforms: \(item.platforms.joined(separator: ", ")) · Status: \(item.reviewStatus)")
+                    Text("\(item.category) · Platforms: \(item.platforms) · Status: \(item.reviewStatus)")
                         .font(.system(size: 11))
                         .foregroundStyle(Theme.textSecondary)
                     Text(item.notes)
