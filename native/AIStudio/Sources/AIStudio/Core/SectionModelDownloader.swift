@@ -1,3 +1,5 @@
+import AppKit
+import Darwin
 import Foundation
 import SwiftUI
 
@@ -45,12 +47,80 @@ enum SectionModelCategory: String, CaseIterable, Identifiable {
     }
 }
 
+/// Live local Mac hardware profile used to match models to the user's laptop.
+struct LocalMacProfile {
+    let chipName: String
+    let ramGB: Int
+    let freeDiskGB: Int
+
+    static let current: LocalMacProfile = {
+        var size = 0
+        sysctlbyname("machdep.cpu.brand_string", nil, &size, nil, 0)
+        var chip = "Apple Silicon Mac"
+        if size > 0 {
+            var buf = [CChar](repeating: 0, count: size)
+            if sysctlbyname("machdep.cpu.brand_string", &buf, &size, nil, 0) == 0 {
+                let raw = String(cString: buf).trimmingCharacters(in: .whitespacesAndNewlines)
+                if !raw.isEmpty { chip = raw }
+            }
+        }
+        let ramBytes = ProcessInfo.processInfo.physicalMemory
+        let ramGB = max(1, Int((Double(ramBytes) / 1_073_741_824.0).rounded()))
+        let attrs = try? FileManager.default.attributesOfFileSystem(forPath: NSHomeDirectory())
+        let freeBytes = (attrs?[.systemFreeSize] as? NSNumber)?.doubleValue ?? 0
+        let freeDiskGB = max(0, Int((freeBytes / 1_000_000_000.0).rounded()))
+        return LocalMacProfile(chipName: chip, ramGB: ramGB, freeDiskGB: freeDiskGB)
+    }()
+
+    var tierLabel: String {
+        switch ramGB {
+        case ..<12: return "8 GB Compact Laptop"
+        case 12..<20: return "16 GB Standard Mac"
+        case 20..<30: return "24 GB Creator Mac"
+        default: return "\(ramGB) GB Pro / Workstation Mac"
+        }
+    }
+}
+
+enum LaptopFitLevel {
+    case ideal
+    case good
+    case tight
+    case heavy
+
+    var label: String {
+        switch self {
+        case .ideal: return "BEST FOR THIS MAC"
+        case .good: return "GREAT FIT"
+        case .tight: return "TIGHT RAM"
+        case .heavy: return "NEEDS MORE RAM"
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .ideal: return Theme.success
+        case .good: return Theme.vizCyan
+        case .tight: return Theme.warning
+        case .heavy: return Theme.failure
+        }
+    }
+}
+
 struct DownloadableSectionModel: Identifiable, Hashable {
     let id: String
     let name: String
     let repoID: String
     let category: SectionModelCategory
+    let parameters: String
     let sizeHint: String
+    let sizeGB: Double
+    let quantization: String
+    let minRamGB: Int
+    let recommendedRamGB: Int
+    let performanceHint: String
+    let bestLaptopHint: String
+    let tierBadge: String
     let summary: String
     let externalRelativeDir: String?
     let scriptName: String?
@@ -60,7 +130,15 @@ struct DownloadableSectionModel: Identifiable, Hashable {
         name: String,
         repoID: String,
         category: SectionModelCategory,
+        parameters: String,
         sizeHint: String,
+        sizeGB: Double,
+        quantization: String,
+        minRamGB: Int,
+        recommendedRamGB: Int,
+        performanceHint: String,
+        bestLaptopHint: String,
+        tierBadge: String,
         summary: String,
         externalRelativeDir: String? = nil,
         scriptName: String? = nil
@@ -69,10 +147,28 @@ struct DownloadableSectionModel: Identifiable, Hashable {
         self.name = name
         self.repoID = repoID
         self.category = category
+        self.parameters = parameters
         self.sizeHint = sizeHint
+        self.sizeGB = sizeGB
+        self.quantization = quantization
+        self.minRamGB = minRamGB
+        self.recommendedRamGB = recommendedRamGB
+        self.performanceHint = performanceHint
+        self.bestLaptopHint = bestLaptopHint
+        self.tierBadge = tierBadge
         self.summary = summary
         self.externalRelativeDir = externalRelativeDir
         self.scriptName = scriptName
+    }
+
+    func fit(for mac: LocalMacProfile) -> LaptopFitLevel {
+        if mac.ramGB >= recommendedRamGB {
+            return minRamGB <= 8 && mac.ramGB <= 16 ? .ideal : (mac.ramGB >= recommendedRamGB ? .ideal : .good)
+        }
+        if mac.ramGB >= minRamGB {
+            return (mac.ramGB - minRamGB) >= 4 ? .good : .tight
+        }
+        return .heavy
     }
 }
 
@@ -106,81 +202,161 @@ final class SectionModelDownloader: ObservableObject {
                 name: "Z-Image Turbo Q4",
                 repoID: "mflux-community/z-image-turbo-mflux-q4",
                 category: .image,
-                sizeHint: "~3.8 GB",
-                summary: "Fast 8-step on-device image generation (MFlux)"
+                parameters: "6B DiT",
+                sizeHint: "3.8 GB",
+                sizeGB: 3.8,
+                quantization: "4-bit MLX",
+                minRamGB: 8,
+                recommendedRamGB: 16,
+                performanceHint: "~8–15s per 512×512 (8 steps) · ~5.5 GB RAM",
+                bestLaptopHint: "8 GB+ MacBook Air / Pro (M1–M4)",
+                tierBadge: "FAST · DEFAULT",
+                summary: "Best all-round on-device text-to-image model for fast creation."
             ),
             DownloadableSectionModel(
                 name: "FLUX.2 Klein 4B Q4",
                 repoID: "mflux-community/flux2-klein-4b-mflux-q4",
                 category: .image,
-                sizeHint: "~2.8 GB",
-                summary: "Image-to-image editing & style transfer (MFlux)"
+                parameters: "4B DiT",
+                sizeHint: "2.8 GB",
+                sizeGB: 2.8,
+                quantization: "4-bit MLX",
+                minRamGB: 8,
+                recommendedRamGB: 16,
+                performanceHint: "~10–18s per edit (8–12 steps) · ~5 GB RAM",
+                bestLaptopHint: "8 GB+ MacBook Air / Pro (M1–M4)",
+                tierBadge: "IMAGE EDIT",
+                summary: "Dedicated image-to-image editing, background swaps, and style transfer."
             ),
             DownloadableSectionModel(
                 name: "FLUX.1 Schnell 4-bit",
                 repoID: "dhairyashil/FLUX.1-schnell-mflux-4bit",
                 category: .image,
-                sizeHint: "~6.5 GB",
-                summary: "High-detail 4-step text-to-image (MFlux)"
+                parameters: "12B DiT",
+                sizeHint: "6.5 GB",
+                sizeGB: 6.5,
+                quantization: "4-bit MLX",
+                minRamGB: 16,
+                recommendedRamGB: 24,
+                performanceHint: "~14–28s per 1024×1024 (4 steps) · ~11 GB RAM",
+                bestLaptopHint: "16–24 GB+ MacBook Pro (M2/M3/M4 Pro)",
+                tierBadge: "HIGH DETAIL",
+                summary: "Photorealistic 12B diffusion model for crisp 1024px artwork."
             ),
         ],
         .video: [
             DownloadableSectionModel(
-                name: "FastMetal 5B QAD (720p MLX)",
-                repoID: "FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers",
-                category: .video,
-                sizeHint: "~9.5 GB",
-                summary: "3-step native 720p Apple Silicon text-to-video",
-                externalRelativeDir: "Video/FastMetal-5B-QAD",
-                scriptName: "fastmetal_fetch.sh"
-            ),
-            DownloadableSectionModel(
                 name: "Wan 2.1 T2V 1.3B (8-bit)",
                 repoID: "mlx-community/Wan2.1-T2V-1.3B-8bit",
                 category: .video,
-                sizeHint: "~2.1 GB",
-                summary: "Lightweight local text-to-video (Shuttrr / MLX)"
+                parameters: "1.3B DiT",
+                sizeHint: "2.1 GB",
+                sizeGB: 2.1,
+                quantization: "8-bit MLX",
+                minRamGB: 16,
+                recommendedRamGB: 16,
+                performanceHint: "~45–90s per 25-frame clip · ~8–10 GB RAM",
+                bestLaptopHint: "16 GB+ MacBook Air / Pro (M1–M4)",
+                tierBadge: "LIGHTWEIGHT",
+                summary: "Easiest local text-to-video model for 16 GB laptops via Shuttrr."
+            ),
+            DownloadableSectionModel(
+                name: "FastMetal 5B QAD (720p MLX)",
+                repoID: "FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers",
+                category: .video,
+                parameters: "5B DiT",
+                sizeHint: "9.5 GB",
+                sizeGB: 9.5,
+                quantization: "INT8 MLX",
+                minRamGB: 16,
+                recommendedRamGB: 24,
+                performanceHint: "3-step DMD native 720p · ~12–14 GB RAM",
+                bestLaptopHint: "24 GB+ MacBook Pro (M2/M3/M4 Pro/Max)",
+                tierBadge: "720P · 3-STEP",
+                summary: "Native 704×1280 720p Apple Silicon video with optional RIFE boost.",
+                externalRelativeDir: "Video/FastMetal-5B-QAD",
+                scriptName: "fastmetal_fetch.sh"
             ),
             DownloadableSectionModel(
                 name: "LTX-Video 0.9.5",
                 repoID: "Lightricks/LTX-Video-0.9.5",
                 category: .video,
-                sizeHint: "~7.8 GB",
-                summary: "Diffusers text-to-video checkpoint",
+                parameters: "2B DiT",
+                sizeHint: "7.8 GB",
+                sizeGB: 7.8,
+                quantization: "bf16 Diffusers",
+                minRamGB: 16,
+                recommendedRamGB: 24,
+                performanceHint: "~60–120s per clip · ~11–13 GB RAM",
+                bestLaptopHint: "24 GB+ MacBook Pro",
+                tierBadge: "CINEMATIC",
+                summary: "Diffusers text-to-video pipeline with strong motion coherence.",
                 externalRelativeDir: "Video/LTX-Video-0.9.5",
                 scriptName: "ltx_fetch.sh"
             ),
         ],
         .voice: [
             DownloadableSectionModel(
-                name: "Qwen3-TTS 1.7B CustomVoice (4-bit)",
-                repoID: "mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-4bit",
-                category: .voice,
-                sizeHint: "~1.2 GB",
-                summary: "Expressive multi-voice neural speech (MLX)"
-            ),
-            DownloadableSectionModel(
                 name: "Kokoro 82M (bf16)",
                 repoID: "mlx-community/Kokoro-82M-bf16",
                 category: .voice,
-                sizeHint: "~330 MB",
-                summary: "Ultra-fast lightweight neural TTS (MLX)"
+                parameters: "82M params",
+                sizeHint: "330 MB",
+                sizeGB: 0.33,
+                quantization: "bf16 MLX",
+                minRamGB: 8,
+                recommendedRamGB: 8,
+                performanceHint: "~8–15× realtime · <1 GB RAM",
+                bestLaptopHint: "Any 8 GB+ Apple Silicon Mac",
+                tierBadge: "ULTRA FAST",
+                summary: "Instant, tiny, natural English speech synthesis with minimal RAM."
+            ),
+            DownloadableSectionModel(
+                name: "Qwen3-TTS 1.7B CustomVoice",
+                repoID: "mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-4bit",
+                category: .voice,
+                parameters: "1.7B params",
+                sizeHint: "1.2 GB",
+                sizeGB: 1.2,
+                quantization: "4-bit MLX",
+                minRamGB: 8,
+                recommendedRamGB: 16,
+                performanceHint: "~2–4× realtime · ~2.5 GB RAM",
+                bestLaptopHint: "8–16 GB+ MacBook Air / Pro",
+                tierBadge: "EXPRESSIVE",
+                summary: "Rich multi-voice neural speech with 9 expressive presets."
             ),
         ],
         .transcription: [
             DownloadableSectionModel(
-                name: "Whisper Large V3 Turbo (fp16)",
-                repoID: "mlx-community/whisper-large-v3-turbo-asr-fp16",
-                category: .transcription,
-                sizeHint: "~1.6 GB",
-                summary: "High-accuracy local speech-to-text (MLX)"
-            ),
-            DownloadableSectionModel(
                 name: "Whisper Large V3 Turbo (4-bit)",
                 repoID: "mlx-community/whisper-large-v3-turbo-asr-4bit",
                 category: .transcription,
-                sizeHint: "~500 MB",
-                summary: "Compact low-RAM speech-to-text (MLX)"
+                parameters: "809M params",
+                sizeHint: "500 MB",
+                sizeGB: 0.5,
+                quantization: "4-bit MLX",
+                minRamGB: 8,
+                recommendedRamGB: 8,
+                performanceHint: "~15–25× realtime · ~1.2 GB RAM",
+                bestLaptopHint: "Any 8 GB+ Apple Silicon Mac",
+                tierBadge: "COMPACT · FAST",
+                summary: "Blazing-fast local speech-to-text with tiny memory footprint."
+            ),
+            DownloadableSectionModel(
+                name: "Whisper Large V3 Turbo (fp16)",
+                repoID: "mlx-community/whisper-large-v3-turbo-asr-fp16",
+                category: .transcription,
+                parameters: "809M params",
+                sizeHint: "1.6 GB",
+                sizeGB: 1.6,
+                quantization: "fp16 MLX",
+                minRamGB: 8,
+                recommendedRamGB: 16,
+                performanceHint: "~10–18× realtime · ~2.5 GB RAM",
+                bestLaptopHint: "16 GB+ MacBook Air / Pro",
+                tierBadge: "MAX ACCURACY",
+                summary: "Full-precision Whisper V3 Turbo for highest transcription fidelity."
             ),
         ],
         .music: [
@@ -188,31 +364,78 @@ final class SectionModelDownloader: ObservableObject {
                 name: "ACE-Step 1.5 Turbo (bf16)",
                 repoID: "mlx-community/ACE-Step-1.5-turbo-bf16",
                 category: .music,
-                sizeHint: "~3.5 GB",
-                summary: "Local instrumental music generation (MLX)"
+                parameters: "3.5B params",
+                sizeHint: "3.5 GB",
+                sizeGB: 3.5,
+                quantization: "bf16 MLX",
+                minRamGB: 16,
+                recommendedRamGB: 16,
+                performanceHint: "~12–25s per 15s track (8 steps) · ~7–9 GB RAM",
+                bestLaptopHint: "16 GB+ Apple Silicon Mac",
+                tierBadge: "INSTRUMENTAL",
+                summary: "Full-band local instrumental music generation on Apple Silicon."
             ),
         ],
         .llm: [
             DownloadableSectionModel(
-                name: "Qwen 2.5 7B Instruct (GGUF)",
-                repoID: "bartowski/Qwen2.5-7B-Instruct-GGUF",
-                category: .llm,
-                sizeHint: "~4.7 GB",
-                summary: "Balanced general chat & coding LLM"
-            ),
-            DownloadableSectionModel(
                 name: "Gemma 3 4B IT (GGUF)",
                 repoID: "lmstudio-community/gemma-3-4b-it-GGUF",
                 category: .llm,
-                sizeHint: "~2.8 GB",
-                summary: "Fast compact assistant for 8–16 GB Macs"
+                parameters: "4B params",
+                sizeHint: "2.8 GB",
+                sizeGB: 2.8,
+                quantization: "Q4_K_M",
+                minRamGB: 8,
+                recommendedRamGB: 8,
+                performanceHint: "~55–95 tok/s · ~4 GB RAM",
+                bestLaptopHint: "8 GB+ MacBook Air / Pro",
+                tierBadge: "FAST · 8 GB MAC",
+                summary: "Snappy everyday assistant that leaves plenty of RAM for other apps."
+            ),
+            DownloadableSectionModel(
+                name: "Qwen 2.5 7B Instruct (GGUF)",
+                repoID: "bartowski/Qwen2.5-7B-Instruct-GGUF",
+                category: .llm,
+                parameters: "7.6B params",
+                sizeHint: "4.7 GB",
+                sizeGB: 4.7,
+                quantization: "Q4_K_M",
+                minRamGB: 8,
+                recommendedRamGB: 16,
+                performanceHint: "~30–55 tok/s · ~6.5 GB RAM",
+                bestLaptopHint: "16 GB+ MacBook Air / Pro",
+                tierBadge: "BALANCED · CODING",
+                summary: "Strong general chat, coding, and tool-calling sweet spot."
             ),
             DownloadableSectionModel(
                 name: "DeepSeek R1 Distill Qwen 7B",
                 repoID: "lmstudio-community/DeepSeek-R1-Distill-Qwen-7B-GGUF",
                 category: .llm,
-                sizeHint: "~4.7 GB",
-                summary: "Strong step-by-step reasoning LLM"
+                parameters: "7.6B params",
+                sizeHint: "4.7 GB",
+                sizeGB: 4.7,
+                quantization: "Q4_K_M",
+                minRamGB: 8,
+                recommendedRamGB: 16,
+                performanceHint: "~28–50 tok/s · ~6.5 GB RAM",
+                bestLaptopHint: "16 GB+ MacBook Air / Pro",
+                tierBadge: "DEEP REASONING",
+                summary: "Chain-of-thought math, logic, and multi-step problem solving."
+            ),
+            DownloadableSectionModel(
+                name: "Qwen 2.5 Coder 14B (GGUF)",
+                repoID: "bartowski/Qwen2.5-Coder-14B-Instruct-GGUF",
+                category: .llm,
+                parameters: "14.8B params",
+                sizeHint: "9.0 GB",
+                sizeGB: 9.0,
+                quantization: "Q4_K_M",
+                minRamGB: 16,
+                recommendedRamGB: 24,
+                performanceHint: "~16–30 tok/s · ~11.5 GB RAM",
+                bestLaptopHint: "24–32 GB+ MacBook Pro",
+                tierBadge: "PRO CODING",
+                summary: "Heavyweight local coding & architecture model for 24 GB+ Macs."
             ),
         ],
     ]
@@ -232,36 +455,38 @@ final class SectionModelDownloader: ObservableObject {
         }
     }
 
-    func isInstalledOnDisk(_ model: DownloadableSectionModel) -> Bool {
+    func installedLocation(for model: DownloadableSectionModel) -> URL? {
         let fm = FileManager.default
         if let rel = model.externalRelativeDir {
             let extPath = StudioPaths.externalModelsRoot.appendingPathComponent(rel)
-            if hasNonEmptyFiles(at: extPath, fm: fm) { return true }
+            if hasNonEmptyFiles(at: extPath, fm: fm) { return extPath }
         }
         let slug = sanitizeSlug(model.repoID)
         let extCustom = StudioPaths.externalModelsRoot
             .appendingPathComponent(model.category.subfolder)
             .appendingPathComponent(slug)
-        if hasNonEmptyFiles(at: extCustom, fm: fm) { return true }
+        if hasNonEmptyFiles(at: extCustom, fm: fm) { return extCustom }
 
-        // Check standard Hugging Face cache (~/.cache/huggingface/hub/models--org--repo)
         let hfFolder = "models--" + model.repoID.replacingOccurrences(of: "/", with: "--")
         let hfSnap = URL(fileURLWithPath: NSHomeDirectory())
             .appendingPathComponent(".cache/huggingface/hub")
             .appendingPathComponent(hfFolder)
             .appendingPathComponent("snapshots")
-        if hasNonEmptyFiles(at: hfSnap, fm: fm) { return true }
+        if hasNonEmptyFiles(at: hfSnap, fm: fm) { return hfSnap }
 
-        // Check LM Studio models directory for LLMs
         if model.category == .llm {
             let lmRoot = URL(fileURLWithPath: NSHomeDirectory())
                 .appendingPathComponent(".lmstudio/models")
             let direct = lmRoot.appendingPathComponent(model.repoID)
-            if hasNonEmptyFiles(at: direct, fm: fm) { return true }
+            if hasNonEmptyFiles(at: direct, fm: fm) { return direct }
             let imported = lmRoot.appendingPathComponent("local-imports").appendingPathComponent(slug)
-            if hasNonEmptyFiles(at: imported, fm: fm) { return true }
+            if hasNonEmptyFiles(at: imported, fm: fm) { return imported }
         }
-        return false
+        return nil
+    }
+
+    func isInstalledOnDisk(_ model: DownloadableSectionModel) -> Bool {
+        installedLocation(for: model) != nil
     }
 
     private func hasNonEmptyFiles(at url: URL, fm: FileManager) -> Bool {
@@ -286,7 +511,15 @@ final class SectionModelDownloader: ObservableObject {
             name: name,
             repoID: trimmed,
             category: category,
-            sizeHint: "Custom HF",
+            parameters: "Custom",
+            sizeHint: "HF Repo",
+            sizeGB: 0,
+            quantization: "Auto",
+            minRamGB: 8,
+            recommendedRamGB: 16,
+            performanceHint: "Depends on model size & quantization",
+            bestLaptopHint: "Verify RAM before loading",
+            tierBadge: "CUSTOM HF",
             summary: trimmed
         )
         var list = customModels[category] ?? []
@@ -337,7 +570,7 @@ final class SectionModelDownloader: ObservableObject {
                 .appendingPathComponent(".lmstudio/models/local-imports")
                 .appendingPathComponent(slug).path
         } else {
-            targetDir = "" // Let Hugging Face cache handle MFlux / mlx-audio / Whisper / ACE-Step natively
+            targetDir = ""
         }
 
         if let scriptName = model.scriptName {
@@ -409,7 +642,6 @@ final class SectionModelDownloader: ObservableObject {
 
     private func configureHFDownload(proc: Process, model: DownloadableSectionModel, targetDir: String) {
         let isLLM = (model.category == .llm)
-        // Shell wrapper tries native tool first (lms get for LLMs, hf / huggingface-cli / python3 huggingface_hub for all).
         let shellScript = """
         set -e
         REPO="$1"
@@ -464,66 +696,143 @@ final class SectionModelDownloader: ObservableObject {
     }
 }
 
-/// Reusable collapsible model-downloader card embedded directly inside each section tab.
+/// Hardware-aware, structured model downloader card embedded inside each workspace tab.
 struct SectionModelDownloadCard: View {
+    private enum FilterMode: String, CaseIterable, Identifiable {
+        case all = "All"
+        case bestFit = "Best for My Mac"
+        case installed = "Installed"
+        var id: String { rawValue }
+    }
+
     let category: SectionModelCategory
     var onModelDownloaded: (@MainActor @Sendable () -> Void)? = nil
 
     @ObservedObject private var downloader = SectionModelDownloader.shared
     @State private var expanded = false
+    @State private var didInitExpand = false
+    @State private var filter: FilterMode = .all
     @State private var customRepo = ""
+    @State private var copiedRepoID: String?
 
-    private var items: [DownloadableSectionModel] {
+    private let mac = LocalMacProfile.current
+
+    private var allItems: [DownloadableSectionModel] {
         downloader.models(for: category)
     }
 
+    private var filteredItems: [DownloadableSectionModel] {
+        switch filter {
+        case .all:
+            return allItems
+        case .bestFit:
+            return allItems.filter {
+                let f = $0.fit(for: mac)
+                return f == .ideal || f == .good
+            }
+        case .installed:
+            return allItems.filter { downloader.installedIDs.contains($0.id) }
+        }
+    }
+
     private var installedCount: Int {
-        items.filter { downloader.installedIDs.contains($0.id) }.count
+        allItems.filter { downloader.installedIDs.contains($0.id) }.count
     }
 
     private var activeCount: Int {
-        items.filter { downloader.states[$0.id]?.phase == .downloading }.count
+        allItems.filter { downloader.states[$0.id]?.phase == .downloading }.count
     }
 
     var body: some View {
         SectionCard(
-            title: "\(category.rawValue) Models · Download & Install",
-            subtitle: "Download \(category.rawValue.lowercased()) models directly in this tab"
+            title: "\(category.rawValue) Models · Download & Hardware Match",
+            subtitle: "Specs, parameters, expected Apple Silicon performance, and 1-click download"
         ) {
+            // Top summary + laptop hardware strip
             HStack(spacing: 8) {
+                HStack(spacing: 5) {
+                    Image(systemName: "laptopcomputer")
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(Theme.vizCyan)
+                    Text("\(mac.chipName) · \(mac.ramGB) GB RAM · \(mac.freeDiskGB) GB free")
+                        .font(.system(size: 10.5, weight: .medium))
+                        .foregroundStyle(Theme.textPrimary)
+                        .lineLimit(1)
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Theme.background.opacity(0.75), in: Capsule())
+                .overlay(Capsule().strokeBorder(Theme.separator.opacity(0.8)))
+
                 StatusPill(
-                    text: "\(installedCount)/\(items.count) INSTALLED",
-                    color: installedCount > 0 ? Theme.success : Theme.textSecondary
+                    text: "\(installedCount)/\(allItems.count) INSTALLED",
+                    color: installedCount > 0 ? Theme.success : Theme.warning
                 )
                 if activeCount > 0 {
                     StatusPill(text: "\(activeCount) DOWNLOADING", color: Theme.accent)
                 }
                 Spacer()
-                Button(expanded ? "Hide Downloader" : "Download Models") {
+                Button {
                     withAnimation(.easeInOut(duration: 0.16)) { expanded.toggle() }
+                } label: {
+                    Label(expanded ? "Hide Models" : "Browse & Download", systemImage: expanded ? "chevron.up" : "arrow.down.circle.fill")
                 }
                 .buttonStyle(QuietButtonStyle())
             }
 
             if expanded {
-                VStack(alignment: .leading, spacing: 8) {
-                    ForEach(items) { model in
-                        modelRow(model)
+                VStack(alignment: .leading, spacing: 10) {
+                    // Filter bar
+                    HStack(spacing: 8) {
+                        Picker("", selection: $filter) {
+                            ForEach(FilterMode.allCases) { mode in
+                                Text(mode.rawValue).tag(mode)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(maxWidth: 300)
+
+                        Spacer()
+                        Text("Your Mac tier: \(mac.tierLabel)")
+                            .font(.system(size: 10))
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    .padding(.top, 2)
+
+                    if filteredItems.isEmpty {
+                        Text(filter == .installed
+                             ? "No \(category.rawValue.lowercased()) models installed yet — switch to All or Best for My Mac to download."
+                             : "No models match this filter for your Mac RAM tier.")
+                            .font(.system(size: 11))
+                            .foregroundStyle(Theme.textSecondary)
+                            .padding(.vertical, 6)
+                    } else {
+                        ForEach(filteredItems) { model in
+                            modelCard(model)
+                        }
                     }
 
                     Divider().opacity(0.4)
 
-                    HStack(spacing: 8) {
-                        TextField("Custom Hugging Face repo (\(category.customPlaceholder))", text: $customRepo)
-                            .textFieldStyle(.roundedBorder)
-                            .font(.system(size: 11))
-                        Button("Download Repo") {
-                            let repo = customRepo
-                            customRepo = ""
-                            downloader.downloadCustom(repoID: repo, category: category, onComplete: onModelDownloaded)
+                    // Custom Hugging Face Repo downloader
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Download Any Custom Hugging Face Model")
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .foregroundStyle(Theme.textSecondary)
+                        HStack(spacing: 8) {
+                            TextField(category.customPlaceholder, text: $customRepo)
+                                .textFieldStyle(.roundedBorder)
+                                .font(.system(size: 11, design: .monospaced))
+                            Button {
+                                let repo = customRepo
+                                customRepo = ""
+                                downloader.downloadCustom(repoID: repo, category: category, onComplete: onModelDownloaded)
+                            } label: {
+                                Label("Download Repo", systemImage: "arrow.down.to.line")
+                            }
+                            .buttonStyle(QuietButtonStyle())
+                            .disabled(!customRepo.contains("/"))
                         }
-                        .buttonStyle(QuietButtonStyle())
-                        .disabled(!customRepo.contains("/"))
                     }
                 }
                 .padding(.top, 4)
@@ -531,69 +840,174 @@ struct SectionModelDownloadCard: View {
         }
         .onAppear {
             downloader.refreshInstalledStatus(for: category)
+            if !didInitExpand {
+                didInitExpand = true
+                // Auto-expand when nothing is installed yet so new users immediately see what to download
+                if installedCount == 0 {
+                    expanded = true
+                }
+            }
         }
     }
 
-    private func modelRow(_ model: DownloadableSectionModel) -> some View {
-        let state = downloader.states[model.id] ?? SectionDownloadTaskState()
+    private func modelCard(_ model: DownloadableSectionModel) -> some View {
+        let taskState = downloader.states[model.id] ?? SectionDownloadTaskState()
         let installed = downloader.installedIDs.contains(model.id)
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 2) {
+        let fit = model.fit(for: mac)
+
+        return VStack(alignment: .leading, spacing: 7) {
+            // Row 1: Name, Badges, Primary Actions
+            HStack(alignment: .top, spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
                         Text(model.name)
-                            .font(.system(size: 11.5, weight: .semibold))
+                            .font(.system(size: 12.5, weight: .semibold))
                             .foregroundStyle(Theme.textPrimary)
-                        Text(model.sizeHint)
-                            .font(.system(size: 9.5, design: .monospaced))
-                            .foregroundStyle(Theme.textSecondary)
+                        StatusPill(text: model.tierBadge, color: Theme.accent)
+                        StatusPill(text: fit.label, color: fit.color)
                         if installed {
                             StatusPill(text: "INSTALLED", color: Theme.success)
                         }
                     }
-                    Text("\(model.summary) · \(model.repoID)")
-                        .font(.system(size: 10))
+                    Text(model.summary)
+                        .font(.system(size: 11))
                         .foregroundStyle(Theme.textSecondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
                 }
+
                 Spacer(minLength: 8)
-                switch state.phase {
-                case .downloading:
-                    ProgressView().controlSize(.small)
-                    Button("Cancel") { downloader.cancel(model) }
-                        .buttonStyle(QuietButtonStyle())
-                case .completed:
-                    Button("Re-verify") { downloader.download(model, onComplete: onModelDownloaded) }
-                        .buttonStyle(QuietButtonStyle())
-                case .failed:
-                    Button("Retry") { downloader.download(model, onComplete: onModelDownloaded) }
-                        .buttonStyle(GoldButtonStyle())
-                case .idle, .cancelled:
-                    if installed {
-                        Button("Update") {
-                            downloader.download(model, onComplete: onModelDownloaded)
+
+                // Clean action buttons
+                HStack(spacing: 6) {
+                    Button {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(model.repoID, forType: .string)
+                        copiedRepoID = model.id
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                            if copiedRepoID == model.id { copiedRepoID = nil }
+                        }
+                    } label: {
+                        Image(systemName: copiedRepoID == model.id ? "checkmark" : "doc.on.doc")
+                    }
+                    .buttonStyle(QuietButtonStyle())
+                    .help("Copy Hugging Face repo ID (\(model.repoID))")
+
+                    if installed, let loc = downloader.installedLocation(for: model) {
+                        Button {
+                            NSWorkspace.shared.activateFileViewerSelecting([loc])
+                        } label: {
+                            Image(systemName: "folder")
                         }
                         .buttonStyle(QuietButtonStyle())
-                    } else {
-                        Button("Download") {
-                            downloader.download(model, onComplete: onModelDownloaded)
+                        .help("Reveal model in Finder")
+                    }
+
+                    switch taskState.phase {
+                    case .downloading:
+                        ProgressView().controlSize(.small)
+                        Button("Cancel") { downloader.cancel(model) }
+                            .buttonStyle(QuietButtonStyle())
+                    case .completed:
+                        Button("Verify") { downloader.download(model, onComplete: onModelDownloaded) }
+                            .buttonStyle(QuietButtonStyle())
+                    case .failed:
+                        Button("Retry") { downloader.download(model, onComplete: onModelDownloaded) }
+                            .buttonStyle(GoldButtonStyle())
+                    case .idle, .cancelled:
+                        if installed {
+                            Button("Update") {
+                                downloader.download(model, onComplete: onModelDownloaded)
+                            }
+                            .buttonStyle(QuietButtonStyle())
+                        } else {
+                            Button {
+                                downloader.download(model, onComplete: onModelDownloaded)
+                            } label: {
+                                Label("Download", systemImage: "arrow.down.circle.fill")
+                            }
+                            .buttonStyle(GoldButtonStyle())
                         }
-                        .buttonStyle(GoldButtonStyle())
                     }
                 }
             }
 
-            if !state.lastLine.isEmpty && state.phase != .idle {
-                Text(state.lastLine)
+            // Row 2: Structured Specs Strip (Parameters, Size, Quant, Min RAM)
+            HStack(spacing: 8) {
+                specBadge(icon: "cpu", label: "Params", value: model.parameters)
+                specBadge(icon: "internaldrive", label: "Size", value: model.sizeHint)
+                specBadge(icon: "dial.medium", label: "Precision", value: model.quantization)
+                specBadge(icon: "memorychip", label: "Min RAM", value: "\(model.minRamGB) GB+")
+                Spacer(minLength: 0)
+            }
+
+            // Row 3: Performance & Laptop Match Guidance
+            HStack(spacing: 14) {
+                HStack(spacing: 4) {
+                    Image(systemName: "speedometer")
+                        .font(.system(size: 9.5))
+                        .foregroundStyle(Theme.vizAmber)
+                    Text("Performance: \(model.performanceHint)")
+                        .font(.system(size: 10))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                HStack(spacing: 4) {
+                    Image(systemName: "laptopcomputer")
+                        .font(.system(size: 9.5))
+                        .foregroundStyle(Theme.vizCyan)
+                    Text("Laptop: \(model.bestLaptopHint)")
+                        .font(.system(size: 10))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                Spacer(minLength: 0)
+            }
+
+            // Row 4: Live Download Progress / Error
+            if taskState.phase == .downloading {
+                VStack(alignment: .leading, spacing: 3) {
+                    ProgressView()
+                        .progressViewStyle(.linear)
+                        .controlSize(.small)
+                    if !taskState.lastLine.isEmpty {
+                        Text(taskState.lastLine)
+                            .font(.system(size: 9.5, design: .monospaced))
+                            .foregroundStyle(Theme.textSecondary)
+                            .lineLimit(2)
+                    }
+                }
+                .padding(.top, 2)
+            } else if !taskState.lastLine.isEmpty && taskState.phase != .idle {
+                Text(taskState.lastLine)
                     .font(.system(size: 9.5, design: .monospaced))
-                    .foregroundStyle(isError(state.phase) ? Theme.failure : Theme.textSecondary)
+                    .foregroundStyle(isError(taskState.phase) ? Theme.failure : Theme.success)
                     .lineLimit(2)
             }
         }
-        .padding(8)
-        .background(Theme.background.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.separator.opacity(0.7)))
+        .padding(11)
+        .background(Theme.background.opacity(0.65), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(
+                    installed ? Theme.success.opacity(0.35)
+                        : (fit == .ideal ? Theme.vizCyan.opacity(0.35) : Theme.separator.opacity(0.75)),
+                    lineWidth: 1
+                )
+        )
+    }
+
+    private func specBadge(icon: String, label: String, value: String) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon)
+                .font(.system(size: 9))
+                .foregroundStyle(Theme.textTertiary)
+            Text("\(label):")
+                .font(.system(size: 9.5))
+                .foregroundStyle(Theme.textTertiary)
+            Text(value)
+                .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
+                .foregroundStyle(Theme.textPrimary)
+        }
+        .padding(.horizontal, 7)
+        .padding(.vertical, 3)
+        .background(Theme.surfaceSunken, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
     }
 
     private func isError(_ phase: SectionDownloadTaskState.Phase) -> Bool {
