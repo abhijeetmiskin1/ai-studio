@@ -2893,6 +2893,206 @@ CURATED_MODELS: List[Dict[str, Any]] = [
 
 
 # ---------------------------------------------------------------------------
+# Category-Wise Rankings (Task & Modality Leaderboards — Dec 25, 2026)
+# ---------------------------------------------------------------------------
+
+CATEGORY_RANKINGS: List[Dict[str, Any]] = [
+    {
+        "id": "coding",
+        "label": "Coding & SWE Agents",
+        "symbol": "chevron.left.forwardslash.chevron.right",
+        "subtitle": "Ranked for repository editing, SWE-bench / DeepSWE, Terminal-Bench & local coding speed",
+        "ranked_model_ids": [
+            "muse-glimmer-1.5-30b-ud-q4-k-xl",
+            "inkling-2-mini-q4-k-m",
+            "qwen3.6-27b-q4",
+            "bonsai-27b-ternary",
+            "qwen4-35b-a3b-nvfp4",
+            "muse-glimmer-1.5-30b-ud-q3-k-xl",
+            "bonsai-27b-1bit",
+            "deepseek-v4.1-flash-ud-q2-k-xl",
+        ],
+    },
+    {
+        "id": "reasoning",
+        "label": "Deep Reasoning",
+        "symbol": "brain.head.profile",
+        "subtitle": "Ranked for multi-step logic, GPQA, AIME, and reasoning quality per GB on local Macs",
+        "ranked_model_ids": [
+            "bonsai-27b-ternary",
+            "qwen3.6-27b-q4",
+            "gemma-4-31b-q4",
+            "gemma-4-26b-a4b-q4",
+            "deepseek-r1-0528-qwen3-8b-q4",
+            "gpt-oss-20b-q4",
+            "bonsai-27b-1bit",
+            "qwen3.5-9b-q4",
+        ],
+    },
+    {
+        "id": "tool_calling",
+        "label": "Tool Calling & Agents",
+        "symbol": "wrench.and.screwdriver.fill",
+        "subtitle": "Ranked for reliable function calling, BFCL, terminal orchestration & agentic loops",
+        "ranked_model_ids": [
+            "muse-glimmer-1.5-30b-ud-q4-k-xl",
+            "muse-glimmer-1.5-30b-unbound-int4",
+            "inkling-2-mini-q4-k-m",
+            "bonsai-27b-ternary",
+            "qwen4-35b-a3b-nvfp4",
+            "nemotron-3.5-lightning-30b-a3b-q4",
+            "phi-4-mini-instruct-q4",
+            "lfm3-1.7b-q4",
+        ],
+    },
+    {
+        "id": "uncensored",
+        "label": "Uncensored (Separate Track)",
+        "symbol": "flame.fill",
+        "subtitle": "Ranked independently of general intelligence — low refusal builds; apply app-side safety controls",
+        "ranked_model_ids": [
+            "muse-glimmer-1.5-30b-unbound-int4",
+            "gemma-4-31b-heretic-q4",
+            "gemma-4-26b-a4b-heretic-iq4-xs",
+            "qwen3.5-35b-a3b-heretic-q4",
+            "qwen3.5-9b-heretic-q4",
+            "gemma-4-12b-heretic-qat",
+            "gemma-4-e4b-heretic-q4",
+            "gemma-4-31b-heretic-q6-k",
+        ],
+    },
+    {
+        "id": "math",
+        "label": "Math & STEM",
+        "symbol": "function",
+        "subtitle": "Ranked by AIME, competition math, and scientific reasoning scores",
+        "ranked_model_ids": [
+            "qwen3.6-27b-q4",
+            "bonsai-27b-ternary",
+            "gemma-4-31b-q4",
+            "gemma-4-26b-a4b-q4",
+            "deepseek-r1-0528-qwen3-8b-q4",
+            "gemma-4-12b-unified-q4",
+            "phi-4-14b-q4",
+        ],
+    },
+    {
+        "id": "multimodal",
+        "label": "Vision, Docs & Omni",
+        "symbol": "eye.fill",
+        "subtitle": "Ranked for OCR/documents (OmniDocBench), charts, image, audio & video understanding",
+        "ranked_model_ids": [
+            "inkling-2-mini-q4-k-m",
+            "muse-glimmer-1.5-30b-ud-q4-k-xl",
+            "gemma-4-12b-unified-q4",
+            "lfm3-omni-2b-mlx-4bit",
+            "lfm3-vl-2b-mlx-5bit",
+            "gemma-4-e4b-q4",
+        ],
+    },
+    {
+        "id": "fast_compact",
+        "label": "Fast / Low-RAM (< 8 GB)",
+        "symbol": "bolt.fill",
+        "subtitle": "Highest intelligence-per-GB and snappy Apple Silicon speed for 8–16 GB Macs & multitasking",
+        "ranked_model_ids": [
+            "bonsai-27b-1bit",
+            "bonsai-27b-ternary",
+            "qwen3.5-9b-q4",
+            "lfm3-1.7b-q4",
+            "qwen3.5-4b-q4",
+            "lfm3-omni-2b-mlx-4bit",
+        ],
+    },
+    {
+        "id": "image",
+        "label": "Image Generation",
+        "symbol": "photo.artframe",
+        "subtitle": "Top 2026 open-weight image, typography, and fast MLX editing models",
+        "ranked_model_ids": [
+            "qwen-image-2512",
+            "hidream-i1-full-q4",
+            "glm-image-16b",
+            "flux1-schnell-4bit",
+            "z-image-turbo-q4",
+            "flux2-klein-4b-q4",
+        ],
+    },
+    {
+        "id": "video",
+        "label": "Video Generation",
+        "symbol": "film.fill",
+        "subtitle": "Top 2026 open audio+video, physics-accurate T2V/I2V, and native Apple Silicon MLX video models",
+        "ranked_model_ids": [
+            "ltx-2.5-22b",
+            "hunyuanvideo-1.5",
+            "fastmetal-5b-qad",
+            "wan2.1-t2v-1.3b-8bit",
+        ],
+    },
+    {
+        "id": "voice",
+        "label": "Voice & TTS",
+        "symbol": "waveform",
+        "subtitle": "Ranked for zero-shot voice cloning, expressive acting, low-latency streaming & Apple Silicon speed",
+        "ranked_model_ids": [
+            "chatterbox-tts",
+            "orpheus-tts-3b",
+            "qwen3-tts-1.7b-4bit",
+            "lfm3-audio-2b-mlx-4bit",
+            "kokoro-82m-bf16",
+            "pocket-tts-100m",
+        ],
+    },
+    {
+        "id": "transcription",
+        "label": "Transcription / ASR",
+        "symbol": "text.bubble.fill",
+        "subtitle": "Ranked for multilingual accuracy, noisy rooms, and realtime Apple Silicon transcription speed",
+        "ranked_model_ids": [
+            "qwen3-asr-1.7b",
+            "parakeet-tdt-0.6b-v2",
+            "whisper-large-v3-turbo-4bit",
+        ],
+    },
+    {
+        "id": "music",
+        "label": "Music Generation",
+        "symbol": "music.note",
+        "subtitle": "Ranked for studio-grade instrumental diffusion and full lyrics-to-song vocals",
+        "ranked_model_ids": [
+            "acestep-v15-xl-turbo",
+            "yue2-3b-gguf",
+            "ace-step-1.5-turbo",
+        ],
+    },
+    {
+        "id": "embedding",
+        "label": "Embeddings & RAG",
+        "symbol": "magnifyingglass.circle.fill",
+        "subtitle": "Ranked by MTEB retrieval accuracy, multilingual hybrid search, and local RAG speed",
+        "ranked_model_ids": [
+            "qwen3-embedding-8b-q4",
+            "bge-m3",
+            "nomic-embed-text-v1.5",
+        ],
+    },
+    {
+        "id": "threed",
+        "label": "3D Generation",
+        "symbol": "cube.transparent.fill",
+        "subtitle": "Ranked for PBR textured mesh quality, permissive licensing, and local macOS/GPU support",
+        "ranked_model_ids": [
+            "trellis-2",
+            "hunyuan3d-2.1",
+            "step1x-3d",
+            "hunyuan3d-2",
+        ],
+    },
+]
+
+
+# ---------------------------------------------------------------------------
 # Pareto Frontier Computation (Phase 2)
 # ---------------------------------------------------------------------------
 
@@ -3142,6 +3342,7 @@ def get_catalog_payload(
     return {
         "hardware": hw,
         "size_buckets": SIZE_BUCKETS,
+        "category_rankings": CATEGORY_RANKINGS,
         "count": len(items),
         "pareto": pareto,
         "models": items,

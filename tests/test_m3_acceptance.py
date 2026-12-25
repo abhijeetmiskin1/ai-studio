@@ -163,6 +163,32 @@ class TestM3Acceptance(unittest.TestCase):
         self.assertIn("InterpreticAI/Inkling-2-Mini-GGUF", dl)
         self.assertIn("LiquidAI/LFM3-1.7B-GGUF", dl)
 
+    def test_category_wise_rankings_complete_and_valid(self):
+        payload = md.get_catalog_payload()
+        by_id = {m["id"]: m for m in payload["models"]}
+        rankings = payload.get("category_rankings") or []
+        self.assertGreaterEqual(len(rankings), 14)
+        rank_by_id = {r["id"]: r for r in rankings}
+        for req in (
+            "coding", "reasoning", "tool_calling", "uncensored", "math",
+            "multimodal", "fast_compact", "image", "video", "voice",
+            "transcription", "music", "embedding", "threed",
+        ):
+            self.assertIn(req, rank_by_id, f"Missing category ranking {req}")
+            mids = rank_by_id[req]["ranked_model_ids"]
+            self.assertGreaterEqual(len(mids), 3, f"Category {req} should have >=3 ranked models")
+            self.assertEqual(len(mids), len(set(mids)), f"Duplicate model IDs in category {req}")
+            for mid in mids:
+                self.assertIn(mid, by_id, f"Category {req} references unknown model ID {mid}")
+        for mid in rank_by_id["uncensored"]["ranked_model_ids"]:
+            self.assertEqual(by_id[mid]["category"], "uncensored", f"Non-uncensored model {mid} in uncensored ranking")
+        dl = (REPO_ROOT / "native/AIStudio/Sources/AIStudio/Core/SectionModelDownloader.swift").read_text(encoding="utf-8")
+        for case_name in ("case reasoning", "case toolCalling", "case math", "case multimodal"):
+            self.assertIn(case_name, dl)
+        src = (REPO_ROOT / "native/AIStudio/Sources/AIStudio/Features/TopHFRecommendationsSection.swift").read_text(encoding="utf-8")
+        self.assertIn("By Category Rank", src)
+        self.assertIn("By Size Range", src)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -42,6 +42,10 @@ struct HFRecommendedModel: Decodable, Identifiable, Sendable {
     var sectionCategory: SectionModelCategory {
         switch category.lowercased() {
         case "coding": return .coding
+        case "reasoning": return .reasoning
+        case "tool_calling": return .toolCalling
+        case "math": return .math
+        case "multimodal": return .multimodal
         case "uncensored": return .uncensored
         case "image": return .image
         case "video": return .video
@@ -81,15 +85,49 @@ struct HFCompatibility: Decodable, Sendable {
     let explanation: String?
 }
 
+struct HFCategoryRanking: Decodable, Identifiable, Sendable {
+    let id: String
+    let label: String
+    let symbol: String?
+    let subtitle: String?
+    let rankedModelIDs: [String]
+
+    enum CodingKeys: String, CodingKey {
+        case id, label, symbol, subtitle
+        case rankedModelIDs = "ranked_model_ids"
+    }
+}
+
 struct HFDiscoveryPayload: Decodable, Sendable {
     let hardware: DiscoveryHardware
     let models: [HFRecommendedModel]
+    let categoryRankings: [HFCategoryRanking]?
+
+    enum CodingKeys: String, CodingKey {
+        case hardware, models
+        case categoryRankings = "category_rankings"
+    }
+}
+
+struct RankedHFEntry: Identifiable, Sendable {
+    let model: HFRecommendedModel
+    let displayRank: Int?
+    var id: String { "\(model.id)::\(displayRank ?? 0)" }
 }
 
 @MainActor
 final class TopHFRecommendationsStore: ObservableObject {
+    enum BrowseMode: String, CaseIterable, Identifiable {
+        case byCategory = "By Category Rank"
+        case bySize = "By Size Range"
+        var id: String { rawValue }
+    }
+
     @Published var hardware: DiscoveryHardware?
     @Published var models: [HFRecommendedModel] = []
+    @Published var categoryRankings: [HFCategoryRanking] = []
+    @Published var browseMode: BrowseMode = .byCategory
+    @Published var selectedRankingID: String = "coding"
     @Published var selectedBucket: String = "top"
     @Published var selectedCategory: String = "all"
     @Published var isLoading = false
@@ -108,7 +146,22 @@ final class TopHFRecommendationsStore: ObservableObject {
         ("48-64", "48–64 GB"), ("64+", "64+ GB")
     ]
 
-    var filteredModels: [HFRecommendedModel] {
+    var activeCategoryRanking: HFCategoryRanking? {
+        categoryRankings.first { $0.id == selectedRankingID } ?? categoryRankings.first
+    }
+
+    var displayedEntries: [RankedHFEntry] {
+        if browseMode == .byCategory, let ranking = activeCategoryRanking {
+            let byID = Dictionary(uniqueKeysWithValues: models.map { ($0.id, $0) })
+            var out: [RankedHFEntry] = []
+            for (idx, mid) in ranking.rankedModelIDs.enumerated() {
+                if let m = byID[mid] {
+                    out.append(RankedHFEntry(model: m, displayRank: idx + 1))
+                }
+            }
+            return out
+        }
+
         let catFiltered: [HFRecommendedModel]
         if selectedCategory == "all" {
             catFiltered = models
@@ -117,7 +170,9 @@ final class TopHFRecommendationsStore: ObservableObject {
         }
         if selectedBucket == "top" {
             if selectedCategory != "all" {
-                return catFiltered.sorted { ($0.tierRank ?? 99) < ($1.tierRank ?? 99) }
+                return catFiltered
+                    .sorted { ($0.tierRank ?? 99) < ($1.tierRank ?? 99) }
+                    .map { RankedHFEntry(model: $0, displayRank: $0.tierRank) }
             }
             let topIDs: [String] = [
                 "muse-glimmer-1.5-30b-ud-q4-k-xl", "bonsai-27b-ternary", "muse-glimmer-1.5-30b-unbound-int4",
@@ -130,11 +185,13 @@ final class TopHFRecommendationsStore: ObservableObject {
             ]
             let byID = Dictionary(uniqueKeysWithValues: catFiltered.map { ($0.id, $0) })
             let ordered = topIDs.compactMap { byID[$0] }
-            return ordered.isEmpty ? Array(catFiltered.prefix(16)) : ordered
+            let list = ordered.isEmpty ? Array(catFiltered.prefix(16)) : ordered
+            return list.map { RankedHFEntry(model: $0, displayRank: $0.tierRank) }
         }
         return catFiltered
             .filter { $0.sizeBucket == selectedBucket }
             .sorted { ($0.tierRank ?? 99) < ($1.tierRank ?? 99) }
+            .map { RankedHFEntry(model: $0, displayRank: $0.tierRank) }
     }
 
     func load() async {
@@ -170,6 +227,10 @@ final class TopHFRecommendationsStore: ObservableObject {
         }
         hardware = payload.hardware
         models = payload.models
+        categoryRankings = payload.categoryRankings ?? []
+        if let first = categoryRankings.first, !categoryRankings.contains(where: { $0.id == selectedRankingID }) {
+            selectedRankingID = first.id
+        }
     }
 }
 
@@ -183,51 +244,114 @@ struct TopHFRecommendationsSection: View {
             title: "Top Recommended Models (Hugging Face Research)",
             subtitle: hardwareSubtitle
         ) {
-            VStack(alignment: .leading, spacing: 6) {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        ForEach(store.categories, id: \.id) { cat in
-                            let selected = store.selectedCategory == cat.id
-                            Button(cat.label) {
-                                store.selectedCategory = cat.id
-                            }
-                            .font(.system(size: 10.5, weight: selected ? .semibold : .medium))
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 4)
-                            .background(
-                                Capsule().fill(selected ? Theme.vizCyan.opacity(0.22) : Theme.surfaceSunken)
-                            )
-                            .overlay(
-                                Capsule().strokeBorder(selected ? Theme.vizCyan : Theme.separator, lineWidth: 0.7)
-                            )
-                            .foregroundStyle(selected ? Theme.vizCyan : Theme.textSecondary)
-                            .buttonStyle(.plain)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 10) {
+                    Picker("", selection: $store.browseMode) {
+                        ForEach(TopHFRecommendationsStore.BrowseMode.allCases) { mode in
+                            Text(mode.rawValue).tag(mode)
                         }
                     }
-                    .padding(.vertical, 1)
+                    .pickerStyle(.segmented)
+                    .frame(maxWidth: 320)
+
+                    Spacer()
+                    Text(store.browseMode == .byCategory
+                         ? "\(store.categoryRankings.count) task & modality leaderboards"
+                         : "11 granular size buckets · Dec 25, 2026")
+                        .font(.system(size: 10))
+                        .foregroundStyle(Theme.textSecondary)
                 }
 
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        ForEach(store.buckets, id: \.id) { bucket in
-                            let selected = store.selectedBucket == bucket.id
-                            Button(bucket.label) {
-                                store.selectedBucket = bucket.id
+                if store.browseMode == .byCategory {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(store.categoryRankings) { cat in
+                                let selected = store.selectedRankingID == cat.id
+                                Button {
+                                    store.selectedRankingID = cat.id
+                                } label: {
+                                    HStack(spacing: 4) {
+                                        if let sym = cat.symbol, !sym.isEmpty {
+                                            Image(systemName: sym).font(.system(size: 9.5))
+                                        }
+                                        Text(cat.label)
+                                            .font(.system(size: 10.5, weight: selected ? .semibold : .medium))
+                                    }
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 4.5)
+                                    .background(
+                                        Capsule().fill(selected ? Theme.gold : Theme.surfaceSunken)
+                                    )
+                                    .overlay(
+                                        Capsule().strokeBorder(selected ? Theme.gold : Theme.separator, lineWidth: 0.7)
+                                    )
+                                    .foregroundStyle(selected ? Color.black : Theme.textSecondary)
+                                }
+                                .buttonStyle(.plain)
                             }
-                            .font(.system(size: 10.5, weight: selected ? .semibold : .medium))
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 4)
-                            .background(
-                                Capsule().fill(selected ? Theme.accent.opacity(0.22) : Theme.surfaceSunken)
-                            )
-                            .overlay(
-                                Capsule().strokeBorder(selected ? Theme.accent : Theme.separator, lineWidth: 0.7)
-                            )
-                            .foregroundStyle(selected ? Theme.accent : Theme.textSecondary)
-                            .buttonStyle(.plain)
                         }
+                        .padding(.vertical, 1)
                     }
-                    .padding(.vertical, 1)
+
+                    if let active = store.activeCategoryRanking, let sub = active.subtitle, !sub.isEmpty {
+                        HStack(spacing: 6) {
+                            Image(systemName: active.symbol ?? "trophy.fill")
+                                .font(.system(size: 10.5))
+                                .foregroundStyle(Theme.gold)
+                            Text(sub)
+                                .font(.system(size: 10.5, weight: .medium))
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 5)
+                        .background(Theme.surfaceSunken, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    }
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(store.categories, id: \.id) { cat in
+                                let selected = store.selectedCategory == cat.id
+                                Button(cat.label) {
+                                    store.selectedCategory = cat.id
+                                }
+                                .font(.system(size: 10.5, weight: selected ? .semibold : .medium))
+                                .padding(.horizontal, 9)
+                                .padding(.vertical, 4)
+                                .background(
+                                    Capsule().fill(selected ? Theme.vizCyan.opacity(0.22) : Theme.surfaceSunken)
+                                )
+                                .overlay(
+                                    Capsule().strokeBorder(selected ? Theme.vizCyan : Theme.separator, lineWidth: 0.7)
+                                )
+                                .foregroundStyle(selected ? Theme.vizCyan : Theme.textSecondary)
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.vertical, 1)
+                    }
+
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(store.buckets, id: \.id) { bucket in
+                                let selected = store.selectedBucket == bucket.id
+                                Button(bucket.label) {
+                                    store.selectedBucket = bucket.id
+                                }
+                                .font(.system(size: 10.5, weight: selected ? .semibold : .medium))
+                                .padding(.horizontal, 9)
+                                .padding(.vertical, 4)
+                                .background(
+                                    Capsule().fill(selected ? Theme.accent.opacity(0.22) : Theme.surfaceSunken)
+                                )
+                                .overlay(
+                                    Capsule().strokeBorder(selected ? Theme.accent : Theme.separator, lineWidth: 0.7)
+                                )
+                                .foregroundStyle(selected ? Theme.accent : Theme.textSecondary)
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.vertical, 1)
+                    }
                 }
             }
 
@@ -237,15 +361,15 @@ struct TopHFRecommendationsSection: View {
                     .padding(.vertical, 8)
             } else if let note = store.statusNote, store.models.isEmpty {
                 Text(note).font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
-            } else if store.filteredModels.isEmpty {
-                Text("No models in this category & size range. Switch Size Bucket to Top Picks or another range.")
+            } else if store.displayedEntries.isEmpty {
+                Text("No models in this filter. Switch Size Bucket to Top Picks or another range.")
                     .font(.system(size: 11))
                     .foregroundStyle(Theme.textSecondary)
                     .padding(.vertical, 6)
             } else {
                 LazyVStack(spacing: 8) {
-                    ForEach(store.filteredModels) { model in
-                        modelRow(model)
+                    ForEach(store.displayedEntries) { entry in
+                        modelRow(entry.model, rank: entry.displayRank)
                     }
                 }
             }
@@ -255,12 +379,21 @@ struct TopHFRecommendationsSection: View {
 
     private var hardwareSubtitle: String {
         if let hw = store.hardware {
-            return "\(hw.cpuModel) · \(String(format: "%.0f", hw.ramTotalGB)) GB Unified RAM · File size vs. realistic Runtime RAM (weights + KV cache)"
+            return "\(hw.cpuModel) · \(String(format: "%.0f", hw.ramTotalGB)) GB Unified RAM · Ranked by Category & Size Range"
         }
-        return "Curated from OpenEvals Local LLM Leaderboard & official Hugging Face model cards across 11 size buckets"
+        return "Curated from OpenEvals Local LLM Leaderboard & official Hugging Face model cards across categories & 11 size buckets"
     }
 
-    private func modelRow(_ model: HFRecommendedModel) -> some View {
+    private func rankBadgeColor(_ rank: Int) -> Color {
+        switch rank {
+        case 1: return Theme.gold
+        case 2: return Color(red: 0.78, green: 0.82, blue: 0.88)
+        case 3: return Color(red: 0.82, green: 0.56, blue: 0.34)
+        default: return Theme.vizCyan.opacity(0.85)
+        }
+    }
+
+    private func modelRow(_ model: HFRecommendedModel, rank: Int?) -> some View {
         let downloadable = model.toDownloadableModel()
         let taskState = downloader.states[downloadable.id] ?? SectionDownloadTaskState()
         let installed = downloader.installedIDs.contains(downloadable.id) || downloader.isInstalledOnDisk(downloadable)
@@ -278,13 +411,13 @@ struct TopHFRecommendationsSection: View {
             HStack(alignment: .center, spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
-                        if let rank = model.tierRank {
+                        if let rank {
                             Text("#\(rank)")
                                 .font(.system(size: 9.5, weight: .bold, design: .monospaced))
                                 .foregroundStyle(Color.black)
                                 .padding(.horizontal, 5.5)
                                 .padding(.vertical, 2)
-                                .background(Theme.gold, in: Capsule())
+                                .background(rankBadgeColor(rank), in: Capsule())
                         }
                         Text(model.name)
                             .font(.system(size: 12, weight: .semibold))

@@ -6,7 +6,11 @@ import SwiftUI
 enum SectionModelCategory: String, CaseIterable, Identifiable {
     case llm = "Text & Chat"
     case coding = "Coding"
+    case reasoning = "Reasoning"
+    case toolCalling = "Tool Calling"
     case uncensored = "Uncensored"
+    case math = "Math & STEM"
+    case multimodal = "Vision & Omni"
     case image = "Image"
     case video = "Video"
     case voice = "Voice"
@@ -16,11 +20,19 @@ enum SectionModelCategory: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    static let llmTaskCategories: [SectionModelCategory] = [
+        .llm, .coding, .reasoning, .toolCalling, .uncensored, .math, .multimodal
+    ]
+
     var symbol: String {
         switch self {
         case .llm: return "bubble.left.and.text.bubble.right.fill"
         case .coding: return "chevron.left.forwardslash.chevron.right"
+        case .reasoning: return "brain.head.profile"
+        case .toolCalling: return "wrench.and.screwdriver.fill"
         case .uncensored: return "flame.fill"
+        case .math: return "function"
+        case .multimodal: return "eye.fill"
         case .image: return "photo.artframe"
         case .video: return "film.fill"
         case .voice: return "waveform"
@@ -34,7 +46,11 @@ enum SectionModelCategory: String, CaseIterable, Identifiable {
         switch self {
         case .llm: return "LLM"
         case .coding: return "Coding"
+        case .reasoning: return "Reasoning"
+        case .toolCalling: return "ToolCalling"
         case .uncensored: return "Uncensored"
+        case .math: return "Math"
+        case .multimodal: return "Multimodal"
         case .image: return "Image"
         case .video: return "Video"
         case .voice: return "Voice"
@@ -45,14 +61,23 @@ enum SectionModelCategory: String, CaseIterable, Identifiable {
     }
 
     var isLLMFamily: Bool {
-        self == .llm || self == .coding || self == .uncensored
+        switch self {
+        case .llm, .coding, .reasoning, .toolCalling, .uncensored, .math, .multimodal:
+            return true
+        default:
+            return false
+        }
     }
 
     var customPlaceholder: String {
         switch self {
         case .llm: return "e.g. unsloth/Muse-Glimmer-1.5-30B-GGUF"
         case .coding: return "e.g. InterpreticAI/Inkling-2-Mini-GGUF"
+        case .reasoning: return "e.g. prism-ml/Ternary-Bonsai-27B-gguf"
+        case .toolCalling: return "e.g. unsloth/Muse-Glimmer-1.5-30B-GGUF"
         case .uncensored: return "e.g. nokeepai/Muse-Glimmer-1.5-30B-Unbound-GGUF"
+        case .math: return "e.g. unsloth/Qwen3.6-27B-GGUF"
+        case .multimodal: return "e.g. LiquidAI/LFM3-Omni-2B-MLX-4bit"
         case .image: return "e.g. Qwen/Qwen-Image-2512"
         case .video: return "e.g. Lightricks/LTX-2.5"
         case .voice: return "e.g. ResembleAI/chatterbox"
@@ -946,6 +971,333 @@ final class SectionModelDownloader: ObservableObject {
                 bestLaptopHint: "36–64 GB MacBook Pro / Studio",
                 tierBadge: "24–32 GB PRO",
                 summary: "Workstation-grade high-precision Gemma 4 31B Heretic."
+            ),
+        ],
+
+        .reasoning: [
+            DownloadableSectionModel(
+                name: "#1 Prism Bonsai 27B (Ternary Q2_0_g128)",
+                repoID: "prism-ml/Ternary-Bonsai-27B-gguf",
+                category: .reasoning,
+                parameters: "27B (Ternary)",
+                sizeHint: "7.2 GB",
+                sizeGB: 7.2,
+                quantization: "Q2_0_g128",
+                minRamGB: 12,
+                recommendedRamGB: 16,
+                performanceHint: "~26 tok/s on M5 Pro · 80.49 15-bench avg · Math 93.4 · Coding 86.0",
+                bestLaptopHint: "16–24 GB+ Apple Silicon Mac (M5 Pro Priority)",
+                tierBadge: "#1 · REASONING/GB",
+                summary: "Best reasoning-per-GB local model; +0.63 GB optional vision, +1.79 GB drafter."
+            ),
+            DownloadableSectionModel(
+                name: "#2 Qwen 3.6 27B (4-bit Hybrid Reasoning)",
+                repoID: "unsloth/Qwen3.6-27B-GGUF",
+                category: .reasoning,
+                parameters: "27B Dense",
+                sizeHint: "15.0 GB",
+                sizeGB: 15.0,
+                quantization: "Q4_K_M",
+                minRamGB: 24,
+                recommendedRamGB: 24,
+                performanceHint: "~14–24 tok/s · 87.8 GPQA Diamond · 94.1 AIME · 86.2 MMLU-Pro",
+                bestLaptopHint: "24 GB+ MacBook Pro",
+                tierBadge: "#2 · FLAGSHIP LOGIC",
+                summary: "Top dense 2026 reasoning & research model fitting 24 GB unified RAM."
+            ),
+            DownloadableSectionModel(
+                name: "#3 Gemma 4 31B (4-bit)",
+                repoID: "google/gemma-4-31B-it",
+                category: .reasoning,
+                parameters: "30.7B Dense",
+                sizeHint: "18.2 GB",
+                sizeGB: 18.2,
+                quantization: "4-bit",
+                minRamGB: 24,
+                recommendedRamGB: 32,
+                performanceHint: "89.2 AIME · 85.2 MMLU-Pro · 84.3 GPQA Diamond",
+                bestLaptopHint: "24–32 GB+ MacBook Pro",
+                tierBadge: "#3 · DENSE 31B",
+                summary: "Google DeepMind flagship dense reasoning & vision model (Apache 2.0)."
+            ),
+            DownloadableSectionModel(
+                name: "#4 Gemma 4 26B A4B (MoE 4-bit)",
+                repoID: "google/gemma-4-26B-A4B-it",
+                category: .reasoning,
+                parameters: "25.2B MoE (3.8B active)",
+                sizeHint: "15.5 GB",
+                sizeGB: 15.5,
+                quantization: "4-bit",
+                minRamGB: 24,
+                recommendedRamGB: 24,
+                performanceHint: "~45–75 tok/s · 88.3 AIME · 82.6 MMLU-Pro · 3.8B active speed",
+                bestLaptopHint: "24 GB+ MacBook Pro",
+                tierBadge: "#4 · FAST MOE",
+                summary: "Fastest flagship-class reasoning MoE on 24 GB Apple Silicon."
+            ),
+            DownloadableSectionModel(
+                name: "#5 DeepSeek R1-0528 Qwen3 8B",
+                repoID: "unsloth/DeepSeek-R1-0528-Qwen3-8B-GGUF",
+                category: .reasoning,
+                parameters: "8.2B Reasoning",
+                sizeHint: "5.2 GB",
+                sizeGB: 5.2,
+                quantization: "Q4_K_M",
+                minRamGB: 8,
+                recommendedRamGB: 16,
+                performanceHint: "~26–46 tok/s · 86.0 AIME · 84.0 MMLU-Pro",
+                bestLaptopHint: "16 GB+ MacBook Air / Pro",
+                tierBadge: "#5 · 5–7 GB #1",
+                summary: "Best compact chain-of-thought reasoning model under 6 GB (MIT)."
+            ),
+            DownloadableSectionModel(
+                name: "#6 Prism Bonsai 27B (1-bit Q1_0_g128)",
+                repoID: "prism-ml/Bonsai-27B-gguf",
+                category: .reasoning,
+                parameters: "27B (1-bit)",
+                sizeHint: "3.9 GB",
+                sizeGB: 3.9,
+                quantization: "Q1_0_g128",
+                minRamGB: 8,
+                recommendedRamGB: 16,
+                performanceHint: "27B-derived reasoning in 3.9 GB · Runs on 8–16 GB laptops",
+                bestLaptopHint: "8–16 GB+ Apple Silicon Mac",
+                tierBadge: "#6 · 2–5 GB #1",
+                summary: "Highest reasoning capacity under 5 GB for tight-memory laptops."
+            ),
+        ],
+
+        .toolCalling: [
+            DownloadableSectionModel(
+                name: "#1 Muse Glimmer 1.5 30B (UD-Q4_K_XL QAT)",
+                repoID: "unsloth/Muse-Glimmer-1.5-30B-GGUF",
+                category: .toolCalling,
+                parameters: "29.6B Dense",
+                sizeHint: "15.7 GB",
+                sizeGB: 15.7,
+                quantization: "UD-Q4_K_XL (QAT)",
+                minRamGB: 24,
+                recommendedRamGB: 24,
+                performanceHint: "99.90% QAT agreement · OSWorld 32.1 · Terminal-Bench 4.1: 34.9",
+                bestLaptopHint: "24 GB+ MacBook Pro (M5 Pro Priority #1)",
+                tierBadge: "#1 · TOOL & AGENT",
+                summary: "Best local function-calling, MCP tool-use & computer-use agent (Apache 2.0)."
+            ),
+            DownloadableSectionModel(
+                name: "#2 Muse Glimmer 1.5 Unbound (INT4-Q4_K)",
+                repoID: "nokeepai/Muse-Glimmer-1.5-30B-Unbound-GGUF",
+                category: .toolCalling,
+                parameters: "29.6B Dense",
+                sizeHint: "15.7 GB",
+                sizeGB: 15.69,
+                quantization: "INT4-Q4_K",
+                minRamGB: 24,
+                recommendedRamGB: 24,
+                performanceHint: "BFCL 94% · GPQA 85.35% · Passed 10-prompt tool-calling check",
+                bestLaptopHint: "24 GB+ MacBook Pro",
+                tierBadge: "#2 · BFCL 94%",
+                summary: "Uncensored agentic tool-calling build; apply app-side safety controls."
+            ),
+            DownloadableSectionModel(
+                name: "#3 Inkling 2 Mini (Q4_K_M MoE)",
+                repoID: "InterpreticAI/Inkling-2-Mini-GGUF",
+                category: .toolCalling,
+                parameters: "26.4B MoE (5.4B eff.)",
+                sizeHint: "17.5 GB",
+                sizeGB: 17.5,
+                quantization: "Q4_K_M",
+                minRamGB: 24,
+                recommendedRamGB: 32,
+                performanceHint: "SWE-bench Verified 79.2% · Fast multi-step agentic tool loops",
+                bestLaptopHint: "24–32 GB+ MacBook Pro",
+                tierBadge: "#3 · MOE AGENT",
+                summary: "Thinking Machines Lab looped MoE for fast multi-turn tool orchestration."
+            ),
+            DownloadableSectionModel(
+                name: "#4 Prism Bonsai 27B (Ternary Q2_0_g128)",
+                repoID: "prism-ml/Ternary-Bonsai-27B-gguf",
+                category: .toolCalling,
+                parameters: "27B (Ternary)",
+                sizeHint: "7.2 GB",
+                sizeGB: 7.2,
+                quantization: "Q2_0_g128",
+                minRamGB: 12,
+                recommendedRamGB: 16,
+                performanceHint: "Tool Calling 74.01 · ~26 tok/s on M5 Pro in 7.2 GB",
+                bestLaptopHint: "16–24 GB+ Apple Silicon Mac",
+                tierBadge: "#4 · 7–10 GB #1",
+                summary: "Best mid-size tool-calling model under 8 GB with strong coding & math."
+            ),
+            DownloadableSectionModel(
+                name: "#5 Phi-4 Mini Instruct (Q4_K_M)",
+                repoID: "unsloth/Phi-4-mini-instruct-GGUF",
+                category: .toolCalling,
+                parameters: "3.8B Dense",
+                sizeHint: "2.5 GB",
+                sizeGB: 2.5,
+                quantization: "Q4_K_M",
+                minRamGB: 8,
+                recommendedRamGB: 8,
+                performanceHint: "~65–105 tok/s · Dedicated function-calling & fast local routing",
+                bestLaptopHint: "Any 8 GB+ Apple Silicon Mac",
+                tierBadge: "#5 · COMPACT 2.5 GB",
+                summary: "Best tiny MIT-licensed function-calling model for lightweight agents."
+            ),
+        ],
+
+        .math: [
+            DownloadableSectionModel(
+                name: "#1 Qwen 3.6 27B (4-bit)",
+                repoID: "unsloth/Qwen3.6-27B-GGUF",
+                category: .math,
+                parameters: "27B Dense",
+                sizeHint: "15.0 GB",
+                sizeGB: 15.0,
+                quantization: "Q4_K_M",
+                minRamGB: 24,
+                recommendedRamGB: 24,
+                performanceHint: "AIME 2026: 94.1 · GPQA Diamond: 87.8 · LiveCodeBench: 83.9",
+                bestLaptopHint: "24 GB+ MacBook Pro",
+                tierBadge: "#1 · 94.1 AIME",
+                summary: "Highest local competition math & STEM score fitting 24 GB unified RAM."
+            ),
+            DownloadableSectionModel(
+                name: "#2 Prism Bonsai 27B (Ternary Q2_0_g128)",
+                repoID: "prism-ml/Ternary-Bonsai-27B-gguf",
+                category: .math,
+                parameters: "27B (Ternary)",
+                sizeHint: "7.2 GB",
+                sizeGB: 7.2,
+                quantization: "Q2_0_g128",
+                minRamGB: 12,
+                recommendedRamGB: 16,
+                performanceHint: "Math 93.40 · ~26 tok/s on M5 Pro in just 7.2 GB",
+                bestLaptopHint: "16–24 GB+ Apple Silicon Mac",
+                tierBadge: "#2 · 93.4 MATH",
+                summary: "Best math-per-GB local model; fits easily on 16 GB laptops."
+            ),
+            DownloadableSectionModel(
+                name: "#3 Gemma 4 31B (4-bit)",
+                repoID: "google/gemma-4-31B-it",
+                category: .math,
+                parameters: "30.7B Dense",
+                sizeHint: "18.2 GB",
+                sizeGB: 18.2,
+                quantization: "4-bit",
+                minRamGB: 24,
+                recommendedRamGB: 32,
+                performanceHint: "AIME 2026: 89.2 (no tools) · GPQA: 84.3",
+                bestLaptopHint: "24–32 GB+ MacBook Pro",
+                tierBadge: "#3 · 89.2 AIME",
+                summary: "Strong dense STEM, physics & proof assistant (Apache 2.0)."
+            ),
+            DownloadableSectionModel(
+                name: "#4 Gemma 4 26B A4B (MoE 4-bit)",
+                repoID: "google/gemma-4-26B-A4B-it",
+                category: .math,
+                parameters: "25.2B MoE (3.8B active)",
+                sizeHint: "15.5 GB",
+                sizeGB: 15.5,
+                quantization: "4-bit",
+                minRamGB: 24,
+                recommendedRamGB: 24,
+                performanceHint: "AIME 2026: 88.3 · ~45–75 tok/s on 24 GB Apple Silicon",
+                bestLaptopHint: "24 GB+ MacBook Pro",
+                tierBadge: "#4 · FAST MATH",
+                summary: "Fastest high-scoring math MoE on 24 GB Macs."
+            ),
+            DownloadableSectionModel(
+                name: "#5 DeepSeek R1-0528 Qwen3 8B",
+                repoID: "unsloth/DeepSeek-R1-0528-Qwen3-8B-GGUF",
+                category: .math,
+                parameters: "8.2B Reasoning",
+                sizeHint: "5.2 GB",
+                sizeGB: 5.2,
+                quantization: "Q4_K_M",
+                minRamGB: 8,
+                recommendedRamGB: 16,
+                performanceHint: "AIME 2024: 86.0 pass@1 in 5.2 GB · MIT license",
+                bestLaptopHint: "16 GB+ MacBook Air / Pro",
+                tierBadge: "#5 · COMPACT MATH",
+                summary: "Top compact competition-math reasoner under 6 GB."
+            ),
+        ],
+
+        .multimodal: [
+            DownloadableSectionModel(
+                name: "#1 Inkling 2 Mini (Q4_K_M + Vision)",
+                repoID: "InterpreticAI/Inkling-2-Mini-GGUF",
+                category: .multimodal,
+                parameters: "26.4B MoE (5.4B eff.)",
+                sizeHint: "17.5 GB",
+                sizeGB: 17.5,
+                quantization: "Q4_K_M",
+                minRamGB: 24,
+                recommendedRamGB: 32,
+                performanceHint: "OmniDocBench v1.6: 92.8% · +0.64 GB vision mmproj",
+                bestLaptopHint: "24–32 GB+ MacBook Pro",
+                tierBadge: "#1 · DOCS & OCR",
+                summary: "Top local document, PDF, chart & visual coding model (Apache 2.0)."
+            ),
+            DownloadableSectionModel(
+                name: "#2 Muse Glimmer 1.5 30B (UD-Q4_K_XL QAT)",
+                repoID: "unsloth/Muse-Glimmer-1.5-30B-GGUF",
+                category: .multimodal,
+                parameters: "29.6B Dense",
+                sizeHint: "15.7 GB",
+                sizeGB: 15.7,
+                quantization: "UD-Q4_K_XL (QAT)",
+                minRamGB: 24,
+                recommendedRamGB: 24,
+                performanceHint: "Text + Image + Video + Computer Use (OSWorld 32.1)",
+                bestLaptopHint: "24 GB+ MacBook Pro",
+                tierBadge: "#2 · VISION AGENT",
+                summary: "Unified vision, video & GUI computer-use agent for 24 GB Macs."
+            ),
+            DownloadableSectionModel(
+                name: "#3 Gemma 4 12B Unified",
+                repoID: "google/gemma-4-12B-it",
+                category: .multimodal,
+                parameters: "12B Unified",
+                sizeHint: "7.4 GB",
+                sizeGB: 7.4,
+                quantization: "4-bit",
+                minRamGB: 16,
+                recommendedRamGB: 16,
+                performanceHint: "Text + Image + Audio + Video in 7.4 GB · 77.2 MMLU-Pro",
+                bestLaptopHint: "16–24 GB MacBook Pro",
+                tierBadge: "#3 · 7–10 GB OMNI",
+                summary: "Encoder-free unified multimodal Gemma 4 (Apache 2.0)."
+            ),
+            DownloadableSectionModel(
+                name: "#4 Liquid AI LFM3 Omni 2B (MLX 4-bit)",
+                repoID: "LiquidAI/LFM3-Omni-2B-MLX-4bit",
+                category: .multimodal,
+                parameters: "2.17B Omni",
+                sizeHint: "2.1 GB",
+                sizeGB: 2.11,
+                quantization: "4-bit MLX",
+                minRamGB: 8,
+                recommendedRamGB: 8,
+                performanceHint: "Voice + Vision + Video + Speech in 2.11 GB (incl. codec)",
+                bestLaptopHint: "Any 8 GB+ Apple Silicon Mac",
+                tierBadge: "#4 · 2 GB OMNI",
+                summary: "Most versatile tiny all-in-one multimodal Apple Silicon model."
+            ),
+            DownloadableSectionModel(
+                name: "#5 Liquid AI LFM3 VL 2B (MLX 5-bit)",
+                repoID: "LiquidAI/LFM3-VL-2B-MLX-5bit",
+                category: .multimodal,
+                parameters: "1.92B Hybrid VL",
+                sizeHint: "1.6 GB",
+                sizeGB: 1.57,
+                quantization: "5-bit MLX",
+                minRamGB: 8,
+                recommendedRamGB: 8,
+                performanceHint: "128K ctx · Fast charts, images, video & documents under 2 GB",
+                bestLaptopHint: "Any 8 GB+ Apple Silicon Mac",
+                tierBadge: "#5 · 0–2 GB VISION",
+                summary: "Native Apple Silicon MLX vision-language model in 1.57 GB."
             ),
         ],
 
@@ -2089,14 +2441,19 @@ struct SectionModelDownloadCard: View {
     @ObservedObject private var downloader = SectionModelDownloader.shared
     @State private var expanded = false
     @State private var didInitExpand = false
+    @State private var selectedSubCategory: SectionModelCategory? = nil
     @State private var fitFilter: FitFilter = .all
     @State private var sizeRange: ModelSizeRange = .all
     @State private var customRepo = ""
 
     private let mac = LocalMacProfile.current
 
+    private var activeCategory: SectionModelCategory {
+        selectedSubCategory ?? category
+    }
+
     private var allItems: [DownloadableSectionModel] {
-        downloader.models(for: category)
+        downloader.models(for: activeCategory)
     }
 
     private var availableSizeRanges: [ModelSizeRange] {
@@ -2130,8 +2487,8 @@ struct SectionModelDownloadCard: View {
 
     var body: some View {
         SectionCard(
-            title: "\(category.rawValue) Models · Download & Hardware Match",
-            subtitle: "Specs, parameters, size ranges, expected Apple Silicon performance, and 1-click download"
+            title: "\(activeCategory.rawValue) Models · Download & Hardware Match",
+            subtitle: "Ranked by category & size range · Specs, parameters, expected Apple Silicon performance, and 1-click download"
         ) {
             // Top summary + laptop hardware strip
             HStack(spacing: 8) {
@@ -2183,6 +2540,38 @@ struct SectionModelDownloadCard: View {
                             .foregroundStyle(Theme.textSecondary)
                     }
                     .padding(.top, 2)
+
+                    // Category-wise ranking selector for LLM views (Live Models & Chat)
+                    if category == .llm {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 6) {
+                                Text("Category Rank:")
+                                    .font(.system(size: 10, weight: .semibold))
+                                    .foregroundStyle(Theme.textSecondary)
+                                ForEach(SectionModelCategory.llmTaskCategories) { cat in
+                                    let selected = (activeCategory == cat)
+                                    Button {
+                                        selectedSubCategory = cat
+                                        sizeRange = .all
+                                        downloader.refreshInstalledStatus(for: cat)
+                                    } label: {
+                                        HStack(spacing: 4) {
+                                            Image(systemName: cat.symbol)
+                                                .font(.system(size: 9.5))
+                                            Text(cat == .llm ? "All (By Size)" : cat.rawValue)
+                                                .font(.system(size: 10, weight: selected ? .semibold : .medium))
+                                        }
+                                        .foregroundStyle(selected ? Color.black : Theme.textPrimary)
+                                        .padding(.horizontal, 9)
+                                        .padding(.vertical, 4)
+                                        .background(selected ? Theme.vizCyan : Theme.surfaceSunken, in: Capsule())
+                                        .overlay(Capsule().strokeBorder(selected ? Theme.vizCyan : Theme.separator.opacity(0.7), lineWidth: 0.8))
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                    }
 
                     // Size range pills
                     if availableSizeRanges.count > 2 {
