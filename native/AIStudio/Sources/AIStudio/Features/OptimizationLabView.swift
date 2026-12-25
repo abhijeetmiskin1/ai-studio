@@ -298,13 +298,15 @@ final class OptimizationLabViewModel: ObservableObject {
         }
     }
 
-    func runLiveBenchmark() async {
+    func runLiveBenchmark(targetModelID: String? = nil, port: Int = 1234) async {
         guard !isBenchmarking else { return }
         isBenchmarking = true
         statusBanner = nil
+        errorMessage = nil
         defer { isBenchmarking = false }
         let scriptURL = StudioPaths.scriptsRoot.appendingPathComponent("advanced_inference.py")
-        let res = await runPython(script: scriptURL.path, args: ["benchmark", "", "3"])
+        let modelArg = targetModelID ?? ""
+        let res = await runPython(script: scriptURL.path, args: ["benchmark", modelArg, "3", "\(port)"])
         guard let data = res.data else {
             errorMessage = res.error ?? "Benchmark failed"
             return
@@ -312,7 +314,7 @@ final class OptimizationLabViewModel: ObservableObject {
         if let decoded = try? JSONDecoder().decode(BenchmarkRunResult.self, from: data) {
             benchmarkResult = decoded
             statusBanner = decoded.status == "PASS"
-                ? "Measured \(decoded.medianDecodeTokS ?? 0) tok/s (median TTFT \(decoded.medianTtftMs ?? 0) ms)"
+                ? "Measured \(decoded.medianDecodeTokS ?? 0) tok/s (median TTFT \(decoded.medianTtftMs ?? 0) ms) on \(decoded.modelID ?? modelArg)"
                 : "Benchmark status: \(decoded.status) — \(decoded.reason ?? "No live local server")"
         }
     }
@@ -370,7 +372,29 @@ final class OptimizationLabViewModel: ObservableObject {
 // MARK: - Main View
 
 struct OptimizationLabView: View {
+    @EnvironmentObject private var state: AppState
     @StateObject private var vm = OptimizationLabViewModel()
+    @State private var applyingCandidateID: String? = nil
+
+    private var availableModelOptions: [String] {
+        var seen = Set<String>()
+        var result: [String] = []
+        for m in state.magnitudeModels + state.loadedModels.map(\.id) + state.models.map(\.id) {
+            if seen.insert(m).inserted { result.append(m) }
+        }
+        for fallback in vm.sampleModels {
+            if seen.insert(fallback).inserted { result.append(fallback) }
+        }
+        return result
+    }
+
+    private var activeLoadedModelID: String? {
+        state.magnitudeModels.first ?? state.loadedModels.first?.id
+    }
+
+    private var activeBenchmarkPort: Int {
+        state.magnitudeModels.isEmpty ? 1234 : StudioPortConfig.shared.magnitudePort
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -427,7 +451,12 @@ struct OptimizationLabView: View {
                 .padding(16)
             }
         }
-        .task { await vm.load() }
+        .task {
+            if let firstLocal = state.magnitudeModels.first ?? state.loadedModels.first?.id ?? state.models.first?.id {
+                vm.selectedModelID = firstLocal
+            }
+            await vm.load()
+        }
     }
 
     private var headerBar: some View {
@@ -445,12 +474,20 @@ struct OptimizationLabView: View {
                 }
                 Spacer()
                 Picker("Model", selection: $vm.selectedModelID) {
-                    ForEach(vm.sampleModels, id: \.self) { m in
+                    ForEach(availableModelOptions, id: \.self) { m in
                         Text(m).tag(m)
                     }
                 }
-                .frame(width: 210)
+                .frame(width: 230)
                 .onChange(of: vm.selectedModelID) { _, _ in Task { await vm.load() } }
+
+                Button {
+                    state.workspace = .magnitude
+                } label: {
+                    Label("Magnitude Runtime", systemImage: "square.stack.3d.up.fill")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
 
                 Button {
                     Task { await vm.load() }
@@ -567,12 +604,25 @@ struct OptimizationLabView: View {
                 }
                 Spacer()
                 Button {
-                    Task { await vm.runLiveBenchmark() }
+                    Task {
+                        await vm.runLiveBenchmark(
+                            targetModelID: activeLoadedModelID ?? vm.selectedModelID,
+                            port: activeBenchmarkPort
+                        )
+                    }
                 } label: {
-                    Label(vm.isBenchmarking ? "Benchmarking…" : "Run 3-Trial Local Benchmark", systemImage: "speedometer")
+                    Label(
+                        vm.isBenchmarking
+                            ? "Benchmarking…"
+                            : (activeLoadedModelID != nil ? "Run 3-Trial Benchmark" : "Load Model to Benchmark"),
+                        systemImage: "speedometer"
+                    )
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(vm.isBenchmarking)
+                .help(activeLoadedModelID != nil
+                      ? "Benchmarks active model \(activeLoadedModelID!) on port \(activeBenchmarkPort)"
+                      : "Runs 3-trial probe against port \(activeBenchmarkPort); load a local model first for real throughput")
             }
 
             if let br = vm.benchmarkResult {
@@ -592,6 +642,8 @@ struct OptimizationLabView: View {
             }
 
             ForEach(snap.lab.candidates) { cand in
+                let isLocalModel = state.models.contains(where: { $0.id == vm.selectedModelID }) || state.magnitudeAvailableModels.contains(vm.selectedModelID)
+                let canApplyNow = cand.runnableNow && isLocalModel
                 HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 8) {
@@ -604,7 +656,26 @@ struct OptimizationLabView: View {
                             .foregroundStyle(Theme.textSecondary)
                     }
                     Spacer()
-                    pill(cand.runnableNow ? "Runnable Now" : "Needs Backend", color: cand.runnableNow ? Theme.success : Theme.warning)
+                    pill(cand.runnableNow ? "Runnable Now" : "Needs \(cand.backend)", color: cand.runnableNow ? Theme.success : Theme.warning)
+                    Button(applyingCandidateID == cand.id ? "Applying…" : "Apply & Load") {
+                        applyingCandidateID = cand.id
+                        Task {
+                            defer { applyingCandidateID = nil }
+                            if cand.backend.lowercased().contains("magnitude") {
+                                let detail = await state.launchOptimizedModel(vm.selectedModelID)
+                                vm.statusBanner = detail.isEmpty ? "Requested Magnitude tiered load for \(vm.selectedModelID)." : detail
+                            } else {
+                                await state.loadModel(vm.selectedModelID, context: cand.contextLength)
+                                vm.statusBanner = "Loaded \(vm.selectedModelID) with context \(cand.contextLength) via Studio scheduler."
+                            }
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                    .disabled(!canApplyNow || applyingCandidateID != nil)
+                    .help(canApplyNow
+                          ? "Applies \(cand.label) and loads \(vm.selectedModelID)"
+                          : (!cand.runnableNow ? "Install \(cand.backend) runtime first" : "Download \(vm.selectedModelID) locally first to apply"))
                     Button("Save Profile") {
                         Task { await vm.saveProfile(candidate: cand) }
                     }

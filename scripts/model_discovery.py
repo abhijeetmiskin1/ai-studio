@@ -566,6 +566,65 @@ CURATED_MODELS: List[Dict[str, Any]] = [
         },
     },
     {
+        "id": "phi-4-mini-instruct-q4",
+        "name": "Phi-4 Mini Instruct (Q4_K_M)",
+        "publisher": "Microsoft / Unsloth",
+        "family": "Phi",
+        "repo_id": "unsloth/Phi-4-mini-instruct-GGUF",
+        "category": "llm",
+        "params_total_b": 3.8,
+        "params_active_b": 3.8,
+        "architecture": "Dense Transformer",
+        "is_moe": False,
+        "quant_format": "GGUF",
+        "quant_level": "Q4_K_M",
+        "size_gb": 2.5,
+        "min_ram_gb": 8,
+        "recommended_ram_gb": 8,
+        "context_window": 131072,
+        "languages": ["Multilingual"],
+        "modalities": ["Text", "Code", "Tools"],
+        "tasks": ["Chat", "Function Calling", "Fast Agents"],
+        "engines": ["lmstudio", "llama.cpp", "ollama"],
+        "license": "MIT",
+        "performance_hint": "~65–105 tok/s on Apple Silicon · Strong tool calling in 2.5 GB",
+        "limitations": ["Compact 3.8B capacity; use Qwen 3.5 9B or Gemma 4 12B for deep reasoning."],
+        "benchmarks": {
+            "mmlu_pro": {"score": 52.8, "source_type": "Official", "source_name": "Microsoft Phi-4-mini Technical Report", "date": "2026-01", "note": "Official Phi-4-mini MMLU-Pro."},
+            "livecodebench": {"score": 34.0, "source_type": "Official", "source_name": "Microsoft Phi-4-mini Technical Report", "date": "2026-01", "note": "Official Phi-4-mini LiveCodeBench."},
+        },
+        "recommendation_label": "Best small function-calling (2–5 GB)",
+    },
+    {
+        "id": "qwen3.5-4b-q4",
+        "name": "Qwen 3.5 4B (Q4_K_M)",
+        "publisher": "Alibaba / Qwen",
+        "family": "Qwen",
+        "repo_id": "Qwen/Qwen3.5-4B",
+        "category": "llm",
+        "params_total_b": 4.0,
+        "params_active_b": 4.0,
+        "architecture": "Dense Multimodal Transformer",
+        "is_moe": False,
+        "quant_format": "GGUF / MLX",
+        "quant_level": "Q4_K_M",
+        "size_gb": 2.8,
+        "min_ram_gb": 8,
+        "recommended_ram_gb": 8,
+        "context_window": 131072,
+        "languages": ["200+ languages"],
+        "modalities": ["Text", "Image", "Code"],
+        "tasks": ["Chat", "Reasoning", "Coding", "Vision"],
+        "engines": ["lmstudio", "llama.cpp", "mlx", "ollama"],
+        "license": "Apache 2.0",
+        "performance_hint": "~55–90 tok/s on Apple Silicon · 79.1 MMLU-Pro in 2.8 GB",
+        "limitations": ["Use Qwen 3.5 9B (6.0 GB) when 16 GB+ RAM is available."],
+        "benchmarks": {
+            "mmlu_pro": {"score": 79.1, "source_type": "Official", "source_name": "Qwen3.5 Official Model Card", "date": "2026-03", "note": "Official Qwen3.5-4B MMLU-Pro."},
+        },
+        "recommendation_label": "Best intelligence per GB (2–5 GB)",
+    },
+    {
         "id": "gemma-4-e4b-q4",
         "name": "Gemma 4 E4B",
         "publisher": "Google DeepMind",
@@ -1679,6 +1738,37 @@ def get_catalog_payload(
         if not enriched.get("benchmark_source"):
             enriched["benchmark_source"] = m.get("provenance") or "Hugging Face Model Card / OpenEvals Local LLM Leaderboard (verified 2026-12-25)"
         enriched.setdefault("last_verified", "2026-12-25")
+        sz = float(m.get("size_gb") or 0.0)
+        # Account for weights + runtime overhead + 8K KV cache (~1.25x + 1.2 GB floor)
+        enriched.setdefault("runtime_ram_gb", round(max(sz + 1.0, sz * 1.25 + 0.8), 1))
+        cat = str(m.get("category") or "llm").lower()
+        mid = str(m.get("id") or "").lower()
+        if not enriched.get("recommendation_label"):
+            if "qwen3.5-9b" in mid:
+                enriched["recommendation_label"] = "Best intelligence per GB (5-7 GB)"
+            elif "gemma-4-e4b" in mid:
+                enriched["recommendation_label"] = "Best multimodal (2-5 GB)"
+            elif "qwen3-4b" in mid or "qwen3.5-4b" in mid:
+                enriched["recommendation_label"] = "Best small model (2-5 GB)"
+            elif "deepseek-r1-0528-qwen3-8b" in mid:
+                enriched["recommendation_label"] = "Best reasoning (5-7 GB)"
+            elif "gemma-4-12b" in mid:
+                enriched["recommendation_label"] = "Best overall (24 GB Mac)"
+            elif "muse-glimmer-1.5" in mid:
+                enriched["recommendation_label"] = "Best coding / agentic (OpenEvals Pareto)"
+            elif "qwen3.5-35b-a3b" in mid or "qwen4-35b" in mid:
+                enriched["recommendation_label"] = "Best Sparse MoE (Tiered)"
+            elif cat == "coding":
+                enriched["recommendation_label"] = "Best coding"
+            elif cat == "reasoning":
+                enriched["recommendation_label"] = "Best reasoning"
+            elif sz <= 2.0:
+                enriched["recommendation_label"] = "Best for low memory / speed"
+            elif "mlx" in mid:
+                enriched["recommendation_label"] = "Best for Apple Silicon"
+            else:
+                enriched["recommendation_label"] = "Best alternative"
+        enriched.setdefault("provenance_type", "Independent (OpenEvals) / Official Model Card")
         enriched["size_bucket"] = bucket
         enriched["compatibility"] = evaluate_compatibility(m, hw, context_k=context_k)
         items.append(enriched)

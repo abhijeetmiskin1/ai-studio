@@ -17,14 +17,28 @@ import model_discovery as md
 class TestM3Acceptance(unittest.TestCase):
     def test_catalog_all_models_have_provenance_and_verified_repos(self):
         payload = md.get_catalog_payload()
-        self.assertGreaterEqual(payload["count"], 38)
+        self.assertGreaterEqual(payload["count"], 40)
         by_id = {m["id"]: m for m in payload["models"]}
         self.assertEqual(by_id["muse-glimmer-1.5-30b-nvfp4"]["repo_id"], "meta-models/Muse-Glimmer-1.5-30B-NVFP4")
         self.assertIn("qwen3.5-35b-a3b-q4", by_id)
+        self.assertIn("phi-4-mini-instruct-q4", by_id)
+        self.assertIn("qwen3.5-4b-q4", by_id)
         for m in payload["models"]:
             self.assertTrue(m.get("benchmark_source"), f"Missing benchmark_source on {m['id']}")
             self.assertTrue(m.get("license"), f"Missing license on {m['id']}")
             self.assertTrue(m.get("repo_id"), f"Missing repo_id on {m['id']}")
+            self.assertGreater(m.get("runtime_ram_gb", 0), m.get("size_gb", 0), f"runtime_ram_gb must exceed size_gb on {m['id']}")
+            self.assertTrue(m.get("recommendation_label"), f"Missing recommendation_label on {m['id']}")
+
+    def test_m3_correction_ui_cleanup_and_optimization_wiring(self):
+        cv = (REPO_ROOT / "native/AIStudio/Sources/AIStudio/App/ContentView.swift").read_text(encoding="utf-8")
+        self.assertNotIn("[.overview, .liveModels, .intelligence,", cv)
+        mv = (REPO_ROOT / "native/AIStudio/Sources/AIStudio/Features/ManagementViews.swift").read_text(encoding="utf-8")
+        self.assertIn("TopHFRecommendationsSection()", mv)
+        ol = (REPO_ROOT / "native/AIStudio/Sources/AIStudio/Features/OptimizationLabView.swift").read_text(encoding="utf-8")
+        self.assertIn("@EnvironmentObject private var state: AppState", ol)
+        self.assertIn("Apply & Load", ol)
+        self.assertIn("launchOptimizedModel", ol)
 
     def test_advanced_inference_cli_snapshot_and_manual_override(self):
         p = subprocess.run(

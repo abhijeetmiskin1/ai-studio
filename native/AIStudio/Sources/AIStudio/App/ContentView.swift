@@ -22,7 +22,7 @@ private enum SidebarGroup: String, CaseIterable, Identifiable {
     var workspaces: [Workspace] {
         switch self {
         case .controlCenter:
-            return [.overview, .liveModels, .intelligence, .optimizationLab, .magnitude, .compute, .training, .datasets, .jobs, .apiServer]
+            return [.overview, .liveModels, .optimizationLab, .magnitude, .compute, .training, .datasets, .jobs, .apiServer]
         case .aiWorkspace:
             return [.chat, .developer, .images, .video, .threeD, .voice, .transcription, .music, .library, .knowledge]
         case .management:

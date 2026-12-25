@@ -21,6 +21,8 @@ struct DownloadsView: View {
                         .buttonStyle(QuietButtonStyle()).disabled(refreshing)
                 }
 
+                TopHFRecommendationsSection()
+
                 AllModelsDownloadHubView {
                     refresh()
                     Task { await state.refresh(full: true) }

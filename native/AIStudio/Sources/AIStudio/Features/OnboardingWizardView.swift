@@ -109,7 +109,7 @@ struct OnboardingWizardView: View {
             .padding(12)
             .background(Theme.surfaceSunken, in: RoundedRectangle(cornerRadius: 10))
 
-            Text("You can inspect all local runtimes (MLX, llama.cpp, LM Studio, Ollama, ComfyUI) anytime in the Model Intelligence or Runtimes tab.")
+            Text("You can inspect all local runtimes (MLX, llama.cpp, LM Studio, Ollama, ComfyUI) anytime in the Runtimes or Optimization Lab tab.")
                 .font(.system(size: 11))
                 .foregroundStyle(Theme.textSecondary)
         }

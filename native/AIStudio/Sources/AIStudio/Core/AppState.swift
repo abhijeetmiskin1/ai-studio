@@ -87,7 +87,7 @@ enum Workspace: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
-    static let controlSection: [Workspace] = [.overview, .liveModels, .intelligence, .optimizationLab, .magnitude, .compute, .training, .datasets, .jobs, .apiServer]
+    static let controlSection: [Workspace] = [.overview, .liveModels, .optimizationLab, .magnitude, .compute, .training, .datasets, .jobs, .apiServer]
     static let workspaceSection: [Workspace] = [.chat, .developer, .images, .video, .threeD, .voice, .transcription, .music, .library, .knowledge]
     static let systemSection: [Workspace] = [.models, .downloads, .runtimes, .settings, .help]
 }
