@@ -47,6 +47,10 @@ struct ImageStudioView: View {
 
                 if mode == 0 { createForm } else { editForm }
 
+                SectionModelDownloadCard(category: .image) {
+                    Task { await state.refresh(full: true) }
+                }
+
                 if runner.isRunning || runner.job != nil {
                     SectionCard(title: "Job") {
                         JobStatusLine(runner: runner) { runner.cancel() }

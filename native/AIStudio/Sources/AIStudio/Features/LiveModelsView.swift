@@ -81,6 +81,13 @@ struct LiveModelsView: View {
                 magnitudeSection
                 if !waiting.isEmpty { waitingSection }
                 availableSection
+                SectionModelDownloadCard(category: .llm) {
+                    diskModels = LocalModelManager.discoverLocalModels()
+                    Task {
+                        await state.refresh(full: true)
+                        diskModels = LocalModelManager.discoverLocalModels()
+                    }
+                }
                 if showOnDemand && !onDemand.isEmpty { onDemandSection }
                 footnote
             }

@@ -77,6 +77,10 @@ struct VoiceStudioView: View {
                 }
                 if let error = runner.error { ErrorBanner(message: error) }
 
+                SectionModelDownloadCard(category: .voice) {
+                    Task { await state.refresh(full: true) }
+                }
+
                 SectionCard(title: "Recent studio audio") {
                     let audio = state.outputs.filter { $0.group == "audio" && OutputKind.isAudio($0.name) }.prefix(10)
                     if audio.isEmpty {
@@ -167,6 +171,10 @@ struct TranscriptionView: View {
                     }
                 }
                 if let error = runner.error { ErrorBanner(message: error) }
+
+                SectionModelDownloadCard(category: .transcription) {
+                    Task { await state.refresh(full: true) }
+                }
             }
             .padding(20)
         }
@@ -276,6 +284,10 @@ struct MusicStudioView: View {
                     SectionCard(title: "Track") { AudioPlayerView(url: url) }
                 }
                 if let error = runner.error { ErrorBanner(message: error) }
+
+                SectionModelDownloadCard(category: .music) {
+                    Task { await state.refresh(full: true) }
+                }
 
                 SectionCard(title: "History") {
                     let tracks = state.outputs.filter { $0.group == "music" && OutputKind.isAudio($0.name) }
