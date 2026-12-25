@@ -135,9 +135,14 @@ class TestM3Acceptance(unittest.TestCase):
 
     def test_dec_2026_champions_present_across_all_modalities(self):
         payload = md.get_catalog_payload()
-        self.assertGreaterEqual(payload["count"], 60)
+        self.assertGreaterEqual(payload["count"], 80)
         by_id = {m["id"]: m for m in payload["models"]}
         for mid in (
+            "lfm3-1.7b-q4", "lfm3-vl-2b-mlx-5bit", "lfm3-audio-2b-mlx-4bit", "lfm3-omni-2b-mlx-4bit",
+            "bonsai-27b-1bit", "bonsai-27b-ternary",
+            "muse-glimmer-1.5-30b-ud-q4-k-xl", "muse-glimmer-1.5-30b-ud-iq4-xs", "muse-glimmer-1.5-30b-ud-q3-k-xl",
+            "inkling-2-mini-q4-k-m",
+            "muse-glimmer-1.5-30b-unbound-int4", "gemma-4-31b-heretic-q4", "gemma-4-26b-a4b-heretic-iq4-xs", "qwen3.5-9b-heretic-q4",
             "qwen3.5-4b-q4", "gemma-4-e4b-q4", "phi-4-mini-instruct-q4",
             "qwen3.5-9b-q4", "deepseek-r1-0528-qwen3-8b-q4", "gemma-4-12b-unified-q4",
             "muse-glimmer-1.5-30b-iq3-s-rco", "gpt-oss-20b-q4", "qwen4-35b-a3b-nvfp4",
@@ -148,7 +153,15 @@ class TestM3Acceptance(unittest.TestCase):
             "acestep-v15-xl-turbo", "yue2-3b-gguf",
             "trellis-2", "hunyuan3d-2.1", "step1x-3d",
         ):
-            self.assertIn(mid, by_id, f"Missing Dec 2026 champion {mid} in model_discovery.py")
+            self.assertIn(mid, by_id, f"Missing Dec 25 2026 champion {mid} in model_discovery.py")
+        self.assertEqual(by_id["muse-glimmer-1.5-30b-unbound-int4"]["category"], "uncensored")
+        src = (REPO_ROOT / "native/AIStudio/Sources/AIStudio/Features/TopHFRecommendationsSection.swift").read_text(encoding="utf-8")
+        self.assertIn('"uncensored"', src)
+        dl = (REPO_ROOT / "native/AIStudio/Sources/AIStudio/Core/SectionModelDownloader.swift").read_text(encoding="utf-8")
+        self.assertIn("case uncensored", dl)
+        self.assertIn("prism-ml/Ternary-Bonsai-27B-gguf", dl)
+        self.assertIn("InterpreticAI/Inkling-2-Mini-GGUF", dl)
+        self.assertIn("LiquidAI/LFM3-1.7B-GGUF", dl)
 
 
 if __name__ == "__main__":

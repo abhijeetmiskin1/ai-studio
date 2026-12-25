@@ -14,17 +14,26 @@ struct HFRecommendedModel: Decodable, Identifiable, Sendable {
     let sizeBucket: String
     let category: String
     let license: String
+    let architecture: String?
+    let paramsTotalB: Double?
+    let paramsActiveB: Double?
+    let optionalComponents: String?
+    let tierRank: Int?
     let recommendationLabel: String?
     let provenanceType: String?
     let performanceHint: String?
     let compatibility: HFCompatibility?
 
     enum CodingKeys: String, CodingKey {
-        case id, name, family, category, license, compatibility
+        case id, name, family, category, license, architecture, compatibility
         case repo = "repo_id"
         case sizeGB = "size_gb"
         case runtimeRamGB = "runtime_ram_gb"
         case sizeBucket = "size_bucket"
+        case paramsTotalB = "params_total_b"
+        case paramsActiveB = "params_active_b"
+        case optionalComponents = "optional_components"
+        case tierRank = "tier_rank"
         case recommendationLabel = "recommendation_label"
         case provenanceType = "provenance_type"
         case performanceHint = "performance_hint"
@@ -33,12 +42,13 @@ struct HFRecommendedModel: Decodable, Identifiable, Sendable {
     var sectionCategory: SectionModelCategory {
         switch category.lowercased() {
         case "coding": return .coding
+        case "uncensored": return .uncensored
         case "image": return .image
         case "video": return .video
         case "voice": return .voice
         case "transcription": return .transcription
         case "music": return .music
-        case "3d": return .threeD
+        case "3d", "threed": return .threeD
         default: return .llm
         }
     }
@@ -87,8 +97,8 @@ final class TopHFRecommendationsStore: ObservableObject {
 
     let categories: [(id: String, label: String)] = [
         ("all", "All"), ("llm", "Text / LLM"), ("coding", "Coding"), ("reasoning", "Reasoning"),
-        ("image", "Image"), ("video", "Video"), ("voice", "Voice"), ("transcription", "Transcription"),
-        ("music", "Music"), ("embedding", "Embeddings"), ("threed", "3D")
+        ("uncensored", "Uncensored"), ("image", "Image"), ("video", "Video"), ("voice", "Voice"),
+        ("transcription", "Transcription"), ("music", "Music"), ("embedding", "Embeddings"), ("threed", "3D")
     ]
 
     let buckets: [(id: String, label: String)] = [
@@ -107,22 +117,24 @@ final class TopHFRecommendationsStore: ObservableObject {
         }
         if selectedBucket == "top" {
             if selectedCategory != "all" {
-                return catFiltered
+                return catFiltered.sorted { ($0.tierRank ?? 99) < ($1.tierRank ?? 99) }
             }
             let topIDs: [String] = [
-                "qwen3.5-4b-q4", "gemma-4-e4b-q4", "phi-4-mini-instruct-q4",
-                "qwen3.5-9b-q4", "deepseek-r1-0528-qwen3-8b-q4", "gemma-4-12b-unified-q4",
-                "muse-glimmer-1.5-30b-iq3-s-rco", "gpt-oss-20b-q4", "gemma-4-26b-a4b-q4",
-                "qwen3.6-27b-q4", "qwen4-35b-a3b-nvfp4", "qwen-image-2512",
-                "flux2-klein-4b-q4", "ltx-2.5-22b", "hunyuanvideo-1.5",
-                "qwen3-tts-1.7b-4bit", "chatterbox-tts", "qwen3-asr-1.7b",
+                "muse-glimmer-1.5-30b-ud-q4-k-xl", "bonsai-27b-ternary", "muse-glimmer-1.5-30b-unbound-int4",
+                "gemma-4-26b-a4b-heretic-iq4-xs", "inkling-2-mini-q4-k-m", "bonsai-27b-1bit",
+                "lfm3-1.7b-q4", "lfm3-omni-2b-mlx-4bit", "qwen3.5-9b-q4",
+                "gemma-4-12b-unified-q4", "qwen3.6-27b-q4", "qwen4-35b-a3b-nvfp4",
+                "qwen-image-2512", "flux2-klein-4b-q4", "ltx-2.5-22b",
+                "hunyuanvideo-1.5", "chatterbox-tts", "qwen3-asr-1.7b",
                 "acestep-v15-xl-turbo", "trellis-2"
             ]
             let byID = Dictionary(uniqueKeysWithValues: catFiltered.map { ($0.id, $0) })
             let ordered = topIDs.compactMap { byID[$0] }
             return ordered.isEmpty ? Array(catFiltered.prefix(16)) : ordered
         }
-        return catFiltered.filter { $0.sizeBucket == selectedBucket }
+        return catFiltered
+            .filter { $0.sizeBucket == selectedBucket }
+            .sorted { ($0.tierRank ?? 99) < ($1.tierRank ?? 99) }
     }
 
     func load() async {
@@ -266,6 +278,14 @@ struct TopHFRecommendationsSection: View {
             HStack(alignment: .center, spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
+                        if let rank = model.tierRank {
+                            Text("#\(rank)")
+                                .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                                .foregroundStyle(Color.black)
+                                .padding(.horizontal, 5.5)
+                                .padding(.vertical, 2)
+                                .background(Theme.gold, in: Capsule())
+                        }
                         Text(model.name)
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(Theme.textPrimary)
@@ -287,7 +307,7 @@ struct TopHFRecommendationsSection: View {
                             StatusPill(text: "INSTALLED", color: Theme.success)
                         }
                     }
-                    Text("\(model.repo) · File: \(String(format: "%.1f", model.sizeGB)) GB · Runtime RAM: ~\(String(format: "%.1f", ramGB)) GB · \(model.sizeBucket)")
+                    Text("\(model.repo) · File: \(String(format: "%.1f", model.sizeGB)) GB · Runtime RAM: ~\(String(format: "%.1f", ramGB)) GB · \(model.architecture ?? model.sizeBucket)")
                         .font(.system(size: 10, design: .monospaced))
                         .foregroundStyle(Theme.textSecondary)
                         .lineLimit(1)
@@ -297,6 +317,12 @@ struct TopHFRecommendationsSection: View {
                             .font(.system(size: 10))
                             .foregroundStyle(Theme.textSecondary)
                             .lineLimit(2)
+                    }
+                    if let extras = model.optionalComponents, !extras.isEmpty {
+                        Text("Optional add-ons: \(extras)")
+                            .font(.system(size: 9.5))
+                            .foregroundStyle(Theme.vizCyan)
+                            .lineLimit(1)
                     }
                 }
                 Spacer(minLength: 8)

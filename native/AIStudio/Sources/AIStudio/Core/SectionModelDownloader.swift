@@ -6,6 +6,7 @@ import SwiftUI
 enum SectionModelCategory: String, CaseIterable, Identifiable {
     case llm = "Text & Chat"
     case coding = "Coding"
+    case uncensored = "Uncensored"
     case image = "Image"
     case video = "Video"
     case voice = "Voice"
@@ -19,6 +20,7 @@ enum SectionModelCategory: String, CaseIterable, Identifiable {
         switch self {
         case .llm: return "bubble.left.and.text.bubble.right.fill"
         case .coding: return "chevron.left.forwardslash.chevron.right"
+        case .uncensored: return "flame.fill"
         case .image: return "photo.artframe"
         case .video: return "film.fill"
         case .voice: return "waveform"
@@ -32,6 +34,7 @@ enum SectionModelCategory: String, CaseIterable, Identifiable {
         switch self {
         case .llm: return "LLM"
         case .coding: return "Coding"
+        case .uncensored: return "Uncensored"
         case .image: return "Image"
         case .video: return "Video"
         case .voice: return "Voice"
@@ -42,19 +45,20 @@ enum SectionModelCategory: String, CaseIterable, Identifiable {
     }
 
     var isLLMFamily: Bool {
-        self == .llm || self == .coding
+        self == .llm || self == .coding || self == .uncensored
     }
 
     var customPlaceholder: String {
         switch self {
-        case .llm: return "e.g. bartowski/Qwen2.5-7B-Instruct-GGUF"
-        case .coding: return "e.g. bartowski/Qwen2.5-Coder-7B-Instruct-GGUF"
-        case .image: return "e.g. mflux-community/z-image-turbo-mflux-q4"
-        case .video: return "e.g. mlx-community/Wan2.1-T2V-1.3B-8bit"
-        case .voice: return "e.g. mlx-community/Kokoro-82M-bf16"
-        case .transcription: return "e.g. mlx-community/whisper-large-v3-turbo-asr-4bit"
-        case .music: return "e.g. mlx-community/ACE-Step-1.5-turbo-bf16"
-        case .threeD: return "e.g. tencent/Hunyuan3D-2"
+        case .llm: return "e.g. unsloth/Muse-Glimmer-1.5-30B-GGUF"
+        case .coding: return "e.g. InterpreticAI/Inkling-2-Mini-GGUF"
+        case .uncensored: return "e.g. nokeepai/Muse-Glimmer-1.5-30B-Unbound-GGUF"
+        case .image: return "e.g. Qwen/Qwen-Image-2512"
+        case .video: return "e.g. Lightricks/LTX-2.5"
+        case .voice: return "e.g. ResembleAI/chatterbox"
+        case .transcription: return "e.g. Qwen/Qwen3-ASR-1.7B-hf"
+        case .music: return "e.g. ACE-Step/acestep-v15-xl-turbo"
+        case .threeD: return "e.g. microsoft/TRELLIS.2"
         }
     }
 }
@@ -300,12 +304,103 @@ final class SectionModelDownloader: ObservableObject {
 
     static let catalog: [SectionModelCategory: [DownloadableSectionModel]] = [
         .llm: [
-            // 2026 Top Picks (Hugging Face & OpenEvals)
+            // ---- 0–2 GB (Dec 25, 2026 Ranked #1–#4) ----
             DownloadableSectionModel(
-                name: "Qwen 3.5 4B (Q4_K_M)",
+                name: "#1 Liquid AI LFM3 1.7B (Q4_K_M)",
+                repoID: "LiquidAI/LFM3-1.7B-GGUF",
+                category: .llm,
+                parameters: "1.7B Hybrid",
+                sizeHint: "1.1 GB",
+                sizeGB: 1.10,
+                quantization: "Q4_K_M",
+                minRamGB: 8,
+                recommendedRamGB: 8,
+                performanceHint: "256K ctx spec · Ultra-fast lightweight text & background agent",
+                bestLaptopHint: "Any 8 GB+ Apple Silicon Mac",
+                tierBadge: "#1 · 0–2 GB",
+                summary: "Top 0–2 GB small text assistant & lightweight background agent (Oct 2026)."
+            ),
+            DownloadableSectionModel(
+                name: "#2 Liquid AI LFM3 VL 2B (MLX 5-bit)",
+                repoID: "LiquidAI/LFM3-VL-2B-MLX-5bit",
+                category: .llm,
+                parameters: "1.92B Hybrid VL",
+                sizeHint: "1.6 GB",
+                sizeGB: 1.57,
+                quantization: "5-bit MLX",
+                minRamGB: 8,
+                recommendedRamGB: 8,
+                performanceHint: "128K ctx · Native Apple Silicon image, chart, video & doc understanding",
+                bestLaptopHint: "Any 8 GB+ Apple Silicon Mac",
+                tierBadge: "#2 · 0–2 GB VISION",
+                summary: "Compact Apple Silicon MLX vision-language model for images, charts & video."
+            ),
+            DownloadableSectionModel(
+                name: "#3 Liquid AI LFM3 Audio 2B (MLX 4-bit)",
+                repoID: "LiquidAI/LFM3-Audio-2B-MLX-4bit",
+                category: .llm,
+                parameters: "2.0B Any-to-Any",
+                sizeHint: "1.7 GB",
+                sizeGB: 1.73,
+                quantization: "4-bit MLX",
+                minRamGB: 8,
+                recommendedRamGB: 8,
+                performanceHint: "Speech, transcription & TTS in 1.73 GB (includes audio codec)",
+                bestLaptopHint: "Any 8 GB+ Apple Silicon Mac",
+                tierBadge: "#3 · 0–2 GB AUDIO",
+                summary: "Specialist speech-to-speech, ASR & TTS model in under 2 GB."
+            ),
+            DownloadableSectionModel(
+                name: "#4 Llama 3.2 3B Instruct",
+                repoID: "bartowski/Llama-3.2-3B-Instruct-GGUF",
+                category: .llm,
+                parameters: "3.2B Dense",
+                sizeHint: "1.9 GB",
+                sizeGB: 1.9,
+                quantization: "Q4_K_M",
+                minRamGB: 8,
+                recommendedRamGB: 8,
+                performanceHint: "~70–115 tok/s · 128K ctx · ~3.0 GB RAM",
+                bestLaptopHint: "Any 8 GB+ Apple Silicon Mac",
+                tierBadge: "#4 · 0–2 GB",
+                summary: "Fast, punchy general chat fallback under 2 GB."
+            ),
+            // ---- 2–5 GB (Dec 25, 2026 Ranked #1–#4) ----
+            DownloadableSectionModel(
+                name: "#1 Prism Bonsai 27B (1-bit Q1_0_g128)",
+                repoID: "prism-ml/Bonsai-27B-gguf",
+                category: .llm,
+                parameters: "27B (1-bit)",
+                sizeHint: "3.9 GB",
+                sizeGB: 3.9,
+                quantization: "Q1_0_g128",
+                minRamGB: 8,
+                recommendedRamGB: 16,
+                performanceHint: "27B-derived reasoning & coding in 3.9 GB · 2.7× denser than IQ2",
+                bestLaptopHint: "8–16 GB+ Apple Silicon Mac",
+                tierBadge: "#1 · 2–5 GB",
+                summary: "Unmatched quality-per-GB 1-bit 27B model (+0.63 GB optional vision, +1.79 GB drafter)."
+            ),
+            DownloadableSectionModel(
+                name: "#2 Liquid AI LFM3 Omni 2B (MLX 4-bit)",
+                repoID: "LiquidAI/LFM3-Omni-2B-MLX-4bit",
+                category: .llm,
+                parameters: "2.17B Omni",
+                sizeHint: "2.1 GB",
+                sizeGB: 2.11,
+                quantization: "4-bit MLX",
+                minRamGB: 8,
+                recommendedRamGB: 8,
+                performanceHint: "Voice + vision + video + speech in 2.11 GB (includes audio codec)",
+                bestLaptopHint: "Any 8 GB+ Apple Silicon Mac",
+                tierBadge: "#2 · 2–5 GB OMNI",
+                summary: "Most versatile compact multimodal assistant (non-reasoning)."
+            ),
+            DownloadableSectionModel(
+                name: "#3 Qwen 3.5 4B (Q4_K_M)",
                 repoID: "Qwen/Qwen3.5-4B",
                 category: .llm,
-                parameters: "4B params",
+                parameters: "4B Dense",
                 sizeHint: "2.8 GB",
                 sizeGB: 2.8,
                 quantization: "Q4_K_M",
@@ -313,14 +408,14 @@ final class SectionModelDownloader: ObservableObject {
                 recommendedRamGB: 8,
                 performanceHint: "~55–90 tok/s · 79.1 MMLU-Pro · ~4.2 GB RAM",
                 bestLaptopHint: "Any 8 GB+ Apple Silicon Mac",
-                tierBadge: "2026 · 2–5 GB #1",
-                summary: "Best intelligence-per-GB 2026 small multimodal model (Apache 2.0)."
+                tierBadge: "#3 · 2–5 GB",
+                summary: "Top small dense multimodal model with strong MMLU-Pro (Apache 2.0)."
             ),
             DownloadableSectionModel(
-                name: "Gemma 4 E4B (Multimodal)",
+                name: "#4 Gemma 4 E4B (Multimodal)",
                 repoID: "google/gemma-4-E4B-it",
                 category: .llm,
-                parameters: "4.5B params",
+                parameters: "4.5B Dense",
                 sizeHint: "3.2 GB",
                 sizeGB: 3.2,
                 quantization: "4-bit",
@@ -328,29 +423,15 @@ final class SectionModelDownloader: ObservableObject {
                 recommendedRamGB: 16,
                 performanceHint: "~50–85 tok/s · Text + Vision + Audio · ~4.8 GB RAM",
                 bestLaptopHint: "8–16 GB+ MacBook Air / Pro",
-                tierBadge: "2026 · MULTIMODAL",
+                tierBadge: "#4 · 2–5 GB",
                 summary: "Google DeepMind Gemma 4 compact multimodal Apache 2.0 model."
             ),
+            // ---- 5–7 GB (Dec 25, 2026 Ranked #1–#4) ----
             DownloadableSectionModel(
-                name: "DeepSeek R1-0528 Qwen3 8B",
-                repoID: "unsloth/DeepSeek-R1-0528-Qwen3-8B-GGUF",
-                category: .llm,
-                parameters: "8.2B params",
-                sizeHint: "5.2 GB",
-                sizeGB: 5.2,
-                quantization: "Q4_K_M",
-                minRamGB: 8,
-                recommendedRamGB: 16,
-                performanceHint: "~26–46 tok/s · 86.0 AIME / 84.0 MMLU-Pro",
-                bestLaptopHint: "16 GB+ MacBook Air / Pro",
-                tierBadge: "2026 · 5–7 GB REASONING",
-                summary: "Top 5–7 GB deep reasoning model (MIT license)."
-            ),
-            DownloadableSectionModel(
-                name: "Qwen 3.5 9B (Hybrid Reasoning)",
+                name: "#1 Qwen 3.5 9B (Hybrid Reasoning)",
                 repoID: "unsloth/Qwen3.5-9B-GGUF",
                 category: .llm,
-                parameters: "9B params",
+                parameters: "9B Dense",
                 sizeHint: "6.0 GB",
                 sizeGB: 6.0,
                 quantization: "UD-Q4_K_XL",
@@ -358,14 +439,75 @@ final class SectionModelDownloader: ObservableObject {
                 recommendedRamGB: 16,
                 performanceHint: "~24–42 tok/s · 256K ctx · ~8.3 GB RAM",
                 bestLaptopHint: "16 GB+ MacBook Air / Pro",
-                tierBadge: "2026 · 5–7 GB #1",
+                tierBadge: "#1 · 5–7 GB",
                 summary: "Hybrid thinking toggle, vision-ready, 201 languages (Apache 2.0)."
             ),
             DownloadableSectionModel(
-                name: "Gemma 4 12B Unified",
+                name: "#2 DeepSeek R1-0528 Qwen3 8B",
+                repoID: "unsloth/DeepSeek-R1-0528-Qwen3-8B-GGUF",
+                category: .llm,
+                parameters: "8.2B Reasoning",
+                sizeHint: "5.2 GB",
+                sizeGB: 5.2,
+                quantization: "Q4_K_M",
+                minRamGB: 8,
+                recommendedRamGB: 16,
+                performanceHint: "~26–46 tok/s · 86.0 AIME / 84.0 MMLU-Pro",
+                bestLaptopHint: "16 GB+ MacBook Air / Pro",
+                tierBadge: "#2 · 5–7 GB REASONING",
+                summary: "Top 5–7 GB deep chain-of-thought reasoning model (MIT license)."
+            ),
+            DownloadableSectionModel(
+                name: "#3 Gemma 4 12B Heretic (QAT)",
+                repoID: "SC117/gemma-4-12B-it-heretic-QAT-GGUF",
+                category: .llm,
+                parameters: "12B QAT",
+                sizeHint: "6.7 GB",
+                sizeGB: 6.7,
+                quantization: "QAT 4-bit",
+                minRamGB: 16,
+                recommendedRamGB: 16,
+                performanceHint: "QAT-derived 12B assistant in 6.7 GB · ~9.2 GB RAM",
+                bestLaptopHint: "16–24 GB MacBook Pro",
+                tierBadge: "#3 · 5–7 GB QAT",
+                summary: "Quantization-aware 12B Gemma 4 community build under 7 GB."
+            ),
+            DownloadableSectionModel(
+                name: "#4 Qwen 3.5 9B Heretic (Q4_K_M)",
+                repoID: "spale04/Qwen3.5-9B-heretic-GGUF",
+                category: .llm,
+                parameters: "9B Dense",
+                sizeHint: "5.6 GB",
+                sizeGB: 5.63,
+                quantization: "Q4_K_M",
+                minRamGB: 12,
+                recommendedRamGB: 16,
+                performanceHint: "Retains MMLU/IFEval/HumanEval · 5/100 refusals",
+                bestLaptopHint: "16 GB+ MacBook Air / Pro",
+                tierBadge: "#4 · 5–7 GB",
+                summary: "Compact uncensored reasoning & coding build (see Uncensored tab for full ranking)."
+            ),
+            // ---- 7–10 GB (Dec 25, 2026 Ranked #1–#4) ----
+            DownloadableSectionModel(
+                name: "#1 Prism Bonsai 27B (Ternary Q2_0_g128)",
+                repoID: "prism-ml/Ternary-Bonsai-27B-gguf",
+                category: .llm,
+                parameters: "27B (Ternary)",
+                sizeHint: "7.2 GB",
+                sizeGB: 7.2,
+                quantization: "Q2_0_g128",
+                minRamGB: 12,
+                recommendedRamGB: 16,
+                performanceHint: "~26 tok/s on M5 Pro · Math 93.4 · Coding 86.0 · Tool Use 74.0",
+                bestLaptopHint: "16–24 GB+ Apple Silicon Mac (M5 Pro Priority)",
+                tierBadge: "#1 · 7–10 GB",
+                summary: "Best reasoning-per-GB local model (80.49 avg vs 72.73 IQ2; +0.63 GB optional vision)."
+            ),
+            DownloadableSectionModel(
+                name: "#2 Gemma 4 12B Unified",
                 repoID: "google/gemma-4-12B-it",
                 category: .llm,
-                parameters: "12B params",
+                parameters: "12B Unified",
                 sizeHint: "7.4 GB",
                 sizeGB: 7.4,
                 quantization: "4-bit",
@@ -373,11 +515,57 @@ final class SectionModelDownloader: ObservableObject {
                 recommendedRamGB: 16,
                 performanceHint: "~20–36 tok/s · 77.2 MMLU-Pro · Text+Img+Audio+Video",
                 bestLaptopHint: "16–24 GB MacBook Pro",
-                tierBadge: "2026 · 7–10 GB #1",
+                tierBadge: "#2 · 7–10 GB MULTIMODAL",
                 summary: "Encoder-free unified multimodal Gemma 4 (Apache 2.0)."
             ),
             DownloadableSectionModel(
-                name: "OpenAI gpt-oss-20b (MoE)",
+                name: "#3 Muse Glimmer 1.5 30B (IQ2_XXS)",
+                repoID: "bartowski/Muse-Glimmer-1.5-30B-GGUF",
+                category: .llm,
+                parameters: "29.6B Dense",
+                sizeHint: "8.9 GB",
+                sizeGB: 8.92,
+                quantization: "IQ2_XXS",
+                minRamGB: 16,
+                recommendedRamGB: 16,
+                performanceHint: "88.87% BF16 top-1 · 30B agentic model under 9 GB",
+                bestLaptopHint: "16–24 GB MacBook Pro",
+                tierBadge: "#3 · 7–10 GB",
+                summary: "Compact 2-bit build of Meta Muse Glimmer 1.5 30B for 16 GB laptops."
+            ),
+            DownloadableSectionModel(
+                name: "#4 Phi-4 14B (Q4_K_M)",
+                repoID: "unsloth/phi-4-GGUF",
+                category: .llm,
+                parameters: "14.7B Dense",
+                sizeHint: "8.9 GB",
+                sizeGB: 8.9,
+                quantization: "Q4_K_M",
+                minRamGB: 16,
+                recommendedRamGB: 24,
+                performanceHint: "~18–32 tok/s · 70.4 MMLU-Pro · Strong STEM & Math",
+                bestLaptopHint: "16–24 GB+ MacBook Pro",
+                tierBadge: "#4 · 7–10 GB MIT",
+                summary: "Microsoft MIT-licensed 14B dense STEM & reasoning model."
+            ),
+            // ---- 10–14 GB (Dec 25, 2026 Ranked #1–#4) ----
+            DownloadableSectionModel(
+                name: "#1 Muse Glimmer 1.5 30B (UD-IQ3_M)",
+                repoID: "unsloth/Muse-Glimmer-1.5-30B-GGUF",
+                category: .llm,
+                parameters: "29.6B Dense",
+                sizeHint: "13.4 GB",
+                sizeGB: 13.4,
+                quantization: "UD-IQ3_M",
+                minRamGB: 16,
+                recommendedRamGB: 24,
+                performanceHint: "92.52% BF16 top-1 (KL 0.0545) · Fits 24 GB Mac w/ headroom",
+                bestLaptopHint: "24 GB+ MacBook Pro",
+                tierBadge: "#1 · 10–14 GB",
+                summary: "Efficient 3-bit Unsloth Dynamic Glimmer 1.5 for 24 GB Macs."
+            ),
+            DownloadableSectionModel(
+                name: "#2 OpenAI gpt-oss-20b (MoE)",
                 repoID: "openai/gpt-oss-20b",
                 category: .llm,
                 parameters: "21B MoE (3.6B active)",
@@ -388,11 +576,57 @@ final class SectionModelDownloader: ObservableObject {
                 recommendedRamGB: 24,
                 performanceHint: "~45–75 tok/s · 128K ctx · ~16.4 GB RAM",
                 bestLaptopHint: "16–24 GB+ MacBook Pro",
-                tierBadge: "2026 · APACHE 2.0",
+                tierBadge: "#2 · 10–14 GB APACHE",
                 summary: "OpenAI open-weight reasoning MoE built for 16–24 GB local Macs."
             ),
             DownloadableSectionModel(
-                name: "Gemma 4 26B A4B (MoE 4-bit)",
+                name: "#3 Muse Glimmer 1.5 30B (IQ3_S_RCO)",
+                repoID: "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+                category: .llm,
+                parameters: "29.6B Dense",
+                sizeHint: "10.7 GB",
+                sizeGB: 10.7,
+                quantization: "IQ3_S_RCO",
+                minRamGB: 16,
+                recommendedRamGB: 24,
+                performanceHint: "70.35 OpenEvals Index (TB 2.1: 78.2) · ~15.3 GB RAM",
+                bestLaptopHint: "16–24 GB+ MacBook Pro",
+                tierBadge: "#3 · 10–14 GB PARETO",
+                summary: "OpenEvals Pareto-optimal 3-bit RCO build of Glimmer 1.5."
+            ),
+            // ---- 14–20 GB (Dec 25, 2026 Ranked #1–#4 — 24 GB Mac Sweet Spot) ----
+            DownloadableSectionModel(
+                name: "#1 Muse Glimmer 1.5 30B (UD-Q4_K_XL QAT)",
+                repoID: "unsloth/Muse-Glimmer-1.5-30B-GGUF",
+                category: .llm,
+                parameters: "29.6B Dense",
+                sizeHint: "15.7 GB",
+                sizeGB: 15.7,
+                quantization: "UD-Q4_K_XL (QAT)",
+                minRamGB: 24,
+                recommendedRamGB: 24,
+                performanceHint: "99.90% QAT agreement · DeepSWE 74.1 · OSWorld 32.1 · Start 8K–16K ctx",
+                bestLaptopHint: "24 GB+ MacBook Pro (M5 Pro Priority #1)",
+                tierBadge: "#1 · 14–20 GB QAT",
+                summary: "Best primary local agentic coding, tool-calling & computer-use model (Apache 2.0)."
+            ),
+            DownloadableSectionModel(
+                name: "#2 Inkling 2 Mini (Q4_K_M MoE)",
+                repoID: "InterpreticAI/Inkling-2-Mini-GGUF",
+                category: .llm,
+                parameters: "26.4B MoE (5.4B eff.)",
+                sizeHint: "17.5 GB",
+                sizeGB: 17.5,
+                quantization: "Q4_K_M",
+                minRamGB: 24,
+                recommendedRamGB: 32,
+                performanceHint: "SWE-bench Verified 79.2% · OmniDocBench 92.8% · +0.64 GB vision",
+                bestLaptopHint: "24–32 GB+ MacBook Pro",
+                tierBadge: "#2 · 14–20 GB MOE",
+                summary: "Thinking Machines Lab looped MoE for coding & multimodal docs (Apache 2.0)."
+            ),
+            DownloadableSectionModel(
+                name: "#3 Gemma 4 26B A4B (MoE 4-bit)",
                 repoID: "google/gemma-4-26B-A4B-it",
                 category: .llm,
                 parameters: "25.2B MoE (3.8B active)",
@@ -403,14 +637,14 @@ final class SectionModelDownloader: ObservableObject {
                 recommendedRamGB: 24,
                 performanceHint: "~45–75 tok/s · 82.6 MMLU-Pro · 256K ctx",
                 bestLaptopHint: "24 GB+ MacBook Pro",
-                tierBadge: "2026 · 24 GB SWEET SPOT",
+                tierBadge: "#3 · 14–20 GB FAST",
                 summary: "Top capability-to-speed local MoE on 24 GB Apple Silicon (Apache 2.0)."
             ),
             DownloadableSectionModel(
-                name: "Qwen 3.6 27B (4-bit)",
+                name: "#4 Qwen 3.6 27B (4-bit)",
                 repoID: "unsloth/Qwen3.6-27B-GGUF",
                 category: .llm,
-                parameters: "27B params",
+                parameters: "27B Dense",
                 sizeHint: "15.0 GB",
                 sizeGB: 15.0,
                 quantization: "Q4_K_M",
@@ -418,256 +652,162 @@ final class SectionModelDownloader: ObservableObject {
                 recommendedRamGB: 24,
                 performanceHint: "~14–24 tok/s · 86.2 MMLU-Pro / 94.1 AIME",
                 bestLaptopHint: "24 GB+ MacBook Pro",
-                tierBadge: "2026 · FLAGSHIP DENSE",
+                tierBadge: "#4 · 14–20 GB DENSE",
                 summary: "Dense 2026 Qwen 3.6 flagship for research, math, and coding (Apache 2.0)."
             ),
-            // < 2 GB
+            // ---- 20–24 GB & 24–32 GB & 32–48 GB ----
             DownloadableSectionModel(
-                name: "Qwen 2.5 1.5B Instruct",
-                repoID: "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+                name: "#1 Qwen4-35B-A3B (Q8_0 Core + NVFP4)",
+                repoID: "magnitudedev/Qwen4-35B-A3B-GGUF",
                 category: .llm,
-                parameters: "1.5B params",
-                sizeHint: "1.1 GB",
-                sizeGB: 1.1,
-                quantization: "Q4_K_M",
-                minRamGB: 8,
-                recommendedRamGB: 8,
-                performanceHint: "~95–150 tok/s · ~2.0 GB RAM",
-                bestLaptopHint: "Any 8 GB+ MacBook Air / Pro",
-                tierBadge: "ULTRA LIGHT",
-                summary: "Instant replies and summaries with almost zero memory usage."
-            ),
-            DownloadableSectionModel(
-                name: "Llama 3.2 3B Instruct",
-                repoID: "bartowski/Llama-3.2-3B-Instruct-GGUF",
-                category: .llm,
-                parameters: "3.2B params",
-                sizeHint: "1.9 GB",
-                sizeGB: 1.9,
-                quantization: "Q4_K_M",
-                minRamGB: 8,
-                recommendedRamGB: 8,
-                performanceHint: "~70–115 tok/s · ~3.0 GB RAM",
-                bestLaptopHint: "Any 8 GB+ Apple Silicon Mac",
-                tierBadge: "< 2 GB BEST",
-                summary: "Fast, punchy general chat model built for lightweight laptops."
-            ),
-            // 1–5 GB Best
-            DownloadableSectionModel(
-                name: "Phi-4 Mini Instruct (3.8B)",
-                repoID: "bartowski/microsoft_Phi-4-mini-instruct-GGUF",
-                category: .llm,
-                parameters: "3.8B params",
-                sizeHint: "2.5 GB",
-                sizeGB: 2.5,
-                quantization: "Q4_K_M",
-                minRamGB: 8,
-                recommendedRamGB: 8,
-                performanceHint: "~60–100 tok/s · ~3.8 GB RAM",
-                bestLaptopHint: "8 GB+ MacBook Air / Pro",
-                tierBadge: "1–5 GB REASONING",
-                summary: "Compact Microsoft model with strong logic, math, and instruction following."
-            ),
-            DownloadableSectionModel(
-                name: "Gemma 3 4B IT",
-                repoID: "lmstudio-community/gemma-3-4b-it-GGUF",
-                category: .llm,
-                parameters: "4B params",
-                sizeHint: "2.8 GB",
-                sizeGB: 2.8,
-                quantization: "Q4_K_M",
-                minRamGB: 8,
-                recommendedRamGB: 8,
-                performanceHint: "~55–95 tok/s · ~4.2 GB RAM",
-                bestLaptopHint: "8 GB+ MacBook Air / Pro",
-                tierBadge: "1–5 GB BEST",
-                summary: "Top everyday assistant for 8–16 GB laptops with 128K context."
-            ),
-            DownloadableSectionModel(
-                name: "Qwen 2.5 7B Instruct",
-                repoID: "bartowski/Qwen2.5-7B-Instruct-GGUF",
-                category: .llm,
-                parameters: "7.6B params",
-                sizeHint: "4.7 GB",
-                sizeGB: 4.7,
-                quantization: "Q4_K_M",
-                minRamGB: 8,
-                recommendedRamGB: 16,
-                performanceHint: "~32–58 tok/s · ~6.5 GB RAM",
-                bestLaptopHint: "16 GB+ MacBook Air / Pro",
-                tierBadge: "1–5 GB TOP PICK",
-                summary: "Best all-round 1–5 GB model for chat, writing, and tool calling."
-            ),
-            DownloadableSectionModel(
-                name: "DeepSeek R1 Distill Qwen 7B",
-                repoID: "lmstudio-community/DeepSeek-R1-Distill-Qwen-7B-GGUF",
-                category: .llm,
-                parameters: "7.6B params",
-                sizeHint: "4.7 GB",
-                sizeGB: 4.7,
-                quantization: "Q4_K_M",
-                minRamGB: 8,
-                recommendedRamGB: 16,
-                performanceHint: "~30–52 tok/s · ~6.5 GB RAM",
-                bestLaptopHint: "16 GB+ MacBook Air / Pro",
-                tierBadge: "DEEP THINK · 1–5 GB",
-                summary: "Chain-of-thought reasoning for math, science, and step-by-step analysis."
-            ),
-            DownloadableSectionModel(
-                name: "Llama 3.1 8B Instruct",
-                repoID: "bartowski/Meta-Llama-3.1-8B-Instruct-GGUF",
-                category: .llm,
-                parameters: "8B params",
-                sizeHint: "4.9 GB",
-                sizeGB: 4.9,
-                quantization: "Q4_K_M",
-                minRamGB: 8,
-                recommendedRamGB: 16,
-                performanceHint: "~30–52 tok/s · ~6.8 GB RAM",
-                bestLaptopHint: "16 GB+ MacBook Air / Pro",
-                tierBadge: "1–5 GB CLASSIC",
-                summary: "Reliable multilingual chat and summarization workhorse."
-            ),
-            // 5–7 GB
-            DownloadableSectionModel(
-                name: "Gemma 2 9B IT",
-                repoID: "bartowski/gemma-2-9b-it-GGUF",
-                category: .llm,
-                parameters: "9.2B params",
-                sizeHint: "5.8 GB",
-                sizeGB: 5.8,
-                quantization: "Q4_K_M",
-                minRamGB: 16,
-                recommendedRamGB: 16,
-                performanceHint: "~25–42 tok/s · ~7.8 GB RAM",
-                bestLaptopHint: "16 GB+ MacBook Air / Pro",
-                tierBadge: "5–7 GB BEST",
-                summary: "Crisp prose, high instruction accuracy, and strong reasoning in 5–7 GB."
-            ),
-            DownloadableSectionModel(
-                name: "Mistral Nemo 12B Instruct",
-                repoID: "bartowski/Mistral-Nemo-Instruct-2407-GGUF",
-                category: .llm,
-                parameters: "12.2B params",
-                sizeHint: "6.9 GB",
-                sizeGB: 6.9,
-                quantization: "Q4_K_M",
-                minRamGB: 16,
-                recommendedRamGB: 16,
-                performanceHint: "~20–36 tok/s · ~9.0 GB RAM",
-                bestLaptopHint: "16–24 GB MacBook Pro",
-                tierBadge: "5–7 GB LONG CTX",
-                summary: "128K context window built for long documents and creative writing."
-            ),
-            // 7–12 GB
-            DownloadableSectionModel(
-                name: "Gemma 3 12B IT",
-                repoID: "lmstudio-community/gemma-3-12b-it-GGUF",
-                category: .llm,
-                parameters: "12B params",
-                sizeHint: "7.4 GB",
-                sizeGB: 7.4,
-                quantization: "Q4_K_M",
-                minRamGB: 16,
-                recommendedRamGB: 16,
-                performanceHint: "~19–34 tok/s · ~9.5 GB RAM",
-                bestLaptopHint: "16–24 GB MacBook Pro",
-                tierBadge: "7–12 GB BEST",
-                summary: "Huge jump in nuance, vision-ready architecture, and world knowledge."
-            ),
-            DownloadableSectionModel(
-                name: "Qwen 2.5 14B Instruct",
-                repoID: "bartowski/Qwen2.5-14B-Instruct-GGUF",
-                category: .llm,
-                parameters: "14.8B params",
-                sizeHint: "9.0 GB",
-                sizeGB: 9.0,
-                quantization: "Q4_K_M",
-                minRamGB: 16,
-                recommendedRamGB: 24,
-                performanceHint: "~16–28 tok/s · ~11.5 GB RAM",
-                bestLaptopHint: "24 GB+ MacBook Pro",
-                tierBadge: "7–12 GB POWER",
-                summary: "Flagship mid-size model for research, analysis, and complex workflows."
-            ),
-            DownloadableSectionModel(
-                name: "DeepSeek R1 Distill Qwen 14B",
-                repoID: "bartowski/DeepSeek-R1-Distill-Qwen-14B-GGUF",
-                category: .llm,
-                parameters: "14.8B params",
-                sizeHint: "9.0 GB",
-                sizeGB: 9.0,
-                quantization: "Q4_K_M",
-                minRamGB: 16,
-                recommendedRamGB: 24,
-                performanceHint: "~15–26 tok/s · ~11.5 GB RAM",
-                bestLaptopHint: "24 GB+ MacBook Pro",
-                tierBadge: "DEEP THINK · 14B",
-                summary: "Heavy-duty local reasoning for tough math, proofs, and architecture."
-            ),
-            // 12 GB+
-            DownloadableSectionModel(
-                name: "Gemma 3 27B IT",
-                repoID: "lmstudio-community/gemma-3-27b-it-GGUF",
-                category: .llm,
-                parameters: "27B params",
-                sizeHint: "16.5 GB",
-                sizeGB: 16.5,
-                quantization: "Q4_K_M",
+                parameters: "35B MoE (3B active)",
+                sizeHint: "21.8 GB",
+                sizeGB: 21.8,
+                quantization: "Q8_0 + NVFP4",
                 minRamGB: 24,
-                recommendedRamGB: 36,
-                performanceHint: "~10–18 tok/s · ~20 GB RAM",
-                bestLaptopHint: "32–64 GB MacBook Pro / Studio",
-                tierBadge: "12 GB+ FLAGSHIP",
-                summary: "Near-frontier local intelligence for workstation-class Macs."
+                recommendedRamGB: 32,
+                performanceHint: "OpenEvals 61.35 · Fast 3B active + Magnitude SSD streaming",
+                bestLaptopHint: "24–32 GB+ MacBook Pro",
+                tierBadge: "#1 · 20–24 GB",
+                summary: "Latest Qwen4 sparse MoE with DFlash2 drafter support (Apache 2.0)."
             ),
             DownloadableSectionModel(
-                name: "Qwen 2.5 32B Instruct",
-                repoID: "bartowski/Qwen2.5-32B-Instruct-GGUF",
+                name: "#1 Muse Glimmer 1.5 30B (UD-Q6_K_XL)",
+                repoID: "unsloth/Muse-Glimmer-1.5-30B-GGUF",
                 category: .llm,
-                parameters: "32.5B params",
-                sizeHint: "19.8 GB",
-                sizeGB: 19.8,
-                quantization: "Q4_K_M",
+                parameters: "29.6B Dense",
+                sizeHint: "26.2 GB",
+                sizeGB: 26.2,
+                quantization: "UD-Q6_K_XL",
                 minRamGB: 32,
                 recommendedRamGB: 48,
-                performanceHint: "~8–15 tok/s · ~24 GB RAM",
-                bestLaptopHint: "36–64 GB+ MacBook Pro / Studio",
-                tierBadge: "12 GB+ MAX",
-                summary: "Top-tier open-weight local LLM for deep analysis and synthesis."
+                performanceHint: "98.33% BF16 top-1 agreement (KL 0.0066)",
+                bestLaptopHint: "36–64 GB MacBook Pro / Studio",
+                tierBadge: "#1 · 24–32 GB",
+                summary: "Near-lossless 6-bit Glimmer 1.5 for 36–64 GB workstation Macs."
+            ),
+            DownloadableSectionModel(
+                name: "#2 Qwen4-35B-A3B (IQ4_XS MoE)",
+                repoID: "Blaze-Workshop/Qwen4-35B-A3B-GGUF",
+                category: .llm,
+                parameters: "35B MoE (3B active)",
+                sizeHint: "31.4 GB",
+                sizeGB: 31.41,
+                quantization: "IQ4_XS",
+                minRamGB: 36,
+                recommendedRamGB: 48,
+                performanceHint: "New-gen multimodal MoE (+0.6 GB optional vision mmproj)",
+                bestLaptopHint: "48–64 GB MacBook Pro / Studio",
+                tierBadge: "#2 · 24–32 GB",
+                summary: "Full per-layer embedding Qwen4 GGUF for workstation Macs."
+            ),
+            DownloadableSectionModel(
+                name: "#1 Qwen4-35B-A3B (Q4_K_M MoE)",
+                repoID: "OpenferenceLabs/Qwen4-35B-A3B-GGUF",
+                category: .llm,
+                parameters: "35B MoE (3B active)",
+                sizeHint: "35.5 GB",
+                sizeGB: 35.5,
+                quantization: "Q4_K_M",
+                minRamGB: 48,
+                recommendedRamGB: 64,
+                performanceHint: "Workstation Qwen4 Q4_K_M · AA Briefcase 1485 / DeepSWE 63.0",
+                bestLaptopHint: "48–64 GB+ Mac Studio",
+                tierBadge: "#1 · 32–48 GB",
+                summary: "High-precision workstation Qwen4 MoE (not for 24 GB laptops)."
             ),
         ],
 
         .coding: [
             DownloadableSectionModel(
-                name: "Muse Glimmer 1.5 30B (IQ3_S_RCO)",
-                repoID: "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+                name: "#1 Muse Glimmer 1.5 30B (UD-Q4_K_XL QAT)",
+                repoID: "unsloth/Muse-Glimmer-1.5-30B-GGUF",
                 category: .coding,
-                parameters: "30B params",
-                sizeHint: "10.7 GB",
-                sizeGB: 10.7,
-                quantization: "IQ3_S_RCO",
-                minRamGB: 16,
+                parameters: "29.6B Dense",
+                sizeHint: "15.7 GB",
+                sizeGB: 15.7,
+                quantization: "UD-Q4_K_XL (QAT)",
+                minRamGB: 24,
                 recommendedRamGB: 24,
-                performanceHint: "70.35 OpenEvals Index (TB 2.1: 78.2) · ~15.3 GB RAM",
-                bestLaptopHint: "16–24 GB+ MacBook Pro",
-                tierBadge: "2026 · OPENEVALS PARETO",
-                summary: "#1 local agentic coding & terminal model in 10–14 GB (Apache 2.0)."
+                performanceHint: "99.90% QAT agreement · DeepSWE 74.1 · Terminal-Bench 4.1: 34.9",
+                bestLaptopHint: "24 GB+ MacBook Pro (M5 Pro Priority #1)",
+                tierBadge: "#1 · CODING AGENT",
+                summary: "Best local agentic coding & computer-use model; start with 8K–16K ctx on 24 GB."
             ),
             DownloadableSectionModel(
-                name: "Muse Glimmer 1.5 30B (MLX 4-bit)",
-                repoID: "mlx-community/Muse-Glimmer-1.5-30B-Uncensored-MLX-4bit",
+                name: "#2 Inkling 2 Mini (Q4_K_M MoE)",
+                repoID: "InterpreticAI/Inkling-2-Mini-GGUF",
                 category: .coding,
-                parameters: "30B params",
-                sizeHint: "18.0 GB",
-                sizeGB: 18.0,
-                quantization: "4-bit MLX",
+                parameters: "26.4B MoE (5.4B eff.)",
+                sizeHint: "17.5 GB",
+                sizeGB: 17.5,
+                quantization: "Q4_K_M",
                 minRamGB: 24,
                 recommendedRamGB: 32,
-                performanceHint: "~54 tok/s on Apple Silicon · 76.0 SWE-bench",
+                performanceHint: "SWE-bench Verified 79.2% · SWE-bench Pro v2 77.9% · +0.64 GB vision",
                 bestLaptopHint: "24–32 GB+ MacBook Pro",
-                tierBadge: "2026 · MLX CODING #1",
-                summary: "Native Apple Silicon MLX 4-bit build of Meta Muse Glimmer 1.5."
+                tierBadge: "#2 · MOE CODING",
+                summary: "Thinking Machines Lab looped MoE coder with fast active-parameter decode."
+            ),
+            DownloadableSectionModel(
+                name: "#3 Prism Bonsai 27B (Ternary Q2_0_g128)",
+                repoID: "prism-ml/Ternary-Bonsai-27B-gguf",
+                category: .coding,
+                parameters: "27B (Ternary)",
+                sizeHint: "7.2 GB",
+                sizeGB: 7.2,
+                quantization: "Q2_0_g128",
+                minRamGB: 12,
+                recommendedRamGB: 16,
+                performanceHint: "~26 tok/s on M5 Pro · Coding 85.96 · Math 93.40 · Tool Use 74.01",
+                bestLaptopHint: "16–24 GB+ Apple Silicon Mac",
+                tierBadge: "#3 · 7–10 GB CODING",
+                summary: "Compact 7.2 GB ternary 27B model with high coding & math retention."
+            ),
+            DownloadableSectionModel(
+                name: "#4 Muse Glimmer 1.5 30B (UD-Q3_K_XL)",
+                repoID: "unsloth/Muse-Glimmer-1.5-30B-GGUF",
+                category: .coding,
+                parameters: "29.6B Dense",
+                sizeHint: "14.1 GB",
+                sizeGB: 14.1,
+                quantization: "UD-Q3_K_XL",
+                minRamGB: 24,
+                recommendedRamGB: 24,
+                performanceHint: "93.35% BF16 top-1 agreement (KL 0.0454) · Best balanced Q3",
+                bestLaptopHint: "24 GB+ MacBook Pro",
+                tierBadge: "#4 · BEST Q3",
+                summary: "Quality-first 3-bit Glimmer with extra RAM headroom on 24 GB Macs."
+            ),
+            DownloadableSectionModel(
+                name: "Muse Glimmer 1.5 30B (UD-IQ4_XS BF16)",
+                repoID: "unsloth/Muse-Glimmer-1.5-30B-GGUF",
+                category: .coding,
+                parameters: "29.6B Dense",
+                sizeHint: "15.7 GB",
+                sizeGB: 15.7,
+                quantization: "UD-IQ4_XS",
+                minRamGB: 24,
+                recommendedRamGB: 24,
+                performanceHint: "94.86% BF16 top-1 agreement (KL 0.0312) · Compare vs UD-Q4_K_XL",
+                bestLaptopHint: "24 GB+ MacBook Pro",
+                tierBadge: "BF16-DERIVED Q4",
+                summary: "Ordinary BF16-derived 4-bit Glimmer to benchmark against QAT UD-Q4_K_XL."
+            ),
+            DownloadableSectionModel(
+                name: "Prism Bonsai 27B (1-bit Q1_0_g128)",
+                repoID: "prism-ml/Bonsai-27B-gguf",
+                category: .coding,
+                parameters: "27B (1-bit)",
+                sizeHint: "3.9 GB",
+                sizeGB: 3.9,
+                quantization: "Q1_0_g128",
+                minRamGB: 8,
+                recommendedRamGB: 16,
+                performanceHint: "27B coding & reasoning in 3.9 GB · Runs on 8–16 GB laptops",
+                bestLaptopHint: "8–16 GB+ Apple Silicon Mac",
+                tierBadge: "2–5 GB #1 CODER",
+                summary: "Smallest 27B-derived coding model for tight-memory laptops."
             ),
             DownloadableSectionModel(
                 name: "Qwen4-35B-A3B (Q8_0 Core + NVFP4)",
@@ -681,29 +821,14 @@ final class SectionModelDownloader: ObservableObject {
                 recommendedRamGB: 32,
                 performanceHint: "OpenEvals 61.35 · Fast 3B active + Magnitude SSD streaming",
                 bestLaptopHint: "24–32 GB+ MacBook Pro",
-                tierBadge: "2026 · QWEN4 MOE",
+                tierBadge: "20–24 GB MOE",
                 summary: "Latest Qwen4 sparse MoE with DFlash2 drafter support (Apache 2.0)."
-            ),
-            DownloadableSectionModel(
-                name: "Qwen 2.5 Coder 1.5B",
-                repoID: "bartowski/Qwen2.5-Coder-1.5B-Instruct-GGUF",
-                category: .coding,
-                parameters: "1.5B params",
-                sizeHint: "1.1 GB",
-                sizeGB: 1.1,
-                quantization: "Q4_K_M",
-                minRamGB: 8,
-                recommendedRamGB: 8,
-                performanceHint: "~95–150 tok/s · ~2.0 GB RAM",
-                bestLaptopHint: "Any 8 GB+ MacBook Air / Pro",
-                tierBadge: "< 2 GB AUTOCOMPLETE",
-                summary: "Blazing-fast inline code completion and quick script fixes."
             ),
             DownloadableSectionModel(
                 name: "Qwen 2.5 Coder 3B",
                 repoID: "bartowski/Qwen2.5-Coder-3B-Instruct-GGUF",
                 category: .coding,
-                parameters: "3.1B params",
+                parameters: "3.1B Dense",
                 sizeHint: "1.9 GB",
                 sizeGB: 1.9,
                 quantization: "Q4_K_M",
@@ -711,83 +836,116 @@ final class SectionModelDownloader: ObservableObject {
                 recommendedRamGB: 8,
                 performanceHint: "~70–115 tok/s · ~3.2 GB RAM",
                 bestLaptopHint: "8 GB+ MacBook Air / Pro",
-                tierBadge: "< 2 GB BEST",
-                summary: "Lightweight coding partner for Python, JS, Swift, and shell scripts."
+                tierBadge: "0–2 GB FAST",
+                summary: "Lightweight inline code completion and quick script helper."
+            ),
+        ],
+
+        .uncensored: [
+            DownloadableSectionModel(
+                name: "#1 Muse Glimmer 1.5 Unbound (INT4-Q4_K)",
+                repoID: "nokeepai/Muse-Glimmer-1.5-30B-Unbound-GGUF",
+                category: .uncensored,
+                parameters: "29.6B Dense",
+                sizeHint: "15.7 GB",
+                sizeGB: 15.69,
+                quantization: "INT4-Q4_K",
+                minRamGB: 24,
+                recommendedRamGB: 24,
+                performanceHint: "0.1–0.2% refusals · GPQA 85.35% · BFCL 94% (publisher dual-judge eval)",
+                bestLaptopHint: "24 GB+ MacBook Pro (M5 Pro Priority)",
+                tierBadge: "#1 · UNCENSORED",
+                summary: "Strongest combined uncensored agentic model; use app-side safety controls."
             ),
             DownloadableSectionModel(
-                name: "Qwen 2.5 Coder 7B Instruct",
-                repoID: "bartowski/Qwen2.5-Coder-7B-Instruct-GGUF",
-                category: .coding,
-                parameters: "7.6B params",
-                sizeHint: "4.7 GB",
-                sizeGB: 4.7,
+                name: "#2 Gemma 4 31B Heretic (Q4_K_M)",
+                repoID: "mradermacher/Gemma-4-31B-Heretic-GGUF",
+                category: .uncensored,
+                parameters: "30.7B Dense",
+                sizeHint: "18.7 GB",
+                sizeGB: 18.7,
+                quantization: "Q4_K_M",
+                minRamGB: 24,
+                recommendedRamGB: 32,
+                performanceHint: "UGI 10/10 willingness · 36.1 knowledge score",
+                bestLaptopHint: "24–32 GB+ MacBook Pro",
+                tierBadge: "#2 · UNCENSORED",
+                summary: "High-precision dense uncensored Gemma 4 31B build."
+            ),
+            DownloadableSectionModel(
+                name: "#3 Gemma 4 26B-A4B Heretic (IQ4_XS)",
+                repoID: "mradermacher/gemma-4-26B-A4B-it-heretic-GGUF",
+                category: .uncensored,
+                parameters: "25.2B MoE (3.8B active)",
+                sizeHint: "14.1 GB",
+                sizeGB: 14.1,
+                quantization: "IQ4_XS",
+                minRamGB: 24,
+                recommendedRamGB: 24,
+                performanceHint: "UGI 9.9/10 willingness · 34.0 knowledge · Fast 3.8B active MoE",
+                bestLaptopHint: "24 GB+ MacBook Pro",
+                tierBadge: "#3 · QUALITY/RAM",
+                summary: "Best quality-to-memory uncensored MoE for 24 GB Apple Silicon."
+            ),
+            DownloadableSectionModel(
+                name: "#4 Qwen 3.5 35B-A3B Heretic (Q4_K_M)",
+                repoID: "Jongsim/Qwen3.5-35B-A3B-heretic-GGUF",
+                category: .uncensored,
+                parameters: "35B MoE (3B active)",
+                sizeHint: "19.7 GB",
+                sizeGB: 19.7,
+                quantization: "Q4_K_M",
+                minRamGB: 24,
+                recommendedRamGB: 32,
+                performanceHint: "91→6 refusals · KL 0.0638 · Fast 3B active MoE",
+                bestLaptopHint: "24–32 GB+ MacBook Pro",
+                tierBadge: "#4 · UNCENSORED MOE",
+                summary: "Uncensored Qwen 3.5 MoE (Q3_K_S 15.3 GB also available in repo)."
+            ),
+            DownloadableSectionModel(
+                name: "#5 Qwen 3.5 9B Heretic (Q4_K_M)",
+                repoID: "spale04/Qwen3.5-9B-heretic-GGUF",
+                category: .uncensored,
+                parameters: "9B Dense",
+                sizeHint: "5.6 GB",
+                sizeGB: 5.63,
+                quantization: "Q4_K_M",
+                minRamGB: 12,
+                recommendedRamGB: 16,
+                performanceHint: "5/100 refusals · Retains original MMLU, IFEval & HumanEval",
+                bestLaptopHint: "16 GB+ MacBook Air / Pro",
+                tierBadge: "#5 · COMPACT #1",
+                summary: "Best compact 5–7 GB uncensored model (Q8_0 9.53 GB also in repo)."
+            ),
+            DownloadableSectionModel(
+                name: "Gemma 4 E4B Heretic (Q4_K_M)",
+                repoID: "mradermacher/gemma-4-E4B-it-heretic-GGUF",
+                category: .uncensored,
+                parameters: "4.5B Dense",
+                sizeHint: "5.3 GB",
+                sizeGB: 5.34,
                 quantization: "Q4_K_M",
                 minRamGB: 8,
                 recommendedRamGB: 16,
-                performanceHint: "~32–55 tok/s · ~6.5 GB RAM",
-                bestLaptopHint: "16 GB+ MacBook Air / Pro",
-                tierBadge: "1–5 GB BEST",
-                summary: "Gold-standard 1–5 GB coding model for debugging and refactoring."
+                performanceHint: "Compact uncensored Gemma 4 · Vision projector optional",
+                bestLaptopHint: "8–16 GB+ MacBook Air / Pro",
+                tierBadge: "5–7 GB COMPACT",
+                summary: "Lightweight uncensored assistant for 8–16 GB laptops."
             ),
             DownloadableSectionModel(
-                name: "Qwen 2.5 Coder 7B (High Precision)",
-                repoID: "Qwen/Qwen2.5-Coder-7B-Instruct-GGUF",
-                category: .coding,
-                parameters: "7.6B params",
-                sizeHint: "6.3 GB",
-                sizeGB: 6.3,
+                name: "Gemma 4 31B Heretic (Q6_K)",
+                repoID: "mradermacher/Gemma-4-31B-Heretic-GGUF",
+                category: .uncensored,
+                parameters: "30.7B Dense",
+                sizeHint: "25.2 GB",
+                sizeGB: 25.2,
                 quantization: "Q6_K",
-                minRamGB: 16,
-                recommendedRamGB: 16,
-                performanceHint: "~24–42 tok/s · ~8.2 GB RAM",
-                bestLaptopHint: "16 GB+ MacBook Pro",
-                tierBadge: "5–7 GB SHARP",
-                summary: "Higher-precision 7B coder with fewer syntax errors on tricky codebases."
-            ),
-            DownloadableSectionModel(
-                name: "Qwen 2.5 Coder 14B Instruct",
-                repoID: "bartowski/Qwen2.5-Coder-14B-Instruct-GGUF",
-                category: .coding,
-                parameters: "14.8B params",
-                sizeHint: "9.0 GB",
-                sizeGB: 9.0,
-                quantization: "Q4_K_M",
-                minRamGB: 16,
-                recommendedRamGB: 24,
-                performanceHint: "~16–30 tok/s · ~11.5 GB RAM",
-                bestLaptopHint: "24 GB+ MacBook Pro",
-                tierBadge: "7–12 GB PRO",
-                summary: "Multi-file architecture, test generation, and deep bug hunting."
-            ),
-            DownloadableSectionModel(
-                name: "DeepSeek Coder V2 Lite (16B MoE)",
-                repoID: "bartowski/DeepSeek-Coder-V2-Lite-Instruct-GGUF",
-                category: .coding,
-                parameters: "16B MoE (2.4B active)",
-                sizeHint: "10.4 GB",
-                sizeGB: 10.4,
-                quantization: "Q4_K_M",
-                minRamGB: 16,
-                recommendedRamGB: 24,
-                performanceHint: "~35–60 tok/s · ~12.5 GB RAM",
-                bestLaptopHint: "24 GB+ MacBook Pro",
-                tierBadge: "7–12 GB FAST MOE",
-                summary: "Mixture-of-Experts coder: 16B knowledge at 3B generation speed."
-            ),
-            DownloadableSectionModel(
-                name: "Qwen 2.5 Coder 32B Instruct",
-                repoID: "bartowski/Qwen2.5-Coder-32B-Instruct-GGUF",
-                category: .coding,
-                parameters: "32.5B params",
-                sizeHint: "19.8 GB",
-                sizeGB: 19.8,
-                quantization: "Q4_K_M",
                 minRamGB: 32,
                 recommendedRamGB: 48,
-                performanceHint: "~8–15 tok/s · ~24 GB RAM",
-                bestLaptopHint: "36–64 GB+ MacBook Pro / Studio",
-                tierBadge: "12 GB+ FLAGSHIP",
-                summary: "Best-in-class open-source coding model for 32 GB+ Macs."
+                performanceHint: "High-precision 6-bit uncensored assistant (32–48 GB Macs)",
+                bestLaptopHint: "36–64 GB MacBook Pro / Studio",
+                tierBadge: "24–32 GB PRO",
+                summary: "Workstation-grade high-precision Gemma 4 31B Heretic."
             ),
         ],
 
