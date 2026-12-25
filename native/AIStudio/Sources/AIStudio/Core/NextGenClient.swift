@@ -167,6 +167,10 @@ enum NextGenSubprocessRunner {
                     let proc = Process()
                     proc.executableURL = executableURL
                     proc.arguments = arguments
+                    var childEnv = ProcessInfo.processInfo.environment
+                    childEnv["AI_STUDIO_ROOT"] = StudioPaths.dataRoot.path
+                    childEnv["AI_STUDIO_SCRIPTS_DIR"] = StudioPaths.scriptsRoot.path
+                    proc.environment = childEnv
                     let outPipe = Pipe()
                     let errPipe = Pipe()
                     proc.standardOutput = outPipe
@@ -331,7 +335,11 @@ actor NextGenClient {
     static let shared = NextGenClient()
 
     private var scriptURL: URL {
-        FileManager.default.homeDirectoryForCurrentUser
+        let bundled = StudioPaths.integrationsRoot.appendingPathComponent("nextgen_cli.py")
+        if FileManager.default.fileExists(atPath: bundled.path) {
+            return bundled
+        }
+        return FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("AppData/Ai studio/integrations/nextgen_cli.py")
     }
 

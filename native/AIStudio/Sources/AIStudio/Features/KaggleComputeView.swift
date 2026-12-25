@@ -35,6 +35,8 @@ struct KaggleModelSelectionState: Equatable {
     ]
 
     static let unslothPresetModels: [(label: String, id: String)] = [
+        ("Gemma 4 E4B IT (4-bit Unsloth)", "unsloth/gemma-4-E4B-it-unsloth-bnb-4bit"),
+        ("Qwen 3.5 9B (4-bit Unsloth)", "unsloth/Qwen3.5-9B-unsloth-bnb-4bit"),
         ("Qwen3-8B (4-bit Unsloth)", "unsloth/Qwen3-8B-unsloth-bnb-4bit"),
         ("Qwen2.5-7B-Instruct (4-bit)", "unsloth/Qwen2.5-7B-Instruct-bnb-4bit"),
         ("Qwen2.5-Coder-7B-Instruct (4-bit)", "unsloth/Qwen2.5-Coder-7B-Instruct-bnb-4bit"),
@@ -280,8 +282,12 @@ struct KaggleModelSelectionState: Equatable {
     }
 
     static func loadPassedFeasibilityRepos(studioRoot: String) -> Set<String> {
-        let path = studioRoot + "/candidate/kaggle/feasibility_passed.json"
-        guard let data = FileManager.default.contents(atPath: path),
+        let candidates = [
+            studioRoot + "/kaggle/feasibility_passed.json",
+            studioRoot + "/candidate/kaggle/feasibility_passed.json",
+        ]
+        guard let path = candidates.first(where: { FileManager.default.fileExists(atPath: $0) }),
+              let data = FileManager.default.contents(atPath: path),
               let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             return []
         }
@@ -758,7 +764,7 @@ struct KaggleComputeView: View {
                     let pct = effectiveTotalSteps > 0 ? (Double(doneSteps) / Double(effectiveTotalSteps)) * 100.0 : 0.0
                     let elapsed = jobStartedAt.map { Date().timeIntervalSince($0) } ?? 0
                     let etaSec: Double? = (doneSteps > 0 && remSteps > 0 && elapsed > 0) ? (elapsed / Double(doneSteps)) * Double(remSteps) : nil
-                    let expectedOutDir = downloadedOutputDir ?? (studioRoot + "/candidate/kaggle/outputs/\(job.jobID)")
+                    let expectedOutDir = downloadedOutputDir ?? (studioRoot + "/kaggle/outputs/\(job.jobID)")
 
                     let badgeText: String = isRunningNow
                         ? "RUNNING · \(norm)"
@@ -873,7 +879,7 @@ struct KaggleComputeView: View {
                                 Button("Reveal Output") {
                                     let target = FileManager.default.fileExists(atPath: expectedOutDir)
                                         ? expectedOutDir
-                                        : (studioRoot + "/candidate/kaggle/outputs")
+                                        : (studioRoot + "/kaggle/outputs")
                                     NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: target)])
                                 }
                                 .buttonStyle(QuietButtonStyle())
@@ -1039,13 +1045,20 @@ struct KaggleComputeView: View {
         error = nil
         defer { repairingDataset = false }
 
-        let runner = studioRoot + "/scripts/local_mlx_train_runner.py"
-        let trainingPy = studioRoot + "/candidate/environments/training/bin/python"
-        let pyExec = FileManager.default.isExecutableFile(atPath: trainingPy) ? trainingPy : "/usr/bin/python3"
+        let runner = StudioPaths.scriptsRoot.appendingPathComponent("local_mlx_train_runner.py").path
+        let pyCandidates = [
+            StudioPaths.environmentsRoot.appendingPathComponent("training/bin/python").path,
+            NSHomeDirectory() + "/AppData/Ai studio/candidate/environments/training/bin/python",
+        ]
+        let pyExec = pyCandidates.first(where: { FileManager.default.isExecutableFile(atPath: $0) }) ?? "/usr/bin/python3"
+        let dataRootPath = StudioPaths.dataRoot.path
         let args = [runner, "--dataset", ds, "--max-rows", String(maxRows), "--repair-only"]
         let res: (code: Int32, stdout: Data, stderr: String) = await Task.detached(priority: .userInitiated) {
             let p = Process()
             p.executableURL = URL(fileURLWithPath: pyExec)
+            var env = ProcessInfo.processInfo.environment
+            env["AI_STUDIO_ROOT"] = dataRootPath
+            p.environment = env
             p.arguments = args
             let out = Pipe(); let err = Pipe()
             p.standardOutput = out; p.standardError = err

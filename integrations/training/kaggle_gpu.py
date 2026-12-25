@@ -39,13 +39,33 @@ from integrations.training.privacy import (
 )  # noqa: E402
 from integrations.training.unsloth import validate_unsloth_job  # noqa: E402
 
-KAGGLE_CLI = STUDIO_ROOT / "candidate" / "environments" / "kaggle" / "bin" / "kaggle"
-KAGGLE_WORK_ROOT = STUDIO_ROOT / "candidate" / "kaggle"
+def _resolve_data_root() -> Path:
+    env_root = os.environ.get("AI_STUDIO_ROOT", "").strip()
+    if env_root:
+        return Path(env_root).expanduser()
+    cand = STUDIO_ROOT / "candidate"
+    if cand.is_dir() and os.access(cand, os.W_OK):
+        return cand
+    dev_cand = Path.home() / "AppData" / "Ai studio" / "candidate"
+    if dev_cand.is_dir() and os.access(dev_cand, os.W_OK):
+        return dev_cand
+    return Path.home() / "Library" / "Application Support" / "AI Studio"
+
+
+DATA_ROOT = _resolve_data_root()
+KAGGLE_CLI = DATA_ROOT / "environments" / "kaggle" / "bin" / "kaggle"
+KAGGLE_WORK_ROOT = DATA_ROOT / "kaggle"
 
 
 def _resolve_kaggle_cli() -> Path:
-    if KAGGLE_CLI.is_file():
-        return KAGGLE_CLI
+    candidates = [
+        DATA_ROOT / "environments" / "kaggle" / "bin" / "kaggle",
+        STUDIO_ROOT / "candidate" / "environments" / "kaggle" / "bin" / "kaggle",
+        Path.home() / "AppData" / "Ai studio" / "candidate" / "environments" / "kaggle" / "bin" / "kaggle",
+    ]
+    for p in candidates:
+        if p.is_file():
+            return p
     try:
         uv_cli = Path(_real_home()) / ".local" / "bin" / "kaggle"
         if uv_cli.is_file():
@@ -69,6 +89,8 @@ GGUF_ONLY_PUBLISHERS = frozenset({
     "mlx-community",
 })
 UNSLOTH_4BIT_PRESETS = frozenset({
+    "unsloth/gemma-4-E4B-it-unsloth-bnb-4bit",
+    "unsloth/Qwen3.5-9B-unsloth-bnb-4bit",
     "unsloth/Qwen3-8B-unsloth-bnb-4bit",
     "unsloth/Qwen2.5-7B-Instruct-bnb-4bit",
     "unsloth/Qwen2.5-Coder-7B-Instruct-bnb-4bit",
@@ -264,6 +286,16 @@ class KaggleGPURunner:
         except Exception as exc:
             return {"ok": False, "cli_installed": True, "cli_version": version, "authenticated": False, "error": str(exc)}
         combined = f"{out}\n{err}".strip()
+        if rc != 0 and "authentication required" in combined.lower():
+            return {
+                "ok": False,
+                "cli_installed": True,
+                "cli_version": version,
+                "authenticated": False,
+                "username": None,
+                "quota": None,
+                "error": "Kaggle authentication required. Click 'Login with Kaggle' (OAuth) or save your token to ~/.kaggle/access_token.",
+            }
         m_user = re.search(r"-\s*username:\s*([A-Za-z0-9._-]+)", combined)
         username = m_user.group(1) if m_user else None
 
@@ -277,7 +309,11 @@ class KaggleGPURunner:
                 live_authed = True
                 quota_info = {"raw": qout.strip()[:400]}
             else:
-                quota_err = (qerr or qout).strip()[:300]
+                raw_err = (qerr or qout).strip()
+                if "authentication required" in raw_err.lower():
+                    quota_err = "Kaggle authentication required. Click 'Login with Kaggle' (OAuth) or save your token to ~/.kaggle/access_token."
+                else:
+                    quota_err = raw_err[:300]
         except Exception as exc:
             quota_err = str(exc)[:300]
 

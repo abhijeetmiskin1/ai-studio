@@ -160,15 +160,17 @@ cmd_doctor() {
 cmd_start() {
   if lsof -nP -iTCP:1234 -sTCP:LISTEN >/dev/null 2>&1; then
     echo "LM Studio server already running on 127.0.0.1:1234"
-  else
-    "$LMS" server start --port 1234 --bind 127.0.0.1 2>&1 | tail -2
+  elif [ -x "$LMS" ]; then
+    "$LMS" server start --port 1234 --bind 127.0.0.1 2>&1 | tail -2 || true
     tlog START "lmstudio-server" "port 1234 loopback"
+  else
+    echo "LM Studio CLI not installed (continuing with Studio backend)"
   fi
   [ -s "${STUDIO}/config/api_token" ] || cmd_token | head -1
-  cmd_calc_start
+  cmd_calc_start || echo "calc service skipped (optional)"
   cmd_api_start
   cmd_worker_start
-  if [ "${AI_STUDIO_CANDIDATE:-0}" = "1" ]; then cmd_compute_start; fi
+  if [ "${AI_STUDIO_CANDIDATE:-0}" = "1" ]; then cmd_compute_start || echo "compute fabric skipped (optional)"; fi
 }
 
 cmd_refresh_once() {
