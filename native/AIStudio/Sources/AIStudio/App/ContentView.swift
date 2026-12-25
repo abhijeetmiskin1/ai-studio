@@ -22,7 +22,7 @@ private enum SidebarGroup: String, CaseIterable, Identifiable {
     var workspaces: [Workspace] {
         switch self {
         case .controlCenter:
-            return [.overview, .liveModels, .magnitude, .compute, .training, .datasets, .jobs, .apiServer]
+            return [.overview, .liveModels, .intelligence, .magnitude, .compute, .training, .datasets, .jobs, .apiServer]
         case .aiWorkspace:
             return [.chat, .developer, .images, .video, .threeD, .voice, .transcription, .music, .library, .knowledge]
         case .management:
@@ -72,6 +72,7 @@ struct ContentView: View {
         .tint(Theme.accent)
         .preferredColorScheme(theme.colorScheme)
         .sheet(isPresented: $showPalette) { CommandPalette(isPresented: $showPalette) }
+        .sheet(isPresented: $state.showOnboarding) { OnboardingWizardView().environmentObject(state) }
         .overlay(alignment: .bottom) { toast }
         .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.86), value: state.toast)
         .environmentObject(theme)
@@ -324,6 +325,7 @@ struct ContentView: View {
         switch state.workspace {
         case .overview: OverviewView()
         case .liveModels: LiveModelsView()
+        case .intelligence: ModelIntelligenceView()
         case .usage: UsageView()
         case .observability: ObservabilityLabView()
         case .evalLab: EvaluationLabView()
@@ -638,6 +640,20 @@ struct ContentView: View {
                             Text(mode.title)
                         }
                     }
+                }
+            }
+            Section("Experience") {
+                Button {
+                    state.experienceMode = state.experienceMode == "beginner" ? "advanced" : "beginner"
+                    state.toast = "Switched to \(state.experienceMode.capitalized) mode"
+                } label: {
+                    Label(state.experienceMode == "beginner" ? "Switch to Advanced Mode" : "Switch to Beginner Mode",
+                          systemImage: "slider.horizontal.3")
+                }
+                Button {
+                    state.showOnboarding = true
+                } label: {
+                    Label("Run Setup Wizard…", systemImage: "sparkles")
                 }
             }
         } label: {

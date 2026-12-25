@@ -61,11 +61,17 @@ enum SectionModelCategory: String, CaseIterable, Identifiable {
 
 enum ModelSizeRange: String, CaseIterable, Identifiable {
     case all = "All Sizes"
-    case under2GB = "< 2 GB"
-    case gb1to5 = "1–5 GB Best"
+    case gb0to2 = "0–2 GB"
+    case gb2to5 = "2–5 GB"
     case gb5to7 = "5–7 GB"
-    case gb7to12 = "7–12 GB"
-    case gb12Plus = "12 GB+"
+    case gb7to10 = "7–10 GB"
+    case gb10to14 = "10–14 GB"
+    case gb14to20 = "14–20 GB"
+    case gb20to24 = "20–24 GB"
+    case gb24to32 = "24–32 GB"
+    case gb32to48 = "32–48 GB"
+    case gb48to64 = "48–64 GB"
+    case gb64Plus = "64 GB+"
 
     var id: String { rawValue }
 
@@ -74,11 +80,17 @@ enum ModelSizeRange: String, CaseIterable, Identifiable {
         guard sizeGB > 0 else { return false }
         switch self {
         case .all: return true
-        case .under2GB: return sizeGB < 2.0
-        case .gb1to5: return sizeGB >= 1.0 && sizeGB <= 5.0
-        case .gb5to7: return sizeGB > 5.0 && sizeGB <= 7.0
-        case .gb7to12: return sizeGB > 7.0 && sizeGB <= 12.0
-        case .gb12Plus: return sizeGB > 12.0
+        case .gb0to2: return sizeGB < 2.0
+        case .gb2to5: return sizeGB >= 2.0 && sizeGB < 5.0
+        case .gb5to7: return sizeGB >= 5.0 && sizeGB < 7.0
+        case .gb7to10: return sizeGB >= 7.0 && sizeGB < 10.0
+        case .gb10to14: return sizeGB >= 10.0 && sizeGB < 14.0
+        case .gb14to20: return sizeGB >= 14.0 && sizeGB < 20.0
+        case .gb20to24: return sizeGB >= 20.0 && sizeGB < 24.0
+        case .gb24to32: return sizeGB >= 24.0 && sizeGB < 32.0
+        case .gb32to48: return sizeGB >= 32.0 && sizeGB < 48.0
+        case .gb48to64: return sizeGB >= 48.0 && sizeGB < 64.0
+        case .gb64Plus: return sizeGB >= 64.0
         }
     }
 }
@@ -214,6 +226,7 @@ struct SectionDownloadTaskState: Equatable {
     enum Phase: Equatable {
         case idle
         case downloading
+        case paused
         case completed
         case failed(String)
         case cancelled
@@ -222,6 +235,17 @@ struct SectionDownloadTaskState: Equatable {
     var phase: Phase = .idle
     var lastLine: String = ""
     var startedAt: Date?
+    var verificationNote: String? = nil
+}
+
+struct DownloadHistoryEntry: Codable, Identifiable, Equatable {
+    let id: String
+    let repoID: String
+    let name: String
+    let category: String
+    let status: String
+    let destinationPath: String
+    let updatedAt: Date
 }
 
 @MainActor
@@ -231,8 +255,48 @@ final class SectionModelDownloader: ObservableObject {
     @Published var states: [String: SectionDownloadTaskState] = [:]
     @Published var installedIDs: Set<String> = []
     @Published var customModels: [SectionModelCategory: [DownloadableSectionModel]] = [:]
+    @Published var customDestinationPath: String = UserDefaults.standard.string(forKey: "ai.studio.download.customDest") ?? "" {
+        didSet { UserDefaults.standard.set(customDestinationPath, forKey: "ai.studio.download.customDest") }
+    }
+    @Published var history: [DownloadHistoryEntry] = []
 
     private var processes: [String: Process] = [:]
+
+    private var historyURL: URL {
+        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
+        let dir = appSupport.appendingPathComponent("AIStudio", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("download_queue.json")
+    }
+
+    private init() {
+        loadHistory()
+    }
+
+    private func loadHistory() {
+        guard let data = try? Data(contentsOf: historyURL),
+              let decoded = try? JSONDecoder().decode([DownloadHistoryEntry].self, from: data) else { return }
+        history = decoded
+    }
+
+    private func recordHistory(model: DownloadableSectionModel, status: String, destination: String) {
+        let entry = DownloadHistoryEntry(
+            id: model.id,
+            repoID: model.repoID,
+            name: model.name,
+            category: model.category.rawValue,
+            status: status,
+            destinationPath: destination,
+            updatedAt: Date()
+        )
+        history.removeAll { $0.id == model.id }
+        history.insert(entry, at: 0)
+        if history.count > 100 { history = Array(history.prefix(100)) }
+        if let data = try? JSONEncoder().encode(history) {
+            try? data.write(to: historyURL, options: .atomic)
+        }
+    }
 
     static let catalog: [SectionModelCategory: [DownloadableSectionModel]] = [
         .llm: [
@@ -1045,12 +1109,95 @@ final class SectionModelDownloader: ObservableObject {
         download(model, onComplete: onComplete)
     }
 
+    func pause(_ model: DownloadableSectionModel) {
+        guard let proc = processes[model.id], proc.isRunning else { return }
+        kill(proc.processIdentifier, SIGSTOP)
+        var st = states[model.id] ?? SectionDownloadTaskState()
+        st.phase = .paused
+        st.lastLine = "Paused — click Resume to continue"
+        states[model.id] = st
+        recordHistory(model: model, status: "paused", destination: customDestinationPath)
+    }
+
+    func resume(_ model: DownloadableSectionModel) {
+        guard let proc = processes[model.id], proc.isRunning else { return }
+        kill(proc.processIdentifier, SIGCONT)
+        var st = states[model.id] ?? SectionDownloadTaskState()
+        st.phase = .downloading
+        st.lastLine = "Resumed download for \(model.repoID)…"
+        states[model.id] = st
+    }
+
     func cancel(_ model: DownloadableSectionModel) {
         if let proc = processes[model.id] {
-            if proc.isRunning { proc.terminate() }
+            if proc.isRunning {
+                kill(proc.processIdentifier, SIGCONT)
+                proc.terminate()
+            }
             processes.removeValue(forKey: model.id)
         }
         states[model.id] = SectionDownloadTaskState(phase: .cancelled, lastLine: "Download cancelled")
+        recordHistory(model: model, status: "cancelled", destination: customDestinationPath)
+    }
+
+    func verifyIntegrity(_ model: DownloadableSectionModel) {
+        guard let loc = installedLocation(for: model) else {
+            states[model.id] = SectionDownloadTaskState(phase: .failed("Model directory not found on disk"), lastLine: "Model directory not found on disk")
+            return
+        }
+        let fm = FileManager.default
+        var totalBytes: Int64 = 0
+        var weightFiles = 0
+        if let enumerator = fm.enumerator(at: loc, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey]) {
+            for case let fileURL as URL in enumerator {
+                if let vals = try? fileURL.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey]),
+                   vals.isRegularFile == true {
+                    totalBytes += Int64(vals.fileSize ?? 0)
+                    let ext = fileURL.pathExtension.lowercased()
+                    if ext == "gguf" || ext == "safetensors" || ext == "bin" || ext == "npz" || ext == "pt" {
+                        weightFiles += 1
+                    }
+                }
+            }
+        }
+        let gb = Double(totalBytes) / 1_073_741_824.0
+        let summary: String
+        if totalBytes > 0 && weightFiles > 0 {
+            summary = String(format: "Verified: %d weight file(s), %.2f GB on disk (%@)", weightFiles, gb, loc.lastPathComponent)
+        } else if totalBytes > 0 {
+            summary = String(format: "Present: %.2f GB on disk (no .gguf/.safetensors detected)", gb)
+        } else {
+            summary = "Verification failed: directory is empty (0 bytes)"
+        }
+        var st = states[model.id] ?? SectionDownloadTaskState(phase: .completed)
+        st.verificationNote = summary
+        st.lastLine = summary
+        states[model.id] = st
+    }
+
+    func removeInstalled(_ model: DownloadableSectionModel) {
+        guard let loc = installedLocation(for: model) else { return }
+        do {
+            try FileManager.default.removeItem(at: loc)
+            installedIDs.remove(model.id)
+            states[model.id] = SectionDownloadTaskState(phase: .idle, lastLine: "Removed from disk: \(loc.lastPathComponent)")
+            recordHistory(model: model, status: "removed", destination: loc.path)
+            refreshInstalledStatus(for: model.category)
+        } catch {
+            states[model.id] = SectionDownloadTaskState(phase: .failed("Remove failed: \(error.localizedDescription)"), lastLine: error.localizedDescription)
+        }
+    }
+
+    func chooseDestinationFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.canCreateDirectories = true
+        panel.prompt = "Select Model Folder"
+        if panel.runModal() == .OK, let url = panel.url {
+            customDestinationPath = url.path
+        }
     }
 
     func download(_ model: DownloadableSectionModel, onComplete: (@MainActor @Sendable () -> Void)? = nil) {
@@ -1060,6 +1207,7 @@ final class SectionModelDownloader: ObservableObject {
             lastLine: "Starting download for \(model.repoID)…",
             startedAt: Date()
         )
+        recordHistory(model: model, status: "downloading", destination: customDestinationPath)
 
         let proc = Process()
         let pipe = Pipe()
@@ -1283,20 +1431,31 @@ struct DownloadableModelRowCard: View {
                     switch taskState.phase {
                     case .downloading:
                         ProgressView().controlSize(.small)
+                        Button("Pause") { downloader.pause(model) }
+                            .buttonStyle(QuietButtonStyle())
+                        Button("Cancel") { downloader.cancel(model) }
+                            .buttonStyle(QuietButtonStyle())
+                    case .paused:
+                        Button("Resume") { downloader.resume(model) }
+                            .buttonStyle(GoldButtonStyle())
                         Button("Cancel") { downloader.cancel(model) }
                             .buttonStyle(QuietButtonStyle())
                     case .completed:
-                        Button("Verify") { downloader.download(model, onComplete: onModelDownloaded) }
+                        Button("Verify") { downloader.verifyIntegrity(model) }
                             .buttonStyle(QuietButtonStyle())
+                        if installed {
+                            Button("Remove") { downloader.removeInstalled(model) }
+                                .buttonStyle(QuietButtonStyle())
+                        }
                     case .failed:
                         Button("Retry") { downloader.download(model, onComplete: onModelDownloaded) }
                             .buttonStyle(GoldButtonStyle())
                     case .idle, .cancelled:
                         if installed {
-                            Button("Update") {
-                                downloader.download(model, onComplete: onModelDownloaded)
-                            }
-                            .buttonStyle(QuietButtonStyle())
+                            Button("Verify") { downloader.verifyIntegrity(model) }
+                                .buttonStyle(QuietButtonStyle())
+                            Button("Remove") { downloader.removeInstalled(model) }
+                                .buttonStyle(QuietButtonStyle())
                         } else {
                             Button {
                                 downloader.download(model, onComplete: onModelDownloaded)

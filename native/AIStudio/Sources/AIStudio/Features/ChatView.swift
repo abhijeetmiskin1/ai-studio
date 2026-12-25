@@ -899,7 +899,12 @@ struct ChatView: View {
             Button("New chat") { newChat() }
             Button("Rename…") { rename(conversation) }
             Button("Copy transcript") { copyTranscript(conversation) }
-            Button("Export Markdown…") { exportMarkdown(conversation) }
+            Menu("Export Conversation") {
+                Button("Export Markdown (.md)…") { exportConversation(conversation, format: .markdown) }
+                Button("Export Plain Text (.txt)…") { exportConversation(conversation, format: .plainText) }
+                Button("Export JSON (.json)…") { exportConversation(conversation, format: .json) }
+                Button("Export HTML (.html)…") { exportConversation(conversation, format: .html) }
+            }
             Divider()
             Toggle("Conversation sidebar", isOn: $showSidebar)
             Toggle("Model inspector", isOn: $showInspector)
@@ -2041,22 +2046,42 @@ struct ChatView: View {
         state.toast = "Transcript copied"
     }
 
-    private func exportMarkdown(_ conversation: Conversation) {
-        let markdown = "# \(conversation.title)\n\n" + conversation.messages.map { message in
-            let role = message.role == "user" ? "## You" : "## Assistant (\(message.model ?? conversation.model))"
-            return "\(role)\n\n\(message.content)"
-        }.joined(separator: "\n\n---\n\n")
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [.plainText]
-        let safeName = conversation.title
-            .replacingOccurrences(of: "/", with: "-")
-            .replacingOccurrences(of: ":", with: "-")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        panel.nameFieldStringValue = (safeName.isEmpty ? "chat-transcript" : String(safeName.prefix(48))) + ".md"
-        if panel.runModal() == .OK, let url = panel.url {
-            try? markdown.write(to: url, atomically: true, encoding: .utf8)
-            state.toast = "Exported \(url.lastPathComponent)"
+    private func exportConversation(_ conversation: Conversation, format: UniversalExporter.ChatFormat) {
+        let content: String
+        switch format {
+        case .markdown:
+            content = "# \(conversation.title)\n\n" + conversation.messages.map { message in
+                let role = message.role == "user" ? "## You" : "## Assistant (\(message.model ?? conversation.model))"
+                return "\(role)\n\n\(message.content)"
+            }.joined(separator: "\n\n---\n\n")
+        case .plainText:
+            content = "\(conversation.title)\n\n" + conversation.messages.map { message in
+                let role = message.role == "user" ? "You" : "Assistant (\(message.model ?? conversation.model))"
+                return "[\(role)]\n\(message.content)"
+            }.joined(separator: "\n\n")
+        case .json:
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            if let data = try? encoder.encode(conversation), let str = String(data: data, encoding: .utf8) {
+                content = str
+            } else {
+                content = "{}"
+            }
+        case .html:
+            let body = conversation.messages.map { message in
+                let role = message.role == "user" ? "You" : "Assistant (\(message.model ?? conversation.model))"
+                let escaped = message.content
+                    .replacingOccurrences(of: "&", with: "&amp;")
+                    .replacingOccurrences(of: "<", with: "&lt;")
+                    .replacingOccurrences(of: ">", with: "&gt;")
+                    .replacingOccurrences(of: "\n", with: "<br/>")
+                return "<section><h3>\(role)</h3><p>\(escaped)</p></section>"
+            }.joined(separator: "\n")
+            content = "<!doctype html><html><head><meta charset=\"utf-8\"><title>\(conversation.title)</title><style>body{font-family:-apple-system,sans-serif;max-width:780px;margin:2rem auto;line-height:1.6}section{margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:1px solid #ddd}</style></head><body><h1>\(conversation.title)</h1>\(body)</body></html>"
         }
+        let safeName = conversation.title.isEmpty ? "chat-transcript" : String(conversation.title.prefix(48))
+        let res = UniversalExporter.exportText(content, defaultName: safeName, format: format)
+        state.toast = res.message
     }
 
     private func rename(_ conversation: Conversation) {

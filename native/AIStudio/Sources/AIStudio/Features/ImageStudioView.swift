@@ -72,6 +72,19 @@ struct ImageStudioView: View {
                                 sourceImage = url.path
                                 mode = 1
                             }.buttonStyle(QuietButtonStyle())
+                            Menu("Export") {
+                                ForEach(UniversalExporter.ImageFormat.allCases) { fmt in
+                                    Button("Export as \(fmt.rawValue)…") {
+                                        if let img = NSImage(contentsOf: url) {
+                                            let res = UniversalExporter.exportImage(img, defaultName: url.deletingPathExtension().lastPathComponent, format: fmt)
+                                            state.toast = res.message
+                                        } else {
+                                            let res = UniversalExporter.exportExistingFile(from: url)
+                                            state.toast = res.message
+                                        }
+                                    }
+                                }
+                            }.buttonStyle(QuietButtonStyle())
                             Button("Reveal") {
                                 NSWorkspace.shared.activateFileViewerSelecting([url])
                             }.buttonStyle(QuietButtonStyle())
@@ -107,6 +120,20 @@ struct ImageStudioView: View {
                         mode = 1
                         selectedOutput = nil
                     }.buttonStyle(GoldButtonStyle())
+                    Menu("Export") {
+                        let itemURL = StudioFiles.outputs.appendingPathComponent(item.group ?? "images").appendingPathComponent(item.name)
+                        ForEach(UniversalExporter.ImageFormat.allCases) { fmt in
+                            Button("Export as \(fmt.rawValue)…") {
+                                if let img = NSImage(contentsOf: itemURL) {
+                                    let res = UniversalExporter.exportImage(img, defaultName: itemURL.deletingPathExtension().lastPathComponent, format: fmt)
+                                    state.toast = res.message
+                                } else {
+                                    let res = UniversalExporter.exportExistingFile(from: itemURL)
+                                    state.toast = res.message
+                                }
+                            }
+                        }
+                    }.buttonStyle(QuietButtonStyle())
                     Button("Reveal") {
                         NSWorkspace.shared.activateFileViewerSelecting([
                             StudioFiles.outputs.appendingPathComponent(item.group ?? "images")

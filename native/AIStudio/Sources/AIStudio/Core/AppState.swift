@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 
 enum Workspace: String, CaseIterable, Identifiable, Hashable {
-    case overview, liveModels, usage, observability, evalLab, compute, training, experiments, datasets, workflows, chat, developer, magnitude, images, video, threeD, library, voice, transcription, music, audio, knowledge, calculator
+    case overview, liveModels, intelligence, usage, observability, evalLab, compute, training, experiments, datasets, workflows, chat, developer, magnitude, images, video, threeD, library, voice, transcription, music, audio, knowledge, calculator
     case models, downloads, runtimes, performance, jobs, apiServer, integrations, security, settings, help
 
     var id: String { rawValue }
@@ -11,6 +11,7 @@ enum Workspace: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .overview: return "Overview"
         case .liveModels: return "Live Models"
+        case .intelligence: return "Model Intelligence"
         case .usage: return "Usage"
         case .observability: return "Observability Lab"
         case .evalLab: return "Evaluation Lab"
@@ -49,6 +50,7 @@ enum Workspace: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .overview: return "square.grid.2x2"
         case .liveModels: return "bolt.horizontal.circle"
+        case .intelligence: return "chart.xyaxis.line"
         case .usage: return "chart.bar.xaxis"
         case .observability: return "waveform.path.ecg"
         case .evalLab: return "checkmark.seal"
@@ -83,7 +85,7 @@ enum Workspace: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
-    static let controlSection: [Workspace] = [.overview, .liveModels, .magnitude, .compute, .training, .datasets, .jobs, .apiServer]
+    static let controlSection: [Workspace] = [.overview, .liveModels, .intelligence, .magnitude, .compute, .training, .datasets, .jobs, .apiServer]
     static let workspaceSection: [Workspace] = [.chat, .developer, .images, .video, .threeD, .voice, .transcription, .music, .library, .knowledge]
     static let systemSection: [Workspace] = [.models, .downloads, .runtimes, .settings, .help]
 }
@@ -116,6 +118,12 @@ final class AppState: ObservableObject {
             UserDefaults.standard.set(optimizationEnabled, forKey: "ai.studio.modelOptimization.enabled")
         }
     }
+    @Published var experienceMode: String = UserDefaults.standard.string(forKey: "ai.studio.ui.experienceMode") ?? "beginner" {
+        didSet {
+            UserDefaults.standard.set(experienceMode, forKey: "ai.studio.ui.experienceMode")
+        }
+    }
+    @Published var showOnboarding: Bool = !UserDefaults.standard.bool(forKey: "ai.studio.onboarding.completed")
     @Published var busyLabels: Set<String> = []
     @Published var toast: String?
     @Published var usageModelFilter: String?

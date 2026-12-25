@@ -18,6 +18,14 @@ config/*secret*
 candidate/config/*secret*
 .env
 .env.*
+!.env.example
+
+# User-local runtime state & discovery caches
+config/studio.json
+config/export_roots.json
+config/compute_providers.json
+registry/MODEL_INVENTORY.json
+registry/hf_discovery_cache.json
 
 # Editor / agent local state
 .claude/
