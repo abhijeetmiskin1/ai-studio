@@ -343,6 +343,7 @@ struct ChatView: View {
     @State private var search = ""
     @State private var showAdvanced = false
     @State private var showHostedChat = false
+    @State private var showModelDownloads = false
     @State private var deleting: Conversation?
     @State private var composerWidth: CGFloat = 640
     @State private var scrollMetrics = ChatScrollMetrics()
@@ -453,6 +454,33 @@ struct ChatView: View {
             Text("This removes the local transcript from this Mac. A running job is cancelled first.")
         }
         .sheet(isPresented: $showHostedChat) { HostedChatView() }
+        .sheet(isPresented: $showModelDownloads) {
+            VStack(spacing: 0) {
+                HStack {
+                    Label("Download Text & Chat Models", systemImage: "arrow.down.circle.fill")
+                        .font(.system(size: 13.5, weight: .semibold))
+                    Spacer()
+                    Button("Open Full Downloads Hub") {
+                        showModelDownloads = false
+                        state.workspace = .downloads
+                    }
+                    .buttonStyle(QuietButtonStyle())
+                    Button("Done") { showModelDownloads = false }
+                        .buttonStyle(GoldButtonStyle())
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 12)
+                Divider()
+                ScrollView {
+                    SectionModelDownloadCard(category: .llm, startExpanded: true) {
+                        Task { await state.refresh(full: true) }
+                    }
+                    .padding(18)
+                }
+            }
+            .frame(minWidth: 740, minHeight: 540)
+            .background(Theme.background)
+        }
     }
 
     private func prepare() {
@@ -764,6 +792,24 @@ struct ChatView: View {
                     .help("Search conversations (⌘F)")
                 }
 
+                Button { showModelDownloads = true } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "arrow.down.circle.fill")
+                            .font(.system(size: 11))
+                        if !compactHeader {
+                            Text("Download Models")
+                                .font(.system(size: 10.5, weight: .medium))
+                        }
+                    }
+                    .foregroundStyle(Theme.gold)
+                    .padding(.horizontal, compactHeader ? 5 : 8)
+                    .padding(.vertical, 3.5)
+                    .background(Theme.surfaceRaised, in: Capsule())
+                    .overlay(Capsule().strokeBorder(Theme.gold.opacity(0.45), lineWidth: 0.8))
+                }
+                .buttonStyle(.plain)
+                .help("Browse & download Text / Chat models by size range")
+
                 Button { newChat() } label: {
                     Image(systemName: "square.and.pencil")
                         .font(.system(size: 12))
@@ -822,6 +868,8 @@ struct ChatView: View {
                 }
             }
             Divider()
+            Button("Download Text & Chat Models…") { showModelDownloads = true }
+            Button("All Model Downloads Hub…") { state.workspace = .downloads }
             Button("Model Optimization…") { state.workspace = .magnitude }
             Button("Model settings…") { state.workspace = .settings }
         } label: {

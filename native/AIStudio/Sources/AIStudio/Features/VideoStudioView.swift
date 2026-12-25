@@ -264,6 +264,12 @@ struct ThreeDStudioView: View {
                     Button("Open Compute Fabric") { state.workspace = .compute }
                         .buttonStyle(QuietButtonStyle())
                 }
+
+                SectionModelDownloadCard(category: .threeD) {
+                    registry.loadIfNeeded()
+                    Task { await state.refresh(full: true) }
+                }
+
                 if items.isEmpty {
                     SectionCard(title: "No 3D models", subtitle: "Install Hunyuan3D or TRELLIS") {
                         Text("No image-to-3D models are registered.")
