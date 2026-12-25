@@ -1612,6 +1612,36 @@ final class SectionModelDownloader: ObservableObject {
                 tierBadge: "1–5 GB STUDIO",
                 summary: "Full-precision neural voice synthesis for broadcast-grade audio."
             ),
+            DownloadableSectionModel(
+                name: "Liquid AI LFM3 Audio 2B (MLX 4-bit)",
+                repoID: "LiquidAI/LFM3-Audio-2B-MLX-4bit",
+                category: .voice,
+                parameters: "2.0B Any-to-Any",
+                sizeHint: "1.7 GB",
+                sizeGB: 1.73,
+                quantization: "4-bit MLX",
+                minRamGB: 8,
+                recommendedRamGB: 8,
+                performanceHint: "Speech-to-speech, ASR & TTS in 1.73 GB (incl. audio codec)",
+                bestLaptopHint: "Any 8 GB+ Apple Silicon Mac",
+                tierBadge: "2026 · OMNI AUDIO",
+                summary: "Compact Apple Silicon MLX speech-to-speech, ASR & TTS model."
+            ),
+            DownloadableSectionModel(
+                name: "Kyutai Pocket TTS (100M)",
+                repoID: "kyutai/pocket-tts",
+                category: .voice,
+                parameters: "100M params",
+                sizeHint: "250 MB",
+                sizeGB: 0.25,
+                quantization: "fp16",
+                minRamGB: 4,
+                recommendedRamGB: 8,
+                performanceHint: "~200ms latency on CPU alone · <500 MB RAM · MIT license",
+                bestLaptopHint: "Any 8 GB+ Apple Silicon Mac",
+                tierBadge: "2026 · CPU REALTIME",
+                summary: "Ultra-compact MIT streaming TTS with ~200ms CPU latency."
+            ),
         ],
 
         .transcription: [
@@ -2229,10 +2259,282 @@ final class SectionModelDownloader: ObservableObject {
     }
 }
 
+/// Per-modality sub-category ranking definition for non-LLM Studio tabs (Image, Video, 3D, Voice, Transcription, Music).
+struct ModalitySubRank: Identifiable, Hashable {
+    let id: String
+    let label: String
+    let symbol: String
+    let subtitle: String
+    let orderedRepoIDs: [String]
+
+    static func rankings(for category: SectionModelCategory) -> [ModalitySubRank] {
+        switch category {
+        case .image:
+            return [
+                ModalitySubRank(
+                    id: "image_quality",
+                    label: "Photorealism & Quality",
+                    symbol: "sparkle",
+                    subtitle: "Ranked by AI Arena open image quality, fine detail & prompt fidelity",
+                    orderedRepoIDs: [
+                        "Qwen/Qwen-Image-2512",
+                        "HiDream-ai/HiDream-I1-Full",
+                        "dhairyashil/FLUX.1-dev-mflux-4bit",
+                        "dhairyashil/FLUX.1-schnell-mflux-8bit",
+                        "dhairyashil/FLUX.1-schnell-mflux-4bit",
+                        "mflux-community/z-image-turbo-mflux-q4"
+                    ]
+                ),
+                ModalitySubRank(
+                    id: "image_text",
+                    label: "Typography & Posters",
+                    symbol: "textformat",
+                    subtitle: "Ranked by CVTG-2K text rendering accuracy for posters, UI mockups & signage",
+                    orderedRepoIDs: [
+                        "zai-org/GLM-Image",
+                        "Qwen/Qwen-Image-2512",
+                        "dhairyashil/FLUX.1-dev-mflux-4bit",
+                        "HiDream-ai/HiDream-I1-Full"
+                    ]
+                ),
+                ModalitySubRank(
+                    id: "image_edit",
+                    label: "Image Editing & Style",
+                    symbol: "wand.and.stars",
+                    subtitle: "Ranked for image-to-image editing, background swaps & unified gen+edit",
+                    orderedRepoIDs: [
+                        "mflux-community/flux2-klein-4b-mflux-q4",
+                        "zai-org/GLM-Image",
+                        "Qwen/Qwen-Image-2512",
+                        "dhairyashil/FLUX.1-dev-mflux-4bit"
+                    ]
+                ),
+                ModalitySubRank(
+                    id: "image_fast",
+                    label: "Fast / Low-RAM (< 7 GB)",
+                    symbol: "bolt.fill",
+                    subtitle: "Ranked for 4–8 step Apple Silicon MLX speed on 8–16 GB laptops",
+                    orderedRepoIDs: [
+                        "mflux-community/z-image-turbo-mflux-q4",
+                        "mflux-community/flux2-klein-4b-mflux-q4",
+                        "dhairyashil/FLUX.1-schnell-mflux-4bit",
+                        "dhairyashil/FLUX.1-dev-mflux-4bit"
+                    ]
+                )
+            ]
+        case .video:
+            return [
+                ModalitySubRank(
+                    id: "video_av",
+                    label: "Synced Audio + Video",
+                    symbol: "waveform.and.mic",
+                    subtitle: "Ranked for single-pass audio-video generation and multi-shot coherence",
+                    orderedRepoIDs: [
+                        "Lightricks/LTX-2.5",
+                        "tencent/HunyuanVideo-1.5",
+                        "FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers"
+                    ]
+                ),
+                ModalitySubRank(
+                    id: "video_physics",
+                    label: "Physics & I2V",
+                    symbol: "figure.walk.motion",
+                    subtitle: "Ranked for natural motion physics, T2V + I2V versatility & cinematic detail",
+                    orderedRepoIDs: [
+                        "tencent/HunyuanVideo-1.5",
+                        "Lightricks/LTX-2.5",
+                        "mlx-community/Wan2.1-T2V-14B-4bit",
+                        "Lightricks/LTX-Video-0.9.5"
+                    ]
+                ),
+                ModalitySubRank(
+                    id: "video_mlx",
+                    label: "Apple Silicon MLX",
+                    symbol: "laptopcomputer",
+                    subtitle: "Native MLX Metal video pipelines for MacBook Pro & Mac Studio",
+                    orderedRepoIDs: [
+                        "FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers",
+                        "mlx-community/Wan2.1-T2V-1.3B-8bit",
+                        "mlx-community/Wan2.1-T2V-14B-4bit"
+                    ]
+                ),
+                ModalitySubRank(
+                    id: "video_fast",
+                    label: "Fast / 16 GB Laptop",
+                    symbol: "bolt.fill",
+                    subtitle: "Lowest memory footprint for local video generation on 16–24 GB Macs",
+                    orderedRepoIDs: [
+                        "mlx-community/Wan2.1-T2V-1.3B-8bit",
+                        "Lightricks/LTX-Video-0.9.5",
+                        "tencent/HunyuanVideo-1.5",
+                        "FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers"
+                    ]
+                )
+            ]
+        case .threeD:
+            return [
+                ModalitySubRank(
+                    id: "threed_pbr",
+                    label: "PBR & Production Mesh",
+                    symbol: "cube.fill",
+                    subtitle: "Ranked for 1536³ geometry, full PBR textures & production GLB export",
+                    orderedRepoIDs: [
+                        "microsoft/TRELLIS.2",
+                        "tencent/Hunyuan3D-2.1",
+                        "stepfun-ai/Step1X-3D",
+                        "tencent/Hunyuan3D-2",
+                        "JeffreyXiang/TRELLIS-image-large"
+                    ]
+                ),
+                ModalitySubRank(
+                    id: "threed_mac",
+                    label: "Local Mac & Low-VRAM",
+                    symbol: "laptopcomputer",
+                    subtitle: "Best 3D generators with macOS support or compact local RAM footprints",
+                    orderedRepoIDs: [
+                        "tencent/Hunyuan3D-2.1",
+                        "tencent/Hunyuan3D-2mini",
+                        "stabilityai/TripoSR",
+                        "stepfun-ai/Step1X-3D"
+                    ]
+                ),
+                ModalitySubRank(
+                    id: "threed_fast",
+                    label: "Fast Image-to-3D (< 6 GB)",
+                    symbol: "bolt.fill",
+                    subtitle: "Ranked for rapid 5–30s single-image mesh prototyping",
+                    orderedRepoIDs: [
+                        "stabilityai/TripoSR",
+                        "tencent/Hunyuan3D-2mini",
+                        "stepfun-ai/Step1X-3D",
+                        "JeffreyXiang/TRELLIS-image-large"
+                    ]
+                )
+            ]
+        case .voice:
+            return [
+                ModalitySubRank(
+                    id: "voice_cloning",
+                    label: "Voice Cloning & Multilingual",
+                    symbol: "person.wave.2.fill",
+                    subtitle: "Ranked for zero-shot voice cloning, 23+ languages & MIT/Apache 2.0 licenses",
+                    orderedRepoIDs: [
+                        "ResembleAI/chatterbox",
+                        "mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-4bit",
+                        "mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-bf16",
+                        "LiquidAI/LFM3-Audio-2B-MLX-4bit"
+                    ]
+                ),
+                ModalitySubRank(
+                    id: "voice_expressive",
+                    label: "Expressive & Dialogue",
+                    symbol: "theatermasks.fill",
+                    subtitle: "Ranked for natural laughs, sighs, acting & two-speaker podcast dialogue",
+                    orderedRepoIDs: [
+                        "canopylabs/orpheus-3b-0.1-ft",
+                        "mlx-community/Dia-1.6B-4bit",
+                        "mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-bf16",
+                        "ResembleAI/chatterbox"
+                    ]
+                ),
+                ModalitySubRank(
+                    id: "voice_fast",
+                    label: "Ultra-Fast / Realtime",
+                    symbol: "bolt.fill",
+                    subtitle: "Ranked for sub-200ms streaming latency & <2 GB RAM on Apple Silicon",
+                    orderedRepoIDs: [
+                        "mlx-community/Kokoro-82M-bf16",
+                        "kyutai/pocket-tts",
+                        "mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-4bit",
+                        "LiquidAI/LFM3-Audio-2B-MLX-4bit"
+                    ]
+                )
+            ]
+        case .transcription:
+            return [
+                ModalitySubRank(
+                    id: "asr_multilingual",
+                    label: "Multilingual & Noisy Rooms",
+                    symbol: "globe",
+                    subtitle: "Ranked by HF Open ASR Leaderboard WER, accents & noisy room accuracy",
+                    orderedRepoIDs: [
+                        "Qwen/Qwen3-ASR-1.7B-hf",
+                        "mlx-community/whisper-large-v3-mlx",
+                        "mlx-community/whisper-large-v3-turbo-asr-fp16",
+                        "mlx-community/whisper-large-v3-turbo-asr-4bit"
+                    ]
+                ),
+                ModalitySubRank(
+                    id: "asr_english",
+                    label: "Fastest English + Timestamps",
+                    symbol: "bolt.fill",
+                    subtitle: "Ranked for 30–50× realtime Apple Silicon speed & word-level timestamps",
+                    orderedRepoIDs: [
+                        "mlx-community/parakeet-tdt-0.6b-v2",
+                        "mlx-community/whisper-large-v3-turbo-asr-4bit",
+                        "Qwen/Qwen3-ASR-1.7B-hf"
+                    ]
+                ),
+                ModalitySubRank(
+                    id: "asr_compact",
+                    label: "Compact / Low-RAM (< 1 GB)",
+                    symbol: "memorychip",
+                    subtitle: "Smallest Apple Silicon MLX transcription models under 1 GB download",
+                    orderedRepoIDs: [
+                        "mlx-community/whisper-large-v3-turbo-asr-4bit",
+                        "mlx-community/parakeet-tdt-0.6b-v2",
+                        "mlx-community/whisper-large-v3-turbo-asr-fp16"
+                    ]
+                )
+            ]
+        case .music:
+            return [
+                ModalitySubRank(
+                    id: "music_vocals",
+                    label: "Full Songs + Vocals",
+                    symbol: "mic.fill",
+                    subtitle: "Ranked for lyrics-to-song vocals + full-band local generation",
+                    orderedRepoIDs: [
+                        "audio-cpp/Yue2-3B-GGUF",
+                        "ACE-Step/acestep-v15-xl-turbo",
+                        "mlx-community/ACE-Step-1.5-turbo-bf16"
+                    ]
+                ),
+                ModalitySubRank(
+                    id: "music_studio",
+                    label: "Studio Instrumental",
+                    symbol: "pianokeys",
+                    subtitle: "Ranked for studio arrangement quality, stereo separation & diffusion fidelity",
+                    orderedRepoIDs: [
+                        "ACE-Step/acestep-v15-xl-turbo",
+                        "mlx-community/ACE-Step-1.5-turbo-bf16",
+                        "facebook/musicgen-large",
+                        "facebook/musicgen-small"
+                    ]
+                ),
+                ModalitySubRank(
+                    id: "music_fast",
+                    label: "Fast / Low-RAM (< 4 GB)",
+                    symbol: "bolt.fill",
+                    subtitle: "Quickest local music & loop generators for 8–16 GB laptops",
+                    orderedRepoIDs: [
+                        "facebook/musicgen-small",
+                        "audio-cpp/Yue2-3B-GGUF",
+                        "mlx-community/ACE-Step-1.5-turbo-bf16"
+                    ]
+                )
+            ]
+        default:
+            return []
+        }
+    }
+}
+
 /// Reusable structured model card used in both per-section drawers and the All-Category Downloads Hub.
 struct DownloadableModelRowCard: View {
     let model: DownloadableSectionModel
     var showCategoryBadge: Bool = false
+    var rankPosition: Int? = nil
     var onModelDownloaded: (@MainActor @Sendable () -> Void)? = nil
 
     @ObservedObject private var downloader = SectionModelDownloader.shared
@@ -2250,6 +2552,15 @@ struct DownloadableModelRowCard: View {
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
+                        if let rankPosition {
+                            let rankColor: Color = rankPosition == 1 ? Theme.gold : (rankPosition == 2 ? Theme.textPrimary : (rankPosition == 3 ? Theme.vizAmber : Theme.vizCyan))
+                            Text("#\(rankPosition)")
+                                .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                                .foregroundStyle(rankPosition == 1 ? Color.black : rankColor)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(rankPosition == 1 ? Theme.gold : rankColor.opacity(0.16), in: Capsule())
+                        }
                         if showCategoryBadge {
                             Label(model.category.rawValue, systemImage: model.category.symbol)
                                 .font(.system(size: 9.5, weight: .semibold))
@@ -2442,6 +2753,7 @@ struct SectionModelDownloadCard: View {
     @State private var expanded = false
     @State private var didInitExpand = false
     @State private var selectedSubCategory: SectionModelCategory? = nil
+    @State private var selectedSubRankID: String? = nil
     @State private var fitFilter: FitFilter = .all
     @State private var sizeRange: ModelSizeRange = .all
     @State private var customRepo = ""
@@ -2452,8 +2764,23 @@ struct SectionModelDownloadCard: View {
         selectedSubCategory ?? category
     }
 
+    private var modalitySubRanks: [ModalitySubRank] {
+        ModalitySubRank.rankings(for: category)
+    }
+
+    private var activeSubRank: ModalitySubRank? {
+        guard let id = selectedSubRankID else { return nil }
+        return modalitySubRanks.first { $0.id == id }
+    }
+
     private var allItems: [DownloadableSectionModel] {
-        downloader.models(for: activeCategory)
+        let base = downloader.models(for: activeCategory)
+        guard let sub = activeSubRank else { return base }
+        var byRepo: [String: DownloadableSectionModel] = [:]
+        for m in base {
+            if byRepo[m.repoID] == nil { byRepo[m.repoID] = m }
+        }
+        return sub.orderedRepoIDs.compactMap { byRepo[$0] }
     }
 
     private var availableSizeRanges: [ModelSizeRange] {
@@ -2573,6 +2900,66 @@ struct SectionModelDownloadCard: View {
                         }
                     }
 
+                    // Category-wise sub-ranking selector for non-LLM Studio tabs (Image, Video, 3D, Voice, Transcription, Music)
+                    if !modalitySubRanks.isEmpty {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 6) {
+                                Text("Category Rank:")
+                                    .font(.system(size: 10, weight: .semibold))
+                                    .foregroundStyle(Theme.textSecondary)
+                                let allSelected = (selectedSubRankID == nil)
+                                Button {
+                                    selectedSubRankID = nil
+                                    sizeRange = .all
+                                } label: {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: category.symbol)
+                                            .font(.system(size: 9.5))
+                                        Text("All (By Rank)")
+                                            .font(.system(size: 10, weight: allSelected ? .semibold : .medium))
+                                    }
+                                    .foregroundStyle(allSelected ? Color.black : Theme.textPrimary)
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 4)
+                                    .background(allSelected ? Theme.vizCyan : Theme.surfaceSunken, in: Capsule())
+                                    .overlay(Capsule().strokeBorder(allSelected ? Theme.vizCyan : Theme.separator.opacity(0.7), lineWidth: 0.8))
+                                }
+                                .buttonStyle(.plain)
+
+                                ForEach(modalitySubRanks) { sub in
+                                    let selected = (selectedSubRankID == sub.id)
+                                    Button {
+                                        selectedSubRankID = sub.id
+                                        sizeRange = .all
+                                    } label: {
+                                        HStack(spacing: 4) {
+                                            Image(systemName: sub.symbol)
+                                                .font(.system(size: 9.5))
+                                            Text(sub.label)
+                                                .font(.system(size: 10, weight: selected ? .semibold : .medium))
+                                        }
+                                        .foregroundStyle(selected ? Color.black : Theme.textPrimary)
+                                        .padding(.horizontal, 9)
+                                        .padding(.vertical, 4)
+                                        .background(selected ? Theme.vizCyan : Theme.surfaceSunken, in: Capsule())
+                                        .overlay(Capsule().strokeBorder(selected ? Theme.vizCyan : Theme.separator.opacity(0.7), lineWidth: 0.8))
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                        if let sub = activeSubRank {
+                            HStack(spacing: 5) {
+                                Image(systemName: sub.symbol)
+                                    .font(.system(size: 10))
+                                    .foregroundStyle(Theme.vizCyan)
+                                Text("\(sub.label): \(sub.subtitle)")
+                                    .font(.system(size: 10))
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                        }
+                    }
+
                     // Size range pills
                     if availableSizeRanges.count > 2 {
                         ScrollView(.horizontal, showsIndicators: false) {
@@ -2607,10 +2994,11 @@ struct SectionModelDownloadCard: View {
                             .foregroundStyle(Theme.textSecondary)
                             .padding(.vertical, 6)
                     } else {
-                        ForEach(filteredItems) { model in
+                        ForEach(Array(filteredItems.enumerated()), id: \.element.id) { idx, model in
                             DownloadableModelRowCard(
                                 model: model,
                                 showCategoryBadge: false,
+                                rankPosition: activeSubRank != nil ? (idx + 1) : nil,
                                 onModelDownloaded: onModelDownloaded
                             )
                         }

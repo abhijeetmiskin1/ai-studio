@@ -3093,6 +3093,160 @@ CATEGORY_RANKINGS: List[Dict[str, Any]] = [
 
 
 # ---------------------------------------------------------------------------
+# Per-Modality Sub-Category Rankings (Studio Tabs — Dec 25, 2026)
+# ---------------------------------------------------------------------------
+
+MODALITY_SUB_RANKINGS: Dict[str, List[Dict[str, Any]]] = {
+    "image": [
+        {
+            "id": "image_quality",
+            "label": "Photorealism & Quality",
+            "subtitle": "Ranked by AI Arena open image quality, detail & prompt fidelity",
+            "ranked_model_ids": ["qwen-image-2512", "hidream-i1-full-q4", "flux1-schnell-4bit", "z-image-turbo-q4"],
+        },
+        {
+            "id": "image_text",
+            "label": "Typography & Posters",
+            "subtitle": "Ranked by CVTG-2K text rendering accuracy for posters, menus & UI mockups",
+            "ranked_model_ids": ["glm-image-16b", "qwen-image-2512", "hidream-i1-full-q4"],
+        },
+        {
+            "id": "image_edit",
+            "label": "Image Editing & Style",
+            "subtitle": "Ranked for image-to-image editing, background swaps & unified gen+edit",
+            "ranked_model_ids": ["flux2-klein-4b-q4", "glm-image-16b", "qwen-image-2512"],
+        },
+        {
+            "id": "image_fast",
+            "label": "Fast / Low-RAM (< 7 GB)",
+            "subtitle": "Ranked for 4–8 step Apple Silicon MLX speed on 8–16 GB laptops",
+            "ranked_model_ids": ["z-image-turbo-q4", "flux2-klein-4b-q4", "flux1-schnell-4bit"],
+        },
+    ],
+    "video": [
+        {
+            "id": "video_av",
+            "label": "Synced Audio + Video",
+            "subtitle": "Ranked for single-pass audio-video generation and multi-shot coherence",
+            "ranked_model_ids": ["ltx-2.5-22b", "hunyuanvideo-1.5", "fastmetal-5b-qad"],
+        },
+        {
+            "id": "video_physics",
+            "label": "Physics & I2V",
+            "subtitle": "Ranked for natural motion physics, T2V + I2V versatility & cinematic detail",
+            "ranked_model_ids": ["hunyuanvideo-1.5", "ltx-2.5-22b", "fastmetal-5b-qad"],
+        },
+        {
+            "id": "video_mlx",
+            "label": "Apple Silicon MLX",
+            "subtitle": "Native MLX Metal video pipelines for MacBook Pro & Mac Studio",
+            "ranked_model_ids": ["fastmetal-5b-qad", "wan2.1-t2v-1.3b-8bit"],
+        },
+        {
+            "id": "video_fast",
+            "label": "Fast / 16 GB Laptop",
+            "subtitle": "Lowest memory footprint for local video generation on 16–24 GB Macs",
+            "ranked_model_ids": ["wan2.1-t2v-1.3b-8bit", "hunyuanvideo-1.5", "fastmetal-5b-qad"],
+        },
+    ],
+    "threed": [
+        {
+            "id": "threed_pbr",
+            "label": "PBR & Production Mesh",
+            "subtitle": "Ranked for 1536³ geometry, full PBR textures & production GLB export",
+            "ranked_model_ids": ["trellis-2", "hunyuan3d-2.1", "step1x-3d", "hunyuan3d-2"],
+        },
+        {
+            "id": "threed_mac",
+            "label": "Local Mac & Low-VRAM",
+            "subtitle": "Best 3D generators with macOS support or compact local RAM footprints",
+            "ranked_model_ids": ["hunyuan3d-2.1", "step1x-3d"],
+        },
+        {
+            "id": "threed_fast",
+            "label": "Fast Image-to-3D (< 6 GB)",
+            "subtitle": "Ranked for rapid single-image mesh prototyping under 6 GB",
+            "ranked_model_ids": ["step1x-3d", "hunyuan3d-2"],
+        },
+    ],
+    "voice": [
+        {
+            "id": "voice_cloning",
+            "label": "Voice Cloning & Multilingual",
+            "subtitle": "Ranked for zero-shot voice cloning, 23+ languages & MIT/Apache 2.0 licenses",
+            "ranked_model_ids": ["chatterbox-tts", "qwen3-tts-1.7b-4bit", "lfm3-audio-2b-mlx-4bit"],
+        },
+        {
+            "id": "voice_expressive",
+            "label": "Expressive & Dialogue",
+            "subtitle": "Ranked for natural laughs, sighs, acting & conversational synthesis",
+            "ranked_model_ids": ["orpheus-tts-3b", "qwen3-tts-1.7b-4bit", "chatterbox-tts"],
+        },
+        {
+            "id": "voice_fast",
+            "label": "Ultra-Fast / Realtime",
+            "subtitle": "Ranked for sub-200ms streaming latency & <2 GB RAM on Apple Silicon",
+            "ranked_model_ids": ["kokoro-82m-bf16", "pocket-tts-100m", "qwen3-tts-1.7b-4bit", "lfm3-audio-2b-mlx-4bit"],
+        },
+    ],
+    "transcription": [
+        {
+            "id": "asr_multilingual",
+            "label": "Multilingual & Noisy Rooms",
+            "subtitle": "Ranked by HF Open ASR Leaderboard WER, accents & noisy room accuracy",
+            "ranked_model_ids": ["qwen3-asr-1.7b", "whisper-large-v3-turbo-4bit"],
+        },
+        {
+            "id": "asr_english",
+            "label": "Fastest English + Timestamps",
+            "subtitle": "Ranked for 30–50× realtime Apple Silicon speed & word-level timestamps",
+            "ranked_model_ids": ["parakeet-tdt-0.6b-v2", "whisper-large-v3-turbo-4bit", "qwen3-asr-1.7b"],
+        },
+        {
+            "id": "asr_compact",
+            "label": "Compact / Low-RAM (< 1 GB)",
+            "subtitle": "Smallest Apple Silicon MLX transcription models under 1 GB download",
+            "ranked_model_ids": ["whisper-large-v3-turbo-4bit", "parakeet-tdt-0.6b-v2"],
+        },
+    ],
+    "music": [
+        {
+            "id": "music_vocals",
+            "label": "Full Songs + Vocals",
+            "subtitle": "Ranked for lyrics-to-song vocals + full-band local generation",
+            "ranked_model_ids": ["yue2-3b-gguf", "acestep-v15-xl-turbo", "ace-step-1.5-turbo"],
+        },
+        {
+            "id": "music_studio",
+            "label": "Studio Instrumental",
+            "subtitle": "Ranked for studio arrangement quality, stereo separation & diffusion fidelity",
+            "ranked_model_ids": ["acestep-v15-xl-turbo", "ace-step-1.5-turbo"],
+        },
+        {
+            "id": "music_fast",
+            "label": "Fast / Low-RAM (< 4 GB)",
+            "subtitle": "Quickest local music & loop generators for 8–16 GB laptops",
+            "ranked_model_ids": ["yue2-3b-gguf", "ace-step-1.5-turbo"],
+        },
+    ],
+    "embedding": [
+        {
+            "id": "embed_accuracy",
+            "label": "Highest MTEB Accuracy",
+            "subtitle": "Ranked by MTEB Multilingual retrieval accuracy for RAG & code search",
+            "ranked_model_ids": ["qwen3-embedding-8b-q4", "bge-m3", "nomic-embed-text-v1.5"],
+        },
+        {
+            "id": "embed_fast",
+            "label": "Fast Local RAG (< 2 GB)",
+            "subtitle": "Lowest latency local embeddings for laptop Knowledge Base indexing",
+            "ranked_model_ids": ["nomic-embed-text-v1.5", "bge-m3"],
+        },
+    ],
+}
+
+
+# ---------------------------------------------------------------------------
 # Pareto Frontier Computation (Phase 2)
 # ---------------------------------------------------------------------------
 
@@ -3343,6 +3497,7 @@ def get_catalog_payload(
         "hardware": hw,
         "size_buckets": SIZE_BUCKETS,
         "category_rankings": CATEGORY_RANKINGS,
+        "modality_sub_rankings": MODALITY_SUB_RANKINGS,
         "count": len(items),
         "pareto": pareto,
         "models": items,

@@ -189,6 +189,25 @@ class TestM3Acceptance(unittest.TestCase):
         self.assertIn("By Category Rank", src)
         self.assertIn("By Size Range", src)
 
+    def test_modality_sub_rankings_complete_and_valid(self):
+        payload = md.get_catalog_payload()
+        by_id = {m["id"]: m for m in payload["models"]}
+        sub_map = payload.get("modality_sub_rankings") or {}
+        for mod in ("image", "video", "threed", "voice", "transcription", "music", "embedding"):
+            self.assertIn(mod, sub_map, f"Missing modality_sub_rankings for {mod}")
+            subs = sub_map[mod]
+            self.assertGreaterEqual(len(subs), 2, f"Modality {mod} should have >=2 sub-rankings")
+            for sub in subs:
+                mids = sub.get("ranked_model_ids") or []
+                self.assertGreaterEqual(len(mids), 2, f"Sub-ranking {sub['id']} should have >=2 models")
+                self.assertEqual(len(mids), len(set(mids)), f"Duplicate IDs in sub-ranking {sub['id']}")
+                for mid in mids:
+                    self.assertIn(mid, by_id, f"Sub-ranking {sub['id']} references unknown model ID {mid}")
+        dl = (REPO_ROOT / "native/AIStudio/Sources/AIStudio/Core/SectionModelDownloader.swift").read_text(encoding="utf-8")
+        self.assertIn("struct ModalitySubRank", dl)
+        for sub_id in ("image_quality", "image_text", "video_av", "video_mlx", "threed_pbr", "voice_cloning", "asr_multilingual", "music_vocals"):
+            self.assertIn(f'"{sub_id}"', dl, f"Missing ModalitySubRank {sub_id} in SectionModelDownloader.swift")
+
 
 if __name__ == "__main__":
     unittest.main()
