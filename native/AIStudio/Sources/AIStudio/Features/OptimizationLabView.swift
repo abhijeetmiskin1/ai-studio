@@ -179,9 +179,10 @@ struct LabCandidateItem: Decodable, Identifiable, Sendable {
     let kvCache: String
     let speculativeDecoding: String
     let runnableNow: Bool
+    let note: String?
 
     enum CodingKeys: String, CodingKey {
-        case id, label, backend, quantization
+        case id, label, backend, quantization, note
         case contextLength = "context_length"
         case kvCache = "kv_cache"
         case speculativeDecoding = "speculative_decoding"
@@ -189,15 +190,38 @@ struct LabCandidateItem: Decodable, Identifiable, Sendable {
     }
 }
 
+struct SavedOptimizationProfile: Decodable, Identifiable, Sendable {
+    let name: String
+    let modelID: String?
+    let backend: String?
+    let quantization: String?
+    let contextLength: Int?
+    let kvCache: String?
+    let speculativeDecoding: String?
+    let savedAt: String?
+    var id: String { name }
+
+    enum CodingKeys: String, CodingKey {
+        case name, backend, quantization
+        case modelID = "model_id"
+        case contextLength = "context_length"
+        case kvCache = "kv_cache"
+        case speculativeDecoding = "speculative_decoding"
+        case savedAt = "saved_at"
+    }
+}
+
 struct LabCandidatesPayload: Decodable, Sendable {
     let modelID: String
     let hardwareTier: String
     let candidates: [LabCandidateItem]
+    let savedProfiles: [SavedOptimizationProfile]?
 
     enum CodingKeys: String, CodingKey {
         case candidates
         case modelID = "model_id"
         case hardwareTier = "hardware_tier"
+        case savedProfiles = "saved_profiles"
     }
 }
 
@@ -335,8 +359,20 @@ final class OptimizationLabViewModel: ObservableObject {
         let res = await runPython(script: scriptURL.path, args: ["save_profile", jsonStr])
         if res.data != nil {
             statusBanner = "Saved profile '\(candidate.label)' without modifying original weights."
+            await load()
         } else {
             errorMessage = res.error ?? "Could not save profile"
+        }
+    }
+
+    func deleteProfile(name: String) async {
+        let scriptURL = StudioPaths.scriptsRoot.appendingPathComponent("advanced_inference.py")
+        let res = await runPython(script: scriptURL.path, args: ["delete_profile", name])
+        if res.data != nil {
+            statusBanner = "Removed saved profile '\(name)'."
+            await load()
+        } else {
+            errorMessage = res.error ?? "Could not delete profile"
         }
     }
 
@@ -687,19 +723,34 @@ struct OptimizationLabView: View {
                         Text("Context: \(cand.contextLength) · KV Cache: \(cand.kvCache) · Speculative: \(cand.speculativeDecoding)")
                             .font(.system(size: 11))
                             .foregroundStyle(Theme.textSecondary)
+                        if let note = cand.note, !note.isEmpty {
+                            Text(note)
+                                .font(.system(size: 10.5))
+                                .foregroundStyle(cand.runnableNow ? Theme.textTertiary : Theme.warning)
+                        }
                     }
                     Spacer()
                     pill(cand.runnableNow ? "Runnable Now" : "Needs \(cand.backend)", color: cand.runnableNow ? Theme.success : Theme.warning)
                     Button(applyingCandidateID == cand.id ? "Applying…" : "Apply & Load") {
                         applyingCandidateID = cand.id
+                        vm.errorMessage = nil
                         Task {
                             defer { applyingCandidateID = nil }
                             if cand.backend.lowercased().contains("magnitude") {
                                 let detail = await state.launchOptimizedModel(vm.selectedModelID)
-                                vm.statusBanner = detail.isEmpty ? "Requested Magnitude tiered load for \(vm.selectedModelID)." : detail
+                                if detail.lowercased().contains("failed") || detail.lowercased().contains("error") {
+                                    vm.errorMessage = detail
+                                } else {
+                                    vm.statusBanner = detail.isEmpty ? "Requested Magnitude tiered load for \(vm.selectedModelID)." : detail
+                                }
                             } else {
+                                state.lastError = nil
                                 await state.loadModel(vm.selectedModelID, context: cand.contextLength)
-                                vm.statusBanner = "Loaded \(vm.selectedModelID) with context \(cand.contextLength) via Studio scheduler."
+                                if let err = state.lastError, !err.isEmpty {
+                                    vm.errorMessage = err
+                                } else {
+                                    vm.statusBanner = "Loaded \(vm.selectedModelID) with context \(cand.contextLength) via \(cand.backend)."
+                                }
                             }
                         }
                     }
@@ -718,6 +769,52 @@ struct OptimizationLabView: View {
                 .padding(12)
                 .background(Theme.surface, in: RoundedRectangle(cornerRadius: 10))
                 .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.separator))
+            }
+
+            if let saved = snap.lab.savedProfiles, !saved.isEmpty {
+                VStack(alignment: .leading, spacing: 8) { 
+                    Text("Saved Optimization Profiles (\(saved.count))")
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                    ForEach(saved) { prof in
+                        HStack(spacing: 10) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(prof.name)
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(Theme.textPrimary)
+                                Text("Backend: \(prof.backend ?? "auto") · Quant: \(prof.quantization ?? "default") · Context: \(prof.contextLength ?? 16384) · KV: \(prof.kvCache ?? "default")")
+                                    .font(.system(size: 10.5))
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                            Spacer()
+                            if let mid = prof.modelID, !mid.isEmpty {
+                                Button("Apply") {
+                                    Task {
+                                        let ctx = prof.contextLength ?? 16384
+                                        if (prof.backend ?? "").lowercased().contains("magnitude") {
+                                            let detail = await state.launchOptimizedModel(mid)
+                                            vm.statusBanner = detail.isEmpty ? "Applied saved profile \(prof.name)." : detail
+                                        } else {
+                                            await state.loadModel(mid, context: ctx)
+                                            vm.statusBanner = "Applied saved profile \(prof.name) (context \(ctx))."
+                                        }
+                                    }
+                                }
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
+                            }
+                            Button("Delete") {
+                                Task { await vm.deleteProfile(name: prof.name) }
+                            }
+                            .buttonStyle(.plain)
+                            .font(.system(size: 11))
+                            .foregroundStyle(Theme.failure)
+                        }
+                        .padding(10)
+                        .background(Theme.surfaceSunken, in: RoundedRectangle(cornerRadius: 8))
+                    }
+                }
+                .padding(.top, 4)
             }
         }
     }

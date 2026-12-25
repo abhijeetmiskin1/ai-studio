@@ -38,9 +38,35 @@ def _tcp_open(host: str, port: int, timeout: float = 0.35) -> bool:
         return False
 
 
-def _http_get_json(url: str, timeout: float = 2.0) -> Optional[Dict[str, Any]]:
+def _magnitude_auth_headers() -> Dict[str, str]:
+    cfg_path = Path.home() / ".magnitude" / "config.json"
+    if not cfg_path.is_file():
+        return {}
     try:
-        req = urllib.request.Request(url, headers={"Accept": "application/json"})
+        root = json.loads(cfg_path.read_text(encoding="utf-8")) or {}
+        if isinstance(root, dict):
+            for k in ("apiKey", "api_key", "token", "key"):
+                v = root.get(k)
+                if isinstance(v, str) and v.strip():
+                    return {"Authorization": f"Bearer {v.strip()}"}
+            for sub in ("network", "auth", "server", "security"):
+                nested = root.get(sub)
+                if isinstance(nested, dict):
+                    for k in ("apiKey", "api_key", "token", "key"):
+                        v = nested.get(k)
+                        if isinstance(v, str) and v.strip():
+                            return {"Authorization": f"Bearer {v.strip()}"}
+    except Exception:
+        pass
+    return {}
+
+
+def _http_get_json(url: str, timeout: float = 2.0, extra_headers: Optional[Dict[str, str]] = None) -> Optional[Dict[str, Any]]:
+    try:
+        headers = {"Accept": "application/json"}
+        if extra_headers:
+            headers.update(extra_headers)
+        req = urllib.request.Request(url, headers=headers)
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8", errors="replace"))
     except Exception:
@@ -114,7 +140,10 @@ class MagnitudeAdapter:
         api_up = _tcp_open(self.host, self.port)
         models: List[str] = []
         if api_up:
-            payload = _http_get_json(_local_url(self.host, self.port, "/inference/v1/models"))
+            payload = _http_get_json(
+                _local_url(self.host, self.port, "/inference/v1/models"),
+                extra_headers=_magnitude_auth_headers(),
+            )
             if isinstance(payload, dict):
                 for item in payload.get("data", []):
                     mid = item.get("id")
@@ -783,14 +812,24 @@ def save_optimization_profile(profile: Dict[str, Any]) -> Dict[str, Any]:
     return entry
 
 
+def delete_optimization_profile(name: str) -> Dict[str, Any]:
+    profiles = load_saved_profiles()
+    remaining = [x for x in profiles if x.get("name") != name]
+    _profiles_path().write_text(json.dumps(remaining[:50], indent=2), encoding="utf-8")
+    return {"deleted": len(profiles) - len(remaining), "remaining": len(remaining)}
+
+
 def build_lab_candidates(model_id: str, hw: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     hw = hw or model_discovery.detect_hardware_profile()
     rec = recommend_backend_for_model(model_id, hw=hw)
+    lms_up = _tcp_open("127.0.0.1", 1234)
     lms_models: List[str] = []
-    if _tcp_open("127.0.0.1", 1234):
+    if lms_up:
         payload = _http_get_json(_local_url("127.0.0.1", 1234, "/v1/models"))
         if isinstance(payload, dict):
             lms_models = [str(m.get("id")) for m in payload.get("data", []) if m.get("id")]
+    mlx_bin = _find_binary(["mlx_lm.lora", "mlx_lm.server", "mlx_lm.generate"])
+    mag_info = MagnitudeAdapter().detect_installation()
 
     candidates = [
         {
@@ -801,8 +840,9 @@ def build_lab_candidates(model_id: str, hw: Optional[Dict[str, Any]] = None) -> 
             "context_length": 16384,
             "kv_cache": "Q8_0 KV Cache",
             "speculative_decoding": "Optional draft",
-            "runnable_now": bool(lms_models),
+            "runnable_now": bool(lms_up or lms_models),
             "live_models_detected": lms_models[:8],
+            "note": "LM Studio server is listening on 127.0.0.1:1234 and ready to load." if lms_up else "Start LM Studio server on port 1234 to run this candidate.",
         },
         {
             "id": "mlx_native",
@@ -812,8 +852,8 @@ def build_lab_candidates(model_id: str, hw: Optional[Dict[str, Any]] = None) -> 
             "context_length": 32768,
             "kv_cache": "Quantized KV (4/8-bit)",
             "speculative_decoding": "Draft / DFlash",
-            "runnable_now": False,
-            "note": "Install mlx-lm in isolated venv to execute live trials.",
+            "runnable_now": bool(mlx_bin),
+            "note": "Apple Silicon MLX runtime detected and ready for 4-bit affine inference." if mlx_bin else "Install mlx-lm in isolated venv to execute live trials.",
         },
         {
             "id": "gmlx_kquant",
@@ -834,8 +874,8 @@ def build_lab_candidates(model_id: str, hw: Optional[Dict[str, Any]] = None) -> 
             "context_length": 32768,
             "kv_cache": "Flexing KV + Shared Prefix",
             "speculative_decoding": "Auto DFlash2 / MTP",
-            "runnable_now": MagnitudeAdapter().detect_installation()["api_running"],
-            "note": "Best for sparse MoE models exceeding 24 GB unified RAM.",
+            "runnable_now": bool(mag_info["api_running"] or mag_info["installed"]),
+            "note": "Magnitude tiered engine ready (auto-starts on Apply & Load)." if (mag_info["api_running"] or mag_info["installed"]) else "Install Magnitude in the Model Optimization tab for tiered VRAM/RAM/NVMe offloading.",
         },
     ]
     return {
@@ -863,7 +903,8 @@ def run_live_local_benchmark(
         }
 
     api_prefix = "/inference/v1" if port == MagnitudeAdapter.DEFAULT_PORT else "/v1"
-    models_payload = _http_get_json(_local_url("127.0.0.1", port, f"{api_prefix}/models"))
+    auth_headers = _magnitude_auth_headers() if port == MagnitudeAdapter.DEFAULT_PORT else {}
+    models_payload = _http_get_json(_local_url("127.0.0.1", port, f"{api_prefix}/models"), extra_headers=auth_headers)
     available = [str(m.get("id")) for m in (models_payload or {}).get("data", []) if m.get("id")]
     chat_candidates = [m for m in available if "embed" not in m.lower()]
     chosen = model_id if (model_id and model_id in available) else (chat_candidates[0] if chat_candidates else (available[0] if available else None))
@@ -886,10 +927,12 @@ def run_live_local_benchmark(
             "temperature": 0.0,
             "stream": True,
         }).encode("utf-8")
+        req_headers = {"Content-Type": "application/json", "Accept": "text/event-stream"}
+        req_headers.update(auth_headers)
         req = urllib.request.Request(
             endpoint,
             data=body,
-            headers={"Content-Type": "application/json", "Accept": "text/event-stream"},
+            headers=req_headers,
             method="POST",
         )
         t0 = time.perf_counter()
@@ -1000,6 +1043,9 @@ if __name__ == "__main__":
     elif cmd == "save_profile":
         raw = _sys.argv[2] if len(_sys.argv) > 2 else "{}"
         print(json.dumps(save_optimization_profile(json.loads(raw))))
+    elif cmd == "delete_profile":
+        name = _sys.argv[2] if len(_sys.argv) > 2 else ""
+        print(json.dumps(delete_optimization_profile(name)))
     else:
         print(json.dumps({"error": f"unknown command: {cmd}"}))
         _sys.exit(2)
