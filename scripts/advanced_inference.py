@@ -52,12 +52,18 @@ def _find_binary(names: List[str], extra_paths: Optional[List[str]] = None) -> O
         hit = shutil.which(name)
         if hit:
             return hit
+    env_root = os.environ.get("AI_STUDIO_ROOT", "").strip()
     search_dirs = [
         "/opt/homebrew/bin",
         "/usr/local/bin",
         os.path.expanduser("~/.local/bin"),
         os.path.expanduser("~/.magnitude/bin"),
+        os.path.expanduser("~/.lmstudio/bin"),
+        str(Path(__file__).resolve().parent.parent / "candidate" / "environments" / "training" / "bin"),
+        os.path.expanduser("~/AppData/Ai studio/candidate/environments/training/bin"),
     ]
+    if env_root:
+        search_dirs.insert(0, str(Path(env_root).expanduser() / "environments" / "training" / "bin"))
     if extra_paths:
         search_dirs.extend(extra_paths)
     for d in search_dirs:
@@ -187,6 +193,8 @@ def get_backend_capability_matrix(hw: Optional[Dict[str, Any]] = None) -> List[D
     gmlx_bin = _find_binary(["gmlx"])
     llama_bin = _find_binary(["llama-server", "llama-cli"])
     ollama_bin = _find_binary(["ollama"])
+    lms_bin = _find_binary(["lms"])
+    mlx_bin = _find_binary(["mlx_lm.lora", "mlx_lm.server", "mlx_lm.generate"])
     lms_up = _tcp_open("127.0.0.1", 1234)
     ollama_up = _tcp_open("127.0.0.1", 11434)
 
@@ -201,7 +209,7 @@ def get_backend_capability_matrix(hw: Optional[Dict[str, Any]] = None) -> List[D
             "name": "LM Studio",
             "repo": "lmstudio.ai",
             "license": "Proprietary (free desktop runtime)",
-            "installed": bool(lm_rt.get("available") or lms_up),
+            "installed": bool(lm_rt.get("available") or lms_bin or lms_up),
             "running": lms_up,
             "endpoint": "127.0.0.1:1234/v1",
             "supported_architectures": ["Llama", "Qwen2/3/3.5/3.6/4", "Gemma 2/3/4", "DeepSeek", "Mistral", "Phi", "Nemotron", "VLMs"],
@@ -223,7 +231,7 @@ def get_backend_capability_matrix(hw: Optional[Dict[str, Any]] = None) -> List[D
             "name": "MLX (mlx-lm / mlx-vlm)",
             "repo": "ml-explore/mlx",
             "license": "MIT",
-            "installed": bool(runtimes.get("mlx", {}).get("available")),
+            "installed": bool(runtimes.get("mlx", {}).get("available") or mlx_bin),
             "running": False,
             "endpoint": "in-process / mlx_lm.server",
             "supported_architectures": ["Llama", "Qwen2/3/3.5/3.6", "Gemma 2/3/4", "DeepSeek", "Mistral", "Phi", "Muse Glimmer", "MLX VLMs"],
@@ -745,7 +753,11 @@ TRENDING_REPOS: List[Dict[str, Any]] = [
 # ---------------------------------------------------------------------------
 
 def _profiles_path() -> Path:
-    base = Path.home() / "Library" / "Application Support" / "AIStudio"
+    env_root = os.environ.get("AI_STUDIO_ROOT", "").strip()
+    if env_root:
+        base = Path(env_root).expanduser() / "config"
+    else:
+        base = Path.home() / "Library" / "Application Support" / "AI Studio"
     base.mkdir(parents=True, exist_ok=True)
     return base / "optimization_profiles.json"
 

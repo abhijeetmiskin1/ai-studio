@@ -341,24 +341,57 @@ final class OptimizationLabViewModel: ObservableObject {
     }
 
     private nonisolated func runPython(script: String, args: [String]) async -> (data: Data?, error: String?) {
-        await withCheckedContinuation { continuation in
+        let dataRootPath = StudioPaths.dataRoot.path
+        let scriptsRootPath = StudioPaths.scriptsRoot.path
+        return await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
                 let proc = Process()
                 proc.executableURL = URL(fileURLWithPath: "/usr/bin/env")
                 proc.arguments = ["python3", script] + args
+                let home = NSHomeDirectory()
+                var env = ProcessInfo.processInfo.environment
+                let extraPaths = [
+                    "/opt/homebrew/bin",
+                    "\(home)/.magnitude/bin",
+                    "\(home)/.lmstudio/bin",
+                    "\(home)/.local/bin",
+                    "/usr/local/bin",
+                    "/usr/bin",
+                    "/bin",
+                ]
+                let existing = (env["PATH"] ?? "").split(separator: ":").map(String.init)
+                var merged: [String] = []
+                var seen = Set<String>()
+                for entry in extraPaths + existing where !entry.isEmpty {
+                    if seen.insert(entry).inserted { merged.append(entry) }
+                }
+                env["PATH"] = merged.joined(separator: ":")
+                env["HOME"] = home
+                env["AI_STUDIO_ROOT"] = dataRootPath
+                env["AI_STUDIO_SCRIPTS_DIR"] = scriptsRootPath
+                proc.environment = env
+
                 let outPipe = Pipe()
                 let errPipe = Pipe()
                 proc.standardOutput = outPipe
                 proc.standardError = errPipe
                 do {
                     try proc.run()
+                    final class DataBox: @unchecked Sendable { var data = Data() }
+                    let errBox = DataBox()
+                    let grp = DispatchGroup()
+                    grp.enter()
+                    DispatchQueue.global(qos: .utility).async {
+                        errBox.data = errPipe.fileHandleForReading.readDataToEndOfFile()
+                        grp.leave()
+                    }
                     let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
-                    let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
+                    grp.wait()
                     proc.waitUntilExit()
                     if proc.terminationStatus == 0 {
                         continuation.resume(returning: (outData, nil))
                     } else {
-                        let msg = String(data: errData, encoding: .utf8) ?? "Exit \(proc.terminationStatus)"
+                        let msg = String(data: errBox.data, encoding: .utf8) ?? "Exit \(proc.terminationStatus)"
                         continuation.resume(returning: (nil, msg))
                     }
                 } catch {
