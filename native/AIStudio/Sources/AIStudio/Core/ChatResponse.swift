@@ -110,7 +110,15 @@ extension ChatResponse {
             content = ChatResponse.flexString(c, .content)
             reasoningContent = (try? c.decodeIfPresent(String.self, forKey: .reasoningContent))
                 ?? (try? c.decodeIfPresent(String.self, forKey: .reasoning))
-            toolCalls = (try? c.decodeIfPresent([ChatToolCall].self, forKey: .toolCalls)) ?? []
+            var parsedCalls = (try? c.decodeIfPresent([ChatToolCall].self, forKey: .toolCalls)) ?? []
+            if parsedCalls.isEmpty, let rawContent = content, rawContent.contains("<tool_call>") {
+                let extracted = ChatToolCall.extractInlineXMLCalls(from: rawContent)
+                if !extracted.calls.isEmpty {
+                    parsedCalls = extracted.calls
+                    content = extracted.cleanedContent
+                }
+            }
+            toolCalls = parsedCalls
         }
     }
 
@@ -143,6 +151,11 @@ struct ChatToolCall: Decodable, Sendable, Hashable {
 
         enum CodingKeys: String, CodingKey { case name, arguments }
 
+        init(name: String?, arguments: String?) {
+            self.name = name
+            self.arguments = arguments
+        }
+
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             name = try? c.decodeIfPresent(String.self, forKey: .name)
@@ -159,6 +172,15 @@ struct ChatToolCall: Decodable, Sendable, Hashable {
 
     enum CodingKeys: String, CodingKey { case id, type, function, name, arguments }
 
+    init(id: String? = nil, type: String? = "function", function: Function? = nil,
+         name: String? = nil, arguments: String? = nil) {
+        self.id = id
+        self.type = type
+        self.function = function
+        self.name = name
+        self.arguments = arguments
+    }
+
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try? c.decodeIfPresent(String.self, forKey: .id)
@@ -170,14 +192,50 @@ struct ChatToolCall: Decodable, Sendable, Hashable {
 
     static func flexArguments<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> String? {
         if let value = try? c.decodeIfPresent(String.self, forKey: key) { return value }
-        if let object = try? c.decodeIfPresent([String: String].self, forKey: key) {
-            return object
-                .sorted { $0.key < $1.key }
-                .map { "\($0.key): \($0.value)" }
-                .joined(separator: ", ")
+        if let jsonVal = try? c.decodeIfPresent(JSONValue.self, forKey: key),
+           let data = try? JSONEncoder().encode(jsonVal),
+           let jsonStr = String(data: data, encoding: .utf8) {
+            return jsonStr
         }
-        if let list = try? c.decodeIfPresent([String].self, forKey: key) { return list.joined(separator: ", ") }
         return nil
+    }
+
+    /// Parses Qwen/Hermes-style `<tool_call>{"name":..., "arguments":...}</tool_call>` blocks
+    /// when a local model emits inline tool markup instead of structured `tool_calls`.
+    static func extractInlineXMLCalls(from raw: String) -> (calls: [ChatToolCall], cleanedContent: String) {
+        guard let regex = try? NSRegularExpression(pattern: #"<tool_call>\s*(\{[\s\S]*?\})\s*</tool_call>"#, options: []) else {
+            return ([], raw)
+        }
+        let ns = raw as NSString
+        let matches = regex.matches(in: raw, range: NSRange(location: 0, length: ns.length))
+        guard !matches.isEmpty else { return ([], raw) }
+        var calls: [ChatToolCall] = []
+        for match in matches {
+            let jsonSlice = ns.substring(with: match.range(at: 1))
+            guard let data = jsonSlice.data(using: .utf8),
+                  let obj = try? JSONDecoder().decode(JSONValue.self, from: data).objectValue,
+                  let name = obj["name"]?.stringValue, !name.isEmpty else { continue }
+            let argsStr: String
+            if let str = obj["arguments"]?.stringValue {
+                argsStr = str
+            } else if let argsVal = obj["arguments"],
+                      let encoded = try? JSONEncoder().encode(argsVal),
+                      let s = String(data: encoded, encoding: .utf8) {
+                argsStr = s
+            } else {
+                argsStr = "{}"
+            }
+            calls.append(ChatToolCall(
+                id: "inline-\(UUID().uuidString.prefix(8))",
+                type: "function",
+                function: Function(name: name, arguments: argsStr),
+                name: name,
+                arguments: argsStr
+            ))
+        }
+        let cleaned = regex.stringByReplacingMatches(in: raw, range: NSRange(location: 0, length: ns.length), withTemplate: "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return (calls, cleaned)
     }
 
     var displayName: String { function?.name ?? name ?? "tool" }

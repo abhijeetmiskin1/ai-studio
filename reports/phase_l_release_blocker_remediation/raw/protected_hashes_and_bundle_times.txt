@@ -1,0 +1,10 @@
+=== PROTECTED HASHES ===
+9734a3411333a6cffc9038c19bc55c8ec8df7cd1836f9954a086c1330a3b6dca  registry/studio.db
+547151b1ae207be7d79aa3c6838c3cd879eee4558b56406aafc00adce0ce29be  candidate/registry/studio.db
+8c9cf325c5c4eaad945e0e40aef8020061f4acb651ba4c7fbbb5ea3ef06cb5b3  reports/phase_k_independent_complete_product_review/SHA256SUMS.txt
+=== MODIFIED SWIFT FILES vs AI Studio 1.7.0.app ===
+Dec 11 14:56:23 2026 native/AIStudio/build/AI Studio 1.7.0.app/Contents/MacOS/AIStudio
+Dec 11 14:41:43 2026 native/AIStudio/Sources/AIStudio/Core/MCPToolBridge.swift
+Dec 11 14:41:14 2026 native/AIStudio/Sources/AIStudio/Core/API/APIClient.swift
+Dec 11 14:40:27 2026 native/AIStudio/Sources/AIStudio/Core/ChatRuntime.swift
+Dec 11 14:40:31 2026 native/AIStudio/Sources/AIStudio/Core/RemediationUnitTests.swift

@@ -1,0 +1,14 @@
+{
+  "nurdich/Qwen3.8-9B-Distill-uncensored-heretic": {
+    "base_model": "nurdich/Qwen3.8-9B-Distill-uncensored-heretic",
+    "passed": true,
+    "recorded_at": "2026-12-18T05:15:32Z",
+    "job_id": "aistudio-qwen35feasibility-363d141f",
+    "kernel": "abhijeetmiskin1/aistudio-qwen35feasibility-363d141f",
+    "per_gpu_peak_vram_gb": {
+      "cuda:0": 7.277,
+      "cuda:1": 9.018
+    },
+    "loss": 1.0367
+  }
+}

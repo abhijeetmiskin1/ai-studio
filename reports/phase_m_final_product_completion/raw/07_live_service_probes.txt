@@ -1,0 +1,5 @@
+LM Studio        | ERR | PermissionError: [Errno 1] Operation not permitted
+Studio API       | ERR | PermissionError: [Errno 1] Operation not permitted
+Studio API v1    | ERR | PermissionError: [Errno 1] Operation not permitted
+Calculator       | ERR | PermissionError: [Errno 1] Operation not permitted
+Compute Fabric   | ERR | PermissionError: [Errno 1] Operation not permitted

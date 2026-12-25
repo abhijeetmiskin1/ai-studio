@@ -1,0 +1,5 @@
+benchmark,iterations,p50_ms,p95_ms,phase_e_p95_ms,threshold_ms,status
+intent_routing_100x,100,0.011,0.012,0.011,5.0,VERIFIED
+tool_discovery_50x,50,8.021,8.482,9.163,25.0,VERIFIED
+gateway_execute_audit_30x,30,3.34,3.805,3.929,50.0,VERIFIED
+mcp_stdio_sync_5x,5,33.121,33.847,33.885,2000.0,VERIFIED

@@ -1,0 +1,16 @@
+feature,expected_behavior,actual_behavior,evidence_path,verdict,blocker
+Main dashboard,Renders live status and navigation,Not executed interactively,none,BLOCKED,WindowServer unavailable (screencapture rc=1)
+Chat interface,Accepts prompts and renders responses/tool cards,Not executed interactively,none,BLOCKED,WindowServer unavailable (screencapture rc=1)
+Model selection,Lists available models accurately,Not executed interactively,none,BLOCKED,WindowServer unavailable + LM Studio loopback blocked
+Model status,Displays truthful online/offline model state,Not executed interactively,none,BLOCKED,WindowServer unavailable + LM Studio loopback blocked
+MCP server management,Displays real MCP server states and tools,Not executed interactively,none,BLOCKED,WindowServer unavailable (screencapture rc=1)
+Plugin catalogue,Displays plugins from nextgen_cli.py plugins-summary,CLI backend verified (72706 B rc=0); GUI not rendered,none,BLOCKED,WindowServer unavailable (screencapture rc=1)
+Permission and approval UI,Shows 19-category x 5-level approvals,Not executed interactively,none,BLOCKED,WindowServer unavailable (screencapture rc=1)
+Tool execution status,Distinguishes success vs error vs denied,Not executed interactively,none,BLOCKED,WindowServer unavailable (screencapture rc=1)
+Agent workflow,Executes multi-step routed tool flow,Not executed interactively,none,BLOCKED,WindowServer unavailable (screencapture rc=1)
+Audit history,Displays agent_tool_executions records,Not executed interactively,none,BLOCKED,WindowServer unavailable (screencapture rc=1)
+Settings,Persists and displays user settings,Not executed interactively,none,BLOCKED,WindowServer unavailable (screencapture rc=1)
+Error and empty states,Renders honest error/empty UI without fake success,Not executed interactively,none,BLOCKED,WindowServer unavailable (screencapture rc=1)
+Connection failures,Shows disconnected integrations as offline,Not executed interactively,none,BLOCKED,WindowServer unavailable (screencapture rc=1)
+Loading states,Shows responsive progress feedback,Not executed interactively,none,BLOCKED,WindowServer unavailable (screencapture rc=1)
+Disconnected recovery,Recovers cleanly when service returns,Not executed interactively,none,BLOCKED,WindowServer unavailable (screencapture rc=1)

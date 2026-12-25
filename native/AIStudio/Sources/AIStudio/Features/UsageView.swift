@@ -521,11 +521,21 @@ struct UsageView: View {
         }
     }
 
-    private func iso(_ date: Date) -> String {
+    private static let utcISOFormatter: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
         f.timeZone = TimeZone(identifier: "UTC")
         f.formatOptions = [.withInternetDateTime]
-        return f.string(from: date)
+        return f
+    }()
+
+    private static let exportStampFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "yyyyMMdd-HHmm"
+        return f
+    }()
+
+    private func iso(_ date: Date) -> String {
+        Self.utcISOFormatter.string(from: date)
     }
 
     private var toISO: String { iso(dateBounds().end) }
@@ -627,9 +637,7 @@ struct UsageView: View {
     }
 
     private func stamp() -> String {
-        let f = DateFormatter()
-        f.dateFormat = "yyyyMMdd-HHmm"
-        return f.string(from: Date())
+        Self.exportStampFormatter.string(from: Date())
     }
 
     private func save(data: Data, suggested: String, type: UTType) {

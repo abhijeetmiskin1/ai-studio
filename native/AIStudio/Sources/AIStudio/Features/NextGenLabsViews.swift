@@ -36,10 +36,10 @@ struct EvaluationLabView: View {
                 }
 
                 if let b = summary?.backends {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 168), spacing: 10)], spacing: 10) {
-                        Metric(label: "Registry Models", value: "\(b.registryModelCount)", detail: "single MODEL_REGISTRY.json")
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 10) {
+                        Metric(label: "Registry Models", value: "\(b.registryModelCount)", detail: "Local model registry")
                         Metric(label: "Inspect AI CLI", value: b.inspectAiInstalled ? "Installed" : "Optional", detail: b.inspectAiInstalled ? "MIT · native arm64" : "uv pip install inspect-ai", tint: b.inspectAiInstalled ? Theme.success : Theme.textSecondary)
-                        Metric(label: "Promptfoo CLI", value: b.promptfooInstalled ? "Installed" : (b.npxAvailable ? "npx ready" : "Optional"), detail: "air-gapped local red-team", tint: (b.promptfooInstalled || b.npxAvailable) ? Theme.vizCyan : Theme.textSecondary)
+                        Metric(label: "Promptfoo CLI", value: b.promptfooInstalled ? "Installed" : (b.npxAvailable ? "npx ready" : "Optional"), detail: "Air-gapped local red-team", tint: (b.promptfooInstalled || b.npxAvailable) ? Theme.vizCyan : Theme.textSecondary)
                         Metric(label: "Live Local Models", value: "\(b.liveLmstudioModels.count + b.liveGatewayModels.count)", detail: "LM Studio / Gateway")
                     }
                 }
@@ -223,10 +223,10 @@ struct ObservabilityLabView: View {
                 if let error { ErrorBanner(message: error) { Task { await reload() } } }
 
                 if let st = summary?.status {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 168), spacing: 10)], spacing: 10) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 10) {
                         Metric(label: "Privacy Mode", value: st.mode, detail: st.otlpEnabled ? st.langfuseBaseUrl : "Zero egress by default", tint: st.otlpEnabled ? Theme.vizCyan : Theme.success)
-                        Metric(label: "Traces Stored", value: "\(st.traceCount)", detail: "canonical studio.db")
-                        Metric(label: "OTel Spans", value: "\(st.spanCount)", detail: "request · route · gen_ai · tool")
+                        Metric(label: "Traces Stored", value: "\(st.traceCount)", detail: "Local SQLite ledger")
+                        Metric(label: "OTel Spans", value: "\(st.spanCount)", detail: "request · route · gen_ai")
                         Metric(label: "OTLP Exported", value: "\(st.exportCompleted)", detail: "\(st.exportPending) pending")
                     }
                 }
@@ -311,21 +311,58 @@ struct ObservabilityLabView: View {
     }
 }
 
-// MARK: - 3. Dataset Lab (Hugging Face Hub + Local Import & Provenance)
+// MARK: - 3. Dataset Lab (Hugging Face Hub, Kaggle, URL Download + Local Provenance)
+
+struct DatasetDownloadProgressDTO: Codable, Sendable, Equatable {
+    let active: Bool
+    let source: String
+    let file: String
+    let fileIndex: Int
+    let totalFiles: Int
+    let downloadedBytes: Int64
+    let totalBytes: Int64
+    let remainingBytes: Int64
+    let percent: Double
+    let speedBps: Double
+    let etaSeconds: Double?
+    let status: String
+    let error: String?
+
+    static func readCurrent() -> DatasetDownloadProgressDTO? {
+        let url = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("AppData/Ai studio/candidate/logs/dataset_download_progress.json")
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        let dec = JSONDecoder()
+        dec.keyDecodingStrategy = .convertFromSnakeCase
+        return try? dec.decode(DatasetDownloadProgressDTO.self, from: data)
+    }
+
+    static func formatETA(_ seconds: Double?) -> String {
+        guard let s = seconds, s.isFinite, s >= 0 else { return "calculating…" }
+        if s < 60 { return "\(Int(s.rounded()))s remaining" }
+        let m = Int(s) / 60
+        let rem = Int(s) % 60
+        return "\(m)m \(rem)s remaining"
+    }
+}
 
 struct DatasetLabView: View {
     @State private var summary: DatasetSummaryEnvelope?
     @State private var hfRepo = ""
+    @State private var downloadFolder: String = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("Downloads/AIStudio-Datasets").path
     @State private var busy = false
+    @State private var busyLabel = ""
     @State private var error: String?
     @State private var verifyStatus: String?
+    @State private var dlProgress: DatasetDownloadProgressDTO?
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 WorkspaceHeroHeader(
                     title: "Dataset Lab",
-                    subtitle: "Hugging Face Hub zero-download previews & local JSONL/CSV/Parquet SHA-256 provenance",
+                    subtitle: "Download datasets to your Mac from Hugging Face, Kaggle, GitHub, or direct URLs with SHA-256 provenance",
                     symbol: "cylinder.split.1x2.fill",
                     colors: [Theme.vizGreen, Theme.vizCyan],
                     badge: "\(summary?.datasets.count ?? 0) datasets"
@@ -342,18 +379,98 @@ struct DatasetLabView: View {
 
                 if let error { ErrorBanner(message: error) { Task { await reload() } } }
                 if let verifyStatus {
-                    StatusPill(text: verifyStatus, color: verifyStatus.contains("OK") ? Theme.success : Theme.warning)
+                    StatusPill(text: verifyStatus, color: (verifyStatus.contains("OK") || verifyStatus.contains("Downloaded") || verifyStatus.contains("Previewed") || verifyStatus.contains("Imported")) ? Theme.success : Theme.warning)
                 }
 
-                SectionCard(title: "Inspect Hugging Face Dataset", subtitle: "Fetches commit SHA, license, splits & first-rows preview without downloading full shards") {
-                    HStack(spacing: 8) {
-                        TextField("e.g. tatsu-lab/alpaca or HuggingFaceH4/ultrachat_200k", text: $hfRepo)
-                            .textFieldStyle(.roundedBorder)
-                        Button(busy ? "Inspecting…" : "Inspect HF Hub") {
-                            Task { await inspectHF() }
+                if let prog = dlProgress, prog.active {
+                    SectionCard(title: "Currently Downloading", subtitle: "\(prog.source) · \(prog.file)") {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                StatusPill(text: prog.status.uppercased(), color: Theme.vizCyan, symbol: "arrow.down.circle.fill")
+                                if prog.totalFiles > 0 {
+                                    Text("File \(prog.fileIndex) of \(prog.totalFiles)")
+                                        .font(.system(size: 11, design: .monospaced))
+                                        .foregroundStyle(Theme.textSecondary)
+                                }
+                                Spacer()
+                                Text(String(format: "%.1f%%", prog.percent))
+                                    .font(.system(size: 13, weight: .bold, design: .monospaced))
+                                    .foregroundStyle(Theme.vizCyan)
+                            }
+                            if prog.totalBytes > 0 {
+                                ProgressView(value: prog.percent, total: 100.0)
+                                    .progressViewStyle(.linear)
+                            } else {
+                                ProgressView()
+                                    .progressViewStyle(.linear)
+                            }
+                            HStack(spacing: 14) {
+                                Text("Downloaded: \(ByteCountFormatter.string(fromByteCount: prog.downloadedBytes, countStyle: .file))")
+                                if prog.totalBytes > 0 {
+                                    Text("Total: \(ByteCountFormatter.string(fromByteCount: prog.totalBytes, countStyle: .file))")
+                                    Text("Remaining: \(ByteCountFormatter.string(fromByteCount: prog.remainingBytes, countStyle: .file))")
+                                        .foregroundStyle(Theme.warning)
+                                }
+                                Spacer()
+                                if prog.speedBps > 0 {
+                                    Text("\(ByteCountFormatter.string(fromByteCount: Int64(prog.speedBps), countStyle: .file))/s")
+                                }
+                                Text(DatasetDownloadProgressDTO.formatETA(prog.etaSeconds))
+                                    .foregroundStyle(Theme.vizGreen)
+                            }
+                            .font(.system(size: 11, design: .monospaced))
+                            .foregroundStyle(Theme.textSecondary)
                         }
-                        .buttonStyle(QuietButtonStyle())
-                        .disabled(busy || hfRepo.trimmingCharacters(in: .whitespaces).isEmpty)
+                    }
+                }
+
+                SectionCard(title: "Download Dataset to Mac", subtitle: "Paste a Hugging Face URL (or org/repo), Kaggle dataset URL, GitHub file URL, or direct CSV/JSONL/JSON/Parquet/ZIP link") {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 8) {
+                            TextField("Paste Hugging Face, Kaggle, GitHub, or direct dataset URL (or org/repo)", text: $hfRepo)
+                                .textFieldStyle(.roundedBorder)
+                                .onSubmit {
+                                    if !busy && !hfRepo.trimmingCharacters(in: .whitespaces).isEmpty {
+                                        Task { await downloadFromLink(hfRepo) }
+                                    }
+                                }
+                            Button(busy && busyLabel == "download" ? "Downloading…" : "Download to Mac") {
+                                Task { await downloadFromLink(hfRepo) }
+                            }
+                            .buttonStyle(GoldButtonStyle())
+                            .disabled(busy || hfRepo.trimmingCharacters(in: .whitespaces).isEmpty)
+
+                            Button(busy && busyLabel == "preview" ? "Previewing…" : "Preview Only") {
+                                Task { await inspectHF() }
+                            }
+                            .buttonStyle(QuietButtonStyle())
+                            .disabled(busy || hfRepo.trimmingCharacters(in: .whitespaces).isEmpty)
+                        }
+
+                        HStack(spacing: 8) {
+                            Image(systemName: "folder.fill")
+                                .foregroundStyle(Theme.vizCyan)
+                            Text("Save to Mac:")
+                                .font(.system(size: 11.5, weight: .semibold))
+                                .foregroundStyle(Theme.textSecondary)
+                            Text(downloadFolder)
+                                .font(.system(size: 11, design: .monospaced))
+                                .foregroundStyle(Theme.textPrimary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            Spacer()
+                            Button("Choose Folder…") { pickDownloadFolder() }
+                                .buttonStyle(QuietButtonStyle())
+                            Button("Open Folder") {
+                                let url = URL(fileURLWithPath: downloadFolder)
+                                try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+                                NSWorkspace.shared.open(url)
+                            }
+                            .buttonStyle(QuietButtonStyle())
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 7)
+                        .background(Theme.surfaceSunken, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     }
                 }
 
@@ -367,13 +484,29 @@ struct DatasetLabView: View {
                                             .font(.system(size: 13, weight: .semibold, design: .rounded))
                                         StatusPill(text: ds.modality, color: Theme.vizPurple)
                                         StatusPill(text: ds.format.uppercased(), color: Theme.vizBlue)
+                                        if ds.totalBytes > 0 {
+                                            StatusPill(text: ByteCountFormatter.string(fromByteCount: Int64(ds.totalBytes), countStyle: .file), color: Theme.vizCyan)
+                                        }
                                     }
-                                    Text("\(ds.totalRows) rows · sha256: \(String(ds.contentSha256.prefix(16)))… · \(ds.sourceUri)")
+                                    Text("\(ds.totalRows) rows · sha256: \(String(ds.contentSha256.prefix(16)))… · \(ds.localCachePath ?? ds.sourceUri)")
                                         .font(.system(size: 10.5, design: .monospaced))
                                         .foregroundStyle(Theme.textSecondary)
                                         .lineLimit(1)
+                                        .truncationMode(.middle)
                                 }
                                 Spacer()
+                                if let localPath = ds.localCachePath, !localPath.isEmpty {
+                                    Button("Reveal in Finder") {
+                                        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: localPath)])
+                                    }
+                                    .buttonStyle(QuietButtonStyle())
+                                } else {
+                                    Button("Download to Mac") {
+                                        Task { await downloadFromLink(ds.sourceUri) }
+                                    }
+                                    .buttonStyle(GoldButtonStyle())
+                                    .disabled(busy)
+                                }
                                 Button("Verify SHA-256") {
                                     Task { await verify(ds.datasetId) }
                                 }
@@ -383,7 +516,7 @@ struct DatasetLabView: View {
                             if ds.id != items.last?.id { Divider() }
                         }
                     } else {
-                        Text("No datasets registered yet. Import a local JSONL/CSV/Parquet file or inspect a Hugging Face Hub dataset.")
+                        Text("No datasets registered yet. Paste a link above and click Download to Mac, or click Import Local…")
                             .font(.system(size: 12))
                             .foregroundStyle(Theme.textSecondary)
                     }
@@ -393,6 +526,17 @@ struct DatasetLabView: View {
         }
         .background(Color.clear)
         .task { await reload() }
+        .task {
+            while !Task.isCancelled {
+                let nextDl = await Task.detached(priority: .utility) {
+                    DatasetDownloadProgressDTO.readCurrent()
+                }.value
+                if Task.isCancelled { break }
+                if dlProgress != nextDl { dlProgress = nextDl }
+                let active = (nextDl?.active == true) || busy
+                try? await Task.sleep(nanoseconds: active ? 500_000_000 : 6_000_000_000)
+            }
+        }
     }
 
     private func reload() async {
@@ -404,6 +548,18 @@ struct DatasetLabView: View {
         }
     }
 
+    private func pickDownloadFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Select Download Folder"
+        if panel.runModal() == .OK, let url = panel.url {
+            downloadFolder = url.path
+        }
+    }
+
     private func pickLocalDataset() {
         let panel = NSOpenPanel()
         panel.canChooseFiles = true
@@ -412,10 +568,18 @@ struct DatasetLabView: View {
         if panel.runModal() == .OK, let url = panel.url {
             Task {
                 busy = true
-                defer { busy = false }
+                busyLabel = "local"
+                error = nil
+                verifyStatus = nil
+                defer { busy = false; busyLabel = "" }
                 do {
-                    _ = try await NextGenClient.shared.runRaw(command: "dataset-import-local", payload: ["path": url.path])
-                    await reload()
+                    let res = try await NextGenClient.shared.decode(DatasetActionResult.self, command: "dataset-import-local", payload: ["path": url.path])
+                    if !res.ok {
+                        self.error = res.error ?? "Failed to import local dataset."
+                    } else {
+                        verifyStatus = "Imported local dataset"
+                        await reload()
+                    }
                 } catch {
                     self.error = error.localizedDescription
                 }
@@ -423,11 +587,47 @@ struct DatasetLabView: View {
         }
     }
 
+    private func downloadFromLink(_ sourceInput: String) async {
+        busy = true
+        busyLabel = "download"
+        error = nil
+        verifyStatus = nil
+        defer { busy = false; busyLabel = "" }
+        let raw = sourceInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        do {
+            let res = try await NextGenClient.shared.decode(
+                DatasetActionResult.self,
+                command: "dataset-download",
+                payload: ["source": raw, "dest_root": downloadFolder],
+                timeout: 3600
+            )
+            if !res.ok {
+                self.error = res.error ?? "Dataset download failed."
+                return
+            }
+            let dest = res.localPath ?? downloadFolder
+            verifyStatus = "Downloaded to Mac: \(URL(fileURLWithPath: dest).lastPathComponent)"
+            if sourceInput == hfRepo { hfRepo = "" }
+            await reload()
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
     private func inspectHF() async {
         busy = true
-        defer { busy = false }
+        busyLabel = "preview"
+        error = nil
+        verifyStatus = nil
+        defer { busy = false; busyLabel = "" }
+        let raw = hfRepo.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
-            _ = try await NextGenClient.shared.runRaw(command: "dataset-inspect-hf", payload: ["repo_id": hfRepo.trimmingCharacters(in: .whitespaces)])
+            let res = try await NextGenClient.shared.decode(DatasetActionResult.self, command: "dataset-inspect-hf", payload: ["repo_id": raw])
+            if !res.ok {
+                self.error = res.error ?? "Hugging Face inspection failed."
+                return
+            }
+            verifyStatus = "Previewed \(raw)"
             await reload()
         } catch {
             self.error = error.localizedDescription
@@ -479,7 +679,7 @@ struct ExperimentsLabView: View {
                     StatusPill(text: exportNote, color: Theme.vizCyan, symbol: "arrow.up.doc")
                 }
 
-                SectionCard(title: "Unsloth Kaggle T4 Pre-Launch Validator", subtitle: "Enforces CUDA SM >= 7.0, 14.74 GB usable T4 VRAM ceiling & FP16-only guardrails (honestly blocks Apple Silicon local runs)") {
+                SectionCard(title: "Unsloth Kaggle T4 Pre-Launch Validator", subtitle: "Enforces CUDA SM >= 7.0, 14.74 GB usable T4 VRAM ceiling, and FP16-only guardrails (blocks unsupported Apple Silicon local runs)") {
                     HStack(spacing: 12) {
                         Picker("Target", selection: $target) {
                             Text("Kaggle T4 (16 GB)").tag("kaggle_t4")
@@ -633,7 +833,7 @@ struct ExperimentsLabView: View {
                         if !comfy.online, let guide = comfy.setupGuide {
                             VStack(alignment: .leading, spacing: 4) {
                                 ForEach(guide, id: \.self) { step in
-                                    Text("• \(step)")
+                                    Text(LocalizedStringKey("• \(step)"))
                                         .font(.system(size: 11))
                                         .foregroundStyle(Theme.textSecondary)
                                         .fixedSize(horizontal: false, vertical: true)

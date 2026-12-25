@@ -1,0 +1,15 @@
+PASS  SWIFT-1a. MCPRegistry rejects shell metacharacters in command
+PASS  SWIFT-1b. MCPRegistry saveLocked sets dir 0o700 and file 0o600 + persists (dir=0o700 file=0o600)
+PASS  SWIFT-1c. MCPRegistry defaults new server approved=false and excludes from enabled()
+PASS  SWIFT-1d. MCPRegistry includes server in enabled() after explicit approval
+PASS  SWIFT-1e. MCPRegistry.setApproved rolls back in-memory state on save failure
+PASS  SWIFT-2a. MCPToolBridge parses server names containing underscores
+PASS  SWIFT-2b. MCPToolBridge redacts sensitive argument keys
+PASS  SWIFT-3a. ChatToolRegistry validates registered mcp__* tools and required args
+PASS  SWIFT-3b. ChatToolRegistry rejects absolute sandbox escapes and traversals
+PASS  SWIFT-4. MCPStdioClient survives chatty stderr + split JSON-RPC response + clean stop
+PASS  SWIFT-5. StudioPortConfig matches candidate defaults and honors valid env overrides
+PASS  SWIFT-6. RegistryStore.mergeRegistries gives primary precedence and tags local overlay
+PASS  SWIFT-7. Workspace.allCases.count matches 32 sidebar destinations (32)
+
+NATIVE SWIFT UNIT TESTS: 13/13 passed

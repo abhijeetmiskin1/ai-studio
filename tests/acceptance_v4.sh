@@ -2,8 +2,8 @@
 # V4 acceptance checks: deterministic math, coding verify, gateway, vision,
 # audio, provenance, receipts, dashboard. Prints a JSON array.
 set -uo pipefail
-S="${HOME}/AI-Studio"
-API="http://127.0.0.1:17801"
+S="${AI_STUDIO_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
+API="http://127.0.0.1:${AI_STUDIO_API_PORT:-17802}"
 TOKEN=$(cat "${S}/config/api_token")
 AUTH=(-H "Authorization: Bearer ${TOKEN}")
 JSON=(-H "Content-Type: application/json" -H "X-Studio-Request: 1")
@@ -48,7 +48,7 @@ echo "$UV" | jq -e '.ok and (.value > 3.1 and .value < 3.11)' >/dev/null 2>&1 &&
                                                                      || add 2005 "Unit conversion" FAIL "$UV"
 
 # 2006 codegen with runtime verification
-CG=$(submit '{"capability":"codegen","model":"qwen3.8-9b-distill","payload":{"task":"Implement an LRUCache class in Python with O(1) get and put. __init__(capacity), get(key)->int returning -1 if absent, put(key,value)->None. Standard library only.","tests":"/Users/abhijeetmiskin/AI-Studio/tests/codegen_lru_tests.py","rounds":2}}')
+CG=$(submit '{"capability":"codegen","model":"qwen3.8-9b-distill","payload":{"task":"Implement an LRUCache class in Python with O(1) get and put. __init__(capacity), get(key)->int returning -1 if absent, put(key,value)->None. Standard library only.","tests":"/Users/abhijeetmiskin/AppData/Ai studio/tests/codegen_lru_tests.py","rounds":2}}')
 CGS=$(waitj "$CG" 240)
 CGOUT=$(curl -s "${AUTH[@]}" "$API/api/job-output/$CG")
 PASSED=$(echo "$CGOUT" | jq -r '.passed // false' 2>/dev/null | head -1)
@@ -60,18 +60,18 @@ else
 fi
 
 # 2007 static checker rejects dangerous imports
-SC=$("$MATH" -I -c 'import sys; sys.path.insert(0,"/Users/abhijeetmiskin/AI-Studio/scripts"); import code_verify as c; r=c.static_check("import subprocess\nsubprocess.run([\"ls\"])","make a tool"); print(r["ok"])' 2>/dev/null)
+SC=$("$MATH" -I -c 'import sys; sys.path.insert(0,"/Users/abhijeetmiskin/AppData/Ai studio/scripts"); import code_verify as c; r=c.static_check("import subprocess\nsubprocess.run([\"ls\"])","make a tool"); print(r["ok"])' 2>/dev/null)
 [ "$SC" = "False" ] && add 2007 "Static check blocks dangerous imports" PASS "subprocess rejected" \
                    || add 2007 "Static check blocks dangerous imports" FAIL "rc=$SC"
 
 # 2008-2010 gateway
-GH=$(curl -s -o /dev/null -w "%{http_code}" -m 5 http://127.0.0.1:17807/healthz)
-GUP=$(curl -s -o /dev/null -w "%{http_code}" -m 5 -X POST http://127.0.0.1:17807/v1/chat/completions -H 'Content-Type: application/json' -d '{"model":"x","messages":[]}')
+GH=$(curl -s -o /dev/null -w "%{http_code}" -m 5 http://127.0.0.1:${AI_STUDIO_GATEWAY_PORT:-17817}/healthz)
+GUP=$(curl -s -o /dev/null -w "%{http_code}" -m 5 -X POST http://127.0.0.1:${AI_STUDIO_GATEWAY_PORT:-17817}/v1/chat/completions -H 'Content-Type: application/json' -d '{"model":"x","messages":[]}')
 if [ "$GH" = "200" ]; then
   add 2008 "Gateway service up" PASS "healthz 200"; add 2009 "Gateway auth enforced" PASS "unauth=$GUP"
   DB="${S}/registry/studio.db"
   sqlite3 -cmd ".timeout 8000" "$DB" "INSERT OR REPLACE INTO gw_lock(id,gid,pid,at) VALUES(1,'acc',$$,strftime('%s','now'));" 2>/dev/null
-  GB=$(curl -s -o /dev/null -w "%{http_code}" -m 20 -X POST http://127.0.0.1:17807/v1/chat/completions -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"model":"qwen3.8-9b-distill","messages":[{"role":"user","content":"x"}]}')
+  GB=$(curl -s -o /dev/null -w "%{http_code}" -m 20 -X POST http://127.0.0.1:${AI_STUDIO_GATEWAY_PORT:-17817}/v1/chat/completions -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"model":"qwen3.8-9b-distill","messages":[{"role":"user","content":"x"}]}')
   sqlite3 -cmd ".timeout 8000" "$DB" "DELETE FROM gw_lock;" 2>/dev/null
   [ "$GB" = "429" ] && add 2010 "Gateway lock contention" PASS "429 while busy" || add 2010 "Gateway lock contention" FAIL "$GB"
 else

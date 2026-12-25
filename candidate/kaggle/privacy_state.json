@@ -1,0 +1,84 @@
+{
+  "ok": true,
+  "gate_passed": false,
+  "audited_at": "2026-12-18T06:47:43Z",
+  "target_model": "nurdich/Qwen3.8-9B-Distill-uncensored-heretic",
+  "target_lineage": "Qwen/Qwen3.5-9B -> nurdich/Qwen3.8-9B-Distill-uncensored-heretic",
+  "checks": {
+    "notebook_visibility": {
+      "status": "private_verified",
+      "detail": "Private (1 kernel-metadata.json verified is_private=true)"
+    },
+    "dataset_visibility": {
+      "status": "private_verified",
+      "detail": "Private (embedded inline in private kernel; zero public Kaggle datasets created)"
+    },
+    "training_output_visibility": {
+      "status": "permissions_exposed",
+      "detail": "7 local path(s) group/world-readable (e.g. 0o644)"
+    },
+    "checkpoint_visibility": {
+      "status": "permissions_exposed",
+      "detail": "Local checkpoint dir needs 0700/0600 hardening"
+    },
+    "adapter_visibility": {
+      "status": "permissions_exposed",
+      "detail": "Local adapter dir needs 0700/0600 hardening"
+    },
+    "exported_model_visibility": {
+      "status": "private_verified",
+      "detail": "Private (exports isolated in candidate/kaggle/exports; original GGUF protected via backup manifest)"
+    },
+    "credential_scan_status": {
+      "status": "private_verified",
+      "detail": "Clean (10 artifact + 0 dataset files scanned; 0 secrets)"
+    },
+    "external_upload_status": {
+      "status": "private_verified",
+      "detail": "Disabled (push_to_hub=False, report_to=none, HF telemetry & wandb disabled)"
+    }
+  },
+  "blockers": [
+    "Local training artifacts under candidate/kaggle have group/world-readable permissions. Click 'Harden Local Permissions' (0700/0600)."
+  ],
+  "anonymous_http_checks": [],
+  "local_permissions": {
+    "ok": false,
+    "checked": 17,
+    "exposed": [
+      {
+        "path": "/Users/abhijeetmiskin/AppData/Ai studio/candidate/kaggle/feasibility_passed.json",
+        "mode": "0o644"
+      },
+      {
+        "path": "/Users/abhijeetmiskin/AppData/Ai studio/candidate/kaggle/outputs/aistudio-qwen35feasibility-363d141f",
+        "mode": "0o755"
+      },
+      {
+        "path": "/Users/abhijeetmiskin/AppData/Ai studio/candidate/kaggle/outputs/aistudio-qwen35feasibility-363d141f/studio_telemetry",
+        "mode": "0o755"
+      },
+      {
+        "path": "/Users/abhijeetmiskin/AppData/Ai studio/candidate/kaggle/outputs/aistudio-qwen35feasibility-363d141f/result.json",
+        "mode": "0o644"
+      },
+      {
+        "path": "/Users/abhijeetmiskin/AppData/Ai studio/candidate/kaggle/outputs/aistudio-qwen35feasibility-363d141f/aistudio-qwen35feasibility-363d141f.log",
+        "mode": "0o644"
+      },
+      {
+        "path": "/Users/abhijeetmiskin/AppData/Ai studio/candidate/kaggle/outputs/aistudio-qwen35feasibility-363d141f/studio_telemetry/studio_run_manifest.json",
+        "mode": "0o644"
+      },
+      {
+        "path": "/Users/abhijeetmiskin/AppData/Ai studio/candidate/kaggle/outputs/aistudio-qwen35feasibility-363d141f/studio_telemetry/studio_metrics.jsonl",
+        "mode": "0o644"
+      }
+    ]
+  },
+  "secret_scan": {
+    "artifacts_scanned": 10,
+    "datasets_scanned": 0,
+    "hits_count": 0
+  }
+}

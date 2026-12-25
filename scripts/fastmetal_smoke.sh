@@ -2,7 +2,7 @@
 # FastMetal-5B-QAD smoke test: verify weights, render one clip, probe it.
 # Usage: bash scripts/fastmetal_smoke.sh [height width frames]
 set -uo pipefail
-STUDIO="/Users/abhijeetmiskin/AppData/Ai studio"
+STUDIO="${AI_STUDIO_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 MODEL="$STUDIO/ExternalModels/Video/FastMetal-5B-QAD"
 PY="$STUDIO/runtimes/FastVideo-MLX/.venv/bin/python"
 RUNNER="$STUDIO/runtimes/FastVideo-MLX/examples/inference/basic/mlx_wan22_generate.py"

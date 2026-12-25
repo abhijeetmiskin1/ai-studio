@@ -1,0 +1,50 @@
+{
+  "run_id": "eval-770093d615",
+  "framework": "studio_native",
+  "execution_engine": "studio_native",
+  "is_mock": false,
+  "started_at": "2026-12-18T06:55:34Z",
+  "completed_at": "2026-12-18T06:55:40Z",
+  "suite_name": "reasoning",
+  "model_id": "holo2-4b",
+  "endpoint_url": "http://localhost:1234/v1",
+  "hardware": {
+    "platform": "macOS-26.3-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "python": "3.9.6"
+  },
+  "pass_rate": 0.6667,
+  "mean_score": 0.6667,
+  "passed": 2,
+  "failed": 1,
+  "total_tokens": 154,
+  "p50_latency_ms": 464.78,
+  "p95_latency_ms": 5585.92,
+  "results": [
+    {
+      "sample_id": "math_1",
+      "passed": false,
+      "score": 0.0,
+      "latency_ms": 5585.92,
+      "trace_id": "04ccaac7cc675e8da4c84b6005c282e7",
+      "error": null
+    },
+    {
+      "sample_id": "logic_1",
+      "passed": true,
+      "score": 1.0,
+      "latency_ms": 464.78,
+      "trace_id": "9f0b7efdd4a3d734211e859c7a41adeb",
+      "error": null
+    },
+    {
+      "sample_id": "seq_1",
+      "passed": true,
+      "score": 1.0,
+      "latency_ms": 74.93,
+      "trace_id": "21dff7087621c60a4d5ae8ff40179a05",
+      "error": null
+    }
+  ]
+}

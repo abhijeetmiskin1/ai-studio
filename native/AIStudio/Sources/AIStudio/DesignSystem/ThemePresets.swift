@@ -62,6 +62,58 @@ enum ThemeAppearance: String, CaseIterable, Identifiable {
     }
 }
 
+// MARK: - Background visual styles
+
+/// Ambient backdrop rendered behind every workspace canvas. Independent of
+/// color theme and light/dark appearance so users can pair any palette with
+/// rich cosmic visuals (Galaxy, Nebula, Starfield, Aurora, Cyber Grid) or a
+/// clean Plain surface.
+enum BackgroundVisualStyle: String, CaseIterable, Identifiable {
+    case galaxy
+    case aurora
+    case nebula
+    case starfield
+    case cyberGrid
+    case plain
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .galaxy: return "Galaxy"
+        case .aurora: return "Aurora"
+        case .nebula: return "Cosmic Nebula"
+        case .starfield: return "Deep Starfield"
+        case .cyberGrid: return "Cyber Grid"
+        case .plain: return "Plain"
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .galaxy: return "Spiral galaxy core, nebula arms & stars"
+        case .aurora: return "Drifting luminous orbs & soft grid"
+        case .nebula: return "Layered violet, cyan & rose dust clouds"
+        case .starfield: return "Calm parallax stars & constellations"
+        case .cyberGrid: return "Perspective horizon grid & soft glow"
+        case .plain: return "Clean solid canvas, zero ambient motion"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .galaxy: return "sparkles"
+        case .aurora: return "aqi.medium"
+        case .nebula: return "cloud.moon.fill"
+        case .starfield: return "star.fill"
+        case .cyberGrid: return "grid"
+        case .plain: return "square.fill"
+        }
+    }
+
+    nonisolated(unsafe) static var current: BackgroundVisualStyle = .plain
+}
+
 // MARK: - Palette values
 
 /// Every semantic surface the app may use. Values are concrete sRGB colours
@@ -373,6 +425,10 @@ final class ThemeState: ObservableObject {
         didSet { synchronize() }
     }
 
+    @Published var backgroundStyle: BackgroundVisualStyle {
+        didSet { synchronize() }
+    }
+
     @Published private(set) var systemIsDark: Bool
 
     /// Bumped on every theme/appearance change so the root view can rebuild
@@ -385,6 +441,7 @@ final class ThemeState: ObservableObject {
         let loaded = Self.load()
         preset = loaded.preset
         appearance = loaded.appearance
+        backgroundStyle = loaded.backgroundStyle
         systemIsDark = Self.systemReportsDark()
         synchronize(save: false)
         startObservingSystemAppearance()
@@ -411,9 +468,10 @@ final class ThemeState: ObservableObject {
     }
 
     /// Any change to this value rebuilds the root view so the static Theme
-    /// tokens are re-read.
+    /// tokens are re-read. Background style changes update reactively without
+    /// tearing down the entire NavigationSplitView.
     var rebuildKey: String {
-        "\(preset.rawValue)|\(appearance.rawValue)|\(effectiveIsDark ? "dark" : "light")|\(revision)"
+        "\(preset.rawValue)|\(appearance.rawValue)|\(effectiveIsDark ? "dark" : "light")"
     }
 
     // MARK: Mutation
@@ -427,6 +485,7 @@ final class ThemeState: ObservableObject {
             if dark != systemIsDark { systemIsDark = dark }
         }
         ThemePreset.current = preset
+        BackgroundVisualStyle.current = backgroundStyle
         Theme.isDark = effectiveIsDark
         NSApplication.shared.appearance = appearance.nsAppearance
         revision &+= 1
@@ -494,6 +553,7 @@ final class ThemeState: ObservableObject {
     private struct StoredTheme: Codable {
         var preset: String?
         var appearance: String?
+        var backgroundStyle: String?
     }
 
     private static var storeURL: URL {
@@ -503,14 +563,15 @@ final class ThemeState: ObservableObject {
             .appendingPathComponent("theme.json")
     }
 
-    private static func load() -> (preset: ThemePreset, appearance: ThemeAppearance) {
+    private static func load() -> (preset: ThemePreset, appearance: ThemeAppearance, backgroundStyle: BackgroundVisualStyle) {
         guard let data = try? Data(contentsOf: storeURL),
               let stored = try? JSONDecoder().decode(StoredTheme.self, from: data) else {
-            return (.classicGold, .system)
+            return (.classicGold, .system, .plain)
         }
         let preset = stored.preset.flatMap(ThemePreset.init(rawValue:)) ?? .classicGold
         let appearance = stored.appearance.flatMap(ThemeAppearance.init(rawValue:)) ?? .system
-        return (preset, appearance)
+        let bg = stored.backgroundStyle.flatMap(BackgroundVisualStyle.init(rawValue:)) ?? .plain
+        return (preset, appearance, bg)
     }
 
     private func persist() {
@@ -530,6 +591,7 @@ final class ThemeState: ObservableObject {
             }
             object["preset"] = preset.rawValue
             object["appearance"] = appearance.rawValue
+            object["backgroundStyle"] = backgroundStyle.rawValue
             let data = try JSONSerialization.data(
                 withJSONObject: object,
                 options: [.prettyPrinted, .sortedKeys]

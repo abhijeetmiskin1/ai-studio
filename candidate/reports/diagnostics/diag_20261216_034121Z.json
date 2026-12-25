@@ -1,0 +1,134 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-16T03:41:21Z",
+  "privacy_redacted": true,
+  "health_status": "healthy",
+  "hardware": {
+    "machine": "Mac17,9",
+    "chip": "Apple M5 Pro",
+    "cores": 18,
+    "ram_gb": 24.0,
+    "os": "macOS 26.3",
+    "disk_free_gb": 1385.3,
+    "disk_total_gb": 1995.2
+  },
+  "database": {
+    "exists": true,
+    "size_mb": 6.06,
+    "integrity": "ok",
+    "journal_mode": "wal",
+    "synchronous": 2,
+    "table_counts": {
+      "jobs": 174,
+      "events": 609,
+      "usage_events": 159,
+      "request_logs": 3328,
+      "model_leases": 163,
+      "documents": 0,
+      "chunks": 0,
+      "mcp_servers": 12
+    },
+    "jobs_by_state": {
+      "CANCELLED": 2,
+      "COMPLETED": 157,
+      "FAILED": 15
+    },
+    "active_leases": 0,
+    "recent_failures": [
+      {
+        "id": "f9227c448da2",
+        "capability": "chat",
+        "model": "lfm3-1.7b",
+        "at": "2026-12-15T17:53:37Z",
+        "error": "engine error: Engine protocol predict request returned 500: {\"error\":{\"code\":500,\"message\":\"JSON schema error at #/$defs/FeedbackExample/properties/id: minLength must be a non-negative integer\",\"type\":\"server_error\"}}"
+      },
+      {
+        "id": "8d78d1cfcb1d",
+        "capability": "chat",
+        "model": "lfm3-1.7b",
+        "at": "2026-12-15T17:53:09Z",
+        "error": "engine error: Engine protocol predict request returned 500: {\"error\":{\"code\":500,\"message\":\"JSON schema error at #/$defs/FeedbackExample/properties/id: minLength must be a non-negative integer\",\"type\":\"server_error\"}}"
+      },
+      {
+        "id": "5b2d69460e75",
+        "capability": "chat",
+        "model": "lfm3-1.7b",
+        "at": "2026-12-15T17:51:08Z",
+        "error": "exit 26: curl: option -d: error encountered when reading a file curl: try 'curl --help' or 'curl --manual' for more information"
+      },
+      {
+        "id": "dcd7a3c64598",
+        "capability": "model_load",
+        "model": "lfm3-1.7b",
+        "at": "2026-12-15T17:35:15Z",
+        "error": "exit 127: /Users/abhijeetmiskin/AppData/Ai studio/candidate/scripts/job-worker: line 727: lms: command not found"
+      },
+      {
+        "id": "5606f14029ab",
+        "capability": "chat",
+        "model": "lfm3-1.7b",
+        "at": "2026-12-15T16:13:02Z",
+        "error": "exit 26: curl: option -d: error encountered when reading a file curl: try 'curl --help' or 'curl --manual' for more information"
+      },
+      {
+        "id": "934d26c34879",
+        "capability": "chat",
+        "model": "lfm3-1.7b",
+        "at": "2026-12-15T16:09:10Z",
+        "error": "engine error: Engine protocol predict request returned 500: {\"error\":{\"code\":500,\"message\":\"JSON schema error at #/$defs/FeedbackExample/properties/id: minLength must be a non-negative integer\",\"type\":\"server_error\"}}"
+      },
+      {
+        "id": "472591ab0734",
+        "capability": "chat",
+        "model": "lfm3-1.7b",
+        "at": "2026-12-15T16:04:22Z",
+        "error": "engine error: Engine protocol predict request returned 500: {\"error\":{\"code\":500,\"message\":\"JSON schema error at #/$defs/FeedbackExample/properties/id: minLength must be a non-negative integer\",\"type\":\"server_error\"}}"
+      },
+      {
+        "id": "f240d5f29648",
+        "capability": "chat",
+        "model": "lfm3-1.7b",
+        "at": "2026-12-15T15:56:28Z",
+        "error": "engine error: Engine protocol predict request returned 500: {\"error\":{\"code\":500,\"message\":\"JSON schema error at #/$defs/FeedbackExample/properties/id: minLength must be a non-negative integer\",\"type\":\"server_error\"}}"
+      }
+    ],
+    "mcp_governance": {
+      "total": 12,
+      "approved": 12,
+      "unapproved": 0
+    }
+  },
+  "services": {
+    "studio_api": {
+      "port": 17802,
+      "up": true
+    },
+    "gateway": {
+      "port": 17817,
+      "up": false
+    },
+    "calculator": {
+      "port": 17809,
+      "up": true
+    },
+    "compute_fabric": {
+      "port": 17810,
+      "up": true
+    },
+    "lmstudio": {
+      "port": 1234,
+      "up": true
+    },
+    "music_acestep": {
+      "port": 8001,
+      "up": false
+    },
+    "magnitude": {
+      "port": 10100,
+      "up": false
+    }
+  },
+  "recommendations": [
+    "All checked subsystems are healthy."
+  ]
+}

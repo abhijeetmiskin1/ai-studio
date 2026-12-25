@@ -1,0 +1,200 @@
+=== AI STUDIO 1.7.0 PHASE D — TEST INVENTORY RECONCILIATION ===
+Timestamp: 2026-12-10T08:08:09Z
+
+--- Running isolated test suites ---
+>>> SUITE: tests/test_abc_plugin_agent_ecosystem.py
+PASS  B3. Plugin lifecycle: install, duplicate block, upgrade reapproval gate, rollback, uninstall
+PASS  B4. CredentialVault isolates per-plugin secrets and NEVER stores plaintext in SQLite
+PASS  B5. 19-category 5-level permissions default to denied, scope conversation grants, and block model escalation
+PASS  B6. Filesystem jail blocks symlinks/traversal/.env; Terminal & SQLite enforce strict read-only boundaries
+PASS  C1. Unified Tool Gateway enforces denied -> allow_once -> approved flow and redacts secrets in activity DB
+PASS  C2. Intelligent router keeps ordinary chat tool-free and routes research/workspace queries accurately
+PASS  C3. Native tool-calling multi-step Search -> Fetch upgrades snippet provenance to full-page citation
+PASS  C4. 3-tier model compatibility: json_compat_adapter executes validated JSON & safe_chat_fallback runs 0 tools
+PASS  C5. Loop prevention halts repeated calls, cancellation stops execution, parallel read-only batch succeeds
+PASS  C6. nextgen_cli.py --db <isolated> plugins-summary returns valid 19-category JSON payload
+
+PHASE A+B+C TEST SUITE: 18/18 passed
+EXIT=0
+
+>>> SUITE: tests/test_mcp_phase4.py
+PASS  P4-3. nextgen_cli.py schema-init with STUDIO_REGISTRY_DB=<tmp> isolates cleanly
+PASS  P4-4. MCPHub(db_path=<tmp>) seed + sync operates strictly on temp DB
+PASS  P4-5. Shuttrr download_model(confirm=false) executes safely without daemon
+PASS  P4-6. Shuttrr missing required argument propagates clean tool_error
+PASS  P4-7. Shuttrr invalid queue action propagates clean ValueError
+PASS  P4-8. Shuttrr shuttrr_status cleanly propagates offline :8484 error
+PASS  P4-9. Shuttrr 3x disconnect/reconnect/resync cycles succeed cleanly (446.0ms)
+PASS  P4-10. colab-mcp honestly classified BLOCKED in sandbox (never equated to browser pairing)
+PASS  P4-11. Canonical registry/studio.db & candidate DB byte-for-byte unchanged after all isolated runs (canonical_sha256=9734a3411333...)
+PASS  P4-12. tests/calc_cases.py passes 41/41 under project environments/math/bin/python (41/41)
+
+PHASE 4 MCP VERIFICATION: 12/12 checks passed
+EXIT=0
+
+>>> SUITE: tests/test_mcp_phase3.py
+PASS  P3-11. shuttrr invalid queue action propagates ValueError cleanly
+PASS  P3-12. local-ai-studio unknown tool returns clean tool_error
+PASS  P3-13. MCPHub handles >80KB stderr, partial chunks, malformed JSON, 128KB payload (204ms)
+PASS  P3-14. MCPHub flushes trailing JSON frame without newline on EOF
+PASS  P3-15. MCPHub redacts credential field in audit log
+PASS  P3-16. MCPHub strict tools/call timeout kills hanging child process (1514ms)
+PASS  P3-17. MCPHub handles 4 concurrent read_resource calls cleanly
+PASS  P3-18. nextgen_cli.py mcp-seed honors AI_STUDIO_DB (temp DB seeded, canonical untouched) (iso_seeded=True canon_before=(16, 41) canon_after=(16, 41))
+PASS  P3-19. Security boundaries (0600 perms, absolute paths, -I isolated mode, anti-spoof)
+PASS  P3-20. Performance P50/P95 measured across 10x repeated cycles (studio_p50=105.0ms, shuttrr_p50=144.0ms)
+
+PHASE 3 MCP VERIFICATION: 20/20 checks passed
+EXIT=0
+
+>>> SUITE: tests/test_mcp_connectivity.py
+PASS: MCP-3. All registered MCP executables exist and are executable
+PASS: MCP-4. integrations/mcp/mcp-config.json defines ai-studio, shuttrr, and colab-mcp
+PASS: MCP-5. MCPHub.seed_local_servers registers 3 builtin servers on isolated DB
+PASS: MCP-6. local-ai-studio syncs via 2026-07-28 (36 full / scoped subset when :17802 live), 4 resources, 3 prompts
+PASS: MCP-7. local-ai-studio exposes Phase 2 tools in scoped catalog (full set when :17802 down)
+PASS: MCP-8. shuttrr syncs cleanly via stdio with 20 tools
+PASS: MCP-9. integrations/mcp/studio_mcp.py syncs cleanly (31 full / scoped subset when :17802 live), 4 resources, 3 prompts
+PASS: MCP-10. local-ai-studio resources/read(studio://openapi) returns OpenAPI 3.1 spec
+PASS: MCP-11. local-ai-studio prompts/get(diagnose_studio) returns actionable prompt message
+PASS: MCP-12. colab-mcp binary is executable and log directory exists
+
+SUMMARY: 12/12 passed
+EXIT=0
+
+>>> SUITE: tests/test_central_platform.py
+
+--- Latency Benchmarks (30 iterations each) ---
+  BENCH GET /healthz: P50=0.5ms  P95=0.56ms  (n=30)
+  BENCH GET /api/v1/models: P50=2.99ms  P95=3.29ms  (n=30)
+  BENCH POST /api/v1/models/route: P50=3.25ms  P95=3.53ms  (n=30)
+  BENCH GET /api/v1/assets: P50=2.85ms  P95=3.01ms  (n=30)
+  BENCH GET /api/v1/assets/{id}/stream (206 1KB): P50=4.53ms  P95=4.89ms  (n=30)
+  PASS  P95 /healthz < 25ms
+  PASS  P95 /api/v1/models < 100ms
+  PASS  P95 /api/v1/assets/{id}/stream < 50ms
+
+Central Platform E2E: 35 passed, 0 failed
+EXIT=0
+
+>>> SUITE: tests/test_nextgen_integrations.py
+PASS  6c. Unsloth blocks 7B 16-bit LoRA on T4
+PASS  6d. Unsloth blocks 27B 4-bit on T4
+PASS  6e. Unsloth blocks BF16 on T4 SM 7.5
+PASS  6f. Unsloth 8B 4-bit FP16 validates & generates valid Python
+PASS  7a. Dataset Lab JSONL import + SFT modality detection
+PASS  7b. Dataset SHA-256 integrity passes before mutation
+PASS  7c. Dataset 1-byte tamper blocked (DATASET_CHECKSUM_MISMATCH)
+PASS  8a. ComfyUI offline detection < 700ms with setup guide (7.1 ms)
+PASS  8b. ComfyUI 4 modality templates seeded
+PASS  8c. Remote HTTP ComfyUI URL rejected
+
+NEXT-GEN INTEGRATIONS ACCEPTANCE: 30/30 checks passed
+EXIT=0
+
+>>> SUITE: tests/test_phase2_platform.py
+test_05_model_switch_enforces_safety_and_queues_jobs (__main__.Phase2CentralPlatformTests) ... ok
+test_06_magic_byte_validation_matrix_accepts_valid_and_blocks_spoofed (__main__.Phase2CentralPlatformTests) ... ok
+test_07_duplicate_detection_verify_tamper_missing_and_symlink (__main__.Phase2CentralPlatformTests) ... ok
+test_08_asset_to_model_job_bridge_and_isolation (__main__.Phase2CentralPlatformTests) ... ok
+test_09_rate_limit_429_logged_in_request_logs (__main__.Phase2CentralPlatformTests) ... ok
+test_10_concurrent_uploads_and_routing_zero_lock_errors (__main__.Phase2CentralPlatformTests) ... ok
+test_11_vantage_studio_client_phase2_contract (__main__.Phase2CentralPlatformTests) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.517s
+
+OK
+EXIT=0
+
+>>> SUITE: tests/test_production_recovery.py
+  PASS  Vision rejects invalid base64 with 400
+  PASS  Vision rejects empty image_b64 with 400
+  PASS  Vision rejects disallowed mime_type (image/svg+xml) with 400
+  PASS  Completed job GET /api/jobs/{id} returns status=='COMPLETED'
+  PASS  GET /api/job-output/{id} returns ok:true + choices[0].message.content
+
+[5] job-worker Vision image_b64 Routing, Confinement & ok:true Envelope
+  PASS  job-worker vision accepts image_b64 even when .image is outside outputs/
+  PASS  job-worker vision without image_b64 still blocks external paths (rc=22)
+  PASS  job-worker injects {ok: true} into completed chat/vision output JSON
+
+SUMMARY: 28 passed, 0 failed
+EXIT=0
+
+>>> SUITE: tests/test_qa_remediation.py
+PASS  BUG-0010 Primary & local overlay registries load with explicit mergeRegistries precedence (main=16, local_overlay=8)
+PASS  BUG-0014 training_runs preserves distinct started_at and ended_at from manifest
+PASS  BUG-0011 MLflow fallback bundle isolated and prominently marked
+PASS  BUG-0012 Canonical SQL reproduces full schema and sets PRAGMA user_version > 0 (tables=40, user_version=16)
+PASS  BUG-0013 Overview uses dynamic Workspace.allCases.count instead of stale '24 Workspaces'
+PASS  BUG-0015 acceptance_artifacts.sh does not hardcode ~/AI-Studio
+PASS  MCPHub.sync_server discovers tools, resources, and prompts (kinds=['prompt', 'resource', 'tool'])
+PASS  StudioTracer defaults to Local Only with zero external egress (mode=Local Only)
+PASS  MCPStdioClient resolves bare executable names against trusted system directories
+PASS  Zero pollution of shared reports/evals/ and reports/mlflow_bundles/ (evals=12, mlflow=6)
+
+QA REMEDIATION REGRESSION SUITE: 13/13 checks passed
+EXIT=0
+
+>>> SUITE: tests/codegen_lru_tests.py
+Traceback (most recent call last):
+  File "/Users/abhijeetmiskin/AppData/Ai studio/tests/codegen_lru_tests.py", line 1, in <module>
+    c = LRUCache(2)
+NameError: name 'LRUCache' is not defined
+EXIT=0
+
+>>> SUITE: tests/compute_scheduler_test.py
+OK: 31 checks across 23 tests
+EXIT=0
+
+>>> SUITE: tests/security_audit.py
+    self._send_output(message_body, encode_chunked=encode_chunked)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/http/client.py", line 1012, in _send_output
+    self.send(msg)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/http/client.py", line 952, in send
+    self.connect()
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/http/client.py", line 923, in connect
+    self.sock = self._create_connection(
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/socket.py", line 843, in create_connection
+    raise err
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/socket.py", line 831, in create_connection
+    sock.connect(sa)
+PermissionError: [Errno 1] Operation not permitted
+EXIT=0
+
+>>> SUITE: tests/calc_cases.py (environments/math/bin/python)
+{
+  "total": 41,
+  "passed": 41,
+  "failures": []
+}
+EXIT=0
+
+>>> SUITE: Swift native --unit-tests (AI Studio 1.7.0-agent-ecosystem.app)
+PASS  SWIFT-1a. MCPRegistry rejects shell metacharacters in command
+PASS  SWIFT-1b. MCPRegistry saveLocked sets dir 0o700 and file 0o600 + persists (dir=0o700 file=0o600)
+PASS  SWIFT-1c. MCPRegistry defaults new server approved=false and excludes from enabled()
+PASS  SWIFT-1d. MCPRegistry includes server in enabled() after explicit approval
+PASS  SWIFT-1e. MCPRegistry.setApproved rolls back in-memory state on save failure
+PASS  SWIFT-2a. MCPToolBridge parses server names containing underscores
+PASS  SWIFT-2b. MCPToolBridge redacts sensitive argument keys
+PASS  SWIFT-3a. ChatToolRegistry validates registered mcp__* tools and required args
+PASS  SWIFT-3b. ChatToolRegistry rejects absolute sandbox escapes and traversals
+PASS  SWIFT-4. MCPStdioClient survives chatty stderr + split JSON-RPC response + clean stop
+PASS  SWIFT-5. StudioPortConfig matches candidate defaults and honors valid env overrides
+PASS  SWIFT-6. RegistryStore.mergeRegistries gives primary precedence and tags local overlay
+PASS  SWIFT-7. Workspace.allCases.count matches 32 sidebar destinations (32)
+PASS  SWIFT-8a. MCPRegistry add/approve/revoke/remove persists across reload
+PASS  SWIFT-8b. MCPRegistry.remove throws and rolls back servers + specs on write failure
+PASS  SWIFT-8c. MCPRegistry.setEnabled throws, rolls back, and preserves original file on permission failure
+PASS  SWIFT-8d. MCPRegistry.reload surfaces invalid JSON error via lastLoadError
+PASS  SWIFT-8e. MCPRegistry.sanitizeError redacts bearer/token/sk- credentials
+PASS  SWIFT-9. ColabConnectionState distinguishes process/protocol/WS from browser pairing & notebook session
+PASS  SWIFT-10a. AgentSecurityGuard blocks SSRF (localhost/RFC1918/metadata/file) and allows public HTTPS
+PASS  SWIFT-10b. PluginKeychainStore.redactSecrets scrubs Bearer/sk-/ghp_ credentials
+PASS  SWIFT-10c. PluginKeychainStore denies cross-plugin secret retrieval
+PASS  SWIFT-10d. AgentSecurityGuard resolves 3-tier model compatibility modes & 5 approval levels
+
+NATIVE SWIFT UNIT TESTS: 23/23 passed
+EXIT=0

@@ -1,0 +1,13 @@
+TOTAL CATALOGUE PLUGINS: 12
+- studio-web-fetch | stdio | tier=verified_native | deprecated=False | engine_wired=True | protos=['2025-11-25', '2025-06-18', '2024-11-05'] | env=[]
+- studio-web-search | stdio | tier=verified_native | deprecated=False | engine_wired=True | protos=['2025-11-25', '2025-06-18', '2024-11-05'] | env=['BRAVE_API_KEY']
+- parallel-search | streamable_http | tier=official_external | deprecated=False | engine_wired=True | protos=['2025-11-25', '2025-06-18'] | env=['PARALLEL_API_KEY']
+- duckduckgo-mcp | stdio | tier=community | deprecated=False | engine_wired=True | protos=['2026-07-28', '2025-11-25', '2025-06-18', '2024-11-05'] | env=['DDG_SAFE_SEARCH', 'DDG_REGION']
+- studio-github | stdio | tier=verified_native | deprecated=False | engine_wired=True | protos=['2025-11-25', '2025-06-18', '2024-11-05'] | env=['GITHUB_TOKEN']
+- studio-filesystem | stdio | tier=verified_native | deprecated=False | engine_wired=True | protos=['2025-11-25', '2025-06-18', '2024-11-05'] | env=['STUDIO_FS_ALLOWED_ROOTS']
+- studio-terminal | stdio | tier=verified_native | deprecated=False | engine_wired=True | protos=['2025-11-25', '2025-06-18', '2024-11-05'] | env=['STUDIO_TERMINAL_ROOTS']
+- studio-sqlite | stdio | tier=verified_native | deprecated=False | engine_wired=True | protos=['2025-11-25', '2025-06-18', '2024-11-05'] | env=['STUDIO_SQLITE_ALLOWED_ROOTS']
+- local-ai-studio | stdio | tier=verified_native | deprecated=False | engine_wired=True | protos=['2026-07-28', '2025-11-25', '2025-06-18', '2024-11-05'] | env=['AI_STUDIO_MCP_TOKEN', 'AI_STUDIO_COMPUTE_TOKEN', 'AI_STUDIO_PORT']
+- studio-browser | stdio | tier=verified_native | deprecated=False | engine_wired=False | protos=['2025-11-25', '2025-06-18', '2024-11-05'] | env=[]
+- playwright-browser-official | stdio | tier=official_external | deprecated=False | engine_wired=True | protos=['2025-11-25', '2025-06-18'] | env=[]
+- mcp-fetch-reference | stdio | tier=reference_unhardened | deprecated=True | engine_wired=True | protos=['2025-06-18', '2024-11-05'] | env=[]

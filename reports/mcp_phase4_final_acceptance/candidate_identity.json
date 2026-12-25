@@ -1,0 +1,14 @@
+{
+  "final_candidate_bundle": "native/AIStudio/build/AI Studio 1.5.35-mcp-final.app",
+  "final_candidate_binary_sha256": "93e88a5158235543ea738075de74b935a3b39eedd1e3c758fd989676a10c47b4",
+  "arch": "arm64",
+  "version": "1.5.35",
+  "codesign": "ad-hoc verified (--deep --strict)",
+  "preserved_bundles": {
+    "baseline_1.5.35": "ae9511c4acb70b2ad299d0418b96623981d4ae3d17fbc456fe8c35b6305f93fc",
+    "phase3": "ed42a67f90eaefb97d8b17205814929179fa8679fcf5883359c78db73e8d1ca5",
+    "phase3qa": "5841c785336057fb8e9a6c747677b48b6a14f102879bb270ec5dcd99b3d151e9"
+  },
+  "canonical_db_sha256": "6840660596cbdee385bf8396a1c82f54f44492d7dc58415457b0eb17fc24fe50",
+  "candidate_db_sha256": "f90bce6d294053cbc7c5454f6b7b3af712ab4fe7cf3015551095799ab29fd701"
+}

@@ -1,0 +1,78 @@
+[
+  {
+    "server_id": "cli-ai-studio",
+    "display_name": "ai-studio (root CLI)",
+    "command": [
+      "/usr/bin/python3",
+      "-I",
+      "/Users/abhijeetmiskin/AppData/Ai studio/integrations/mcp/studio_mcp.py"
+    ],
+    "protocol_version": "2026-07-28",
+    "tool_count": 31,
+    "resource_count": 4,
+    "prompt_count": 3,
+    "discovery_ms": 107.09,
+    "startup_result": "ok",
+    "initialization_result": "ok",
+    "last_successful_operation": "tools/list + resources/list + prompts/list",
+    "current_status": "VERIFIED",
+    "last_error": null
+  },
+  {
+    "server_id": "mcp-colab",
+    "display_name": "colab-mcp",
+    "command": [
+      "/Users/abhijeetmiskin/AppData/Ai studio/candidate/environments/mcp/colab-mcp/bin/colab-mcp",
+      "-l",
+      "/Users/abhijeetmiskin/AppData/Ai studio/candidate/logs/colab-mcp"
+    ],
+    "protocol_version": null,
+    "tool_count": 0,
+    "resource_count": 0,
+    "prompt_count": 0,
+    "discovery_ms": 2114.69,
+    "startup_result": "blocked",
+    "initialization_result": "blocked",
+    "last_successful_operation": null,
+    "current_status": "BLOCKED",
+    "last_error": "UNSUPPORTED_PROTOCOL_VERSION: MCP handshake failed (requested=2025-11-25, supported=[], error=Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/lib/python3.15/asyncio/base_events.py\", line 1657, in create_server\n    raise OSError(err.errno, msg) from None\nPermissionError: [Errno 1] error while attempting to bind on address ('::1', 0, 0, 0): [errno 1] operation not permitted)"
+  },
+  {
+    "server_id": "mcp-local-studio",
+    "display_name": "local-ai-studio",
+    "command": [
+      "/usr/bin/python3",
+      "-I",
+      "/Users/abhijeetmiskin/AppData/Ai studio/integrations/mcp/candidate/studio_mcp.py"
+    ],
+    "protocol_version": "2026-07-28",
+    "tool_count": 36,
+    "resource_count": 4,
+    "prompt_count": 3,
+    "discovery_ms": 109.59,
+    "startup_result": "ok",
+    "initialization_result": "ok",
+    "last_successful_operation": "tools/list + resources/list + prompts/list",
+    "current_status": "VERIFIED",
+    "last_error": null
+  },
+  {
+    "server_id": "mcp-shuttrr",
+    "display_name": "shuttrr",
+    "command": [
+      "/usr/bin/python3",
+      "-I",
+      "/Users/abhijeetmiskin/AppData/Ai studio/integrations/mcp/shuttrr_mcp.py"
+    ],
+    "protocol_version": "2025-06-18",
+    "tool_count": 20,
+    "resource_count": 0,
+    "prompt_count": 0,
+    "discovery_ms": 149.41,
+    "startup_result": "ok",
+    "initialization_result": "ok",
+    "last_successful_operation": "tools/list + resources/list + prompts/list",
+    "current_status": "VERIFIED",
+    "last_error": null
+  }
+]

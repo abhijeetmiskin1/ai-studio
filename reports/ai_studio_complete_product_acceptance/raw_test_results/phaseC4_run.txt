@@ -1,0 +1,58 @@
+install studio-web-fetch: True 
+install parallel-search: True 
+install duckduckgo-mcp: True 
+install playwright-browser-official: True 
+approve parallel-search: {"id": "parallel-search", "name": "Parallel Search MCP (Recommended Remote)", "transport": "streamable_http", "protocol_version": null, "command_json": null, "env_keys_json": "[\"PARALLEL_API_KEY\"]",
+approve duckduckgo-mcp: {"id": "duckduckgo-mcp", "name": "DuckDuckGo Search MCP (Recommended Local)", "transport": "stdio", "protocol_version": null, "command_json": "[\"uvx\", \"duckduckgo-mcp-server\"]", "env_keys_json": "
+approve playwright-browser-official: {"id": "playwright-browser-official", "name": "Playwright Browser Automation (Official Optional)", "transport": "stdio", "protocol_version": null, "command_json": "[\"npx\", \"-y\", \"@playwright/mcp@
+sync parallel-search (0.0s): {"ok": true, "server_id": "parallel-search", "protocol_version": "2025-11-25", "health_status": "healthy", "tools_count": 3, "resources_count": 0, "prompts_count": 0, "duration_ms": 3535}
+sync duckduckgo-mcp (0.0s): {"ok": false, "server_id": "duckduckgo-mcp", "health_status": "offline", "error": "MCP handshake failed: {'code': -32022, 'message': 'connection is serving the 2026-07-28 protocol; the initialize handshake is not accepted', 'data': {'supported': ['2026-07-28'], 'requested': '2025-11-25'}}"}
+sync playwright-browser-official (0.0s): {"ok": true, "server_id": "playwright-browser-official", "protocol_version": "2025-11-25", "health_status": "healthy", "tools_count": 25, "resources_count": 0, "prompts_count": 0, "duration_ms": 13884}
+sync mcp-local-studio (0.0s): {"ok": true, "server_id": "mcp-local-studio", "protocol_version": "2026-07-28", "health_status": "healthy", "tools_count": 17, "resources_count": 4, "prompts_count": 3, "duration_ms": 112}
+parallel-search discovered 3:
+  mcp__parallel-search__send_feedback exec=True req=['message', 'category', 'product'] desc=Report a problem with Parallel to the Parallel team. Use it when, while
+working with Paral
+  mcp__parallel-search__web_fetch exec=True req=['urls'] desc=Purpose: Fetch and extract relevant content
+from specific web URLs. Use only when web_sear
+  mcp__parallel-search__web_search exec=True req=['objective', 'search_queries'] desc=Purpose: Perform web searches and return
+LLM-friendly results, including excerpts that are
+duckduckgo-mcp discovered 0:
+playwright-browser-official discovered 25:
+  mcp__playwright-browser-official__browser_click exec=True req=['target'] desc=Perform click on a web page
+  mcp__playwright-browser-official__browser_close exec=True req=None desc=Close the browser and all open tabs.
+  mcp__playwright-browser-official__browser_console_messages exec=True req=['level'] desc=Returns all console messages of the page and of its service workers
+  mcp__playwright-browser-official__browser_drag exec=True req=['startTarget', 'endTarget'] desc=Perform drag and drop between two elements
+  mcp__playwright-browser-official__browser_drop exec=True req=['target'] desc=Drop files or MIME-typed data onto an element, as if dragged from outside the page. At lea
+  mcp__playwright-browser-official__browser_emulate_media exec=True req=None desc=Emulate CSS media features for the page, for example switch between the light and dark col
+  mcp__playwright-browser-official__browser_evaluate exec=True req=['function'] desc=Evaluate JavaScript expression on page or element
+  mcp__playwright-browser-official__browser_file_upload exec=True req=None desc=Upload one or multiple files
+  mcp__playwright-browser-official__browser_fill_form exec=True req=['fields'] desc=Fill multiple form fields
+  mcp__playwright-browser-official__browser_find exec=True req=None desc=Search the accessibility snapshot of the current page for text or a regular expression. Re
+  mcp__playwright-browser-official__browser_handle_dialog exec=True req=['accept'] desc=Handle a dialog
+  mcp__playwright-browser-official__browser_hover exec=True req=['target'] desc=Hover over element on page
+  mcp__playwright-browser-official__browser_navigate exec=True req=['url'] desc=Navigate to a URL
+  mcp__playwright-browser-official__browser_navigate_back exec=True req=None desc=Go back to the previous page in the history
+  mcp__playwright-browser-official__browser_network_request exec=True req=['index'] desc=Returns full details (headers and body) of a single network request, or a single part if `
+  mcp__playwright-browser-official__browser_network_requests exec=True req=['static'] desc=Returns a numbered list of network requests of the page and of its service workers since l
+  mcp__playwright-browser-official__browser_press_key exec=True req=['key'] desc=Press a key on the keyboard
+  mcp__playwright-browser-official__browser_resize exec=True req=['width', 'height'] desc=Resize the browser window
+  mcp__playwright-browser-official__browser_run_code_unsafe exec=True req=None desc=Run a Playwright code snippet. Unsafe: executes arbitrary JavaScript in the Playwright ser
+  mcp__playwright-browser-official__browser_select_option exec=True req=['target', 'values'] desc=Select an option in a dropdown
+  mcp__playwright-browser-official__browser_snapshot exec=True req=None desc=Capture accessibility snapshot of the current page, this is better than screenshot
+  mcp__playwright-browser-official__browser_tabs exec=True req=['action'] desc=List, create, close, or select a browser tab.
+  mcp__playwright-browser-official__browser_take_screenshot exec=True req=['scale'] desc=Take a screenshot of the current page. Use browser_snapshot for actions by default. With t
+  mcp__playwright-browser-official__browser_type exec=True req=['target', 'text'] desc=Type text into editable element
+  mcp__playwright-browser-official__browser_wait_for exec=True req=None desc=Wait for text to appear or disappear or a specified time to pass. When both text and textG
+DDG-search-cricket: NO TOOL matching search on duckduckgo-mcp
+PAR-search-cricket EXEC mcp__parallel-search__send_feedback ok=False code=INVALID_ARGUMENTS (0.0s) res=null
+PAR-fetch-example EXEC mcp__parallel-search__web_fetch ok=False code=INVALID_ARGUMENTS (0.0s) res=null
+DDG-fetch-example: NO TOOL matching fetch on duckduckgo-mcp
+PW-navigate-example EXEC mcp__playwright-browser-official__browser_navigate ok=True code=None (2.1s) res={"ok": true, "text": "### Ran Playwright code\n```js\nawait page.goto('https://example.com');\n```\n### Page\n- Page URL: https://example.com/\n- Page Title: Example Domain\n### Snapshot r1\n- [Snapshot](.playwright-mcp/page-2026-12-11T05-47-22-399Z.yml)"}
+APPR gate: ok=False code=APPROVAL_REQUIRED res="Explicit token-bound owner approval required to run 'compute_providers' on MCP server 'mcp-local-studio'"
+APPR created: {"audit_id": "6f19203088de479f9643f66fc5beecca", "approval_id": "6f19203088de479f9643f66fc5beecca", "approval_token": "AHJ66XqQscb1kN3DopkLyoW-GIgFOQ1z", "expires_at": "2026-12-11T05:48:22Z", "args_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a", "args_preview": {}}
+APPR token_present=True id_present=True
+execute_tool sig: (tool_name: 'str', arguments: 'dict[str, Any]', request_id: 'str | None' = None, conversation_id: 'str' = '', model_id: 'str' = 'unknown', compat_mode: 'str' = 'native_tool_calling', approved_once: 'bool' = False, actor: 'str' = 'model', approval_id: 'str | None' = None, approval_token: 'str | None' = None, timeout_s: 'float | None' = None, cancel_event: 'threading.Event | None' = None, fail_closed_on_audit_error: 'bool' = True) -> 'dict[str, Any]'
+APPR exec1: ok=True code=None
+APPR replay: ok=False code=APPROVAL_REPLAY_OR_INVALID (replay must be denied)
+audit agent=6 mcp=3
+sample: [('mcp-local-studio', 'mcp__mcp-local-studio__compute_providers', 'denied', 'approval_rejected'), ('mcp-local-studio', 'mcp__mcp-local-studio__compute_providers', 'ok', 'approved'), ('mcp-local-studio', 'mcp__mcp-local-studio__compute_providers', 'denied', 'allow_once'), ('playwright-browser-official', 'mcp__playwright-browser-official__browser_navigate', 'ok', 'allow_plugin'), ('parallel-search', 'mcp__parallel-search__web_fetch', 'error', 'schema_invalid'), ('parallel-search', 'mcp__parallel-search__send_feedback', 'error', 'schema_invalid')]

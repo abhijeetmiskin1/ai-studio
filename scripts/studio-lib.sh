@@ -2,13 +2,35 @@
 # studio-lib.sh — shared helpers for the resource manager.
 # Sourced by job-worker and ai-studio. DB access is delegated to studio_db.py.
 
-STUDIO="${AI_STUDIO_ROOT:-${HOME}/AI-Studio}"
+_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_DEFAULT_STUDIO="$(cd "${_LIB_DIR}/.." && pwd)"
+SCRIPTS_DIR="${AI_STUDIO_SCRIPTS_DIR:-${_LIB_DIR}}"
+STUDIO="${AI_STUDIO_ROOT:-${_DEFAULT_STUDIO}}"
 DB="${STUDIO}/registry/studio.db"
 RUN="${STUDIO}/logs/run"
 MEMJSON="${STUDIO}/logs/memory.json"
 LOCKDIR="${RUN}/heavy.lock"
-DBTOOL="${STUDIO}/scripts/studio_db.py"
+DBTOOL="${SCRIPTS_DIR}/studio_db.py"
 PY="python3 -I"
+LMS_HOST="${AI_STUDIO_LMS_HOST:-127.0.0.1}"
+LMS_PORT="${AI_STUDIO_LMS_PORT:-1234}"
+export PATH="/opt/homebrew/bin:/usr/local/bin:${HOME}/.lmstudio/bin:${HOME}/.local/bin:${PATH}"
+LMSTUDIO_LMS=""
+for _lms_cand in \
+  "${HOME}/.lmstudio/bin/lms" \
+  "/Users/$(id -un)/.lmstudio/bin/lms" \
+  "/Applications/LM Studio.app/Contents/Resources/app/.webpack/lms" \
+  "${HOME}/Applications/LM Studio.app/Contents/Resources/app/.webpack/lms" \
+  "/opt/homebrew/bin/lms" \
+  "/usr/local/bin/lms"; do
+  if [ -x "$_lms_cand" ]; then
+    LMSTUDIO_LMS="$_lms_cand"
+    break
+  fi
+done
+if [ -n "$LMSTUDIO_LMS" ]; then
+  lms() { "$LMSTUDIO_LMS" "$@"; }
+fi
 
 mkdir -p "$RUN" "$STUDIO/logs" "$STUDIO/outputs/receipts"
 
@@ -138,21 +160,81 @@ lock_state() {
 
 lock_acquire() {
   local job="$1"
-  $PY "$DBTOOL" lock-acquire --gid "$job" --pid $$ --ttl 7200 >/dev/null 2>&1 || return 1
+  db lock-acquire --gid "$job" --pid $$ --ttl 7200 >/dev/null 2>&1 || return 1
   db event --job "$job" --kind lock_acquired --detail "shared reservation" >/dev/null 2>&1 || true
   return 0
 }
 
 lock_release() {
   local job="$1"
-  $PY "$DBTOOL" lock-release --gid "$job" >/dev/null 2>&1 || true
+  db lock-release --gid "$job" >/dev/null 2>&1 || true
   return 0
 }
 
 # ---------------------------------------------------------------- models
 # Models currently loaded according to LM Studio.
-lms_loaded() { lms ps 2>/dev/null | awk 'NR>2 && $1!="" {print $1}'; }
 lms_resident_json() { lms ps --json 2>/dev/null; }
+lms_loaded() {
+  local j
+  j=$(lms_resident_json)
+  if [ -n "$j" ] && jq -e 'type == "array"' >/dev/null 2>&1 <<<"$j"; then
+    jq -r '.[] | (.identifier // .modelKey // empty)' 2>/dev/null <<<"$j"
+    return 0
+  fi
+  lms ps 2>/dev/null | awk 'NR>2 && $1!="" {print $1}'
+}
+
+lms_server_up() {
+  curl --noproxy '*' -fsS -m 5 "http://${LMS_HOST}:${LMS_PORT}/v1/models" >/dev/null 2>&1 \
+    || curl --noproxy '*' -fsS -m 5 "http://${LMS_HOST}:${LMS_PORT}/api/v0/models" >/dev/null 2>&1 \
+    || python3 -I -c "import http.client, socket, sys
+try:
+    c = http.client.HTTPConnection('${LMS_HOST}', int('${LMS_PORT}'), timeout=3)
+    c.request('GET', '/v1/models')
+    r = c.getresponse()
+    if r.status == 200:
+        sys.exit(0)
+except Exception:
+    pass
+try:
+    s = socket.create_connection(('${LMS_HOST}', int('${LMS_PORT}')), timeout=1.5)
+    s.close()
+    sys.exit(0)
+except Exception:
+    sys.exit(1)" >/dev/null 2>&1
+}
+
+ensure_lms_server() {
+  lms_server_up && return 0
+  local has_lms=0
+  if command -v lms >/dev/null 2>&1; then
+    has_lms=1
+    lms daemon up >/dev/null 2>&1 || true
+    lms server start --port "${LMS_PORT}" --bind "${LMS_HOST}" >/dev/null 2>&1 \
+      || lms server start --port "${LMS_PORT}" >/dev/null 2>&1 \
+      || lms server start >/dev/null 2>&1 || true
+  fi
+  local i
+  for i in $(seq 1 12); do
+    lms_server_up && return 0
+    sleep 0.5
+  done
+  # Fallback: launch LM Studio.app in the background if installed, then retry lms server start.
+  if [ -d "/Applications/LM Studio.app" ]; then
+    open -g -a "LM Studio" >/dev/null 2>&1 || true
+    sleep 2
+    if [ "$has_lms" -eq 1 ]; then
+      lms server start --port "${LMS_PORT}" --bind "${LMS_HOST}" >/dev/null 2>&1 \
+        || lms server start --port "${LMS_PORT}" >/dev/null 2>&1 \
+        || lms server start >/dev/null 2>&1 || true
+    fi
+    for i in $(seq 1 36); do
+      lms_server_up && return 0
+      sleep 0.5
+    done
+  fi
+  return 1
+}
 
 # Classify a resident model without ever acting on it.
 resident_class() {

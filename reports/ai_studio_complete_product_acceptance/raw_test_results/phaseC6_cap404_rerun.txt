@@ -1,0 +1,18 @@
+token present=True len=32
+HTTP /api/v1/models -> 404 '{"ok": false, "error": "unknown path"}'
+HTTP /api/v1/providers -> 404 '{"ok": false, "error": "unknown path"}'
+HTTP /api/v1/models/providers -> 404 '{"ok": false, "error": "unknown path"}'
+HTTP /api/v1/devices -> 404 '{"ok": false, "error": "unknown path"}'
+HTTP /api/v1/requests -> 404 '{"ok": false, "error": "unknown path"}'
+HTTP /api/status -> 200 '{"ok": true, "status": {"at": "2026-12-11T05:53:59Z", "mode": "balanced", "memory": {"at": "2026-12-11T05:17:04Z", "page_size": 16384, "free_mb": 223, "inactive_mb": 4234, "active_mb": 4168, "wired_mb": 4744, "compressor_mb": 9389, "swap_used_mb": 7693, "swap_'
+HTTP /api/capabilities -> 200 '{"ok": true, "capabilities": [{"id": "jobs", "name": "Job lifecycle", "method": "GET", "endpoint": "/api/jobs", "scope": "jobs:read", "job": false, "cancel": false, "input": {}, "output": {"jobs": []}, "verified": true, "related": ["/api/jobs/{id}", "/api/jobs'
+HTTP /api/whoami -> 200 '{"ok": true, "name": "candidate-compute", "scopes": ["compute:execute", "compute:read", "jobs:read", "status:read"], "master": false}'
+seed: [{"id": "mcp-local-studio", "name": "local-ai-studio", "transport": "stdio", "protocol_version": null, "command_json": "[\"/usr/bin/python3\", \"-I\", \"/Users/abhijeetmiskin/AppData/Ai studio/integra
+sync mcp-local-studio: {"ok": true, "server_id": "mcp-local-studio", "protocol_version": "2026-07-28", "health_status": "healthy", "tools_count": 17, "resources_count": 4, "prompts_count": 3, "duration_ms": 101}
+EXEC get_job args={"id": "00000000-0000-0000-0000-000000000000"} ok=False code=TOOL_ERROR t=0.1s res={"ok": false, "code": "TOOL_ERROR", "error": "MCP tool execution failed", "status": "tool_error", "mcp_result": {"content": [{"type": "text", "text": "{\n  \"ok\": false,\n  \"error\": \"not found\",\n  \"http\": 404\n}"}], "structuredContent": {"ok": false, "error": "not found", "http": 404}, "isError": true}}
+EXEC wait_job args={"id": "00000000-0000-0000-0000-000000000000", "timeout": 1} ok=False code=TOOL_ERROR t=0.1s res={"ok": false, "code": "TOOL_ERROR", "error": "MCP tool execution failed", "status": "tool_error", "mcp_result": {"content": [{"type": "text", "text": "{\n  \"ok\": false,\n  \"error\": \"not found\",\n  \"http\": 404\n}"}], "structuredContent": {"ok": false, "error": "not found", "http": 404}, "isError": true}}
+EXEC model_detail args={"model_id": "lfm3-1.7b"} ok=False code=APPROVAL_REQUIRED t=0.0s res=null
+EXEC list_unified_models args={} ok=False code=APPROVAL_REQUIRED t=0.0s res=null
+EXEC route_model args={"task": "general chat"} ok=False code=APPROVAL_REQUIRED t=0.0s res=null
+audit agent=5 mcp=5
+[('mcp__mcp-local-studio__get_job', 'error', 'TOOL_ERROR'), ('mcp__mcp-local-studio__wait_job', 'error', 'TOOL_ERROR'), ('mcp__mcp-local-studio__model_detail', 'denied', 'APPROVAL_REQUIRED'), ('mcp__mcp-local-studio__list_unified_models', 'denied', 'APPROVAL_REQUIRED'), ('mcp__mcp-local-studio__route_model', 'denied', 'APPROVAL_REQUIRED')]

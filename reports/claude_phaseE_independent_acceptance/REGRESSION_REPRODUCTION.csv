@@ -1,0 +1,15 @@
+suite,phase_e_reported,actual_passed,actual_failed,exit_code,duration_ms,status,note
+test_phase_e_mcp_architecture.py,49,49,0,0,1440,VERIFIED,EXACT_MATCH
+test_phase_d_security_redteam.py,10,10,0,0,130,VERIFIED,EXACT_MATCH
+test_abc_plugin_agent_ecosystem.py,19,19,0,0,495,VERIFIED,EXACT_MATCH
+test_mcp_phase3.py,20,20,0,0,9955,VERIFIED,EXACT_MATCH
+test_mcp_phase4.py,12,12,0,0,2617,VERIFIED,EXACT_MATCH
+test_mcp_connectivity.py,12,12,0,0,511,VERIFIED,EXACT_MATCH
+test_central_platform.py,35,35,0,0,624,VERIFIED,EXACT_MATCH
+test_nextgen_integrations.py,30,30,0,0,1770,VERIFIED,EXACT_MATCH
+test_phase2_platform.py,11,11,0,0,570,VERIFIED,EXACT_MATCH
+test_production_recovery.py,28,28,0,0,563,VERIFIED,EXACT_MATCH
+test_qa_remediation.py,13,13,0,0,291,VERIFIED,EXACT_MATCH
+test_kaggle_gpu_pipeline.py,11,11,0,0,108,VERIFIED,EXACT_MATCH
+calc_cases.py,1,41,0,0,486,VERIFIED,"DISCREPANCY: Phase E reported 1, actual=41"
+AIStudio --unit-tests (Phase E app),24,24,0,0,328,VERIFIED,EXACT_MATCH

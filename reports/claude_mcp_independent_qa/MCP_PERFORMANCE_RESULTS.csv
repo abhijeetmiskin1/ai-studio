@@ -1,0 +1,11 @@
+component,operation,samples,median_ms,max_ms,errors,conditions
+mcp-local-studio,stdio_spawn_init_tools_shutdown,3,105.69,107.66,0,cold stdio subprocess + initialize + ping + tools/list + EOF exit
+local-ai-studio-root,stdio_spawn_init_tools_shutdown,3,102.42,102.49,0,cold stdio subprocess + initialize + ping + tools/list + EOF exit
+mcp-shuttrr,stdio_spawn_init_tools_shutdown,3,146.84,147.57,0,cold stdio subprocess + initialize + ping + tools/list + EOF exit
+studio-web-fetch,stdio_spawn_init_tools_shutdown,3,43.21,43.55,0,cold stdio subprocess + initialize + ping + tools/list + EOF exit
+studio-web-search,stdio_spawn_init_tools_shutdown,3,41.16,41.45,0,cold stdio subprocess + initialize + ping + tools/list + EOF exit
+studio-browser,stdio_spawn_init_tools_shutdown,3,30.28,30.93,0,cold stdio subprocess + initialize + ping + tools/list + EOF exit
+studio-github,stdio_spawn_init_tools_shutdown,3,41.46,41.82,0,cold stdio subprocess + initialize + ping + tools/list + EOF exit
+studio-filesystem,stdio_spawn_init_tools_shutdown,3,27.32,27.65,0,cold stdio subprocess + initialize + ping + tools/list + EOF exit
+studio-terminal,stdio_spawn_init_tools_shutdown,3,28.07,28.33,0,cold stdio subprocess + initialize + ping + tools/list + EOF exit
+studio-sqlite,stdio_spawn_init_tools_shutdown,3,28.17,28.27,0,cold stdio subprocess + initialize + ping + tools/list + EOF exit

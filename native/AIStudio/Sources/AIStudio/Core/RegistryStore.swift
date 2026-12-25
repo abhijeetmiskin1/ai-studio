@@ -69,16 +69,11 @@ final class RegistryStore: ObservableObject {
     func loadIfNeeded() {
         guard !loaded else { return }
         loaded = true
-        let home = URL(fileURLWithPath: NSHomeDirectory())
-        let primaryURL = home.appendingPathComponent("AppData/Ai studio/reports/MODEL_REGISTRY.json")
-        let fallbackURL = home.appendingPathComponent("AI-Studio/reports/MODEL_REGISTRY.json")
-        let url = FileManager.default.fileExists(atPath: primaryURL.path) ? primaryURL : fallbackURL
+        let url = StudioPaths.registryURL
         guard let data = try? Data(contentsOf: url),
               let file = try? JSONDecoder().decode(RegistryFile.self, from: data) else { return }
         let primaryModels = file.models ?? []
-        let primaryLocal = home.appendingPathComponent("AppData/Ai studio/candidate/reports/MODEL_REGISTRY.local.json")
-        let fallbackLocal = home.appendingPathComponent("AI-Studio/candidate/reports/MODEL_REGISTRY.local.json")
-        let local = FileManager.default.fileExists(atPath: primaryLocal.path) ? primaryLocal : fallbackLocal
+        let local = StudioPaths.localRegistryURL
         var localModels: [RegistryModel] = []
         if let data = try? Data(contentsOf: local),
            let extra = try? JSONDecoder().decode(RegistryFile.self, from: data) {
@@ -99,7 +94,7 @@ struct AppPreferences: Codable, Sendable {
     var defaultImageModel: String = "z-image-turbo"
     var defaultMusicModel: String = "acestep-v15-turbo"
     var reasoning: String = "none"
-    var maxTokens: Int = 512
+    var maxTokens: Int = 32_768
     var keepServicesOnQuit: Bool = true
     var menuBarEnabled: Bool = true
     var favorites: [String] = []

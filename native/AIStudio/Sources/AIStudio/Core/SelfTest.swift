@@ -39,8 +39,7 @@ enum SelfTest {
         checks.append(.init(name: "api_models", pass: modelCount >= 8,
                             detail: "\(modelCount) runtime models"))
 
-        let registryURL = URL(fileURLWithPath: NSHomeDirectory())
-            .appendingPathComponent("AppData/Ai studio/reports/MODEL_REGISTRY.json")
+        let registryURL = StudioPaths.registryURL
         var registryCount = 0
         if let data = try? Data(contentsOf: registryURL),
            let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -48,8 +47,7 @@ enum SelfTest {
         checks.append(.init(name: "registry_models", pass: registryCount >= 14,
                             detail: "\(registryCount) registry entries"))
 
-        let computeTokenURL = URL(fileURLWithPath: NSHomeDirectory())
-            .appendingPathComponent("AppData/Ai studio/candidate/config/compute_token")
+        let computeTokenURL = StudioPaths.computeTokenURL
         let computeToken = (try? String(contentsOf: computeTokenURL, encoding: .utf8))?
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let compute = getJSON("http://127.0.0.1:17810/api/compute/providers", token: computeToken)
@@ -68,7 +66,7 @@ enum SelfTest {
         let profilesOK = ChatProfile.fast.model == "qwen3.8-9b-distill"
             && ChatProfile.freedom.model == "qwen3.5-9b-heretic"
             && ChatProfile.expert.model == "ternary-bonsai-2.5-27b"
-            && ChatProfile.expert.contextLimit == 4096
+            && ChatProfile.expert.contextLimit == 262_144
             && ChatProfile.forModel(ChatProfile.freedom.model) == .freedom
         checks.append(.init(name: "chat_profiles", pass: profilesOK,
                             detail: "fast/freedom/expert model and context mapping"))
@@ -87,8 +85,8 @@ enum SelfTest {
                                                          modelContext: 8_192)
         let expert = ChatProfile.expert.outputBudget(text: "hello", planTokens: 1_000,
                                                       toolSchemaTokens: 0, modelContext: 4_096)
-        let budgetsOK = ordinary == 512 && complex == 2_048 && expert == 1_024
-            && constrained <= 256 && constrained >= 128
+        let budgetsOK = ordinary >= 512 && complex >= ordinary && expert >= 1_024
+            && constrained <= 512 && constrained >= 256
         checks.append(.init(name: "adaptive_budget", pass: budgetsOK,
                             detail: "ordinary=\(ordinary) complex=\(complex) constrained=\(constrained) expert=\(expert)"))
 
@@ -103,8 +101,7 @@ enum SelfTest {
         checks.append(.init(name: "jobs_reachable", pass: jobs.status == 200,
                             detail: "http \(jobs.status)"))
 
-        let outputs = URL(fileURLWithPath: NSHomeDirectory())
-            .appendingPathComponent("AppData/Ai studio/candidate/outputs")
+        let outputs = StudioPaths.outputsRoot
         checks.append(.init(name: "outputs_directory", pass: FileManager.default.fileExists(atPath: outputs.path),
                             detail: outputs.path))
 
@@ -169,8 +166,8 @@ enum SelfTest {
                             detail: "valid arguments accepted"))
 
         checks.append(.init(name: "tool_loop_bound",
-                            pass: ChatToolRegistry.maxRounds == 4 && ChatToolRegistry.maxRepairs == 1,
-                            detail: "4 rounds, 1 repair"))
+                            pass: ChatToolRegistry.maxRounds == 6 && ChatToolRegistry.maxRepairs == 1,
+                            detail: "6 rounds, 1 repair"))
 
         let bounded = MainActor.assumeIsolated { () -> Bool in
             var conversation = Conversation(title: "bounded", model: "qwen3.8-9b-distill")

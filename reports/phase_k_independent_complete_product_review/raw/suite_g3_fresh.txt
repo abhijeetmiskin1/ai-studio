@@ -1,0 +1,14 @@
+  [PASS] qa_g2_001_exact_bypass_attack_blocked_zero_dispatch
+  [PASS] qa_g2_001_missing_id_or_token_returns_approval_required
+  [PASS] qa_g2_001_invalid_wrong_server_tool_args_expired_reuse
+  [PASS] qa_g2_001_concurrent_replay_8x10_exactly_one_execution
+  [PASS] qa_g2_001_no_approval_mcp_and_native_legacy_preserved
+  [PASS] qa_g2_002_4_concurrent_limit_2_100_iterations_zero_races
+  [PASS] qa_g2_002_10_concurrent_cross_instance_scope_and_expiry
+  [PASS] qa_g2_002_failure_timeout_cancel_and_audit_reservation_fail_closed
+  [PASS] qa_g2_003_version_source_of_truth_and_phase_f2_preservation
+  [PASS] g2_sec_001_custom_handler_fail_closed_and_catalogue_counts
+  [PASS] parallel_and_duckduckgo_web_search_mcp_support
+
+Phase G.3 Suite Summary: 11 passed, 0 failed (total 11)
+METRICS: {"concurrent_replay_iterations": 10, "concurrent_replay_threads": 8, "rl_4x_limit2_iterations": 100, "rl_4x_limit2_total_accepted": 200, "rl_4x_limit2_total_rejected": 200, "rl_4x_limit2_total_handler_calls": 200}

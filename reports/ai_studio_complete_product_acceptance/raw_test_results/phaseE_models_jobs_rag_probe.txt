@@ -1,0 +1,19 @@
+calc_engine attrs: ['BIN_OPS', 'CONSTS', 'CalcError', 'Decimal', 'FUNCS', 'Fraction', 'MAX_COLLECTION', 'MAX_DEPTH', 'MAX_EXPR_LEN', 'MAX_INT_BITS', 'MAX_NODES', 'MAX_POW', 'OPS', 'TIME_LIMIT_S', 'UNARY', 'ast', 'exec_request', 'json', 'main', 'math']
+calc '2+3*4' -> None
+calc 'sqrt(16)' -> None
+calc '1/0' -> None
+rag attrs: ['CHUNK', 'DB', 'DENY_NAMES', 'DENY_SUBDIRS', 'EMBED_BATCH', 'EMBED_MODEL', 'HOME', 'MAX_BYTES', 'OVERLAP', 'STUDIO_ROOT', 'arg', 'array', 'chunk_text', 'cmd_answer', 'cmd_ingest', 'cmd_list', 'cmd_query', 'cmd_remove', 'conn', 'cosine', 'datetime', 'embed', 'extract_text', 'hashlib', 'http', 'init_db', 'json', 'main', 'math', 'os']
+lms: /Users/abhijeetmiskin/.lmstudio/bin/lms
+ffmpeg: /opt/homebrew/bin/ffmpeg
+python3: /opt/homebrew/bin/python3
+dir /Users/abhijeetmiskin/AppData/Ai studio/candidate/environments: exists=True entries=10
+dir /Users/abhijeetmiskin/.lmstudio/models: exists=True entries=8
+dir /Users/abhijeetmiskin/AppData/Ai studio/models: exists=False
+candidate envs: ['acestep', 'colab', 'kaggle', 'math', 'mcp', 'nextgen', 'prism', 'rag', 'shuttrr', 'training']
+weights ~tts: none found
+weights ~whisper: none found
+weights ~qwen3-tts: none found
+weights ~z-image: none found
+weights ~flux: none found
+weights ~ace-step: none found
+weights ~comfy: none found

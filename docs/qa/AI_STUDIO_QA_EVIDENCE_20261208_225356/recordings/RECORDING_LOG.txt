@@ -1,0 +1,43 @@
+12:38:40 REC === REC DRIVER start ===
+12:38:48 REC REC-001-overview-tour recording started -> REC-001-overview-tour.mov
+12:39:03 REC REC-001-overview-tour clicked "Jobs"
+12:39:29 REC REC-001-overview-tour clicked "API Server"
+12:39:55 REC REC-001-overview-tour clicked "Chat"
+12:40:21 REC REC-001-overview-tour clicked "Developer"
+12:40:46 REC REC-001-overview-tour clicked "Image Studio"
+12:41:12 REC REC-001-overview-tour clicked "Video Studio"
+12:41:38 REC REC-001-overview-tour clicked "Library"
+12:41:50 REC REC-001-overview-tour verify ok=True (dur=180.9s ss=1.0 markers=3; ss=179.7 markers=3) size=316566938
+12:41:50 REC REC-001 result: Complete
+12:41:58 REC REC-002-model-registry recording started -> REC-002-model-registry.mov
+12:42:13 REC REC-002-model-registry clicked "Model Library"
+12:42:39 REC REC-002-model-registry clicked "Downloads"
+12:42:52 REC REC-002-model-registry verify ok=True (dur=52.4s ss=1.0 markers=3; ss=51.2 markers=3) size=98863555
+12:42:52 REC REC-002 result: Complete
+12:42:59 REC REC-005-mcp-discovery recording started -> REC-005-mcp-discovery.mov
+12:43:15 REC REC-005-mcp-discovery clicked "Integrations"
+12:43:27 REC REC-005-mcp-discovery verify ok=True (dur=26.5s ss=1.0 markers=3; ss=25.3 markers=3) size=49958407
+12:43:27 REC REC-005 result: Complete
+12:43:35 REC REC-008-security-settings recording started -> REC-008-security-settings.mov
+12:43:50 REC REC-008-security-settings clicked "Security"
+12:44:15 REC REC-008-security-settings clicked "Settings"
+12:44:28 REC REC-008-security-settings verify ok=True (dur=52.1s ss=1.0 markers=3; ss=50.9 markers=3) size=92582602
+12:44:28 REC REC-008 result: Complete
+12:44:36 REC REC-010-creative-studios recording started -> REC-010-creative-studios.mov
+12:44:51 REC REC-010-creative-studios clicked "3D Studio"
+12:45:17 REC REC-010-creative-studios clicked "Voice Studio"
+12:45:43 REC REC-010-creative-studios clicked "Transcription"
+12:46:08 REC REC-010-creative-studios clicked "Music Studio"
+12:46:34 REC REC-010-creative-studios clicked "Audio Editor"
+12:46:46 REC REC-010-creative-studios verify ok=True (dur=129.6s ss=1.0 markers=3; ss=128.4 markers=3) size=264155136
+12:46:46 REC REC-010 result: Complete
+12:46:54 REC REC-011-knowledge-calculator recording started -> REC-011-knowledge-calculator.mov
+12:47:10 REC REC-011-knowledge-calculator clicked "Knowledge"
+12:47:35 REC REC-011-knowledge-calculator clicked "Calculator"
+12:47:48 REC REC-011-knowledge-calculator verify ok=True (dur=52.4s ss=1.0 markers=3; ss=51.2 markers=3) size=110811117
+12:47:48 REC REC-011 result: Complete
+12:47:55 REC REC-013-accessibility-responsive recording started -> REC-013-accessibility-responsive.mov
+12:48:11 REC REC-013-accessibility-responsive clicked "Calculator"
+12:48:35 REC REC-013-accessibility-responsive verify ok=True (dur=38.3s ss=1.0 markers=3; ss=37.1 markers=3) size=73107739
+12:48:35 REC REC-013 result: Complete
+12:48:35 REC === REC DRIVER DONE ===

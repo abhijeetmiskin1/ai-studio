@@ -27,6 +27,9 @@ actor APIClient {
     let base: URL
     private let gateway: URL
     private let session: URLSession
+    private let streamSession: URLSession
+    private let decoder = JSONDecoder()
+    private let encoder = JSONEncoder()
 
     init(ports: StudioPortConfig = .shared) {
         self.base = ports.apiBaseURL
@@ -36,6 +39,12 @@ actor APIClient {
         cfg.timeoutIntervalForResource = 300
         cfg.requestCachePolicy = .reloadIgnoringLocalCacheData
         session = URLSession(configuration: cfg)
+
+        let streamCfg = URLSessionConfiguration.ephemeral
+        streamCfg.timeoutIntervalForRequest = 180
+        streamCfg.timeoutIntervalForResource = 1800
+        streamCfg.requestCachePolicy = .reloadIgnoringLocalCacheData
+        streamSession = URLSession(configuration: streamCfg)
     }
 
     // MARK: Core
@@ -86,7 +95,7 @@ actor APIClient {
     }
 
     func decode<T: Decodable>(_ type: T.Type, _ data: Data) throws -> T {
-        do { return try JSONDecoder().decode(type, from: data) }
+        do { return try decoder.decode(type, from: data) }
         catch { throw APIError.decoding(String(describing: error)) }
     }
 
@@ -95,7 +104,7 @@ actor APIClient {
     }
 
     private func post<T: Decodable, B: Encodable>(_ path: String, body: B, as type: T.Type) async throws -> T {
-        let data = try JSONEncoder().encode(body)
+        let data = try encoder.encode(body)
         return try await decode(type, send(base.appendingPathComponent(path), method: "POST", body: data))
     }
 
@@ -173,24 +182,26 @@ actor APIClient {
 
     func submitRaw(capability: String, model: String, payload: [String: JSONValue]) async throws -> SimpleOK {
         let req = JobRequest(capability: capability, model: model, payload: payload)
-        let data = try JSONEncoder().encode(req)
+        let data = try encoder.encode(req)
         let response = try await postData("api/jobs", body: data)
-        return try JSONDecoder().decode(SimpleOK.self, from: response)
+        return try decoder.decode(SimpleOK.self, from: response)
     }
 
     func cancel(_ id: String) async throws {
         _ = try await postData("api/jobs/\(id)/cancel", body: Data("{}".utf8))
     }
 
-    func load(model: String, context: Int, parallel: Int = 2, ttl: Int = 600) async throws -> String {
+    func load(model: String, context: Int, parallel: Int = 1, ttl: Int = 600) async throws -> String {
         let body = LoadPayload(context: context, parallel: parallel, ttl: ttl)
-        let data = try JSONEncoder().encode(body)
-        _ = try await postData("api/models/\(model)/load", body: data)
-        return "queued"
+        let data = try encoder.encode(body)
+        let response = try await postData("api/models/\(model)/load", body: data)
+        let obj = try? JSONSerialization.jsonObject(with: response) as? [String: Any]
+        return (obj?["id"] as? String) ?? ""
     }
 
-    func unload() async throws {
-        _ = try await postData("api/models/all/unload", body: Data("{}".utf8))
+    func unload(force: Bool = false) async throws {
+        let body = try JSONSerialization.data(withJSONObject: ["force": force])
+        _ = try await postData("api/models/all/unload", body: body)
     }
 
     func unload(model: String, force: Bool = false) async throws -> String {
@@ -203,6 +214,7 @@ actor APIClient {
     struct JobWait: Sendable {
         var state: String
         var reason: String
+        var error: String = ""
     }
 
     struct ModelLease: Sendable, Decodable {
@@ -244,23 +256,25 @@ actor APIClient {
 
     func activity(model: String) async throws -> ModelActivity {
         let data = try await postData("api/models/\(model)/activity", body: Data("{}".utf8))
-        return try JSONDecoder().decode(ModelActivity.self, from: data)
+        return try decoder.decode(ModelActivity.self, from: data)
     }
 
     func waitJob(_ id: String, timeout: Int = 25) async throws -> JobWait {
-        guard !id.isEmpty else { return JobWait(state: "", reason: "") }
+        guard !id.isEmpty else { return JobWait(state: "", reason: "", error: "") }
         var comps = URLComponents(url: base.appendingPathComponent("api/jobs/\(id)/wait"),
                                   resolvingAgainstBaseURL: false)
         comps?.queryItems = [URLQueryItem(name: "timeout", value: String(timeout))]
-        guard let url = comps?.url else { return JobWait(state: "", reason: "") }
+        guard let url = comps?.url else { return JobWait(state: "", reason: "", error: "") }
         let data = try await send(url)
-        let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        return JobWait(state: (obj?["state"] as? String) ?? "",
-                       reason: (obj?["wait_reason"] as? String) ?? "")
+        let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let job = (root?["job"] as? [String: Any]) ?? root
+        return JobWait(state: (job?["state"] as? String) ?? "",
+                       reason: (job?["wait_reason"] as? String) ?? "",
+                       error: (job?["error"] as? String) ?? "")
     }
 
     func setMode(_ mode: String) async throws {
-        _ = try await postData("api/mode", body: try JSONEncoder().encode(ModePayload(mode: mode)))
+        _ = try await postData("api/mode", body: try encoder.encode(ModePayload(mode: mode)))
     }
 
     func route(task: String) async throws -> RouteDecision {
@@ -272,9 +286,116 @@ actor APIClient {
         return decision
     }
 
+    func diagnostics(export: Bool = false, probe: Bool = true) async throws -> DiagnosticsEnvelope {
+        var comps = URLComponents(url: base.appendingPathComponent("api/diagnostics"), resolvingAgainstBaseURL: false)
+        var items: [URLQueryItem] = [URLQueryItem(name: "probe", value: probe ? "1" : "0")]
+        if export { items.append(URLQueryItem(name: "export", value: "1")) }
+        comps?.queryItems = items
+        guard let url = comps?.url else { throw APIError.transport("bad diagnostics url") }
+        return try await decode(DiagnosticsEnvelope.self, send(url))
+    }
+
     func calc(_ request: CalcRequest) async throws -> CalcResult {
-        let data = try JSONEncoder().encode(request)
+        let data = try encoder.encode(request)
         return try await decode(CalcResult.self, postData("api/calc", body: data))
+    }
+
+    // MARK: Central ToolGateway Execution (PK-SEC-001)
+
+    struct ToolGatewayExecuteResponse: Sendable {
+        let httpStatus: Int
+        let ok: Bool
+        let code: String?
+        let status: String?
+        let error: String?
+        let approvalID: String?
+        let approvalToken: String?
+        let requestID: String?
+        let activityID: String?
+        let resultText: String?
+    }
+
+    /// Executes an MCP or native tool through the single authoritative Python ToolGateway
+    /// (`POST /api/v1/tools/execute`). Decodes structured gateway responses on all HTTP
+    /// statuses (200/202/4xx/5xx) and fails closed on transport or auth failure.
+    func executeToolViaGateway(
+        toolName: String,
+        arguments: [String: JSONValue],
+        conversationID: String = "",
+        modelID: String = "",
+        compatMode: String = "native",
+        approvalID: String? = nil,
+        approvalToken: String? = nil
+    ) async throws -> ToolGatewayExecuteResponse {
+        guard let token = TokenStore.token() else { throw APIError.unauthorized }
+        var payloadObj: [String: JSONValue] = [
+            "tool_name": .string(toolName),
+            "arguments": .object(arguments),
+            "conversation_id": .string(conversationID),
+            "model_id": .string(modelID),
+            "compat_mode": .string(compatMode),
+        ]
+        if let approvalID, !approvalID.isEmpty {
+            payloadObj["approval_id"] = .string(approvalID)
+        }
+        if let approvalToken, !approvalToken.isEmpty {
+            payloadObj["approval_token"] = .string(approvalToken)
+        }
+        let body = try encoder.encode(payloadObj)
+        let url = base.appendingPathComponent("api/v1/tools/execute")
+        var (data, response) = try await perform(url, method: "POST", body: body, token: token)
+        if (response as? HTTPURLResponse)?.statusCode == 401,
+           let refreshed = TokenStore.refreshFromFile() {
+            (data, response) = try await perform(url, method: "POST", body: body, token: refreshed)
+        }
+        guard let http = response as? HTTPURLResponse else {
+            throw APIError.backendUnavailable
+        }
+        if http.statusCode == 401 {
+            throw APIError.unauthorized
+        }
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            let snippet = String(data: data, encoding: .utf8)?.prefix(180) ?? ""
+            throw APIError.http(http.statusCode, String(snippet))
+        }
+        let ok = (json["ok"] as? Bool) ?? false
+        let code = json["code"] as? String
+        let status = json["status"] as? String
+        let err = (json["error"] as? String) ?? (json["message"] as? String)
+        let appID = json["approval_id"] as? String
+        let appTok = json["approval_token"] as? String
+        let reqID = json["request_id"] as? String
+        let actID = json["activity_id"] as? String
+
+        var resultText: String?
+        if let resObj = json["result"] as? [String: Any] {
+            if let content = resObj["content"] as? [[String: Any]] {
+                let texts = content.compactMap { $0["text"] as? String }
+                if !texts.isEmpty {
+                    resultText = texts.joined(separator: "\n")
+                }
+            }
+            if resultText == nil,
+               let serialized = try? JSONSerialization.data(withJSONObject: resObj, options: [.sortedKeys]),
+               let str = String(data: serialized, encoding: .utf8) {
+                resultText = str
+            }
+        } else if let resStr = json["result"] as? String {
+            resultText = resStr
+        }
+
+        return ToolGatewayExecuteResponse(
+            httpStatus: http.statusCode,
+            ok: ok,
+            code: code,
+            status: status,
+            error: err,
+            approvalID: appID,
+            approvalToken: appTok,
+            requestID: reqID,
+            activityID: actID,
+            resultText: resultText
+        )
     }
 
     // MARK: Outputs
@@ -288,8 +409,7 @@ actor APIClient {
     }
 
     static func fileURL(group: String, name: String) -> URL {
-        URL(fileURLWithPath: NSHomeDirectory())
-            .appendingPathComponent("AppData/Ai studio/candidate/outputs/\(group)/\(name)")
+        StudioPaths.outputsRoot.appendingPathComponent("\(group)/\(name)")
     }
 
     // MARK: Gateway streaming
@@ -301,52 +421,95 @@ actor APIClient {
         } catch { return false }
     }
 
-    /// Streams chat tokens from the managed gateway (scheduler-aware).
+    /// Streams chat tokens from either the managed gateway or the local
+    /// tiered Model Optimization engine (`127.0.0.1:10100/inference/v1`).
     func streamChat(model: String, messages: [ChatMessage], maxTokens: Int,
                     reasoning: String,
+                    useOptimizedEngine: Bool = false,
                     onUsage: (@Sendable (ChatUsage) -> Void)? = nil,
-                    onFinish: (@Sendable (String?) -> Void)? = nil) -> AsyncThrowingStream<String, Error> {
+                    onFinish: (@Sendable (String?) -> Void)? = nil,
+                    onReasoning: (@Sendable (String) -> Void)? = nil) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
                 do {
-                    guard let token = TokenStore.token() else { throw APIError.unauthorized }
-                    let payload = OAIRequest(
-                        model: model,
-                        messages: messages.map { .init(role: OAIMessage.Role(rawValue: $0.role.rawValue) ?? .user,
-                                                       content: $0.content) },
-                        max_tokens: maxTokens,
-                        temperature: 0.2,
-                        reasoning_effort: reasoning,
-                        stream: true)
-                    let body = try JSONEncoder().encode(payload)
-                    var req = URLRequest(url: gateway.appendingPathComponent("v1/chat/completions"))
+                    let endpoint: URL
+                    let authToken: String
+                    if useOptimizedEngine {
+                        endpoint = StudioPortConfig.shared.magnitudeOpenAIURL
+                            .appendingPathComponent("chat/completions")
+                        authToken = await ServiceManager.shared.magnitudeAPIKey() ?? "local"
+                    } else {
+                        guard let token = TokenStore.token() else { throw APIError.unauthorized }
+                        endpoint = gateway.appendingPathComponent("v1/chat/completions")
+                        authToken = token
+                    }
+                    let body: Data
+                    if useOptimizedEngine {
+                        var dict: [String: Any] = [
+                            "model": model,
+                            "messages": messages.map { ["role": $0.role.rawValue, "content": $0.content] },
+                            "max_tokens": maxTokens,
+                            "temperature": 0.2,
+                            "stream": true,
+                        ]
+                        if ["low", "medium", "high"].contains(reasoning.lowercased()) {
+                            dict["reasoning_effort"] = reasoning.lowercased()
+                        }
+                        body = try JSONSerialization.data(withJSONObject: dict)
+                    } else {
+                        let payload = OAIRequest(
+                            model: model,
+                            messages: messages.map { .init(role: OAIMessage.Role(rawValue: $0.role.rawValue) ?? .user,
+                                                           content: $0.content) },
+                            max_tokens: maxTokens,
+                            temperature: 0.2,
+                            reasoning_effort: reasoning,
+                            stream: true)
+                        body = try self.encoder.encode(payload)
+                    }
+                    var req = URLRequest(url: endpoint)
                     req.httpMethod = "POST"
                     req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-                    req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+                    req.setValue("Bearer \(authToken)", forHTTPHeaderField: "Authorization")
                     req.httpBody = body
-                    let (bytes, response) = try await session.bytes(for: req)
+                    let (bytes, response) = try await streamSession.bytes(for: req)
                     guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+                        var errSnippet = ""
+                        for try await line in bytes.lines {
+                            errSnippet += line
+                            if errSnippet.count >= 400 { break }
+                        }
+                        let detail = Self.shortError(errSnippet)
+                        let fallback = useOptimizedEngine
+                            ? "Optimization engine rejected the request"
+                            : "Gateway rejected the request"
                         throw APIError.http((response as? HTTPURLResponse)?.statusCode ?? 0,
-                                            "Gateway rejected the request")
+                                            detail.isEmpty ? fallback : detail)
                     }
                     for try await line in bytes.lines {
-                        guard line.hasPrefix("data: ") else { continue }
-                        let payload = String(line.dropFirst(6))
+                        let trimmed = line.trimmingCharacters(in: .whitespaces)
+                        guard trimmed.hasPrefix("data:") else { continue }
+                        let payload = String(trimmed.dropFirst(5)).trimmingCharacters(in: .whitespaces)
                         if payload == "[DONE]" { break }
                         if let data = payload.data(using: .utf8),
                            let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
                             if let usageObject = obj["usage"] as? [String: Any],
                                let usageData = try? JSONSerialization.data(withJSONObject: usageObject),
-                               let usage = try? JSONDecoder().decode(ChatUsage.self, from: usageData) {
+                               let usage = try? self.decoder.decode(ChatUsage.self, from: usageData) {
                                 onUsage?(usage)
                             }
                             if let choices = obj["choices"] as? [[String: Any]] {
                                 if let finish = choices.first?["finish_reason"] as? String {
                                     onFinish?(finish)
                                 }
-                                if let delta = choices.first?["delta"] as? [String: Any],
-                                   let content = delta["content"] as? String, !content.isEmpty {
-                                    continuation.yield(content)
+                                if let delta = choices.first?["delta"] as? [String: Any] {
+                                    if let reasoningChunk = (delta["reasoning_content"] as? String) ?? (delta["reasoning"] as? String),
+                                       !reasoningChunk.isEmpty {
+                                        onReasoning?(reasoningChunk)
+                                    }
+                                    if let content = delta["content"] as? String, !content.isEmpty {
+                                        continuation.yield(content)
+                                    }
                                 }
                             }
                         }

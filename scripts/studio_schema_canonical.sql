@@ -1,7 +1,7 @@
 -- Canonical AI Studio SQLite Schema Reference (auto-exported read-only from registry/studio.db)
 -- Excludes FTS5 auto-generated shadow tables so script executes cleanly on a fresh database.
 PRAGMA foreign_keys = ON;
-PRAGMA user_version = 15;
+PRAGMA user_version = 16;
 
 CREATE TABLE IF NOT EXISTS api_clients (
   id TEXT PRIMARY KEY,
@@ -199,7 +199,7 @@ CREATE TABLE IF NOT EXISTS mcp_audit_log (
 
 CREATE TABLE IF NOT EXISTS mcp_capabilities (
     server_id TEXT NOT NULL REFERENCES mcp_servers(id) ON DELETE CASCADE,
-    kind TEXT NOT NULL CHECK (kind IN ('tool', 'resource', 'resource_template')),
+    kind TEXT NOT NULL CHECK (kind IN ('tool', 'resource', 'resource_template', 'prompt')),
     name_or_uri TEXT NOT NULL,
     title TEXT,
     description TEXT,
@@ -426,3 +426,93 @@ CREATE INDEX IF NOT EXISTS idx_usage_model ON usage_events(model);
 CREATE INDEX IF NOT EXISTS idx_usage_started ON usage_events(started_at);
 
 CREATE INDEX IF NOT EXISTS idx_usage_status ON usage_events(status);
+
+CREATE TABLE IF NOT EXISTS device_pairings (
+    code_sha256 TEXT PRIMARY KEY,
+    pairing_id TEXT NOT NULL UNIQUE,
+    device_name TEXT NOT NULL,
+    platform TEXT NOT NULL DEFAULT 'unknown',
+    app_name TEXT NOT NULL DEFAULT 'client',
+    scopes TEXT NOT NULL,
+    rate_limit_rpm INTEGER NOT NULL DEFAULT 60,
+    expires_at TEXT NOT NULL,
+    claimed_at TEXT,
+    claimed_client_id TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS client_devices (
+    client_id TEXT PRIMARY KEY,
+    device_id TEXT NOT NULL,
+    platform TEXT NOT NULL DEFAULT 'unknown',
+    app_name TEXT NOT NULL DEFAULT 'client',
+    credential_id TEXT NOT NULL,
+    expires_at TEXT,
+    rate_limit_rpm INTEGER NOT NULL DEFAULT 60,
+    last_ip TEXT,
+    rotated_at TEXT,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_client_devices_device ON client_devices(device_id);
+
+CREATE TABLE IF NOT EXISTS media_assets (
+    asset_id TEXT PRIMARY KEY,
+    owner_client_id TEXT NOT NULL,
+    owner_client_name TEXT NOT NULL,
+    sharing_scope TEXT NOT NULL DEFAULT 'private' CHECK (sharing_scope IN ('private', 'shared', 'studio')),
+    filename TEXT NOT NULL,
+    rel_path TEXT NOT NULL UNIQUE,
+    modality TEXT NOT NULL CHECK (modality IN ('image', 'video', 'audio', 'document', 'artifact')),
+    mime_type TEXT NOT NULL,
+    size_bytes INTEGER NOT NULL DEFAULT 0,
+    sha256 TEXT NOT NULL,
+    width INTEGER,
+    height INTEGER,
+    duration_s REAL,
+    model_id TEXT,
+    provider TEXT,
+    job_id TEXT,
+    request_id TEXT,
+    tags_json TEXT NOT NULL DEFAULT '[]',
+    collection TEXT NOT NULL DEFAULT 'default',
+    favorite INTEGER NOT NULL DEFAULT 0,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_media_assets_owner ON media_assets(owner_client_id, deleted, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_media_assets_modality ON media_assets(modality, deleted, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS request_logs (
+    request_id TEXT PRIMARY KEY,
+    client_id TEXT NOT NULL,
+    client_name TEXT NOT NULL,
+    device_id TEXT,
+    app_name TEXT,
+    platform TEXT,
+    credential_id TEXT,
+    source_ip TEXT,
+    method TEXT NOT NULL,
+    endpoint TEXT NOT NULL,
+    requested_model TEXT,
+    selected_model TEXT,
+    provider TEXT,
+    task_type TEXT,
+    job_id TEXT,
+    asset_ids_json TEXT NOT NULL DEFAULT '[]',
+    status_code INTEGER,
+    status TEXT NOT NULL,
+    queue_ms INTEGER,
+    exec_ms INTEGER,
+    input_tokens INTEGER,
+    output_tokens INTEGER,
+    bytes_in INTEGER,
+    bytes_out INTEGER,
+    error_code TEXT,
+    cancelled INTEGER NOT NULL DEFAULT 0,
+    started_at TEXT NOT NULL,
+    finished_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_request_logs_time ON request_logs(started_at DESC);
+CREATE INDEX IF NOT EXISTS idx_request_logs_client ON request_logs(client_id, started_at DESC);
+CREATE INDEX IF NOT EXISTS idx_request_logs_model ON request_logs(selected_model, started_at DESC);

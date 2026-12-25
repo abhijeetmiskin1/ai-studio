@@ -1,12 +1,12 @@
-Generated: 2026-12-09T10:55:51Z
-Version: 1.5.35 (build 1, screenshot visual-audit fixes)
+Generated: 2026-12-09T11:31:14Z
+Version: 1.5.35 (build 1, MCP Approve/Revoke UI + screenshot fixes)
 
 === Candidate App Signature ===
 /Users/abhijeetmiskin/AppData/Ai studio/native/AIStudio/build/AI Studio 1.5.35.app: valid on disk
 /Users/abhijeetmiskin/AppData/Ai studio/native/AIStudio/build/AI Studio 1.5.35.app: satisfies its Designated Requirement
 
 === Candidate Binary SHA-256 ===
-660f7ecb5279a4f8afc94b3621dba762383009357d077500c9425e292966192e  /Users/abhijeetmiskin/AppData/Ai studio/native/AIStudio/build/AI Studio 1.5.35.app/Contents/MacOS/AIStudio
+915d77ef1e4c52a3c8ccd191b18ed4cb082d10076213cdb1a6cfa3fdf9f35950  /Users/abhijeetmiskin/AppData/Ai studio/native/AIStudio/build/AI Studio 1.5.35.app/Contents/MacOS/AIStudio
 
 === Canonical DB Integrity Check (Read-Only URI) ===
 integrity_check: ok

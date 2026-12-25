@@ -1,0 +1,42 @@
+{
+  "benchmark_group": "Group 1 \u2014 In-Process Handler / Wire Dispatch (No TCP Socket)",
+  "measured_at": "2026-12-09T14:37:03Z",
+  "metrics": {
+    "healthz": {
+      "samples": 40,
+      "p50_ms": 0.601,
+      "p95_ms": 0.761,
+      "max_ms": 0.772
+    },
+    "v1_models": {
+      "samples": 40,
+      "p50_ms": 2.757,
+      "p95_ms": 3.114,
+      "max_ms": 3.194
+    },
+    "v1_models_route": {
+      "samples": 40,
+      "p50_ms": 2.804,
+      "p95_ms": 3.06,
+      "max_ms": 3.161
+    },
+    "v1_asset_range_64kb_from_1mb": {
+      "samples": 40,
+      "p50_ms": 2.675,
+      "p95_ms": 3.148,
+      "max_ms": 4.478
+    },
+    "v1_asset_verify_1mb": {
+      "samples": 20,
+      "p50_ms": 2.929,
+      "p95_ms": 3.071,
+      "max_ms": 3.131
+    },
+    "v1_requests_query": {
+      "samples": 40,
+      "p50_ms": 0.761,
+      "p95_ms": 0.812,
+      "max_ms": 1.072
+    }
+  }
+}

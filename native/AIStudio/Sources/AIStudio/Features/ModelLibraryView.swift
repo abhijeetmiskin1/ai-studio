@@ -69,13 +69,18 @@ struct ModelLibraryView: View {
             .padding(.bottom, 6)
             toolbar
             Divider()
-            HSplitView {
-                list.frame(minWidth: 480)
-                detail.frame(minWidth: 300, idealWidth: 340)
+            HStack(spacing: 0) {
+                list
+                    .frame(minWidth: 360, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .clipped()
+                Divider()
+                detail
+                    .frame(minWidth: 280, idealWidth: 340, maxWidth: 420, maxHeight: .infinity)
+                    .clipped()
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(Color.clear)
-        .searchable(text: $search, placement: .toolbar, prompt: "Search models")
         .onAppear { registry.loadIfNeeded() }
         .sheet(isPresented: $showLoad) {
             if let selected = selectedModel { LoadModelSheet(model: selected, context: $loadContext) }
@@ -84,14 +89,36 @@ struct ModelLibraryView: View {
 
     private var toolbar: some View {
         HStack(spacing: 10) {
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.textSecondary)
+                TextField("Search models…", text: $search)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 11.5))
+                if !search.isEmpty {
+                    Button { search = "" } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .frame(minWidth: 160, maxWidth: 240)
+            .background(Theme.surfaceSunken, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Theme.separator, lineWidth: 0.6))
+
             Picker("Filter", selection: $filter) {
                 ForEach(Filter.allCases) { Text($0.title).tag($0) }
             }
-            .labelsHidden().frame(width: 150)
+            .labelsHidden().frame(width: 140)
             Picker("Sort", selection: $sort) {
                 ForEach(SortKey.allCases) { Text($0.title).tag($0) }
             }
-            .labelsHidden().frame(width: 110)
+            .labelsHidden().frame(width: 100)
             Spacer()
             Text("\(filtered.count) of \(allModels.count)")
                 .font(.system(size: 11)).foregroundStyle(Theme.textSecondary).monospacedDigit()
@@ -110,10 +137,25 @@ struct ModelLibraryView: View {
                 EmptyState(symbol: "cube.box", title: "No models match",
                            message: "Adjust the filter or search text. All \(allModels.count) installed models remain available.")
             } else {
-                List(selection: $selection) {
-                    ForEach(filtered) { model in row(model).tag(model.id) }
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        ForEach(filtered) { model in
+                            let isSelected = (selection == model.id)
+                            Button {
+                                selection = model.id
+                            } label: {
+                                row(model)
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 6)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(isSelected ? Theme.goldSoft : Color.clear)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            Divider().opacity(0.45)
+                        }
+                    }
                 }
-                .listStyle(.inset)
             }
         }
     }
@@ -154,11 +196,12 @@ struct ModelLibraryView: View {
                 .foregroundStyle(Theme.textSecondary).lineLimit(1).frame(width: 58, alignment: .trailing)
             HStack(spacing: 4) {
                 if leaseCount > 0 { Text("\(leaseCount)L").font(.system(size: 9)).foregroundStyle(Theme.gold) }
-                Text(model.isLoaded ? "Loaded" : "Idle")
+                let isOpt = state.isModelOptimized(model.id)
+                Text(isOpt ? "Optimized" : (model.isLoaded ? "Loaded" : "Idle"))
                     .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(model.isLoaded ? Theme.success : Theme.textSecondary)
+                    .foregroundStyle(isOpt ? Theme.vizAmber : (model.isLoaded ? Theme.success : Theme.textSecondary))
             }
-            .frame(width: 58, alignment: .trailing)
+            .frame(width: 64, alignment: .trailing)
         }
         .padding(.vertical, 3)
     }
@@ -174,8 +217,12 @@ struct ModelLibraryView: View {
                             .textSelection(.enabled)
                     }
                     HStack(spacing: 6) {
-                        StatusPill(text: model.isLoaded ? "LOADED" : "IDLE",
-                                   color: model.isLoaded ? Theme.success : Theme.textSecondary)
+                        if state.isModelOptimized(model.id) {
+                            StatusPill(text: "OPTIMIZED", color: Theme.vizAmber)
+                        } else {
+                            StatusPill(text: model.isLoaded ? "LOADED" : "IDLE",
+                                       color: model.isLoaded ? Theme.success : Theme.textSecondary)
+                        }
                         if let verified = registry.model(id: model.id)?.verified, verified {
                             StatusPill(text: "VERIFIED", color: Theme.success)
                         }
@@ -190,7 +237,7 @@ struct ModelLibraryView: View {
                         field("Size on disk", sizeText(registry.model(id: model.id)))
                         field("Runtime", registry.model(id: model.id)?.runtime ?? shortRuntime(model))
                         field("Context", model.maxContext.map(String.init) ?? "Unknown")
-                        field("Licence", registry.model(id: model.id)?.license ?? "Unverified")
+                        field("License", registry.model(id: model.id)?.license ?? "Unverified")
                         field("Revision", registry.model(id: model.id)?.revision ?? "Unverified")
                         field("Integrity", registry.model(id: model.id)?.integrity ?? "Unverified")
                     }
@@ -213,30 +260,65 @@ struct ModelLibraryView: View {
                             field("Known limitations", limits.joined(separator: "; "))
                         }
                     }
-                    HStack(spacing: 8) {
-                        Button("Load…") { showLoad = true }
-                            .buttonStyle(GoldButtonStyle())
-                            .disabled(model.isLoaded)
-                        Button("Unload Studio Models") { Task { await state.unloadAll() } }
-                            .buttonStyle(QuietButtonStyle())
-                        Menu {
-                            Button("Copy identifier") {
-                                NSPasteboard.general.clearContents()
-                                NSPasteboard.general.setString(model.id, forType: .string)
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 8) {
+                            if state.isModelOptimized(model.id) {
+                                Button("Chat") { state.openInChat(model.id) }
+                                    .buttonStyle(GoldButtonStyle())
+                                Button("Unload Optimized") { Task { await state.unloadOptimizedModel(model.id) } }
+                                    .buttonStyle(QuietButtonStyle())
+                                    .disabled(state.busyLabels.contains("magnitude:unload") || state.busyLabels.contains("magnitude:unload:\(model.id)"))
+                            } else {
+                                Button(state.optimizationEnabled ? "Load Optimized…" : "Load…") { showLoad = true }
+                                    .buttonStyle(GoldButtonStyle())
+                                    .disabled(model.isLoaded && !state.optimizationEnabled)
+                                Button("Unload") { Task { await state.unloadAll() } }
+                                    .buttonStyle(QuietButtonStyle())
                             }
-                            Button(prefs.prefs.favorites.contains(model.id) ? "Remove favorite" : "Add favorite") {
-                                prefs.toggleFavorite(model.id)
+                            Menu {
+                                Button("Copy identifier") {
+                                    NSPasteboard.general.clearContents()
+                                    NSPasteboard.general.setString(model.id, forType: .string)
+                                }
+                                Button(prefs.prefs.favorites.contains(model.id) ? "Remove favorite" : "Add favorite") {
+                                    prefs.toggleFavorite(model.id)
+                                }
+                                if let source = registry.model(id: model.id)?.source,
+                                   let url = URL(string: "https://huggingface.co/\(source)") {
+                                    Button("Open upstream source") { NSWorkspace.shared.open(url) }
+                                }
+                                Button("Open model folder") {
+                                    NSWorkspace.shared.open(URL(fileURLWithPath: NSHomeDirectory())
+                                        .appendingPathComponent(".lmstudio/models"))
+                                }
+                            } label: { Text("More") }
+                            .menuStyle(.borderlessButton).frame(width: 60)
+                        }
+                        HStack(spacing: 8) {
+                            Image(systemName: "square.stack.3d.up.fill")
+                                .font(.system(size: 11))
+                                .foregroundStyle(state.optimizationEnabled ? Theme.vizAmber : Theme.textSecondary)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("Optimized Mode")
+                                    .font(.system(size: 11, weight: .semibold))
+                                Text("Tiered VRAM / RAM / NVMe sparse-MoE execution")
+                                    .font(.system(size: 9.5))
+                                    .foregroundStyle(Theme.textSecondary)
                             }
-                            if let source = registry.model(id: model.id)?.source,
-                               let url = URL(string: "https://huggingface.co/\(source)") {
-                                Button("Open upstream source") { NSWorkspace.shared.open(url) }
-                            }
-                            Button("Open model folder") {
-                                NSWorkspace.shared.open(URL(fileURLWithPath: NSHomeDirectory())
-                                    .appendingPathComponent(".lmstudio/models"))
-                            }
-                        } label: { Text("More") }
-                        .menuStyle(.borderlessButton).frame(width: 60)
+                            Spacer()
+                            Toggle("", isOn: Binding(
+                                get: { state.optimizationEnabled },
+                                set: { enabled in Task { await state.setOptimizationEnabled(enabled) } }
+                            ))
+                            .toggleStyle(.switch)
+                            .controlSize(.small)
+                            .labelsHidden()
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 7)
+                        .background(Theme.surfaceSunken, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .strokeBorder(state.optimizationEnabled ? Theme.vizAmber.opacity(0.55) : Theme.separator, lineWidth: 0.7))
                     }
                     if model.isLoaded {
                         Text("To stop a running generation, use Jobs. Unloading releases the model.")
@@ -251,7 +333,7 @@ struct ModelLibraryView: View {
             .background(Theme.surface)
         } else {
             EmptyState(symbol: "sidebar.right", title: "Select a model",
-                       message: "Inspect runtime state, licence, measured memory and load controls.")
+                       message: "Inspect runtime state, license, measured memory, and load controls.")
         }
     }
 
@@ -287,8 +369,8 @@ struct ModelLibraryView: View {
             case .speech: return kind(model) == .speech
             case .transcription: return kind(model) == .transcription
             case .music: return kind(model) == .music
-            case .loaded: return model.isLoaded
-            case .unloaded: return !model.isLoaded
+            case .loaded: return model.isLoaded || state.isModelOptimized(model.id)
+            case .unloaded: return !model.isLoaded && !state.isModelOptimized(model.id)
             case .heavy: return (registry.model(id: model.id)?.sizeGB ?? 0) > 10
             case .verified: return registry.model(id: model.id)?.verified == true
             case .favorites: return prefs.prefs.favorites.contains(model.id)
@@ -298,7 +380,12 @@ struct ModelLibraryView: View {
         case .name: items.sort { $0.id < $1.id }
         case .size: items.sort { (registry.model(id: $0.id)?.sizeGB ?? 0) > (registry.model(id: $1.id)?.sizeGB ?? 0) }
         case .runtime: items.sort { shortRuntime($0) < shortRuntime($1) }
-        case .state: items.sort { ($0.isLoaded ? 0 : 1, $0.id) < ($1.isLoaded ? 0 : 1, $1.id) }
+        case .state:
+            items.sort {
+                let rank0 = state.isModelOptimized($0.id) ? 0 : ($0.isLoaded ? 1 : 2)
+                let rank1 = state.isModelOptimized($1.id) ? 0 : ($1.isLoaded ? 1 : 2)
+                return (rank0, $0.id) < (rank1, $1.id)
+            }
         }
         return items
     }
@@ -341,40 +428,93 @@ struct LoadModelSheet: View {
     @Environment(\.dismiss) private var dismiss
     let model: StudioModel
     @Binding var context: Int
+    @State private var optimized: Bool = false
     @State private var submitting = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Load \(model.id)").font(.system(size: 15, weight: .semibold))
-            Text("The request is queued through the studio scheduler. Admission is decided by the backend.")
+            Text(optimized
+                 ? "Launches and operates this model using AI Studio's tiered VRAM / Unified RAM / NVMe optimization engine."
+                 : "The request is queued through the studio scheduler. Admission is decided by the backend.")
                 .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
             SectionCard {
-                Picker("Context length", selection: $context) {
-                    Text("2048").tag(2048)
-                    Text("4096").tag(4096)
-                    Text("8192").tag(8192)
-                    Text("16384").tag(16384)
-                }
-                HStack {
-                    Text("Admission headroom").font(.system(size: 11))
-                        .foregroundStyle(Theme.textSecondary)
+                HStack(spacing: 10) {
+                    Image(systemName: "square.stack.3d.up.fill")
+                        .font(.system(size: 13))
+                        .foregroundStyle(optimized ? Theme.vizAmber : Theme.textSecondary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Optimized")
+                            .font(.system(size: 12, weight: .semibold))
+                        Text("Tiered VRAM → RAM → NVMe sparse-MoE execution")
+                            .font(.system(size: 10))
+                            .foregroundStyle(Theme.textSecondary)
+                    }
                     Spacer()
-                    Text("\(state.status?.memory?.admissionMb ?? 0) MB")
-                        .font(.system(size: 11, weight: .medium)).monospacedDigit()
+                    Toggle("", isOn: $optimized)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
                 }
-                HStack {
-                    Text("Mode").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
-                    Spacer()
-                    Text((state.status?.mode ?? "balanced").capitalized).font(.system(size: 11))
+
+                Divider()
+
+                if !optimized {
+                    Picker("Context length", selection: $context) {
+                        Text("2048").tag(2048)
+                        Text("4096").tag(4096)
+                        Text("8192").tag(8192)
+                        Text("16384").tag(16384)
+                        Text("32768 (32K)").tag(32768)
+                        Text("65536 (64K)").tag(65536)
+                        Text("131072 (128K)").tag(131072)
+                    }
+                    HStack {
+                        Text("Admission headroom").font(.system(size: 11))
+                            .foregroundStyle(Theme.textSecondary)
+                        Spacer()
+                        Text("\(state.status?.memory?.admissionMb ?? 0) MB")
+                            .font(.system(size: 11, weight: .medium)).monospacedDigit()
+                    }
+                    HStack {
+                        Text("Mode").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                        Spacer()
+                        Text((state.status?.mode ?? "balanced").capitalized).font(.system(size: 11))
+                    }
+                } else {
+                    HStack {
+                        Text("Optimization Engine").font(.system(size: 11))
+                            .foregroundStyle(Theme.textSecondary)
+                        Spacer()
+                        Text(state.magnitudeOn ? "Online" : "Auto-Start on Load")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(state.magnitudeOn ? Theme.success : Theme.vizAmber)
+                    }
+                    HStack {
+                        Text("Memory Tiering").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                        Spacer()
+                        Text("GPU VRAM → Unified RAM → NVMe SSD")
+                            .font(.system(size: 11))
+                    }
+                    HStack {
+                        Text("Chat & API Routing").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                        Spacer()
+                        Text("Automatic in AI Studio")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(Theme.success)
+                    }
                 }
             }
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button(submitting ? "Queueing…" : "Load") {
+                Button(submitting ? "Loading…" : (optimized ? "Load Optimized" : "Load")) {
                     submitting = true
                     Task {
-                        await state.loadModel(model.id, context: context)
+                        if optimized {
+                            await state.launchOptimizedModel(model.id)
+                        } else {
+                            await state.loadModel(model.id, context: context)
+                        }
                         dismiss()
                     }
                 }
@@ -383,6 +523,12 @@ struct LoadModelSheet: View {
             }
         }
         .padding(18)
-        .frame(width: 420)
+        .frame(width: 440)
+        .onAppear {
+            optimized = state.optimizationEnabled
+            if model.id.lowercased().contains("muse-glimmer") {
+                context = 131072
+            }
+        }
     }
 }

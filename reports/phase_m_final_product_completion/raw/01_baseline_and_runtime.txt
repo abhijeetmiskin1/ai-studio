@@ -1,0 +1,92 @@
+=== PROTECTED HASHES ===
+9734a3411333a6cffc9038c19bc55c8ec8df7cd1836f9954a086c1330a3b6dca  registry/studio.db
+89a2318c76452be80e1d743f163f3dd96623b2b05604aa06985c6b5501238362  candidate/registry/studio.db
+8c9cf325c5c4eaad945e0e40aef8020061f4acb651ba4c7fbbb5ea3ef06cb5b3  reports/phase_k_independent_complete_product_review/SHA256SUMS.txt
+=== PHASE L SHA256SUMS CHECK ===
+00_EXECUTIVE_SUMMARY.md: OK
+01_BASELINE_AND_REPRODUCTION.md: OK
+02_PK_SEC_001_SECURITY_ARCHITECTURE.md: OK
+03_PK_SEC_001_ADVERSARIAL_TESTS.md: OK
+04_PK_CAP_404_ROUTE_CONTRACT.md: OK
+05_PK_CAP_404_LIVE_ISOLATED_VERIFICATION.md: OK
+06_PK_MCP_001_PROTOCOL_COMPATIBILITY.md: OK
+07_P4_10_ENVIRONMENT_CLASSIFICATION.md: OK
+08_REGRESSION_RESULTS.md: OK
+09_INDEPENDENT_CODE_REVIEW.md: OK
+10_FINAL_ACCEPTANCE_MATRIX.md: OK
+11_OWNER_ACTIONS.md: OK
+12_PLI_LEARNING_UPDATE.md: OK
+13_CHANGE_MANIFEST.md: OK
+14_REPRODUCTION_COMMANDS.md: OK
+raw/phase_l_tests_pytest.txt: OK
+raw/phase_l_tests_standalone.txt: OK
+raw/protected_hashes_and_bundle_times.txt: OK
+raw/regression_18_suites.txt: OK
+raw/regression_3_failures_diag.txt: OK
+raw/regression_results.csv: OK
+raw/swift_unit_tests_1_7_0.txt: OK
+raw/swiftc_parse_phase_l.txt: OK
+=== APP BUNDLES ===
+total 568
+drwxr-xr-x@  8 abhijeetmiskin  staff     256 Dec 11 18:51 .
+drwxr-xr-x@  6 abhijeetmiskin  staff     192 Dec 11 18:51 ..
+drwxr-xr-x@  3 abhijeetmiskin  staff      96 Dec 10 13:44 AI Studio 1.7.0-phaseD-acceptance.app
+drwxr-xr-x   3 abhijeetmiskin  staff      96 Dec 11 14:56 AI Studio 1.7.0.app
+-rw-r--r--@  1 abhijeetmiskin  staff   42924 Dec 11 14:56 AppIcon-1024.png
+-rw-r--r--   1 abhijeetmiskin  staff  240331 Dec 11 14:56 AppIcon.icns
+drwxr-xr-x@ 12 abhijeetmiskin  staff     384 Dec 11 14:56 AppIcon.iconset
+-rw-r--r--@  1 abhijeetmiskin  staff       8 Dec  3 21:21 PkgInfo
+--- native/AIStudio/build/AI Studio 1.7.0-phaseD-acceptance.app ---
+1.7.0
+1.7.0
+2026-12-10 13:44:05 native/AIStudio/build/AI Studio 1.7.0-phaseD-acceptance.app/Contents/MacOS/AIStudio
+7e1202372c177052b604bd01054bd4fbea8363141dac5caee7910700c85e974e  native/AIStudio/build/AI Studio 1.7.0-phaseD-acceptance.app/Contents/MacOS/AIStudio
+Non-fat file: native/AIStudio/build/AI Studio 1.7.0-phaseD-acceptance.app/Contents/MacOS/AIStudio is architecture: arm64
+Executable=/Users/abhijeetmiskin/AppData/Ai studio/native/AIStudio/build/AI Studio 1.7.0-phaseD-acceptance.app/Contents/MacOS/AIStudio
+Identifier=com.abhijeet.aistudio.native
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20400 size=41077 flags=0x2(adhoc) hashes=1277+3 location=embedded
+Signature=adhoc
+Info.plist entries=16
+TeamIdentifier=not set
+Sealed Resources version=2 rules=13 files=1
+Internal requirements count=0 size=12
+--- native/AIStudio/build/AI Studio 1.7.0.app ---
+1.7.0
+2
+2026-12-11 14:56:23 native/AIStudio/build/AI Studio 1.7.0.app/Contents/MacOS/AIStudio
+d7879ff1649ecb4370636f5934ad1780d5ac113a46294208999b19a434b8fd94  native/AIStudio/build/AI Studio 1.7.0.app/Contents/MacOS/AIStudio
+Non-fat file: native/AIStudio/build/AI Studio 1.7.0.app/Contents/MacOS/AIStudio is architecture: arm64
+Executable=/Users/abhijeetmiskin/AppData/Ai studio/native/AIStudio/build/AI Studio 1.7.0.app/Contents/MacOS/AIStudio
+Identifier=com.abhijeet.aistudio.native
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20400 size=41717 flags=0x2(adhoc) hashes=1297+3 location=embedded
+Signature=adhoc
+Info.plist entries=16
+TeamIdentifier=not set
+Sealed Resources version=2 rules=13 files=1
+Internal requirements count=0 size=12
+=== SWIFT FILES NEWER THAN 1.7.0 APP ===
+native/AIStudio/Sources/AIStudio/App/ContentView.swift
+native/AIStudio/Sources/AIStudio/Core/MCPToolBridge.swift
+native/AIStudio/Sources/AIStudio/Core/PluginModels.swift
+native/AIStudio/Sources/AIStudio/Core/RemediationUnitTests.swift
+native/AIStudio/Sources/AIStudio/DesignSystem/VisualsAndBots.swift
+native/AIStudio/Sources/AIStudio/Features/APIServerView.swift
+native/AIStudio/Sources/AIStudio/Features/ComputeFabricView.swift
+native/AIStudio/Sources/AIStudio/Features/JobsView.swift
+native/AIStudio/Sources/AIStudio/Features/KnowledgeAndToolsViews.swift
+native/AIStudio/Sources/AIStudio/Features/ManagementViews.swift
+native/AIStudio/Sources/AIStudio/Features/ModelLibraryView.swift
+native/AIStudio/Sources/AIStudio/Features/NextGenLabsViews.swift
+native/AIStudio/Sources/AIStudio/Features/OverviewView.swift
+native/AIStudio/Sources/AIStudio/Features/PerformanceView.swift
+native/AIStudio/Sources/AIStudio/Features/PluginMarketplaceView.swift
+native/AIStudio/Sources/AIStudio/Features/VideoStudioView.swift
+native/AIStudio/Sources/AIStudio/Features/VoiceAndAudioViews.swift
+=== LISTENING PORTS ===
+COMMAND     PID           USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+LM\x20Stu 67306 abhijeetmiskin   60u  IPv4 0xba95afecb7ac65ff      0t0  TCP 127.0.0.1:1234 (LISTEN)
+Python    91148 abhijeetmiskin    3u  IPv4 0x9a29713459b22d83      0t0  TCP 127.0.0.1:17809 (LISTEN)
+Python    91160 abhijeetmiskin    3u  IPv4 0xd3e3d3c6bfbadbae      0t0  TCP 127.0.0.1:17802 (LISTEN)
+Python    91233 abhijeetmiskin    3u  IPv4 0x11b9d41e041e7baa      0t0  TCP 127.0.0.1:17810 (LISTEN)

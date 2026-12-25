@@ -1,0 +1,11 @@
+server_id,launched,exit_code,duration_ms,init_ok,ping_ok,ping_err,tools,resources,prompts,tool_names,stderr,error
+studio-filesystem,True,0,23,True,True,,3,0,0,fs_list_dir;fs_read_file;fs_search_files,,
+studio-sqlite,True,0,24,True,True,,3,0,0,sqlite_list_tables;sqlite_describe_table;sqlite_query_readonly,,
+studio-terminal,True,0,23,True,True,,1,0,0,terminal_run_readonly,,
+studio-browser,True,0,26,True,True,,4,0,0,browser_status;browser_open_session;browser_navigate;browser_close_session,,
+studio-web-fetch,True,0,38,True,True,,2,0,0,fetch_url;extract_links,,
+studio-web-search,True,0,37,True,True,,2,0,0,web_search;news_search,,
+studio-github,True,0,37,True,True,,5,0,0,github_repo_info;github_read_file;github_list_issues;github_list_commits;github_list_releases,,
+mcp-local-studio,True,0,98,True,True,,36,4,3,list_capabilities;get_model_status;get_resource_status;list_unified_models;list_providers;model_detail;route_model;switch_model;list_assets;verify_asset;list_requests;list_devices;local_chat;calculate;search_knowledge;analyze_image;generate_image;edit_image;generate_music;generate_speech;transcribe_audio;process_audio;verify_code;get_job;wait_job;cancel_job;list_jobs;get_artifact;export_artifact;load_model;unload_model;compute_providers;compute_submit;compute_jobs;compute_quota;compute_cancel,[ai-studio-mcp-candidate] starting ai-studio-candidate v1.5.35 on 127.0.0.1:17802,
+mcp-shuttrr,True,0,145,True,True,,20,0,0,shuttrr_status;list_models;get_model_options;estimate_request;load_model;unload_model;submit_request;wait_for_request;list_requests;cancel_request;retry_request;set_request_priority;get_request_log;queue;get_memory;release_memory;get_settings;set_settings;list_catalog;download_model,,
+mcp-colab,True,1,653,False,False,,0,0,0,,/Users/abhijeetmiskin/AppData/Ai studio/candidate/environments/mcp/colab-mcp/lib/python3.15/site-packages/fastmcp/server/auth/providers/jwt.py:10: AuthlibDeprec,

@@ -37,68 +37,107 @@ struct JobsView: View {
                 .padding(.top, 10)
                 .padding(.bottom, 6)
             Divider()
-            HSplitView {
-                list.frame(minWidth: 520)
-                detailPane.frame(minWidth: 280, idealWidth: 340)
+            HStack(spacing: 0) {
+                list
+                    .frame(minWidth: 360, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .clipped()
+                Divider()
+                detailPane
+                    .frame(minWidth: 280, idealWidth: 320, maxWidth: 420, maxHeight: .infinity)
+                    .clipped()
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(Color.clear)
-        .searchable(text: $search, placement: .toolbar, prompt: "Search jobs")
         .onChange(of: selected) { _, _ in Task { await loadDetail() } }
     }
 
     private var list: some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                Text("JOB").frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
-                Text("CAPABILITY").frame(width: 84, alignment: .leading)
-                Text("MODEL").frame(width: 120, alignment: .leading)
-                Text("STATE").frame(width: 96, alignment: .trailing)
-                Text("PEAK").frame(width: 56, alignment: .trailing)
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.textSecondary)
+                TextField("Search jobs by ID, capability, or model…", text: $search)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 11.5))
+                if !search.isEmpty {
+                    Button { search = "" } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 11))
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Theme.surfaceSunken.opacity(0.6))
+            Divider()
+            HStack(spacing: 8) {
+                Text("JOB").frame(minWidth: 120, maxWidth: .infinity, alignment: .leading)
+                Text("CAPABILITY").frame(width: 78, alignment: .leading)
+                Text("MODEL").frame(width: 108, alignment: .leading)
+                Text("STATE").frame(width: 84, alignment: .trailing)
+                Text("PEAK").frame(width: 52, alignment: .trailing)
             }
             .font(.system(size: 9.5, weight: .semibold)).tracking(0.5)
             .foregroundStyle(Theme.textSecondary)
             .padding(.horizontal, 14).padding(.vertical, 7)
             Divider()
-            List(selection: $selected) {
-                ForEach(filtered) { job in
-                    HStack(spacing: 8) {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(job.id)
-                                .font(.system(size: 11.5, weight: .medium))
-                                .monospacedDigit()
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                            Text(job.createdAt ?? "")
-                                .font(.system(size: 9.5))
-                                .foregroundStyle(Theme.textSecondary)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(filtered) { job in
+                        let isSelected = (selected == job.id)
+                        Button {
+                            selected = job.id
+                        } label: {
+                            HStack(spacing: 8) {
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(job.id)
+                                        .font(.system(size: 11.5, weight: .medium))
+                                        .monospacedDigit()
+                                        .foregroundStyle(Theme.textPrimary)
+                                        .lineLimit(1)
+                                        .truncationMode(.middle)
+                                    Text(job.createdAt ?? "")
+                                        .font(.system(size: 9.5))
+                                        .foregroundStyle(Theme.textSecondary)
+                                        .lineLimit(1)
+                                        .truncationMode(.tail)
+                                }
+                                .frame(minWidth: 120, maxWidth: .infinity, alignment: .leading)
+                                Text(job.capability ?? "—").font(.system(size: 10.5))
+                                    .foregroundStyle(Theme.textSecondary)
+                                    .lineLimit(1)
+                                    .frame(width: 78, alignment: .leading)
+                                Text(job.model ?? "—").font(.system(size: 10.5))
+                                    .foregroundStyle(Theme.textPrimary)
+                                    .lineLimit(1)
+                                    .truncationMode(.tail)
+                                    .frame(width: 108, alignment: .leading)
+                                Text(job.state ?? "")
+                                    .font(.system(size: 10, weight: .medium))
+                                    .foregroundStyle(Theme.stateColor(job.state))
+                                    .lineLimit(1)
+                                    .frame(width: 84, alignment: .trailing)
+                                Text(job.peakMemoryMb.map { "\($0) MB" } ?? "—")
+                                    .font(.system(size: 9.5)).monospacedDigit()
+                                    .foregroundStyle(Theme.textSecondary)
+                                    .lineLimit(1)
+                                    .frame(width: 52, alignment: .trailing)
+                            }
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 6)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(isSelected ? Theme.goldSoft : Color.clear)
+                            .contentShape(Rectangle())
                         }
-                        .frame(minWidth: 140, maxWidth: .infinity, alignment: .leading)
-                        Text(job.capability ?? "—").font(.system(size: 10.5))
-                            .foregroundStyle(Theme.textSecondary)
-                            .lineLimit(1)
-                            .frame(width: 84, alignment: .leading)
-                        Text(job.model ?? "—").font(.system(size: 10.5))
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                            .frame(width: 120, alignment: .leading)
-                        Text(job.state ?? "")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(Theme.stateColor(job.state))
-                            .lineLimit(1)
-                            .frame(width: 96, alignment: .trailing)
-                        Text(job.peakMemoryMb.map { "\($0) MB" } ?? "—")
-                            .font(.system(size: 9.5)).monospacedDigit()
-                            .foregroundStyle(Theme.textSecondary)
-                            .lineLimit(1)
-                            .frame(width: 56, alignment: .trailing)
+                        .buttonStyle(.plain)
+                        Divider().opacity(0.45)
                     }
-                    .tag(job.id)
                 }
             }
-            .listStyle(.inset)
         }
     }
 

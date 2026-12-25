@@ -1,0 +1,341 @@
+{
+  "total_elapsed_s": 686.64,
+  "rounds_completed": 5,
+  "total_tasks": 770,
+  "total_infra_passed": 758,
+  "total_strict_passed": 745,
+  "api_log_lines_before": 0,
+  "api_log_lines_after": 0,
+  "rounds": [
+    {
+      "round": 1,
+      "elapsed_s": 119.43,
+      "tasks": 154,
+      "infra_passed": 152,
+      "strict_passed": 150,
+      "by_suite": {
+        "SuiteA_API": "25/25",
+        "SuiteB_Tools": "30/30",
+        "SuiteC_Warmup": "1/1",
+        "SuiteC_Conv": "70/72",
+        "SuiteD_ToolLoop": "8/8",
+        "SuiteE_Burst": "12/12"
+      },
+      "real_work": "4/6",
+      "real_work_details": [
+        {
+          "name": "realwork_read_and_summarize_schema",
+          "ok": true,
+          "ms": 1567,
+          "sample": "We need to summarize the Python module. The content is from a file: `/Users/abhijeetmiskin/AppData/Aistudio/integrations/core/schema.py`. It"
+        },
+        {
+          "name": "realwork_web_search_and_synthesize",
+          "ok": true,
+          "ms": 4600,
+          "sample": "We need to write 3 short bullet points about MLX on Apple Silicon based on the search results. The search results are given as a JSON array "
+        },
+        {
+          "name": "realwork_codegen_and_exec_verify",
+          "ok": false,
+          "ms": 1608,
+          "sample": "We need to write a Python function `def is_palindrome(s: str) -> bool:` that returns True if the string s is a palindrome ignoring case and "
+        },
+        {
+          "name": "realwork_calc_plus_reasoning",
+          "ok": false,
+          "ms": 2,
+          "sample": "calc failed"
+        },
+        {
+          "name": "realwork_fs_list_platform_modules",
+          "ok": true,
+          "ms": 17,
+          "sample": "{'ok': True, 'path': '/Users/abhijeetmiskin/AppData/Ai studio/integrations/platform', 'count': 7, 'entries': [{'name': '__pycache__', 'type'"
+        },
+        {
+          "name": "realwork_smart_router_3_intents",
+          "ok": true,
+          "ms": 3,
+          "sample": "routed=['qwen3.8-9b-distill', 'qwen3.8-9b-distill', 'qwen3.8-9b-distill']"
+        }
+      ],
+      "infra_failures": [
+        "[RealWork] realwork_codegen_and_exec_verify: We need to write a Python function `def is_palindrome(s: str) -> bool:` that returns True if the string s is a palindrome ignoring case and ",
+        "[RealWork] realwork_calc_plus_reasoning: calc failed"
+      ],
+      "model_phrasing_notes": [
+        "conv12_convert_turn2: HTTP 200 fin=stop got='To convert 3000 meters to centimeters:\n\n1 meter = 100 centimeters\n\nSo,  \n3000",
+        "conv13_prime_turn1: HTTP 200 fin=length got='To determine if 29 is a prime number, we need to check if it has any diviso"
+      ],
+      "api_log_lines": 0,
+      "memory_free_pct": 59,
+      "memory_pressure": "green"
+    },
+    {
+      "round": 2,
+      "elapsed_s": 147.76,
+      "tasks": 154,
+      "infra_passed": 152,
+      "strict_passed": 148,
+      "by_suite": {
+        "SuiteA_API": "25/25",
+        "SuiteB_Tools": "30/30",
+        "SuiteC_Warmup": "1/1",
+        "SuiteC_Conv": "68/72",
+        "SuiteD_ToolLoop": "8/8",
+        "SuiteE_Burst": "12/12"
+      },
+      "real_work": "4/6",
+      "real_work_details": [
+        {
+          "name": "realwork_read_and_summarize_schema",
+          "ok": true,
+          "ms": 1776,
+          "sample": "We need to summarize the Python module. The content is from a file: /Users/abhijeetmiskin/AppData/Aistudio/integrations/core/schema.py. It's"
+        },
+        {
+          "name": "realwork_web_search_and_synthesize",
+          "ok": true,
+          "ms": 5049,
+          "sample": "We need to write 3 short bullet points about MLX on Apple Silicon based on the search results. The search results are given as a JSON array "
+        },
+        {
+          "name": "realwork_codegen_and_exec_verify",
+          "ok": false,
+          "ms": 3695,
+          "sample": "We need to write a Python function `is_palindrome(s: str) -> bool:` that returns True if the string s is a palindrome ignoring case and non-"
+        },
+        {
+          "name": "realwork_calc_plus_reasoning",
+          "ok": false,
+          "ms": 2,
+          "sample": "calc failed"
+        },
+        {
+          "name": "realwork_fs_list_platform_modules",
+          "ok": true,
+          "ms": 10,
+          "sample": "{'ok': True, 'path': '/Users/abhijeetmiskin/AppData/Ai studio/integrations/platform', 'count': 7, 'entries': [{'name': '__pycache__', 'type'"
+        },
+        {
+          "name": "realwork_smart_router_3_intents",
+          "ok": true,
+          "ms": 3,
+          "sample": "routed=['qwen3.8-9b-distill', 'qwen3.8-9b-distill', 'qwen3.8-9b-distill']"
+        }
+      ],
+      "infra_failures": [
+        "[RealWork] realwork_codegen_and_exec_verify: We need to write a Python function `is_palindrome(s: str) -> bool:` that returns True if the string s is a palindrome ignoring case and non-",
+        "[RealWork] realwork_calc_plus_reasoning: calc failed"
+      ],
+      "model_phrasing_notes": [
+        "conv12_convert_turn2: HTTP 200 fin=stop got='We have 3000 meters from the previous conversion. Since 1 meter = 100 centime",
+        "conv13_prime_turn1: HTTP 200 fin=length got='No, 29 is not a prime number because it can be expressed as the product of ",
+        "conv28_mem_city_turn1: HTTP 200 fin=stop got='Got it! I'm ready to assist you with any questions or tasks related to Pune, ",
+        "conv33_unicode_turn1: HTTP 200 fin=length got='\"Good morning\" in Hindi, written in Devanagari script, is:\n\n**\u0938\u0935\u093e\u0917\u0928\u093e / \u0938\u094d\u0935\u093e"
+      ],
+      "api_log_lines": 0,
+      "memory_free_pct": 57,
+      "memory_pressure": "green"
+    },
+    {
+      "round": 3,
+      "elapsed_s": 130.8,
+      "tasks": 154,
+      "infra_passed": 152,
+      "strict_passed": 149,
+      "by_suite": {
+        "SuiteA_API": "25/25",
+        "SuiteB_Tools": "30/30",
+        "SuiteC_Warmup": "1/1",
+        "SuiteC_Conv": "69/72",
+        "SuiteD_ToolLoop": "8/8",
+        "SuiteE_Burst": "12/12"
+      },
+      "real_work": "4/6",
+      "real_work_details": [
+        {
+          "name": "realwork_read_and_summarize_schema",
+          "ok": true,
+          "ms": 1429,
+          "sample": "We need to summarize the Python module. The content is from a file: /Users/abhijeetmiskin/AppData/Aistudio/integrations/core/schema.py. It's"
+        },
+        {
+          "name": "realwork_web_search_and_synthesize",
+          "ok": true,
+          "ms": 4747,
+          "sample": "We need to write 3 short bullet points about MLX on Apple Silicon based on the search results. The search results are given as a JSON array "
+        },
+        {
+          "name": "realwork_codegen_and_exec_verify",
+          "ok": false,
+          "ms": 1616,
+          "sample": "We need to write a Python function `def is_palindrome(s: str) -> bool:` that returns True if the string s is a palindrome, ignoring case and"
+        },
+        {
+          "name": "realwork_calc_plus_reasoning",
+          "ok": false,
+          "ms": 1,
+          "sample": "calc failed"
+        },
+        {
+          "name": "realwork_fs_list_platform_modules",
+          "ok": true,
+          "ms": 14,
+          "sample": "{'ok': True, 'path': '/Users/abhijeetmiskin/AppData/Ai studio/integrations/platform', 'count': 7, 'entries': [{'name': '__pycache__', 'type'"
+        },
+        {
+          "name": "realwork_smart_router_3_intents",
+          "ok": true,
+          "ms": 2,
+          "sample": "routed=['qwen3.8-9b-distill', 'qwen3.8-9b-distill', 'qwen3.8-9b-distill']"
+        }
+      ],
+      "infra_failures": [
+        "[RealWork] realwork_codegen_and_exec_verify: We need to write a Python function `def is_palindrome(s: str) -> bool:` that returns True if the string s is a palindrome, ignoring case and",
+        "[RealWork] realwork_calc_plus_reasoning: calc failed"
+      ],
+      "model_phrasing_notes": [
+        "conv12_convert_turn2: HTTP 200 fin=stop got='We have 3000 meters from previous step. Since 1 meter = 100 centimeters, mult",
+        "conv18_tls_turn1: HTTP 200 fin=stop got='By default, **HTTPS** uses the same port as its underlying HTTP service. \n\n- ",
+        "conv33_unicode_turn1: HTTP 200 fin=length got='\"Good morning\" in Hindi, written in Devanagari script, is:\n\n**\u0938\u0941\u092c\u0939 \u0915\u093e \u0938\u094d\u0935\u093e\u0917"
+      ],
+      "api_log_lines": 0,
+      "memory_free_pct": 56,
+      "memory_pressure": "green"
+    },
+    {
+      "round": 4,
+      "elapsed_s": 125.21,
+      "tasks": 154,
+      "infra_passed": 152,
+      "strict_passed": 150,
+      "by_suite": {
+        "SuiteA_API": "25/25",
+        "SuiteB_Tools": "30/30",
+        "SuiteC_Warmup": "1/1",
+        "SuiteC_Conv": "70/72",
+        "SuiteD_ToolLoop": "8/8",
+        "SuiteE_Burst": "12/12"
+      },
+      "real_work": "4/6",
+      "real_work_details": [
+        {
+          "name": "realwork_read_and_summarize_schema",
+          "ok": true,
+          "ms": 1301,
+          "sample": "We need to summarize the Python module. The content is from a file: /Users/abhijeetmiskin/AppData/Aistudio/integrations/core/schema.py. It c"
+        },
+        {
+          "name": "realwork_web_search_and_synthesize",
+          "ok": true,
+          "ms": 4004,
+          "sample": "We need to write 3 short bullet points about MLX on Apple Silicon, based on the search results. The search results are given as a JSON array"
+        },
+        {
+          "name": "realwork_codegen_and_exec_verify",
+          "ok": false,
+          "ms": 1528,
+          "sample": "We need to write a Python function `def is_palindrome(s: str) -> bool:` that returns True if the string s is a palindrome ignoring case and "
+        },
+        {
+          "name": "realwork_calc_plus_reasoning",
+          "ok": false,
+          "ms": 1,
+          "sample": "calc failed"
+        },
+        {
+          "name": "realwork_fs_list_platform_modules",
+          "ok": true,
+          "ms": 6,
+          "sample": "{'ok': True, 'path': '/Users/abhijeetmiskin/AppData/Ai studio/integrations/platform', 'count': 7, 'entries': [{'name': '__pycache__', 'type'"
+        },
+        {
+          "name": "realwork_smart_router_3_intents",
+          "ok": true,
+          "ms": 2,
+          "sample": "routed=['qwen3.8-9b-distill', 'qwen3.8-9b-distill', 'qwen3.8-9b-distill']"
+        }
+      ],
+      "infra_failures": [
+        "[RealWork] realwork_codegen_and_exec_verify: We need to write a Python function `def is_palindrome(s: str) -> bool:` that returns True if the string s is a palindrome ignoring case and ",
+        "[RealWork] realwork_calc_plus_reasoning: calc failed"
+      ],
+      "model_phrasing_notes": [
+        "conv17_cache_turn2: HTTP 200 fin=length got='One common alternative to **LRU** is the **FIFO** (First-In-First-Out) or *",
+        "conv33_unicode_turn1: HTTP 200 fin=length got='\"Good morning\" in Hindi, written in Devanagari script, is:\n\n**\u0938\u0941\u092c\u0939 \u0915\u093e \u0938\u094d\u0935\u093e\u0917"
+      ],
+      "api_log_lines": 0,
+      "memory_free_pct": 53,
+      "memory_pressure": "green"
+    },
+    {
+      "round": 5,
+      "elapsed_s": 122.4,
+      "tasks": 154,
+      "infra_passed": 150,
+      "strict_passed": 148,
+      "by_suite": {
+        "SuiteA_API": "25/25",
+        "SuiteB_Tools": "30/30",
+        "SuiteC_Warmup": "1/1",
+        "SuiteC_Conv": "70/72",
+        "SuiteD_ToolLoop": "7/8",
+        "SuiteE_Burst": "12/12"
+      },
+      "real_work": "3/6",
+      "real_work_details": [
+        {
+          "name": "realwork_read_and_summarize_schema",
+          "ok": true,
+          "ms": 1305,
+          "sample": "We need to summarize the Python module. The provided code is a file content with a shebang and docstring. Let's read it carefully:\n\n```pytho"
+        },
+        {
+          "name": "realwork_web_search_and_synthesize",
+          "ok": false,
+          "ms": 2496,
+          "sample": "web_search failed"
+        },
+        {
+          "name": "realwork_codegen_and_exec_verify",
+          "ok": false,
+          "ms": 1885,
+          "sample": "We need to write a Python function `def is_palindrome(s: str) -> bool:` that returns True if the string s is a palindrome after ignoring cas"
+        },
+        {
+          "name": "realwork_calc_plus_reasoning",
+          "ok": false,
+          "ms": 1,
+          "sample": "calc failed"
+        },
+        {
+          "name": "realwork_fs_list_platform_modules",
+          "ok": true,
+          "ms": 6,
+          "sample": "{'ok': True, 'path': '/Users/abhijeetmiskin/AppData/Ai studio/integrations/platform', 'count': 7, 'entries': [{'name': '__pycache__', 'type'"
+        },
+        {
+          "name": "realwork_smart_router_3_intents",
+          "ok": true,
+          "ms": 2,
+          "sample": "routed=['qwen3.8-9b-distill', 'qwen3.8-9b-distill', 'qwen3.8-9b-distill']"
+        }
+      ],
+      "infra_failures": [
+        "[SuiteD_ToolLoop] deep_research_swiftui: ok1=True wok=False ok2=True err=Keyless DuckDuckGo HTML search returned 0 results (likely rate-limit",
+        "[RealWork] realwork_web_search_and_synthesize: web_search failed",
+        "[RealWork] realwork_codegen_and_exec_verify: We need to write a Python function `def is_palindrome(s: str) -> bool:` that returns True if the string s is a palindrome after ignoring cas",
+        "[RealWork] realwork_calc_plus_reasoning: calc failed"
+      ],
+      "model_phrasing_notes": [
+        "conv13_prime_turn1: HTTP 200 fin=length got='No, 29 is not a prime number because it can be expressed as the product of ",
+        "conv33_unicode_turn1: HTTP 200 fin=length got='\"Good morning\" in Hindi, written in Devanagari script, is:\n\n**\u0938\u0939\u094d\u092f \u0938\u0902\u0927\u094d\u092f\u093e**"
+      ],
+      "api_log_lines": 0,
+      "memory_free_pct": 51,
+      "memory_pressure": "green"
+    }
+  ]
+}

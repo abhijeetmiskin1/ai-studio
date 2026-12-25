@@ -25,10 +25,8 @@ struct ColabSessionsEnvelope: Decodable { let ok: Bool; let sessions: [String]?;
 /// accelerators, Drive mounts and arbitrary shell execution are refused.
 actor ColabClient {
     static let shared = ColabClient()
-    private let cli = URL(fileURLWithPath: NSHomeDirectory())
-        .appendingPathComponent("AppData/Ai studio/candidate/environments/colab/bin/colab")
-    private let root = URL(fileURLWithPath: NSHomeDirectory())
-        .appendingPathComponent("AppData/Ai studio/candidate/colab")
+    private let cli = StudioPaths.environmentsRoot.appendingPathComponent("colab/bin/colab")
+    private let root = StudioPaths.dataRoot.appendingPathComponent("colab")
     private let config = URL(fileURLWithPath: NSHomeDirectory())
         .appendingPathComponent(".config/colab-cli/sessions.json")
     private let accelerators = ["cpu", "T4"]

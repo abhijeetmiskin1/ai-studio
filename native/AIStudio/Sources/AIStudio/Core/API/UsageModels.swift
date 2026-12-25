@@ -285,4 +285,131 @@ extension APIClient {
         _ = try await send(base.appendingPathComponent("api/clients/\(id)/revoke"),
                            method: "POST", body: Data("{}".utf8))
     }
+
+    func createPairing(deviceName: String, platform: String, appName: String, scopes: [String], rateLimitRpm: Int = 60) async throws -> DevicePairingCreated {
+        let body: [String: JSONValue] = [
+            "device_name": .string(deviceName),
+            "platform": .string(platform),
+            "app_name": .string(appName),
+            "scopes": .array(scopes.map { .string($0) }),
+            "rate_limit_rpm": .number(Double(rateLimitRpm)),
+        ]
+        let data = try JSONEncoder().encode(body)
+        return try await decode(DevicePairingCreated.self,
+                                send(base.appendingPathComponent("api/v1/pairing/create"), method: "POST", body: data))
+    }
+
+    func rotateClientToken(id: String) async throws -> RotatedClientToken {
+        return try await decode(RotatedClientToken.self,
+                                send(base.appendingPathComponent("api/v1/devices/\(id)/rotate"), method: "POST", body: Data("{}".utf8)))
+    }
+
+    func requestLogs(status: String? = nil, limit: Int = 30) async throws -> [RequestAttributionLog] {
+        var q: [String: String] = ["limit": String(limit)]
+        if let status, !status.isEmpty, status != "all" {
+            q["status"] = status
+        }
+        let env: RequestLogsEnvelope = try await decode(RequestLogsEnvelope.self,
+                                                        send(usageURL("api/v1/requests", q)))
+        return env.requests ?? []
+    }
+
+    func switchModel(id: String, context: Int = 32_768, force: Bool = false) async throws -> ModelSwitchResponse {
+        let encoded = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id
+        let body: [String: JSONValue] = [
+            "context": .number(Double(context)),
+            "force": .bool(force),
+        ]
+        let data = try JSONEncoder().encode(body)
+        return try await decode(
+            ModelSwitchResponse.self,
+            send(base.appendingPathComponent("api/v1/models/\(encoded)/switch"), method: "POST", body: data)
+        )
+    }
+}
+
+struct ModelSwitchResponse: Codable, Sendable {
+    var ok: Bool?
+    var action: String?
+    var targetModel: String?
+    var loadJobId: String?
+    var error: String?
+    enum CodingKeys: String, CodingKey {
+        case ok, action, error
+        case targetModel = "target_model"
+        case loadJobId = "load_job_id"
+    }
+}
+
+struct RequestAttributionLog: Codable, Sendable, Identifiable {
+    var requestId: String
+    var clientId: String?
+    var clientName: String?
+    var deviceId: String?
+    var appName: String?
+    var platform: String?
+    var method: String?
+    var endpoint: String?
+    var selectedModel: String?
+    var requestedModel: String?
+    var provider: String?
+    var taskType: String?
+    var jobId: String?
+    var statusCode: Int?
+    var status: String?
+    var execMs: Int?
+    var errorCode: String?
+    var startedAt: String?
+    var id: String { requestId }
+
+    enum CodingKeys: String, CodingKey {
+        case method, endpoint, provider, status, platform
+        case requestId = "request_id"
+        case clientId = "client_id"
+        case clientName = "client_name"
+        case deviceId = "device_id"
+        case appName = "app_name"
+        case selectedModel = "selected_model"
+        case requestedModel = "requested_model"
+        case taskType = "task_type"
+        case jobId = "job_id"
+        case statusCode = "status_code"
+        case execMs = "exec_ms"
+        case errorCode = "error_code"
+        case startedAt = "started_at"
+    }
+}
+
+struct RequestLogsEnvelope: Codable, Sendable {
+    var ok: Bool?
+    var requests: [RequestAttributionLog]?
+    var total: Int?
+}
+
+struct DevicePairingCreated: Codable, Sendable {
+    var ok: Bool?
+    var pairingId: String?
+    var pairingCode: String?
+    var deviceName: String?
+    var platform: String?
+    var appName: String?
+    var scopes: String?
+    var expiresAt: String?
+    enum CodingKeys: String, CodingKey {
+        case ok, platform, scopes
+        case pairingId = "pairing_id", pairingCode = "pairing_code"
+        case deviceName = "device_name", appName = "app_name", expiresAt = "expires_at"
+    }
+}
+
+struct RotatedClientToken: Codable, Sendable {
+    var ok: Bool?
+    var clientId: String?
+    var credentialId: String?
+    var token: String?
+    var rotatedAt: String?
+    enum CodingKeys: String, CodingKey {
+        case ok, token
+        case clientId = "client_id", credentialId = "credential_id", rotatedAt = "rotated_at"
+    }
 }

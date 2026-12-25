@@ -1,0 +1,8 @@
+=== 1. LIVE LM STUDIO STREAMING COMPLETION ===
+STREAMING (holo2-4b): chunks=21 text='\n\nOne, Two, Three.\n\nHere is the count from 1 to 3 separated by spaces: "One'
+
+=== 2. LIVE REAL MCP SERVERS THROUGH TOOLGATEWAY (ISOLATED TEMP DB) ===
+DDG LIVE SYNC: {'ok': False, 'server_id': 'duckduckgo-mcp', 'health_status': 'offline', 'error': 'MCP stdio server timed out after 30.0s'}
+PARALLEL LIVE SYNC: {'ok': True, 'server_id': 'parallel-search', 'protocol_version': '2025-11-25', 'health_status': 'healthy', 'tools_count': 3, 'resources_count': 0, 'prompts_count': 0, 'duration_ms': 1975}
+PARALLEL TOOLS: ['send_feedback', 'web_fetch', 'web_search']
+COLAB LIVE SYNC: {'ok': True, 'server_id': 'mcp-colab', 'protocol_version': '2025-11-25', 'health_status': 'healthy', 'tools_count': 1, 'resources_count': 0, 'prompts_count': 0, 'duration_ms': 1082}

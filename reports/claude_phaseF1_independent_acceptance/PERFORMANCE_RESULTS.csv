@@ -1,0 +1,11 @@
+metric,phase_f_reported_ms,phase_f1_reproduced_ms,threshold_ms,status
+test_phase_e1_intent_routing_suite,1086,1176,10000,VERIFIED
+test_phase_e_mcp_architecture_suite,1483,1597,10000,VERIFIED
+test_phase_d_security_redteam_suite,138,141,5000,VERIFIED
+calc_cases_41_json,455,586,5000,VERIFIED
+native_swift_unit_tests_24,284,343,5000,VERIFIED
+concurrent_pipe_drain_128kb_stderr,N/A,15.9,1000,VERIFIED
+sequential_pipe_128kb_stderr_deadlock,N/A,1003.5 (killed),N/A,REPRODUCED_DEFECT
+interactive_gui_startup,N/A,N/A,N/A,BLOCKED
+lm_studio_inference,N/A,N/A,N/A,BLOCKED
+playwright_chromium_launch,N/A,N/A,N/A,BLOCKED

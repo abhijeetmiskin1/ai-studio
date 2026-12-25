@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Local RAG: ingestion, chunking, embeddings, hybrid retrieval.
+"""Local RAG: ingestion, chunking, embeddings, hybrid BM25+Vector RRF retrieval, and evaluation.
 
 Runs under the dedicated venv (pypdf available for PDFs). No subprocesses.
-Embeddings come from the local LM Studio server over a fixed loopback socket.
+Embeddings come from the local LM Studio server over a fixed loopback socket,
+with automatic offline SQLite FTS5 BM25 fallback when embeddings are unavailable.
 Data lives in the studio SQLite database (documents, chunks, FTS5 index).
 
 Usage:
   rag.py ingest --path FILE --collection NAME
-  rag.py query  --text TEXT --collection NAME --k 5
+  rag.py query  --text TEXT --collection NAME --k 5 [--mode hybrid|keyword|vector]
+  rag.py answer --text TEXT --collection NAME --k 5 --model MODEL
+  rag.py eval   --dataset FILE --collection NAME --k 5 [--mode hybrid|keyword|vector]
   rag.py list
   rag.py remove --id N
 """
@@ -17,9 +20,12 @@ import http.client
 import json
 import math
 import os
+import re
 import sqlite3
+import statistics
 import struct
 import sys
+import time
 from datetime import datetime, timezone
 
 _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -30,6 +36,7 @@ HOME = os.path.expanduser("~")
 EMBED_MODEL = "text-embedding-nomic-embed-text-v1.5"
 _BIN_MAGIC = b"F32\x00"
 EMBED_BATCH = 32
+RRF_K = 60
 DENY_NAMES = (".ssh", ".aws", ".gnupg", ".netrc", ".password-store",
               "Library/Keychains", "Library/Cookies", "Library/Messages",
               "Library/Safari", "Library/Application Support/Google/Chrome")
@@ -44,9 +51,23 @@ def utc():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+class _ClosingConnection(sqlite3.Connection):
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        try:
+            return super().__exit__(exc_type, exc_val, exc_tb)
+        finally:
+            try:
+                self.close()
+            except Exception:
+                pass
+
+
 def conn():
-    c = sqlite3.connect(DB, timeout=15)
+    c = sqlite3.connect(DB, timeout=15, factory=_ClosingConnection)
     c.row_factory = sqlite3.Row
+    c.execute("PRAGMA busy_timeout=15000")
+    c.execute("PRAGMA journal_mode=WAL")
+    c.execute("PRAGMA synchronous=NORMAL")
     return c
 
 
@@ -118,14 +139,16 @@ def extract_text(real, raw):
 
 
 def chunk_text(text):
-    text = " ".join(text.split())
-    if not text:
+    lines = [re.sub(r"[ \t]+", " ", ln).strip() for ln in text.splitlines()]
+    normalized = "\n".join(lines)
+    normalized = re.sub(r"\n{3,}", "\n\n", normalized).strip()
+    if not normalized:
         return []
     out = []
     i = 0
-    while i < len(text):
-        out.append(text[i:i + CHUNK])
-        if i + CHUNK >= len(text):
+    while i < len(normalized):
+        out.append(normalized[i:i + CHUNK])
+        if i + CHUNK >= len(normalized):
             break
         i += CHUNK - OVERLAP
     return out
@@ -133,11 +156,16 @@ def chunk_text(text):
 
 def embed(texts):
     payload = json.dumps({"model": EMBED_MODEL, "input": texts})
-    conn_http = http.client.HTTPConnection("127.0.0.1", 1234, timeout=120)
-    conn_http.request("POST", "/v1/embeddings", body=payload,
-                      headers={"Content-Type": "application/json"})
-    body = conn_http.getresponse().read()
-    conn_http.close()
+    conn_http = http.client.HTTPConnection("127.0.0.1", 1234, timeout=15)
+    try:
+        conn_http.request("POST", "/v1/embeddings", body=payload,
+                          headers={"Content-Type": "application/json"})
+        resp = conn_http.getresponse()
+        body = resp.read()
+        if resp.status >= 400:
+            raise RuntimeError(f"embeddings HTTP {resp.status}: {body[:200].decode('utf-8', 'replace')}")
+    finally:
+        conn_http.close()
     data = json.loads(body)
     return [d["embedding"] for d in data["data"]]
 
@@ -147,6 +175,8 @@ def pack(vec):
 
 
 def unpack(blob):
+    if not blob:
+        return None
     if isinstance(blob, (bytes, bytearray, memoryview)) and bytes(blob[:4]) == _BIN_MAGIC:
         arr = array.array("f")
         arr.frombytes(blob[4:])
@@ -157,13 +187,38 @@ def unpack(blob):
 
 
 def cosine(a, b):
+    if not a or not b:
+        return 0.0
     dot = math.fsum(x * y for x, y in zip(a, b))
     na = math.sqrt(math.fsum(x * x for x in a))
     nb = math.sqrt(math.fsum(y * y for y in b))
     return dot / (na * nb) if na and nb else 0.0
 
 
-def cmd_ingest(path, collection):
+def _fts_bm25_ranks(c, text, allowed_ids):
+    """Return {chunk_id: (rank_1based, bm25_raw)} using SQLite FTS5 BM25."""
+    tokens = [t for t in "".join(ch if ch.isalnum() else " " for ch in text).split() if len(t) > 1]
+    if not tokens:
+        return {}
+    match = " OR ".join('"%s"' % t.replace('"', "") for t in tokens[:12])
+    ranked = {}
+    try:
+        rows = c.execute(
+            "SELECT rowid, bm25(chunks_fts) AS score FROM chunks_fts WHERE chunks_fts MATCH ? ORDER BY score ASC LIMIT 120",
+            (match,),
+        ).fetchall()
+        rank = 1
+        for r in rows:
+            rid = r["rowid"]
+            if rid in allowed_ids:
+                ranked[rid] = (rank, float(r["score"]))
+                rank += 1
+    except Exception:
+        pass
+    return ranked
+
+
+def cmd_ingest(path, collection, allow_offline=True):
     real = safe_path(path)
     raw = read_bytes(real)
     text = extract_text(real, raw)
@@ -186,24 +241,43 @@ def cmd_ingest(path, collection):
         "INSERT INTO documents(collection,path,sha256,size,nchunks,added_at) VALUES(?,?,?,?,?,?)",
         (collection, real, digest, len(raw), len(chunks), utc()))
     doc_id = cur.lastrowid
+    embedded = True
     for start in range(0, len(chunks), EMBED_BATCH):
         batch = chunks[start:start + EMBED_BATCH]
-        vecs = embed(batch)
+        vecs = None
+        try:
+            vecs = embed(batch)
+        except Exception:
+            if not allow_offline:
+                c.rollback()
+                c.close()
+                raise
+            embedded = False
+            vecs = [None] * len(batch)
         for offset, (piece, vec) in enumerate(zip(batch, vecs)):
+            blob = pack(vec) if vec is not None else None
             cur2 = c.execute(
                 "INSERT INTO chunks(doc_id,ordinal,text,emb) VALUES(?,?,?,?)",
-                (doc_id, start + offset, piece, pack(vec)))
+                (doc_id, start + offset, piece, blob))
             c.execute("INSERT INTO chunks_fts(rowid,text) VALUES(?,?)",
                       (cur2.lastrowid, piece))
     c.commit()
     c.close()
-    print(json.dumps({"ok": True, "doc_id": doc_id, "path": real,
-                      "chunks": len(chunks), "collection": collection}))
+    print(json.dumps({
+        "ok": True, "doc_id": doc_id, "path": real,
+        "chunks": len(chunks), "collection": collection,
+        "index_mode": "hybrid_vector_fts5" if embedded else "fts5_bm25_only",
+    }))
     return 0
 
 
-def retrieve(text, collection, k):
-    """Return scored rows for a query (shared by query and answer)."""
+def retrieve(text, collection, k, mode="hybrid", rrf_k=RRF_K):
+    """Unified hybrid retrieval: SQLite FTS5 BM25 + dense cosine fused via RRF (k=60).
+
+    Automatically falls back to FTS5 BM25 if LM Studio embeddings are unavailable.
+    Returns (hits, effective_mode) where each hit is a dict with score, semantic,
+    bm25_rank, vec_rank, keyword, row.
+    """
     c = conn()
     init_db(c)
     rows = c.execute(
@@ -211,39 +285,89 @@ def retrieve(text, collection, k):
         (collection,)).fetchall()
     if not rows:
         c.close()
-        return []
-    qvec = embed([text])[0]
-    tokens = [t for t in "".join(ch if ch.isalnum() else " " for ch in text).split() if len(t) > 2]
-    kw_ids = set()
-    if tokens:
-        match = " OR ".join('"%s"' % t for t in tokens[:8])
-        try:
-            for r in c.execute("SELECT rowid FROM chunks_fts WHERE chunks_fts MATCH ? LIMIT 50", (match,)):
-                kw_ids.add(r["rowid"])
-        except Exception:
-            pass
+        return [], "empty"
+
+    allowed_ids = {r["id"] for r in rows}
+    bm25_map = _fts_bm25_ranks(c, text, allowed_ids) if mode in ("hybrid", "keyword") else {}
+
+    qvec = None
+    if mode in ("hybrid", "vector"):
+        has_vecs = any(r["emb"] is not None for r in rows)
+        if has_vecs:
+            try:
+                qvec = embed([text])[0]
+            except Exception:
+                qvec = None
+
+    effective_mode = mode
+    if mode == "hybrid" and qvec is None:
+        effective_mode = "bm25_fallback"
+    elif mode == "hybrid" and qvec is not None:
+        effective_mode = "hybrid_rrf"
+    elif mode == "vector" and qvec is None:
+        effective_mode = "bm25_fallback"
+        if not bm25_map:
+            bm25_map = _fts_bm25_ranks(c, text, allowed_ids)
+
+    vec_sims = {}
+    vec_ranks = {}
+    if qvec is not None:
+        sim_pairs = []
+        for r in rows:
+            sim = cosine(qvec, unpack(r["emb"])) if r["emb"] is not None else 0.0
+            vec_sims[r["id"]] = sim
+            sim_pairs.append((sim, r["id"]))
+        sim_pairs.sort(key=lambda x: -x[0])
+        for idx, (_, rid) in enumerate(sim_pairs, start=1):
+            vec_ranks[rid] = idx
+
     scored = []
     for r in rows:
-        sim = cosine(qvec, unpack(r["emb"]))
-        bonus = 0.15 if r["id"] in kw_ids else 0.0
-        scored.append((sim + bonus, sim, r))
-    scored.sort(key=lambda x: -x[0])
+        rid = r["id"]
+        sim = vec_sims.get(rid, 0.0)
+        vr = vec_ranks.get(rid)
+        br_tuple = bm25_map.get(rid)
+        br = br_tuple[0] if br_tuple else None
+
+        if effective_mode == "hybrid_rrf":
+            score = (1.0 / (rrf_k + vr) if vr else 0.0) + (1.0 / (rrf_k + br) if br else 0.0)
+        elif effective_mode == "vector":
+            score = sim
+        else:
+            if br is None:
+                continue
+            score = 1.0 / (rrf_k + br)
+
+        scored.append({
+            "score": score,
+            "semantic": sim,
+            "vec_rank": vr,
+            "bm25_rank": br,
+            "keyword": br is not None,
+            "row": r,
+        })
+
+    scored.sort(key=lambda x: (-x["score"], -(x["semantic"])))
     c.close()
-    return scored[:max(1, min(k, 20))]
+    return scored[:max(1, min(k, 20))], effective_mode
 
 
 def cmd_answer(text, collection, k, model):
-    hits = retrieve(text, collection, k)
+    hits, eff_mode = retrieve(text, collection, k)
     if not hits:
         print(json.dumps({"ok": True, "answer": "NOT_FOUND", "grounded": False,
-                          "citations": [], "note": "empty collection"}))
+                          "citations": [], "retrieval_mode": eff_mode, "note": "empty collection"}))
         return 0
     blocks = []
     citations = []
-    for n, (total, sim, r) in enumerate(hits, start=1):
+    for n, h in enumerate(hits, start=1):
+        r = h["row"]
         blocks.append("[%d] %s (chunk %d):\n%s" % (n, r["path"], r["ordinal"], r["text"]))
-        citations.append({"n": n, "path": r["path"], "ordinal": r["ordinal"],
-                          "score": round(total, 4), "snippet": r["text"][:200]})
+        citations.append({
+            "n": n, "path": r["path"], "ordinal": r["ordinal"],
+            "score": round(h["score"], 5), "semantic": round(h["semantic"], 4),
+            "bm25_rank": h["bm25_rank"], "snippet": r["text"][:200],
+        })
     context = "\n\n".join(blocks)
     messages = [
         {"role": "system", "content":
@@ -255,18 +379,30 @@ def cmd_answer(text, collection, k, model):
     payload = json.dumps({"model": model, "messages": messages, "max_tokens": 400,
                           "temperature": 0, "reasoning_effort": "none"})
     conn_http = http.client.HTTPConnection("127.0.0.1", 1234, timeout=300)
-    conn_http.request("POST", "/v1/chat/completions", body=payload,
-                      headers={"Content-Type": "application/json"})
-    body = conn_http.getresponse().read()
-    conn_http.close()
     try:
-        answer = json.loads(body)["choices"][0]["message"]["content"].strip()
+        conn_http.request("POST", "/v1/chat/completions", body=payload,
+                          headers={"Content-Type": "application/json"})
+        resp = conn_http.getresponse()
+        body = resp.read()
+        status = resp.status
+    finally:
+        conn_http.close()
+    try:
+        parsed = json.loads(body)
+    except Exception as exc:
+        print(json.dumps({"ok": False, "error": f"invalid JSON from model server (HTTP {status}): {exc}", "model": model}))
+        return 1
+    if status >= 400 or "error" in parsed:
+        err = parsed.get("error")
+        msg = err.get("message") if isinstance(err, dict) else (err or f"HTTP {status}")
+        print(json.dumps({"ok": False, "error": str(msg), "model": model}))
+        return 1
+    try:
+        answer = parsed["choices"][0]["message"]["content"].strip()
     except Exception:
         answer = ""
-    used = []
-    invalid = []
-    import re as _re
-    for m in _re.findall(r"\[(\d+)\]", answer):
+    used, invalid = [], []
+    for m in re.findall(r"\[(\d+)\]", answer):
         idx = int(m)
         if 1 <= idx <= len(citations):
             if idx not in used:
@@ -274,54 +410,83 @@ def cmd_answer(text, collection, k, model):
         elif idx not in invalid:
             invalid.append(idx)
     grounded = bool(answer) and not answer.startswith("NOT_FOUND") and bool(used)
-    print(json.dumps({"ok": True, "answer": answer, "grounded": grounded,
-                      "cited": bool(used),
-                      "invalid_citations": invalid,
-                      "missing_evidence": not grounded,
-                      "citations": [c for c in citations if c["n"] in used],
-                      "retrieved": len(citations), "model": model}, indent=2))
+    print(json.dumps({
+        "ok": True, "answer": answer, "grounded": grounded,
+        "cited": bool(used), "invalid_citations": invalid,
+        "missing_evidence": not grounded,
+        "retrieval_mode": eff_mode,
+        "citations": [c for c in citations if c["n"] in used],
+        "retrieved": len(citations), "model": model,
+    }, indent=2))
     return 0
 
 
-def cmd_query(text, collection, k):
-    c = conn()
-    init_db(c)
-    rows = c.execute(
-        "SELECT c.id, c.ordinal, c.text, c.emb, d.path FROM chunks c JOIN documents d ON d.id=c.doc_id WHERE d.collection=?",
-        (collection,)).fetchall()
-    if not rows:
-        print(json.dumps({"ok": True, "results": [], "note": "empty collection"}))
-        c.close()
+def cmd_query(text, collection, k, mode="hybrid"):
+    hits, eff_mode = retrieve(text, collection, k, mode=mode)
+    if not hits:
+        print(json.dumps({"ok": True, "collection": collection, "query": text,
+                          "retrieval_mode": eff_mode, "results": [], "note": "no matches"}))
         return 0
-    qvec = embed([text])[0]
-    # keyword set from the query (safe: bound parameter)
-    tokens = [t for t in "".join(ch if ch.isalnum() else " " for ch in text).split() if len(t) > 2]
-    kw_ids = set()
-    if tokens:
-        match = " OR ".join('"%s"' % t for t in tokens[:8])
-        try:
-            for r in c.execute("SELECT rowid FROM chunks_fts WHERE chunks_fts MATCH ? LIMIT 50", (match,)):
-                kw_ids.add(r["rowid"])
-        except Exception:
-            pass
-    scored = []
-    for r in rows:
-        sim = cosine(qvec, unpack(r["emb"]))
-        bonus = 0.15 if r["id"] in kw_ids else 0.0
-        scored.append((sim + bonus, sim, r))
-    scored.sort(key=lambda x: -x[0])
     results = []
-    for total, sim, r in scored[:max(1, min(k, 20))]:
+    for h in hits:
+        r = h["row"]
         results.append({
             "path": r["path"], "ordinal": r["ordinal"],
-            "score": round(total, 4), "semantic": round(sim, 4),
-            "keyword": r["id"] in kw_ids,
+            "score": round(h["score"], 5),
+            "semantic": round(h["semantic"], 4),
+            "vec_rank": h["vec_rank"],
+            "bm25_rank": h["bm25_rank"],
+            "keyword": h["keyword"],
             "snippet": r["text"][:320],
             "text": r["text"][:1200],
         })
-    c.close()
-    print(json.dumps({"ok": True, "collection": collection, "query": text,
-                      "results": results}, indent=2))
+    print(json.dumps({
+        "ok": True, "collection": collection, "query": text,
+        "retrieval_mode": eff_mode, "results": results,
+    }, indent=2))
+    return 0
+
+
+def cmd_eval(dataset_path, collection, k=5, mode="hybrid"):
+    """Evaluate Recall@k, MRR, and latency against a known-answer JSON dataset.
+    Dataset format: [{"query": "...", "expected_substring": "..."}, ...]
+    """
+    with open(dataset_path, "r", encoding="utf-8") as f:
+        cases = json.load(f)
+    latencies = []
+    hits_at_k = 0
+    rr_sum = 0.0
+    details = []
+    eff_modes = set()
+    for case in cases:
+        q = case["query"]
+        exp = str(case["expected_substring"]).lower()
+        t0 = time.perf_counter()
+        hits, eff = retrieve(q, collection, k, mode=mode)
+        dt_ms = (time.perf_counter() - t0) * 1000.0
+        latencies.append(dt_ms)
+        eff_modes.add(eff)
+        found_rank = None
+        for idx, h in enumerate(hits, start=1):
+            if exp in h["row"]["text"].lower():
+                found_rank = idx
+                break
+        if found_rank is not None:
+            hits_at_k += 1
+            rr_sum += 1.0 / found_rank
+        details.append({"query": q, "found_rank": found_rank, "latency_ms": round(dt_ms, 3), "mode": eff})
+    n = max(1, len(cases))
+    print(json.dumps({
+        "ok": True,
+        "collection": collection,
+        "requested_mode": mode,
+        "effective_modes": sorted(eff_modes),
+        "cases": len(cases),
+        f"recall_at_{k}": round(hits_at_k / n, 4),
+        "mrr": round(rr_sum / n, 4),
+        "p50_ms": round(statistics.median(latencies), 3) if latencies else 0.0,
+        "details": details,
+    }, indent=2))
     return 0
 
 
@@ -365,11 +530,14 @@ def main():
         return cmd_ingest(arg("--path", required=True), arg("--collection", "default"))
     if cmd == "query":
         return cmd_query(arg("--text", required=True), arg("--collection", "default"),
-                         int(arg("--k", "5")))
+                         int(arg("--k", "5")), arg("--mode", "hybrid"))
     if cmd == "answer":
         return cmd_answer(arg("--text", required=True), arg("--collection", "default"),
                           int(arg("--k", "5")),
                           arg("--model", "qwen3.8-9b-distill"))
+    if cmd == "eval":
+        return cmd_eval(arg("--dataset", required=True), arg("--collection", "default"),
+                        int(arg("--k", "5")), arg("--mode", "hybrid"))
     if cmd == "list":
         return cmd_list()
     if cmd == "remove":

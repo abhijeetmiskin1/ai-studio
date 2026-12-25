@@ -1,0 +1,6 @@
+# Phase F.1 Gateway E2E Results
+
+Independently reproduced via `scripts/run_phase_e_regression.py` (`test_phase_e1_intent_routing.py` `59/59`, `test_phase_e_mcp_architecture.py` `49/49`, `test_phase_d_security_redteam.py` `10/10`):
+
+- **VERIFIED (Offline/Isolated DB)**: Workspace README inspection (`E2E-C3`), permission denial & out-of-scope blocking (`E2E-NEG`, `AUD-02`, `AUD-08`, `RT-03`), unsupported tool (`AUD-05`), cancellation (`AUD-10`, `RT-09`), audit-write failure honesty (`AUD-11`: `audit_recorded=False`, `audit_error` surfaced, deny-by-default intact), and prompt-injection / privilege-escalation defenses (`RT-02`, `RT-05`).
+- **VERIFIED WITH LIMITATIONS (Offline Policy Verified, Live Service Blocked)**: Ordinary conceptual chat (`A`: routes to `[]`, live LM Studio chat `BLOCKED`), natural-language research (`B`: routes to `['news_search', 'web_search']`, `ToolGateway` enforces `PERMISSION_DENIED`, live Brave Search `BLOCKED`), recent news (`C`: routes to `['news_search', 'web_search']`, `ToolGateway` enforces `PERMISSION_DENIED`, live Brave Search `BLOCKED`), model fallback (`H`: offline crash/malformed fallback `VERIFIED` via `RT-09`, live LM Studio disconnect `BLOCKED`).

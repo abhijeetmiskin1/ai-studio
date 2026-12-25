@@ -1,0 +1,2029 @@
+{
+  "cli-ai-studio": {
+    "tools": [
+      {
+        "name": "analyze_image",
+        "description": "Analyse a studio-authorised image or Central Media Library asset with Gemma.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "prompt"
+          ],
+          "properties": {
+            "idempotency_key": {
+              "type": "string",
+              "description": "Optional retry-safe key."
+            },
+            "image": {
+              "type": "string"
+            },
+            "input_asset_id": {
+              "type": "string"
+            },
+            "prompt": {
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "calculate",
+        "description": "Exact deterministic calculation. No language model.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "string",
+              "enum": [
+                "eval",
+                "base",
+                "convert",
+                "stats",
+                "symbolic",
+                "solve",
+                "matrix",
+                "verify"
+              ]
+            },
+            "expr": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            },
+            "from": {
+              "type": "string"
+            },
+            "to": {
+              "type": "string"
+            },
+            "from_base": {
+              "type": "integer"
+            },
+            "to_base": {
+              "type": "integer"
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "metrics": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "action": {
+              "type": "string"
+            },
+            "symbol": {
+              "type": "string"
+            },
+            "a": {
+              "type": "array"
+            },
+            "b": {
+              "type": "array"
+            },
+            "claimed": {
+              "type": "string"
+            },
+            "tolerance": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "cancel_job",
+        "description": "Cancel an active job you own.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "edit_image",
+        "description": "Edit a studio-authorised image or Central Media Library asset with FLUX.2 Klein.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "prompt"
+          ],
+          "properties": {
+            "idempotency_key": {
+              "type": "string",
+              "description": "Optional retry-safe key."
+            },
+            "image": {
+              "type": "string"
+            },
+            "input_asset_id": {
+              "type": "string"
+            },
+            "prompt": {
+              "type": "string"
+            },
+            "steps": {
+              "type": "integer"
+            },
+            "seed": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "export_artifact",
+        "description": "Export a verified artifact into an explicitly authorised export root. Never overwrites without confirmation.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "id",
+            "destination"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "destination": {
+              "type": "string"
+            },
+            "overwrite": {
+              "type": "boolean"
+            },
+            "confirm_overwrite": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "generate_image",
+        "description": "Generate an image with Z-Image Turbo.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "prompt"
+          ],
+          "properties": {
+            "idempotency_key": {
+              "type": "string",
+              "description": "Optional retry-safe key."
+            },
+            "prompt": {
+              "type": "string"
+            },
+            "width": {
+              "type": "integer"
+            },
+            "height": {
+              "type": "integer"
+            },
+            "steps": {
+              "type": "integer"
+            },
+            "seed": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "generate_music",
+        "description": "Generate a short instrumental with ACE-Step.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "caption"
+          ],
+          "properties": {
+            "idempotency_key": {
+              "type": "string",
+              "description": "Optional retry-safe key."
+            },
+            "caption": {
+              "type": "string"
+            },
+            "duration": {
+              "type": "integer"
+            },
+            "steps": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "generate_speech",
+        "description": "Generate speech with Qwen3-TTS or Kokoro.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "idempotency_key": {
+              "type": "string",
+              "description": "Optional retry-safe key."
+            },
+            "text": {
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "voice": {
+              "type": "string"
+            },
+            "lang_code": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "get_artifact",
+        "description": "Get verified artifact metadata for a completed job.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "get_job",
+        "description": "Inspect one job.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "get_model_status",
+        "description": "Loaded and available model state.",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "get_resource_status",
+        "description": "Memory headroom, mode, active jobs, leases and service health.",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "list_assets",
+        "description": "List media assets stored in the Central Media Library.",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {
+            "media_type": {
+              "type": "string"
+            },
+            "visibility": {
+              "type": "string"
+            },
+            "limit": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "list_capabilities",
+        "description": "List verified local capabilities, models, endpoints and scopes.",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "list_devices",
+        "description": "List paired remote/local client devices and their scopes.",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "list_jobs",
+        "description": "List jobs visible to this client.",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "list_providers",
+        "description": "List all model providers with live health and 14-flag capability matrices.",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "list_requests",
+        "description": "List attributed Central API request logs with client, endpoint, status, and latency.",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {
+            "client_id": {
+              "type": "string"
+            },
+            "limit": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "list_unified_models",
+        "description": "List all unified models merged across Studio registry and live LM Studio with capability matrices and lifecycle states.",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {
+            "provider": {
+              "type": "string"
+            },
+            "modality": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            },
+            "refresh": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "load_model",
+        "description": "Queue a model load.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "model"
+          ],
+          "properties": {
+            "model": {
+              "type": "string"
+            },
+            "context": {
+              "type": "integer"
+            },
+            "ttl": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "local_chat",
+        "description": "Queue a local chat completion. Returns a job; use wait_job for the answer.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "prompt"
+          ],
+          "properties": {
+            "prompt": {
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "max_tokens": {
+              "type": "integer"
+            },
+            "reasoning": {
+              "type": "string"
+            },
+            "idempotency_key": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "model_detail",
+        "description": "Inspect full metadata, lifecycle state, active jobs, and provider capabilities for a single model.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "model_id"
+          ],
+          "properties": {
+            "model_id": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "process_audio",
+        "description": "Run one of the verified FFmpeg audio operations.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "idempotency_key": {
+              "type": "string",
+              "description": "Optional retry-safe key."
+            },
+            "op": {
+              "type": "string"
+            },
+            "input": {
+              "type": "string"
+            },
+            "input_asset_id": {
+              "type": "string"
+            },
+            "inputs": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "format": {
+              "type": "string"
+            },
+            "rate": {
+              "type": "integer"
+            },
+            "start": {
+              "type": "number"
+            },
+            "duration": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "route_model",
+        "description": "Recommend the best model for a task/modality given current memory and provider health.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "task"
+          ],
+          "properties": {
+            "task": {
+              "type": "string"
+            },
+            "modality": {
+              "type": "string"
+            },
+            "prefer_loaded": {
+              "type": "boolean"
+            },
+            "max_memory_gb": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "search_knowledge",
+        "description": "Search an authorised local collection with cited passages.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "query"
+          ],
+          "properties": {
+            "query": {
+              "type": "string"
+            },
+            "collection": {
+              "type": "string"
+            },
+            "k": {
+              "type": "integer"
+            },
+            "idempotency_key": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "switch_model",
+        "description": "Safely switch active models (checks unload safety for active jobs unless force=true).",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "target_model"
+          ],
+          "properties": {
+            "target_model": {
+              "type": "string"
+            },
+            "unload_model": {
+              "type": "string"
+            },
+            "force": {
+              "type": "boolean"
+            },
+            "context": {
+              "type": "integer"
+            },
+            "ttl": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "transcribe_audio",
+        "description": "Transcribe studio-authorised audio or Central Media Library asset with Whisper.",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {
+            "idempotency_key": {
+              "type": "string",
+              "description": "Optional retry-safe key."
+            },
+            "audio": {
+              "type": "string"
+            },
+            "input_asset_id": {
+              "type": "string"
+            },
+            "language": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "unload_model",
+        "description": "Safely unload a model via Central Platform v1 (checks active jobs unless force=true).",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "model"
+          ],
+          "properties": {
+            "model": {
+              "type": "string"
+            },
+            "force": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "verify_asset",
+        "description": "Verify on-disk SHA-256 integrity and metadata of a Central Media Library asset.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "asset_id"
+          ],
+          "properties": {
+            "asset_id": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "verify_code",
+        "description": "Generate, statically verify and sandbox-test code.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "task"
+          ],
+          "properties": {
+            "idempotency_key": {
+              "type": "string",
+              "description": "Optional retry-safe key."
+            },
+            "task": {
+              "type": "string"
+            },
+            "tests": {
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "rounds": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "wait_job",
+        "description": "Wait for a job with a bounded timeout; returns the job state.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "timeout": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    ],
+    "resources": [
+      {
+        "uri": "studio://models",
+        "name": "Unified Model Registry",
+        "mimeType": "application/json"
+      },
+      {
+        "uri": "studio://openapi",
+        "name": "AI Studio OpenAPI 3.1 Specification",
+        "mimeType": "application/yaml"
+      },
+      {
+        "uri": "studio://providers",
+        "name": "Model Provider Health & Capabilities",
+        "mimeType": "application/json"
+      },
+      {
+        "uri": "studio://status",
+        "name": "Studio Resource & Service Status",
+        "mimeType": "application/json"
+      }
+    ],
+    "prompts": [
+      {
+        "name": "audit_requests",
+        "description": "Review recent Central API request attribution, latencies, and paired devices."
+      },
+      {
+        "name": "diagnose_studio",
+        "description": "Inspect Studio API health, providers, loaded models, and recent request errors."
+      },
+      {
+        "name": "route_task",
+        "description": "Choose the optimal local model for a specific task and memory budget."
+      }
+    ]
+  },
+  "mcp-colab": {
+    "tools": [],
+    "resources": [],
+    "prompts": []
+  },
+  "mcp-local-studio": {
+    "tools": [
+      {
+        "name": "analyze_image",
+        "description": "Analyse a studio-authorised image or Central Media Library asset with Gemma.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "prompt"
+          ],
+          "properties": {
+            "idempotency_key": {
+              "type": "string",
+              "description": "Optional retry-safe key."
+            },
+            "image": {
+              "type": "string"
+            },
+            "input_asset_id": {
+              "type": "string"
+            },
+            "prompt": {
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "calculate",
+        "description": "Exact deterministic calculation. No language model.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "string",
+              "enum": [
+                "eval",
+                "base",
+                "convert",
+                "stats",
+                "symbolic",
+                "solve",
+                "matrix",
+                "verify"
+              ]
+            },
+            "expr": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            },
+            "from": {
+              "type": "string"
+            },
+            "to": {
+              "type": "string"
+            },
+            "from_base": {
+              "type": "integer"
+            },
+            "to_base": {
+              "type": "integer"
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "metrics": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "action": {
+              "type": "string"
+            },
+            "symbol": {
+              "type": "string"
+            },
+            "a": {
+              "type": "array"
+            },
+            "b": {
+              "type": "array"
+            },
+            "claimed": {
+              "type": "string"
+            },
+            "tolerance": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "cancel_job",
+        "description": "Cancel an active job you own.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "compute_cancel",
+        "description": "Cancel a Compute Fabric job owned by this credential.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "compute_jobs",
+        "description": "List Compute Fabric jobs visible to this credential.",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "compute_providers",
+        "description": "List Compute Fabric providers and nodes. Read-only.",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "compute_quota",
+        "description": "Read Compute Fabric quota records. Provider-described values are unverified.",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "compute_submit",
+        "description": "Submit a typed Compute Fabric job. Remote data requires explicit approval.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "provider_id",
+            "node_id",
+            "capability",
+            "payload"
+          ],
+          "properties": {
+            "provider_id": {
+              "type": "string"
+            },
+            "node_id": {
+              "type": "string"
+            },
+            "capability": {
+              "type": "string"
+            },
+            "payload": {
+              "type": "object"
+            },
+            "execution_policy": {
+              "type": "string"
+            },
+            "privacy": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "edit_image",
+        "description": "Edit a studio-authorised image or Central Media Library asset with FLUX.2 Klein.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "prompt"
+          ],
+          "properties": {
+            "idempotency_key": {
+              "type": "string",
+              "description": "Optional retry-safe key."
+            },
+            "image": {
+              "type": "string"
+            },
+            "input_asset_id": {
+              "type": "string"
+            },
+            "prompt": {
+              "type": "string"
+            },
+            "steps": {
+              "type": "integer"
+            },
+            "seed": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "export_artifact",
+        "description": "Export a verified artifact into an explicitly authorised export root. Never overwrites without confirmation.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "id",
+            "destination"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "destination": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "generate_image",
+        "description": "Generate an image with Z-Image Turbo.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "prompt"
+          ],
+          "properties": {
+            "idempotency_key": {
+              "type": "string",
+              "description": "Optional retry-safe key."
+            },
+            "prompt": {
+              "type": "string"
+            },
+            "width": {
+              "type": "integer"
+            },
+            "height": {
+              "type": "integer"
+            },
+            "steps": {
+              "type": "integer"
+            },
+            "seed": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "generate_music",
+        "description": "Generate a short instrumental with ACE-Step.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "caption"
+          ],
+          "properties": {
+            "idempotency_key": {
+              "type": "string",
+              "description": "Optional retry-safe key."
+            },
+            "caption": {
+              "type": "string"
+            },
+            "duration": {
+              "type": "integer"
+            },
+            "steps": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "generate_speech",
+        "description": "Generate speech with Qwen3-TTS or Kokoro.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "idempotency_key": {
+              "type": "string",
+              "description": "Optional retry-safe key."
+            },
+            "text": {
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "voice": {
+              "type": "string"
+            },
+            "lang_code": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "get_artifact",
+        "description": "Get verified artifact metadata for a completed job.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "get_job",
+        "description": "Inspect one job.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "get_model_status",
+        "description": "Loaded and available model state.",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "get_resource_status",
+        "description": "Memory headroom, mode, active jobs, leases and service health.",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "list_assets",
+        "description": "List media assets stored in the Central Media Library.",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {
+            "media_type": {
+              "type": "string"
+            },
+            "visibility": {
+              "type": "string"
+            },
+            "limit": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "list_capabilities",
+        "description": "List verified local capabilities, models, endpoints and scopes.",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "list_devices",
+        "description": "List paired remote/local client devices and their scopes.",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "list_jobs",
+        "description": "List jobs visible to this client.",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "list_providers",
+        "description": "List all model providers (LM Studio, Studio Local, MLX, Compute Fabric) with live health and 14-flag capability matrices.",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "list_requests",
+        "description": "List attributed Central API request logs with client, endpoint, status, and latency.",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {
+            "client_id": {
+              "type": "string"
+            },
+            "limit": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "list_unified_models",
+        "description": "List all unified models merged across Studio registry and live LM Studio with capability matrices and lifecycle states.",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {
+            "provider": {
+              "type": "string"
+            },
+            "modality": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            },
+            "refresh": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "load_model",
+        "description": "Queue a model load.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "model"
+          ],
+          "properties": {
+            "model": {
+              "type": "string"
+            },
+            "context": {
+              "type": "integer"
+            },
+            "ttl": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "local_chat",
+        "description": "Queue a local chat completion. Returns a job; use wait_job for the answer.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "prompt"
+          ],
+          "properties": {
+            "prompt": {
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "max_tokens": {
+              "type": "integer"
+            },
+            "reasoning": {
+              "type": "string"
+            },
+            "idempotency_key": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "model_detail",
+        "description": "Inspect full metadata, lifecycle state, active jobs, and provider capabilities for a single model.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "model_id"
+          ],
+          "properties": {
+            "model_id": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "process_audio",
+        "description": "Run one of the verified FFmpeg audio operations.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "idempotency_key": {
+              "type": "string",
+              "description": "Optional retry-safe key."
+            },
+            "op": {
+              "type": "string"
+            },
+            "input": {
+              "type": "string"
+            },
+            "input_asset_id": {
+              "type": "string"
+            },
+            "inputs": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "format": {
+              "type": "string"
+            },
+            "rate": {
+              "type": "integer"
+            },
+            "start": {
+              "type": "number"
+            },
+            "duration": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "route_model",
+        "description": "Recommend the best model for a task/modality given current memory and provider health.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "task"
+          ],
+          "properties": {
+            "task": {
+              "type": "string"
+            },
+            "modality": {
+              "type": "string"
+            },
+            "prefer_loaded": {
+              "type": "boolean"
+            },
+            "max_memory_gb": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "search_knowledge",
+        "description": "Search an authorised local collection with cited passages.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "query"
+          ],
+          "properties": {
+            "query": {
+              "type": "string"
+            },
+            "collection": {
+              "type": "string"
+            },
+            "k": {
+              "type": "integer"
+            },
+            "idempotency_key": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "switch_model",
+        "description": "Safely switch active models (checks unload safety for active jobs unless force=true).",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "target_model"
+          ],
+          "properties": {
+            "target_model": {
+              "type": "string"
+            },
+            "unload_model": {
+              "type": "string"
+            },
+            "force": {
+              "type": "boolean"
+            },
+            "context": {
+              "type": "integer"
+            },
+            "ttl": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "transcribe_audio",
+        "description": "Transcribe studio-authorised audio or Central Media Library asset with Whisper.",
+        "inputSchema": {
+          "type": "object",
+          "required": [],
+          "properties": {
+            "idempotency_key": {
+              "type": "string",
+              "description": "Optional retry-safe key."
+            },
+            "audio": {
+              "type": "string"
+            },
+            "input_asset_id": {
+              "type": "string"
+            },
+            "language": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "unload_model",
+        "description": "Safely unload a model via Central Platform v1 (checks active jobs unless force=true).",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "model"
+          ],
+          "properties": {
+            "model": {
+              "type": "string"
+            },
+            "force": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "verify_asset",
+        "description": "Verify on-disk SHA-256 integrity and metadata of a Central Media Library asset.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "asset_id"
+          ],
+          "properties": {
+            "asset_id": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "verify_code",
+        "description": "Generate, statically verify and sandbox-test code.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "task"
+          ],
+          "properties": {
+            "idempotency_key": {
+              "type": "string",
+              "description": "Optional retry-safe key."
+            },
+            "task": {
+              "type": "string"
+            },
+            "tests": {
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "rounds": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "wait_job",
+        "description": "Wait for a job with a bounded timeout; returns the job state.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "timeout": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    ],
+    "resources": [
+      {
+        "uri": "studio://models",
+        "name": "Unified Model Registry",
+        "mimeType": "application/json"
+      },
+      {
+        "uri": "studio://openapi",
+        "name": "AI Studio OpenAPI 3.1 Specification",
+        "mimeType": "application/yaml"
+      },
+      {
+        "uri": "studio://providers",
+        "name": "Model Provider Health & Capabilities",
+        "mimeType": "application/json"
+      },
+      {
+        "uri": "studio://status",
+        "name": "Studio Resource & Service Status",
+        "mimeType": "application/json"
+      }
+    ],
+    "prompts": [
+      {
+        "name": "audit_requests",
+        "description": "Review recent Central API request attribution, latencies, and paired devices."
+      },
+      {
+        "name": "diagnose_studio",
+        "description": "Inspect Studio API health, providers, loaded models, and recent request errors."
+      },
+      {
+        "name": "route_task",
+        "description": "Choose the optimal local model for a specific task and memory budget."
+      }
+    ]
+  },
+  "mcp-shuttrr": {
+    "tools": [
+      {
+        "name": "cancel_request",
+        "description": "Cancel a request (a running one stops at its next check).",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "The request id (from submit_request or list_requests)."
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "download_model",
+        "description": "Start downloading a model (often tens of GB). Only with the person's yes: pass confirm=true after they agreed.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "model": {
+              "type": "string",
+              "description": "A model id from list_models. Each quant (8-bit, 4-bit...) of a model is its own id; the `group` field ties them together."
+            },
+            "confirm": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "model",
+            "confirm"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "estimate_request",
+        "description": "How long a request would take and how much memory it needs on this Mac, and whether it fits now.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "model": {
+              "type": "string",
+              "description": "A model id from list_models. Each quant (8-bit, 4-bit...) of a model is its own id; the `group` field ties them together."
+            },
+            "width": {
+              "type": "integer"
+            },
+            "height": {
+              "type": "integer"
+            },
+            "frames": {
+              "type": "integer"
+            },
+            "steps": {
+              "type": "integer"
+            },
+            "params": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "model"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "get_memory",
+        "description": "This Mac's memory now and what Shuttrr holds; with model (and size) also whether that request fits.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "model": {
+              "type": "string"
+            },
+            "width": {
+              "type": "integer"
+            },
+            "height": {
+              "type": "integer"
+            },
+            "frames": {
+              "type": "integer"
+            },
+            "steps": {
+              "type": "integer"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "get_model_options",
+        "description": "What a model accepts on this Mac: sizes, frames, steps, limits, defaults and model-specific params. Read this before building a request.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "model": {
+              "type": "string",
+              "description": "A model id from list_models. Each quant (8-bit, 4-bit...) of a model is its own id; the `group` field ties them together."
+            }
+          },
+          "required": [
+            "model"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "get_request_log",
+        "description": "What happened to a request, line by line: queued, waiting for memory and why, stages, memory steps, the end and the error detail. Use it when a request failed or seems stuck.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "The request id (from submit_request or list_requests)."
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "get_settings",
+        "description": "Default memory mode (fast, adaptive, low_memory) and efficiency, with the measured memory steps.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "list_catalog",
+        "description": "Models Shuttrr can download, whether each fits this Mac, the recommended quant, sizes and download progress.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "list_models",
+        "description": "Installed models with their state (not_loaded, loading, waiting_for_memory, loaded, in_use), size in memory, kind (video, image, audio) and quant (`group` + `variant_label`).",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "type": "string",
+              "description": "Only these states, comma separated."
+            },
+            "kind": {
+              "type": "string",
+              "description": "Only this kind: video, image, audio."
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "list_requests",
+        "description": "Requests newest first, optionally only some states (queued, waiting_memory, running, done, failed, cancelled).",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "type": "string"
+            },
+            "limit": {
+              "type": "integer"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "load_model",
+        "description": "Load a model into memory now so requests start fast. Refused with the numbers when it does not fit, unless wait=true (then it queues until memory is free).",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "model": {
+              "type": "string",
+              "description": "A model id from list_models. Each quant (8-bit, 4-bit...) of a model is its own id; the `group` field ties them together."
+            },
+            "wait": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "model"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "queue",
+        "description": "Show the queue in run order, or pause, resume or clear it. clear cancels queued requests (only one model's or client's if given); include_running also stops the running one.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "show",
+                "pause",
+                "resume",
+                "clear"
+              ]
+            },
+            "model": {
+              "type": "string"
+            },
+            "client": {
+              "type": "string"
+            },
+            "include_running": {
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "release_memory",
+        "description": "Unload idle model parts Shuttrr keeps warm (all of them, or one key from shuttrr_status).",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "retry_request",
+        "description": "Queue a new request with the same settings as an earlier one, with `changes` applied (e.g. {\"seed\": 7} or {\"prompt\": \"...\"}; seed, prompt, size and steps are top-level fields, not params; params and inputs merge).",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "The request id (from submit_request or list_requests)."
+            },
+            "changes": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "set_request_priority",
+        "description": "Move a queued request up or down: higher priority runs first.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "The request id (from submit_request or list_requests)."
+            },
+            "priority": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id",
+            "priority"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "set_settings",
+        "description": "Change the default memory mode and/or efficiency for every later request. This is the person's setting: change it only when they asked; to change one request, set params.mode on that request instead.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "fast",
+                "adaptive",
+                "low_memory"
+              ]
+            },
+            "efficiency": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "shuttrr_status",
+        "description": "Is Shuttrr running, which version, is the queue paused, what runs now, how much memory is free and what Shuttrr holds. Call this first.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "submit_request",
+        "description": "Queue a generation (video, image, voice...). Returns the request with its id. Set wait_s to wait for it (up to 50 s); long renders keep going in Shuttrr, follow them with wait_for_request. A retried call with the same idempotency_key returns the same request instead of queueing a second one.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "model": {
+              "type": "string",
+              "description": "A model id from list_models. Each quant (8-bit, 4-bit...) of a model is its own id; the `group` field ties them together."
+            },
+            "prompt": {
+              "type": "string"
+            },
+            "negative_prompt": {
+              "type": "string"
+            },
+            "width": {
+              "type": "integer"
+            },
+            "height": {
+              "type": "integer"
+            },
+            "frames": {
+              "type": "integer"
+            },
+            "duration_s": {
+              "type": "number"
+            },
+            "fps": {
+              "type": "number"
+            },
+            "steps": {
+              "type": "integer"
+            },
+            "guidance": {
+              "type": "number"
+            },
+            "seed": {
+              "type": "integer"
+            },
+            "inputs": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "role -> absolute file path on this Mac: image, audio, video, mask, image_2..."
+            },
+            "output": {
+              "type": "string",
+              "description": "Where to write the result (default: Shuttrr's outputs folder)."
+            },
+            "priority": {
+              "type": "integer",
+              "description": "Higher runs first (default 0)."
+            },
+            "params": {
+              "type": "object",
+              "description": "Model-specific settings (see get_model_options), plus mode (fast | adaptive | low_memory) and efficiency 0..1 for this request only."
+            },
+            "wait_s": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 50.0,
+              "description": "Seconds to wait for the request to finish before answering (0..50). If it is still running, call wait_for_request again."
+            },
+            "idempotency_key": {
+              "type": "string",
+              "description": "Any unique string for this intended request."
+            }
+          },
+          "required": [
+            "model"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "unload_model",
+        "description": "Free a model's memory now. Refused while a request for it runs.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "model": {
+              "type": "string",
+              "description": "A model id from list_models. Each quant (8-bit, 4-bit...) of a model is its own id; the `group` field ties them together."
+            }
+          },
+          "required": [
+            "model"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "wait_for_request",
+        "description": "Wait (up to wait_s, default 50) for a request to finish, then return it: state, progress, stage, eta_s, message and result.output (the file path).",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "The request id (from submit_request or list_requests)."
+            },
+            "wait_s": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 50.0,
+              "description": "Seconds to wait for the request to finish before answering (0..50). If it is still running, call wait_for_request again."
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        }
+      }
+    ],
+    "resources": [],
+    "prompts": []
+  }
+}

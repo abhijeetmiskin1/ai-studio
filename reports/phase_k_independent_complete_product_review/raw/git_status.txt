@@ -1,0 +1,109 @@
+ M .gitignore
+ M candidate/config/mcp_servers.json
+ M candidate/reports/MODEL_REGISTRY.local.json
+ M docs/qa/GEMINI_AI_STUDIO_ENGINEERING_ACCEPTANCE.md
+ M docs/qa/gemini-remediation-evidence/BUILD_AND_SIGNATURE_MANIFEST.txt
+ M integrations/core/schema.py
+ M integrations/mcp/candidate/studio_mcp.py
+ M integrations/mcp/hub.py
+ M integrations/mcp/mcp-config.json
+ M integrations/mcp/studio_mcp.py
+ M integrations/nextgen_cli.py
+ M integrations/observability/telemetry.py
+ M integrations/vantage/vantage_adapter.py
+ M native/AIStudio/Packaging/Info.plist
+ M native/AIStudio/Sources/AIStudio/App/AIStudioApp.swift
+ M native/AIStudio/Sources/AIStudio/App/ContentView.swift
+ M native/AIStudio/Sources/AIStudio/Core/API/UsageModels.swift
+ M native/AIStudio/Sources/AIStudio/Core/ColabMCPClient.swift
+ M native/AIStudio/Sources/AIStudio/Core/KaggleClient.swift
+ M native/AIStudio/Sources/AIStudio/Core/MCPRegistry.swift
+ M native/AIStudio/Sources/AIStudio/Core/MCPToolBridge.swift
+ M native/AIStudio/Sources/AIStudio/Core/NextGenClient.swift
+ M native/AIStudio/Sources/AIStudio/Core/RemediationUnitTests.swift
+ M native/AIStudio/Sources/AIStudio/DesignSystem/VisualsAndBots.swift
+ M native/AIStudio/Sources/AIStudio/Features/APIServerView.swift
+ M native/AIStudio/Sources/AIStudio/Features/ColabComputeView.swift
+ M native/AIStudio/Sources/AIStudio/Features/LibraryView.swift
+ M native/AIStudio/Sources/AIStudio/Features/LiveModelsView.swift
+ M native/AIStudio/Sources/AIStudio/Features/ManagementViews.swift
+ M native/AIStudio/Sources/AIStudio/Features/NextGenLabsViews.swift
+ M native/AIStudio/Sources/AIStudio/Features/PerformanceView.swift
+ M native/AIStudio/Sources/AIStudio/Features/VoiceAndAudioViews.swift
+ M scripts/ai-studio
+ M scripts/gateway.py
+ M scripts/job-worker
+ M scripts/studio-lib.sh
+ M scripts/studio_api.py
+ M scripts/studio_schema_canonical.sql
+ M tests/acceptance_v3.sh
+ M tests/acceptance_v4.sh
+ M tests/test_qa_remediation.py
+?? AGENTS.md
+?? CLAUDE.md
+?? GEMINI.md
+?? candidate/config/mcp_remote_servers.json
+?? candidate/kaggle/jobs/aistudio-gpusmoke-0f96ecbc/
+?? candidate/kaggle/jobs/aistudio-unslothsmoke-0eb8239f/
+?? candidate/kaggle/jobs/aistudio-unslothsmoke-808789cf/
+?? docs/api/
+?? docs/design/
+?? docs/engineering/
+?? docs/integrations/
+?? docs/learning/
+?? docs/media/
+?? docs/models/
+?? docs/product/
+?? docs/qa/AI_STUDIO_CENTRAL_PLATFORM_REGRESSION.md
+?? docs/qa/AI_STUDIO_COMPLETE_REGRESSION_REPORT.md
+?? docs/qa/AI_STUDIO_DEEP_ENGINEERING_REPORT.md
+?? docs/qa/AI_STUDIO_QA_EVIDENCE_20261208_225356/
+?? docs/qa/ai-studio-production-recovery-20261210-120000/
+?? docs/qa/owner-mac-independent-acceptance-20261210-122011/
+?? docs/release/
+?? docs/security/
+?? integrations/agent/
+?? integrations/mcp/servers/
+?? integrations/mcp/shuttrr_mcp.py
+?? integrations/platform/
+?? integrations/plugins/
+?? native/AIStudio/Sources/AIStudio/Core/KeychainStore.swift
+?? native/AIStudio/Sources/AIStudio/Core/PluginModels.swift
+?? native/AIStudio/Sources/AIStudio/Features/PluginMarketplaceView.swift
+?? native/AIStudio/build/AppIcon-1024.png
+?? native/AIStudio/build/AppIcon.iconset/
+?? reports/abc_plugin_agent_ecosystem/
+?? reports/ai_studio_complete_product_acceptance/
+?? reports/claude_mcp_independent_qa/
+?? reports/claude_phaseE_independent_acceptance/
+?? reports/claude_phaseF1_independent_acceptance/
+?? reports/claude_phase_g_mcp_usefulness_audit/
+?? reports/evals/
+?? reports/mcp_phase3_acceptance/
+?? reports/mcp_phase3_claude_qa/
+?? reports/mcp_phase4_final_acceptance/
+?? reports/mlflow_bundles/
+?? reports/phase2_acceptance/
+?? reports/phase_d_acceptance/
+?? reports/phase_e1_intent_routing/
+?? reports/phase_e_mcp_architecture/
+?? reports/phase_f2_subprocess_hardening/
+?? reports/phase_f_host_acceptance/
+?? reports/phase_g1_mcp_gateway_remediation/
+?? reports/phase_g2_live_host_acceptance/
+?? reports/phase_g3_security_remediation/
+?? reports/phase_k_independent_complete_product_review/
+?? scripts/job-worker.bak-20261209-holo2
+?? scripts/run_phase_e_regression.py
+?? tests/test_abc_plugin_agent_ecosystem.py
+?? tests/test_central_platform.py
+?? tests/test_mcp_connectivity.py
+?? tests/test_mcp_phase3.py
+?? tests/test_mcp_phase4.py
+?? tests/test_phase2_platform.py
+?? tests/test_phase_d_security_redteam.py
+?? tests/test_phase_e1_intent_routing.py
+?? tests/test_phase_e_mcp_architecture.py
+?? tests/test_phase_g1_mcp_gateway.py
+?? tests/test_phase_g3_security_remediation.py
+?? tests/test_production_recovery.py

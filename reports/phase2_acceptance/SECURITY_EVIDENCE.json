@@ -1,0 +1,83 @@
+{
+  "phase": "phase2_security_and_integrity_evidence",
+  "generated_at": "2026-12-09T14:40:00Z",
+  "candidate_binary_sha256": "6c6ae910a1a66b2859915e10060b85b132e37a4fb2a23fc2c1f4f2bf6597f03c",
+  "codesign_status": "valid on disk; satisfies its Designated Requirement",
+  "canonical_db_preserved": {
+    "path": "registry/studio.db",
+    "user_version": 0,
+    "integrity_check": "ok",
+    "mutated": false
+  },
+  "protected_reports_preserved": {
+    "reports/evals": 12,
+    "reports/mlflow_bundles": 6
+  },
+  "controls": [
+    {
+      "control": "Unauthenticated access blocked (401)",
+      "status": "VERIFIED",
+      "evidence": "test_central_platform.py (35/35)"
+    },
+    {
+      "control": "One-time pairing code expiry and single-use replay rejection (401)",
+      "status": "VERIFIED",
+      "evidence": "test_central_platform.py"
+    },
+    {
+      "control": "Token rotation invalidates old token immediately; revocation blocks client",
+      "status": "VERIFIED",
+      "evidence": "test_central_platform.py"
+    },
+    {
+      "control": "Anti-spoofing: X-Studio-Client ignored for scoped tokens; verified client_id/device_id logged",
+      "status": "VERIFIED",
+      "evidence": "test_central_platform.py & test_phase2_platform.py"
+    },
+    {
+      "control": "Per-client RPM rate limiting returns 429 + Retry-After and records RATE_LIMITED in request_logs",
+      "status": "VERIFIED",
+      "evidence": "test_phase2_platform.py::test_09_rate_limit_429_logged_in_request_logs"
+    },
+    {
+      "control": "Safe-unload enforcement blocks unload/switch with 409 ACTIVE_WORKLOAD_CONFLICT when leases/jobs exist unless force=true",
+      "status": "VERIFIED",
+      "evidence": "test_phase2_platform.py::test_04 & test_05"
+    },
+    {
+      "control": "MIME + magic-byte validation across PNG, JPEG, GIF, WebP, WAV, MP3, FLAC, OGG, MP4, MOV, WebM, PDF",
+      "status": "VERIFIED",
+      "evidence": "test_phase2_platform.py::test_06"
+    },
+    {
+      "control": "Symlink escape rejection (403 SYMLINK_BLOCKED) and on-disk tamper detection (409 sha256_mismatch) and missing-file handling (410 ASSET_MISSING)",
+      "status": "VERIFIED",
+      "evidence": "test_phase2_platform.py::test_07"
+    },
+    {
+      "control": "Cross-client asset isolation on metadata, streaming, deletion, and input_asset_id job bridge",
+      "status": "VERIFIED",
+      "evidence": "test_phase2_platform.py::test_08"
+    },
+    {
+      "control": "Zero secret/token leakage in request_logs and API responses",
+      "status": "VERIFIED",
+      "evidence": "test_phase2_platform.py::test_08"
+    },
+    {
+      "control": "Concurrent multi-client upload/routing stress (16 parallel threads, zero SQLite lock failures)",
+      "status": "VERIFIED",
+      "evidence": "test_phase2_platform.py::test_10"
+    },
+    {
+      "control": "Live localhost TCP socket binding (Group 2) and LAN/Tailscale remote device access (Group 3)",
+      "status": "BLOCKED",
+      "reason": "Sandbox restricts local TCP bind (PermissionError: Operation not permitted) and tailscale CLI/physical second device are outside sandbox; exact owner commands provided in AI_STUDIO_OWNER_ACCEPTANCE.md."
+    },
+    {
+      "control": "Live WindowServer GUI screenshot capture",
+      "status": "BLOCKED",
+      "reason": "Sandbox blocks WindowServer/System Events (osascript error -10827); manual visual checklist provided in AI_STUDIO_OWNER_ACCEPTANCE.md."
+    }
+  ]
+}

@@ -1,0 +1,693 @@
+{
+  "sqlite_tables": [
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "agent_tool_executions",
+      "rows": 30,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "api_clients",
+      "rows": 1,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "approvals",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "chunks",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "chunks_fts",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "chunks_fts_config",
+      "rows": 1,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "chunks_fts_content",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "chunks_fts_data",
+      "rows": 2,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "chunks_fts_docsize",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "chunks_fts_idx",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "client_devices",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "comfy_engines",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "comfy_jobs",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "comfy_templates",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "dataset_splits",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "datasets",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "device_pairings",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "documents",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "eval_results",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "eval_runs",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "events",
+      "rows": 529,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "experiments",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "gw_lock",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "gw_output",
+      "rows": 93,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "jobs",
+      "rows": 163,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "mcp_audit_log",
+      "rows": 14,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "mcp_capabilities",
+      "rows": 63,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "mcp_policies",
+      "rows": 5,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "mcp_servers",
+      "rows": 12,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "media_assets",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "model_leases",
+      "rows": 151,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "model_usage",
+      "rows": 4,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "models",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "otel_export_queue",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "otel_spans",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "otel_traces",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "request_logs",
+      "rows": 3253,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "studio_plugin_credentials",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "studio_plugin_install_history",
+      "rows": 9,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "studio_plugin_permissions",
+      "rows": 10,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "studio_plugins",
+      "rows": 8,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "training_artifacts",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "training_metrics",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "training_runs",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/studio.db",
+      "table": "usage_events",
+      "rows": 150,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "candidate/registry/compute.db",
+      "table": "compute_jobs",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "delete"
+    },
+    {
+      "db": "candidate/registry/compute.db",
+      "table": "compute_nodes_custom",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "delete"
+    },
+    {
+      "db": "candidate/registry/compute.db",
+      "table": "compute_nodes_registered",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "delete"
+    },
+    {
+      "db": "candidate/registry/compute.db",
+      "table": "compute_providers_custom",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "delete"
+    },
+    {
+      "db": "candidate/registry/compute.db",
+      "table": "compute_quota",
+      "rows": 1,
+      "integrity": "ok",
+      "journal_mode": "delete"
+    },
+    {
+      "db": "candidate/registry/compute.db",
+      "table": "compute_reservations",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "delete"
+    },
+    {
+      "db": "candidate/registry/compute.db",
+      "table": "compute_usage",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "delete"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "agent_tool_executions",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "api_clients",
+      "rows": 8,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "approvals",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "chunks",
+      "rows": 6,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "chunks_fts",
+      "rows": 6,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "chunks_fts_config",
+      "rows": 1,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "chunks_fts_content",
+      "rows": 6,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "chunks_fts_data",
+      "rows": 4,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "chunks_fts_docsize",
+      "rows": 6,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "chunks_fts_idx",
+      "rows": 2,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "client_devices",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "comfy_engines",
+      "rows": 1,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "comfy_jobs",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "comfy_templates",
+      "rows": 4,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "dataset_splits",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "datasets",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "device_pairings",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "documents",
+      "rows": 1,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "eval_results",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "eval_runs",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "events",
+      "rows": 1290,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "experiments",
+      "rows": 1,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "gw_lock",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "gw_output",
+      "rows": 51,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "jobs",
+      "rows": 337,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "mcp_audit_log",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "mcp_capabilities",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "mcp_policies",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "mcp_servers",
+      "rows": 14,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "media_assets",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "model_leases",
+      "rows": 101,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "model_usage",
+      "rows": 12,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "models",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "otel_export_queue",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "otel_spans",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "otel_traces",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "request_logs",
+      "rows": 863,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "studio_plugin_credentials",
+      "rows": 0,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "studio_plugin_install_history",
+      "rows": 15,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "studio_plugin_permissions",
+      "rows": 13,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "studio_plugins",
+      "rows": 11,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "training_artifacts",
+      "rows": 13,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "training_metrics",
+      "rows": 29,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "training_runs",
+      "rows": 3,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    },
+    {
+      "db": "registry/studio.db",
+      "table": "usage_events",
+      "rows": 198,
+      "integrity": "ok",
+      "journal_mode": "wal"
+    }
+  ],
+  "gateway_health": null,
+  "mcp_servers": [],
+  "gw_/health": {
+    "status": null,
+    "error": "<urlopen error [Errno 1] Operation not permitted>"
+  },
+  "gw_/v1/models": {
+    "status": null,
+    "error": "<urlopen error [Errno 1] Operation not permitted>"
+  }
+}

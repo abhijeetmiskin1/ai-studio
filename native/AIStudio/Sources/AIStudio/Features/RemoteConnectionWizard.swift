@@ -101,8 +101,7 @@ struct RemoteConnectionWizard: View {
     }
 
     private var workerBase64: String {
-        let path = URL(fileURLWithPath: NSHomeDirectory())
-            .appendingPathComponent("AppData/Ai studio/remote/notebook/worker.py")
+        let path = StudioPaths.resourcesRoot.appendingPathComponent("remote/notebook/worker.py")
         guard let data = try? Data(contentsOf: path) else { return "" }
         return data.base64EncodedString()
     }

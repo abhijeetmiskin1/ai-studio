@@ -1,0 +1,40 @@
+pwd: /Users/abhijeetmiskin/AppData/Ai studio
+toplevel: /Users/abhijeetmiskin/AppData/Ai studio
+branch: main
+HEAD: 738b4c2022148ca92fd1e40c22c08185bf328cf9
+commit 738b4c2022148ca92fd1e40c22c08185bf328cf9
+Author:     Abhijeet Miskin <abhijeetmiskin@local>
+AuthorDate: Tue Dec 8 20:06:17 2026 +0530
+Commit:     Abhijeet Miskin <abhijeetmiskin@local>
+CommitDate: Tue Dec 8 20:06:17 2026 +0530
+
+    Add native Evaluation Run Inspector with per-sample pass/fail, OTel trace IDs, and report JSON reveal
+
+--- git status --short
+ M candidate/reports/MODEL_REGISTRY.local.json
+ M native/AIStudio/Sources/AIStudio/Features/APIServerView.swift
+ M native/AIStudio/Sources/AIStudio/Features/ManagementViews.swift
+ M tests/acceptance_v3.sh
+ M tests/acceptance_v4.sh
+?? candidate/kaggle/jobs/aistudio-gpusmoke-0f96ecbc/
+?? candidate/kaggle/jobs/aistudio-unslothsmoke-0eb8239f/
+?? candidate/kaggle/jobs/aistudio-unslothsmoke-808789cf/
+?? native/AIStudio/build/AppIcon-1024.png
+?? native/AIStudio/build/AppIcon.iconset/
+?? reports/evals/
+?? reports/mlflow_bundles/
+
+--- git diff --stat
+ candidate/reports/MODEL_REGISTRY.local.json        |  6 ++--
+ .../Sources/AIStudio/Features/APIServerView.swift  | 16 +++++-----
+ .../AIStudio/Features/ManagementViews.swift        | 36 +++++++++-------------
+ tests/acceptance_v3.sh                             |  4 +--
+ tests/acceptance_v4.sh                             | 14 ++++-----
+ 5 files changed, 34 insertions(+), 42 deletions(-)
+
+--- git diff --name-only
+candidate/reports/MODEL_REGISTRY.local.json
+native/AIStudio/Sources/AIStudio/Features/APIServerView.swift
+native/AIStudio/Sources/AIStudio/Features/ManagementViews.swift
+tests/acceptance_v3.sh
+tests/acceptance_v4.sh

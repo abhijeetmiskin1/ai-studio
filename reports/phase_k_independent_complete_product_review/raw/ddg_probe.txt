@@ -1,0 +1,10 @@
+db /var/folders/d5/ntnmmx2d13qfwk5xk4f7bnd40000gn/T/pk_ddg_rep1wly5/t.db
+register: {'id': 'pk-duckduckgo', 'name': 'DuckDuckGo PK probe', 'transport': 'stdio', 'protocol_version': None, 'command_json': '["/opt/homebrew/bin/uvx", "duckduckgo-mcp-server"]', 'env_keys_json': '[]', 'working_dir': None, 'endpoint_url': None, 'auth_mode': 'none', 'trust_tier': 'community', 'approved': 1
+sync (0.5s): {"ok": false, "server_id": "pk-duckduckgo", "health_status": "offline", "error": "MCP handshake failed: {'code': -32022, 'message': 'connection is serving the 2026-07-28 protocol; the initialize handshake is not accepted', 'data': {'supported': ['2026-07-28'], 'requested': '2025-11-25'}}"}
+seed: [{'id': 'mcp-local-studio', 'name': 'local-ai-studio', 'transport': 'stdio', 'protocol_version': None, 'command_json': '["/usr/bin/python3", "-I", "/Users/abhijeetmiskin/AppData/Ai studio/integrations/mcp/candidate/studio_mcp.py"]', 'env_keys_json': '["AI_STUDIO_MCP_TOKEN", "AI_STUDIO_COMPUTE_TOKEN", "AI_STUDIO_PORT"]', 'working_dir': '/Users/abhijeetmiskin/AppData/Ai studio', 'endpoint_url': None, 'auth_mode': 'none', 'trust_tier': 'builtin', 'approved': 1, 'enabled': 1, 'timeout_ms': 30000, 'h
+srv mcp-colab colab-mcp en 1 ap 1
+ sync mcp-colab (0.8s): {"ok": true, "server_id": "mcp-colab", "protocol_version": "2025-11-25", "health_status": "healthy", "tools_count": 1, "resources_count": 0, "prompts_count": 0, "duration_ms": 837}
+srv mcp-local-studio local-ai-studio en 1 ap 1
+ sync mcp-local-studio (0.1s): {"ok": true, "server_id": "mcp-local-studio", "protocol_version": "2026-07-28", "health_status": "healthy", "tools_count": 17, "resources_count": 4, "prompts_count": 3, "duration_ms": 126}
+srv mcp-shuttrr shuttrr en 1 ap 1
+ sync mcp-shuttrr (0.2s): {"ok": true, "server_id": "mcp-shuttrr", "protocol_version": "2025-06-18", "health_status": "healthy", "tools_count": 20, "resources_count": 0, "prompts_count": 0, "duration_ms": 157}

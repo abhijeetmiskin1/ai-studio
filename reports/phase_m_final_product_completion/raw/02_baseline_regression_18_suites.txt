@@ -1,0 +1,24 @@
+NATIVE CANDIDATE: /Users/abhijeetmiskin/AppData/Ai studio/native/AIStudio/build/AI Studio 1.7.0.app/Contents/MacOS/AIStudio (sha256=d7879ff1649ecb4370636f5934ad1780d5ac113a46294208999b19a434b8fd94)
+PROTECTED DBS BEFORE: canonical=9734a3411333a6cffc9038c19bc55c8ec8df7cd1836f9954a086c1330a3b6dca candidate=89a2318c76452be80e1d743f163f3dd96623b2b05604aa06985c6b5501238362
+VERIFIED   | test_phase_l_release_blockers.py       |  29 pass,  0 fail | rc=0 | VERIFIED_TEXT     |   543 ms
+FAILED     | test_phase_g3_security_remediation.py  |  10 pass,  1 fail | rc=1 | VERIFIED_TEXT     |  6863 ms
+VERIFIED   | test_phase_g1_mcp_gateway.py           |  14 pass,  0 fail | rc=0 | VERIFIED_TEXT     |  2245 ms
+VERIFIED   | test_phase_e1_intent_routing.py        |  59 pass,  0 fail | rc=0 | VERIFIED_TEXT     |   682 ms
+VERIFIED   | test_phase_e_mcp_architecture.py       |  49 pass,  0 fail | rc=0 | VERIFIED_TEXT     |  1272 ms
+VERIFIED   | test_phase_d_security_redteam.py       |  10 pass,  0 fail | rc=0 | VERIFIED_TEXT     |   143 ms
+VERIFIED   | test_abc_plugin_agent_ecosystem.py     |  19 pass,  0 fail | rc=0 | VERIFIED_TEXT     |   518 ms
+VERIFIED   | test_mcp_phase3.py                     |  20 pass,  0 fail | rc=0 | VERIFIED_TEXT     | 12331 ms
+VERIFIED   | test_mcp_phase4.py                     |  12 pass,  0 fail | rc=0 | VERIFIED_TEXT     |  4081 ms
+VERIFIED   | test_mcp_connectivity.py               |  12 pass,  0 fail | rc=0 | VERIFIED_TEXT     |   561 ms
+VERIFIED   | test_central_platform.py               |  35 pass,  0 fail | rc=0 | VERIFIED_TEXT     |   640 ms
+VERIFIED   | test_nextgen_integrations.py           |  30 pass,  0 fail | rc=0 | VERIFIED_TEXT     |  1764 ms
+VERIFIED   | test_phase2_platform.py                |  11 pass,  0 fail | rc=0 | VERIFIED_UNITTEST |   599 ms
+VERIFIED   | test_production_recovery.py            |  28 pass,  0 fail | rc=0 | VERIFIED_TEXT     |   597 ms
+VERIFIED   | test_qa_remediation.py                 |  13 pass,  0 fail | rc=0 | VERIFIED_TEXT     |  1637 ms
+VERIFIED   | test_kaggle_gpu_pipeline.py            |  11 pass,  0 fail | rc=0 | VERIFIED_TEXT     |   118 ms
+VERIFIED   | calc_cases.py                          |  41 pass,  0 fail | rc=0 | VERIFIED_JSON     |   456 ms
+VERIFIED   | AIStudio --unit-tests (1.7.0 app)      |  46 pass,  0 fail | rc=0 | VERIFIED_TEXT     | 12273 ms
+PROTECTED DBS AFTER:  canonical=9734a3411333a6cffc9038c19bc55c8ec8df7cd1836f9954a086c1330a3b6dca candidate=89a2318c76452be80e1d743f163f3dd96623b2b05604aa06985c6b5501238362
+DB_PRESERVED: True
+
+AGGREGATE ACROSS 18 SUITES: 449 passed, 1 failed

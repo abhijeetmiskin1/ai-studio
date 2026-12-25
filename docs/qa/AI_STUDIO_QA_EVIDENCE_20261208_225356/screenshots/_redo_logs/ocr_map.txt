@@ -1,0 +1,256 @@
+===FILE coord-A-243===
+0.167 0.488 0.571 0.141	Observability Lab (Local Only
+0.169 0.375 0.829 0.088	OpenTelemetry GenAl local trace ledger with opt-in Langfuse v4
+0.849 0.037 0.149 0.062	OTEL SPANS
+0.029 0.006 0.191 0.050	PRIVACY MODE
+0.440 0.006 0.207 0.050	TRACES STORED
+===FILE coord-A-270===
+0.169 0.506 0.336 0.119	Evaluation Lab
+0.540 0.538 0.078 0.062	0 runs
+0.167 0.369 0.831 0.094	Inspect Al & Promptfoo benchmarks bound directly to MODEL_F
+0.029 0.038 0.238 0.062	REGISTRY MODELS
+0.438 0.006 0.193 0.050	INSPECT AI CLI
+0.849 0.006 0.149 0.050	PROMPTFO(
+===FILE coord-A-298===
+0.173 0.481 0.364 0.138	Compute Fabric
+0.573 0.517 0.138 0.073	6 providers
+0.173 0.360 0.825 0.098	Local & authorized remote execution through one loopback serı
+0.171 0.273 0.109 0.086	(:17810)
+===FILE coord-A-325===
+0.169 0.475 0.353 0.144	Training Studio
+0.553 0.519 0.178 0.069	MLX LM Ready
+0.173 0.356 0.820 0.088	Dataset validation, SHA-256 hashing & declarative MLX LORA /
+0.033 0.044 0.344 0.062	MLX FINE-TUNING PIPELINE
+===FILE coord-A-352===
+0.166 0.459 0.754 0.206	Experiments, Unsloth & Comfyul
+0.951 0.537 0.047 0.062	3 ru
+0.169 0.369 0.829 0.094	MLflow lifecycle tracking, Kaggle T4 Unsloth VRAM guardrails &
+0.042 0.012 0.613 0.070	Uneloth Kagale TA Pre-l aunch Validator
+===FILE coord-A-379===
+0.169 0.513 0.276 0.113	Dataset Lab
+0.480 0.536 0.127 0.066	0 datasets
+0.169 0.375 0.829 0.100	Hugging Face Hub zero-download previews & local JSONL/CSV/
+0.036 0.006 0.462 0.062	Inspect Huaaina Face Dataset
+===FILE coord-A-406===
+0.173 0.500 0.378 0.125	Workflow Studio
+0.586 0.513 0.105 0.069	5 stages
+0.171 0.372 0.825 0.082	Declarative multi-stage Al pipeline contracts from research to e
+0.031 0.044 0.520 0.062	END-TO-END STAGE DEPENDENCY GRAPH
+===FILE coord-A-433===
+0.171 0.468 0.586 0.199	Performance & Telemetry
+0.789 0.522 0.085 0.068	GREEN
+0.171 0.359 0.825 0.094	Live memory pressure probe, swap telemetry & local runtime he
+0.033 0.025 0.062 0.056	FREE
+0.544 0.025 0.144 0.056	ADMISSION
+===FILE coord-A-460===
+===FILE coord-A-487===
+0.170 0.461 0.650 0.203	API Server & Scoped Clients
+0.851 0.525 0.133 0.062	API :17802
+0.173 0.344 0.825 0.116	Loopback-only REST, OpenAl streaming gateway & SHA-256 sc
+0.031 0.031 0.504 0.062	ZERO-TRUST LOOPBACK REQUEST GATE
+===FILE coord-A-514===
+0.170 0.461 0.650 0.203	API Server & Scoped Clients
+0.851 0.525 0.133 0.062	API :17802
+0.173 0.344 0.825 0.116	Loopback-only REST, OpenAl streaming gateway & SHA-256 sc
+0.031 0.031 0.504 0.062	ZERO-TRUST LOOPBACK REQUEST GATE
+===FILE coord-A-538===
+0.170 0.461 0.650 0.203	API Server & Scoped Clients
+0.851 0.525 0.133 0.062	API :17802
+0.173 0.344 0.825 0.116	Loopback-only REST, OpenAl streaming gateway & SHA-256 sc
+0.031 0.031 0.504 0.062	ZERO-TRUST LOOPBACK REQUEST GATE
+===FILE coord-A-566===
+0.170 0.461 0.650 0.197	API Server & Scoped Clients
+0.851 0.525 0.133 0.062	API :17802
+0.173 0.344 0.825 0.116	Loopback-only REST, OpenAl streaming gateway & SHA-256 sc
+0.029 0.047 0.508 0.058	ZERO-TRUST LOOPBACK REOUEST GATE
+===FILE coord-A-593===
+0.170 0.461 0.650 0.197	API Server & Scoped Clients
+0.851 0.525 0.133 0.062	API :17802
+0.173 0.349 0.825 0.111	Loopback-only REST, OpenAl streaming gateway & SHA-256 sc
+0.029 0.047 0.508 0.058	ZERO-TRUST LOOPBACK REOUEST GATE
+===FILE coord-A-620===
+0.170 0.461 0.650 0.197	API Server & Scoped Clients
+0.851 0.525 0.133 0.062	API :17802
+0.173 0.344 0.825 0.116	Loopback-only REST, OpenAl streaming gateway & SHA-256 sc
+0.029 0.047 0.508 0.058	ZERO-TRUST LOOPBACK REOUEST GATE
+===FILE coord-A-647===
+0.168 0.461 0.652 0.197	API Server & Scoped Clients
+0.851 0.525 0.133 0.062	API :17802
+0.173 0.344 0.825 0.116	Loopback-only REST, OpenAl streaming gateway & SHA-256 sc
+0.029 0.047 0.508 0.058	ZERO-TRUST LOOPBACK REOUEST GATE
+===FILE coord-A-675===
+0.170 0.461 0.650 0.203	API Server & Scoped Clients
+0.851 0.525 0.133 0.062	API :17802
+0.173 0.340 0.825 0.130	Loopback-only REST, OpenAl streaming gateway & SHA-256 sc
+0.031 0.031 0.504 0.062	ZERO-TRUST LOOPBACK REQUEST GATE
+===FILE coord-A-703===
+0.168 0.461 0.652 0.203	API Server & Scoped Clients
+0.851 0.525 0.133 0.062	API :17802
+0.173 0.344 0.825 0.116	Loopback-only REST, OpenAl streaming gateway & SHA-256 sc
+0.031 0.031 0.504 0.062	ZERO-TRUST LOOPBACK REQUEST GATE
+===FILE coord-A-730===
+0.170 0.461 0.650 0.197	API Server & Scoped Clients
+0.851 0.525 0.133 0.062	API :17802
+0.173 0.344 0.825 0.116	Loopback-only REST, OpenAl streaming gateway & SHA-256 sc
+0.031 0.031 0.504 0.062	ZERO-TRUST LOOPBACK REQUEST GATE
+===FILE coord-A-757===
+0.170 0.461 0.650 0.197	API Server & Scoped Clients
+0.851 0.525 0.133 0.062	API :17802
+0.173 0.344 0.825 0.116	Loopback-only REST, OpenAl streaming gateway & SHA-256 sc
+0.031 0.031 0.504 0.062	ZERO-TRUST LOOPBACK REQUEST GATE
+===FILE coord-A-784===
+0.170 0.461 0.650 0.197	API Server & Scoped Clients
+0.851 0.525 0.133 0.062	API :17802
+0.173 0.344 0.825 0.116	Loopback-only REST, OpenAl streaming gateway & SHA-256 sc
+0.031 0.031 0.504 0.062	ZERO-TRUST LOOPBACK REQUEST GATE
+===FILE coord-A-811===
+0.170 0.461 0.650 0.197	API Server & Scoped Clients
+0.851 0.525 0.133 0.062	API :17802
+0.173 0.344 0.825 0.116	Loopback-only REST, OpenAl streaming gateway & SHA-256 sc
+0.029 0.047 0.508 0.058	ZERO-TRUST LOOPBACK REOUEST GATE
+===FILE coord-A-839===
+0.170 0.461 0.650 0.203	API Server & Scoped Clients
+0.851 0.525 0.133 0.062	API :17802
+0.173 0.340 0.825 0.130	Loopback-only REST, OpenAl streaming gateway & SHA-256 sc
+0.031 0.031 0.504 0.062	ZERO-TRUST LOOPBACK REQUEST GATE
+===FILE coord-B-y220===
+0.169 0.488 0.373 0.144	Usage Analytics
+0.575 0.530 0.147 0.072	36 requests
+0.169 0.360 0.829 0.109	Persistent local ledger • token accounting, latency percentiles &
+0.055 0.067 0.151 0.091	Last 7 days
+0.393 0.081 0.065 0.076	Auto
+===FILE coord-B-y280===
+0.167 0.512 0.454 0.116	Evaluation Lab (0runs
+0.167 0.384 0.829 0.094	Inspect Al & Promptfoo benchmarks bound directly to MODEL_I
+0.029 0.037 0.238 0.056	REGISTRY MODELS
+0.438 0.006 0.193 0.050	INSPECT AI CLI
+0.849 0.006 0.149 0.050	PROMPTFO(
+===FILE coord-B-y340===
+0.169 0.475 0.349 0.144	Training Studio
+0.553 0.519 0.178 0.069	MLX LM Ready
+0.173 0.356 0.820 0.088	Dataset validation, SHA-256 hashing & declarative MLX LORA /
+0.033 0.044 0.344 0.062	MLX FINE-TUNING PIPELINE
+===FILE coord-B-y400===
+0.169 0.513 0.276 0.113	Dataset Lab
+0.480 0.536 0.127 0.066	0 datasets
+0.169 0.375 0.829 0.100	Hugging Face Hub zero-download previews & local JSONL/CSV/
+0.036 0.006 0.462 0.062	Inspect Huaaina Face Dataset
+===FILE coord-B-y460===
+0.171 0.468 0.586 0.199	Performance & Telemetry
+0.789 0.522 0.085 0.068	GREEN
+0.173 0.356 0.824 0.094	Live memory pressure probe, swap telemetry & local runtime he
+0.033 0.025 0.062 0.056	FREE
+0.544 0.025 0.144 0.056	ADMISSION
+===FILE coord-B-y520===
+0.171 0.468 0.586 0.199	Performance & Telemetry
+0.789 0.522 0.085 0.068	GREEN
+0.173 0.356 0.824 0.094	Live memory pressure probe, swap telemetry & local runtime he
+0.033 0.025 0.062 0.056	FREE
+0.544 0.025 0.144 0.056	ADMISSION
+===FILE coord-B-y580===
+0.060 0.444 0.067 0.106	<>
+0.171 0.469 0.691 0.181	Developer & Verified Codegen
+0.896 0.525 0.102 0.063	2 rounds
+0.175 0.384 0.821 0.070	Generate → AST static review → restricted sandbox execution -
+0.031 0.031 0.329 0.062	CODE VERIFICATION LOOP
+===FILE coord-B-y640===
+0.167 0.513 0.296 0.112	Video Studio
+0.493 0.537 0.160 0.062	FastMetal 5B
+0.169 0.381 0.547 0.075	Native local text-to-video on Apple Silicon
+0.038 0.006 0.100 0.062	Model
+===FILE coord-B-y700===
+===FILE coord-B-y760===
+===FILE coord-B-y820===
+===FILE coord-C-y220===
+0.169 0.488 0.373 0.144	Usage Analytics
+0.576 0.531 0.147 0.070	36 requests
+0.169 0.369 0.829 0.094	Persistent local ledger • token accounting, latency percentiles &
+0.056 0.069 0.151 0.088	Last 7 days
+0.393 0.081 0.064 0.075	Auto
+===FILE coord-C-y280===
+0.167 0.512 0.454 0.116	Evaluation Lab (0runs
+0.167 0.369 0.831 0.094	Inspect Al & Promptfoo benchmarks bound directly to MODEL_F
+0.029 0.037 0.238 0.062	REGISTRY MODELS
+0.438 0.006 0.193 0.050	INSPECT AI CLI
+0.849 0.006 0.149 0.050	PROMPTFO(
+===FILE coord-C-y340===
+0.169 0.475 0.353 0.144	Training Studio
+0.553 0.519 0.178 0.069	MLX LM Ready
+0.173 0.356 0.820 0.088	Dataset validation, SHA-256 hashing & declarative MLX LORA /
+0.033 0.044 0.344 0.062	MLX FINE-TUNING PIPELINE
+===FILE coord-C-y400===
+0.169 0.513 0.276 0.113	Dataset Lab
+0.480 0.536 0.127 0.066	0 datasets
+0.169 0.375 0.829 0.094	Hugging Face Hub zero-download previews & local JSONL/CSV/
+0.036 0.006 0.462 0.062	Inspect Huaaina Face Dataset
+===FILE coord-C-y460===
+0.171 0.468 0.586 0.199	Performance & Telemetry
+0.789 0.522 0.085 0.068	GREEN
+0.171 0.359 0.825 0.094	Live memory pressure probe, swap telemetry & local runtime he
+0.033 0.025 0.062 0.056	FREE
+0.544 0.025 0.144 0.056	ADMISSION
+===FILE coord-C-y520===
+0.171 0.468 0.586 0.199	Performance & Telemetry
+0.789 0.522 0.085 0.068	GREEN
+0.171 0.359 0.825 0.094	Live memory pressure probe, swap telemetry & local runtime he
+0.033 0.025 0.062 0.056	FREE
+0.544 0.025 0.144 0.056	ADMISSION
+===FILE coord-C-y580===
+0.171 0.468 0.586 0.199	Performance & Telemetry
+0.789 0.523 0.085 0.067	GREEN
+0.173 0.356 0.824 0.088	Live memory pressure probe, swap telemetry & local runtime he
+0.033 0.025 0.062 0.056	FREE
+0.544 0.025 0.144 0.056	ADMISSION
+===FILE coord-C-y640===
+0.171 0.469 0.584 0.181	Performance & Telemetry
+0.789 0.523 0.085 0.067	GREEN
+0.173 0.356 0.824 0.094	Live memory pressure probe, swap telemetry & local runtime he
+0.033 0.025 0.062 0.056	FREE
+0.544 0.025 0.144 0.056	ADMISSION
+===FILE coord-C-y700===
+0.171 0.468 0.586 0.199	Performance & Telemetry
+0.789 0.523 0.085 0.067	GREEN
+0.173 0.356 0.824 0.094	Live memory pressure probe, swap telemetry & local runtime he
+0.033 0.025 0.062 0.056	FREE
+0.544 0.025 0.144 0.056	ADMISSION
+===FILE coord-C-y760===
+0.171 0.468 0.586 0.199	Performance & Telemetry
+0.789 0.522 0.085 0.068	GREEN
+0.171 0.359 0.825 0.094	Live memory pressure probe, swap telemetry & local runtime he
+0.033 0.025 0.062 0.056	FREE
+0.544 0.025 0.144 0.056	ADMISSION
+===FILE coord-C-y820===
+0.171 0.468 0.586 0.199	Performance & Telemetry
+0.789 0.522 0.085 0.068	GREEN
+0.173 0.356 0.824 0.094	Live memory pressure probe, swap telemetry & local runtime he
+0.033 0.025 0.062 0.056	FREE
+0.544 0.025 0.144 0.056	ADMISSION
+===FILE coord-probe-y216===
+0.169 0.488 0.373 0.144	Usage Analytics
+0.576 0.531 0.147 0.070	36 requests
+0.169 0.369 0.829 0.094	Persistent local ledger • token accounting, latency percentiles &
+0.056 0.069 0.151 0.088	Last 7 days
+0.393 0.081 0.064 0.075	Auto
+===FILE coord-scrollB-state===
+0.170 0.461 0.650 0.203	API Server & Scoped Clients
+0.851 0.525 0.133 0.062	API :17802
+0.173 0.344 0.825 0.116	Loopback-only REST, OpenAl streaming gateway & SHA-256 sc
+0.031 0.031 0.504 0.062	ZERO-TRUST LOOPBACK REQUEST GATE
+===FILE coord-scrollC-state===
+===FILE nav-02===
+0.253 0.430 0.245 0.133	AI Studio
+0.536 0.462 0.125 0.070	• v1.5.35
+0.753 0.467 0.109 0.066	Balanced
+0.253 0.269 0.744 0.094	Private, loopback-isolated local inference, creative stud
+0.254 0.162 0.454 0.082	• Engine Online • Loopback Verified
+===FILE nav-03===
+0.167 0.512 0.276 0.113	Live Models
+0.475 0.534 0.125 0.069	0 resident
+0.169 0.388 0.824 0.069	Resident state from the LM Studio runtime • lease-aware load &
+0.025 0.069 0.525 0.072	RUNTIME MEMORY & MODEL DISTRIBUTION
+===FILE nav-04===
+0.169 0.488 0.373 0.144	Usage Analytics
+0.576 0.531 0.147 0.070	36 requests
+0.169 0.369 0.829 0.094	Persistent local ledger • token accounting, latency percentiles &
+0.056 0.069 0.151 0.088	Last 7 days
+0.393 0.081 0.064 0.075	Auto

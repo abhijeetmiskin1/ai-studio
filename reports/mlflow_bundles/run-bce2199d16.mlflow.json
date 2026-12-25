@@ -1,0 +1,79 @@
+{
+  "tracking_uri_target": "sqlite:////Users/abhijeetmiskin/AppData/Ai studio/reports/mlflow_export.db",
+  "recommended_ui_port": 17812,
+  "run": {
+    "run_id": "run-bce2199d16",
+    "experiment_id": "exp-e93b1dd6d3",
+    "backend": "kaggle_unsloth",
+    "status": "completed",
+    "base_model_id": "unsloth/Qwen2.5-7B-Instruct-bnb-4bit",
+    "dataset_id": null,
+    "dataset_sha256": "abc123",
+    "config_json": "{\"lr\": 0.0002, \"lora_r\": 16, \"fp16\": true}",
+    "hardware_json": "{\"gpu\": \"Tesla T4\", \"vram_gb\": 15.0}",
+    "started_at": "2026-12-08T13:43:42Z",
+    "ended_at": "2026-12-08T13:43:42Z",
+    "kaggle_kernel_ref": null,
+    "mlflow_run_id": null,
+    "error_message": null,
+    "config": {
+      "lr": 0.0002,
+      "lora_r": 16,
+      "fp16": true
+    },
+    "hardware": {
+      "gpu": "Tesla T4",
+      "vram_gb": 15.0
+    },
+    "metrics": [
+      {
+        "step": 5,
+        "epoch": 0.2,
+        "key": "peak_vram_gb",
+        "value": 6.4,
+        "recorded_at": "2026-12-08T13:43:42Z"
+      },
+      {
+        "step": 5,
+        "epoch": 0.2,
+        "key": "train_loss",
+        "value": 1.82,
+        "recorded_at": "2026-12-08T13:43:42Z"
+      },
+      {
+        "step": 10,
+        "epoch": 0.4,
+        "key": "peak_vram_gb",
+        "value": 6.5,
+        "recorded_at": "2026-12-08T13:43:42Z"
+      },
+      {
+        "step": 10,
+        "epoch": 0.4,
+        "key": "train_loss",
+        "value": 1.31,
+        "recorded_at": "2026-12-08T13:43:42Z"
+      }
+    ],
+    "artifacts": [
+      {
+        "artifact_id": "art-baef127cc0",
+        "run_id": "run-bce2199d16",
+        "kind": "manifest",
+        "local_path": "/private/var/folders/d5/ntnmmx2d13qfwk5xk4f7bnd40000gn/T/aistudio-nextgen-test-sprrcf7h/studio_telemetry/studio_run_manifest.json",
+        "sha256": "e65bb22e1c037180e0100aeb4deec03fa2713b4dc8d7991f9332fac527ff3751",
+        "size_bytes": 278,
+        "created_at": "2026-12-08T13:43:42Z"
+      },
+      {
+        "artifact_id": "art-20b9ecfe26",
+        "run_id": "run-bce2199d16",
+        "kind": "metrics_jsonl",
+        "local_path": "/private/var/folders/d5/ntnmmx2d13qfwk5xk4f7bnd40000gn/T/aistudio-nextgen-test-sprrcf7h/studio_telemetry/studio_metrics.jsonl",
+        "sha256": "5fe14aba994d15da03155141b916d61971af0c36e0f6e2dd8df959347d75533f",
+        "size_bytes": 135,
+        "created_at": "2026-12-08T13:43:42Z"
+      }
+    ]
+  }
+}

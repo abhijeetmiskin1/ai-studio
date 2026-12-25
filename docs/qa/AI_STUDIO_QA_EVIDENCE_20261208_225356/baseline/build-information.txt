@@ -1,0 +1,29 @@
+INSTALLED: /Users/abhijeetmiskin/Applications/AI Studio.app
+com.abhijeet.aistudio.native
+1.5.35
+Executable=/Users/abhijeetmiskin/Applications/AI Studio.app/Contents/MacOS/AIStudio
+Identifier=com.abhijeet.aistudio.native
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20400 size=38069 flags=0x2(adhoc) hashes=1183+3 location=embedded
+Signature=adhoc
+Info.plist entries=16
+TeamIdentifier=not set
+Sealed Resources version=2 rules=13 files=1
+8c00db628e6c42d70e077be663275283b5148a76842c3c7069e694896fde2d4b  /Users/abhijeetmiskin/Applications/AI Studio.app/Contents/MacOS/AIStudio
+
+CANDIDATE: native/AIStudio/build/AI Studio 1.5.35.app
+1.5.35
+Executable=/Users/abhijeetmiskin/AppData/Ai studio/native/AIStudio/build/AI Studio 1.5.35.app/Contents/MacOS/AIStudio
+Identifier=com.abhijeet.aistudio.native
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20400 size=38069 flags=0x2(adhoc) hashes=1183+3 location=embedded
+Signature=adhoc
+Info.plist entries=16
+TeamIdentifier=not set
+Sealed Resources version=2 rules=13 files=1
+8c00db628e6c42d70e077be663275283b5148a76842c3c7069e694896fde2d4b  native/AIStudio/build/AI Studio 1.5.35.app/Contents/MacOS/AIStudio
+
+Binaries byte-identical if hashes match above.
+Running PID 690 since 22:08 (ps)
+  PID STARTED                       %CPU %MEM COMMAND
+  690 Tue Dec  8 22:08:40 2026      20.0  0.3 /Users/abhijeetmiskin/Applications/AI Studio.app/Contents/MacOS/AIStudio

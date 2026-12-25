@@ -202,6 +202,22 @@ final class StreamFinishBox: @unchecked Sendable {
     }
 }
 
+/// Thread-safe accumulator for streamed reasoning_content deltas.
+final class StreamTextBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var buffer = ""
+
+    func append(_ chunk: String) {
+        lock.lock(); buffer += chunk; lock.unlock()
+    }
+
+    var trimmed: String? {
+        lock.lock(); defer { lock.unlock() }
+        let out = buffer.trimmingCharacters(in: .whitespacesAndNewlines)
+        return out.isEmpty ? nil : out
+    }
+}
+
 /// Owns every in-flight chat send. Each send is keyed by its assistant message
 /// UUID, so concurrent conversations cannot overwrite each other and results
 /// append to the originating conversation exactly once.
@@ -215,7 +231,7 @@ final class ChatRuntime: ObservableObject {
     private var tasks: [String: Task<Void, Never>] = [:]
     private var jobIDs: [String: String] = [:]
     private let api = APIClient.shared
-    private let pollInterval: UInt64 = 900_000_000
+    private let pollInterval: UInt64 = 200_000_000
 
     // MARK: Queries
 
@@ -291,7 +307,8 @@ final class ChatRuntime: ObservableObject {
 
     func startStream(store: ChatStore, conversationID: UUID, assistantMessageID: UUID,
                      text: String, messages: [ChatMessage]? = nil,
-                     model: String, maxTokens: Int, reasoning: String) {
+                     model: String, maxTokens: Int, reasoning: String,
+                     useOptimizedEngine: Bool = false) {
         let key = assistantMessageID.uuidString
         tasks[key]?.cancel()
 
@@ -321,7 +338,8 @@ final class ChatRuntime: ObservableObject {
                 model: model,
                 maxTokens: max(256, maxTokens),
                 reasoning: reasoning.isEmpty ? "none" : reasoning,
-                started: started
+                started: started,
+                useOptimizedEngine: useOptimizedEngine
             )
         }
     }
@@ -387,7 +405,8 @@ final class ChatRuntime: ObservableObject {
     private func runQueued(store: ChatStore, key: String, runID: UUID,
                            conversationID: UUID, assistantMessageID: UUID,
                            spec: ChatSendSpec, model: String,
-                           started: Date, timeout: TimeInterval) async {
+                           started: Date, timeout: TimeInterval,
+                           reasoningRetries: Int = 0) async {
         guard isCurrent(key, runID) else { return }
         publish(store: store, key: key, runID: runID, conversationID: conversationID,
                 assistantMessageID: assistantMessageID, phase: .preparing,
@@ -467,6 +486,40 @@ final class ChatRuntime: ObservableObject {
                         jobID: jobID, detail: nil, model: model)
 
                 if job.isTerminal {
+                    if (job.state ?? "").uppercased() == "COMPLETED",
+                       reasoningRetries < 1,
+                       case .chat(let payload) = spec,
+                       let data = await retrieveOutput(for: job), !data.isEmpty,
+                       let response = try? ChatResponse.parse(data),
+                       !response.hasVisibleText, response.toolCalls.isEmpty,
+                       response.reasoningText != nil, response.wasTruncated {
+                        publish(store: store, key: key, runID: runID, conversationID: conversationID,
+                                assistantMessageID: assistantMessageID, phase: .generating,
+                                jobState: "RUNNING", waitReason: nil, jobID: job.id,
+                                detail: "Reasoning hit token limit; generating concise final answer…",
+                                model: model)
+                        var retryMessages = payload.messages
+                        Self.mergeIntoSystemPrompt(
+                            &retryMessages,
+                            note: "Your previous draft exhausted the token limit during internal reasoning before emitting a final answer. Write only the concise final answer directly now, keeping reasoning minimal or skipping it.")
+                        let retryPayload = ChatPayload(
+                            messages: retryMessages,
+                            max_tokens: max(payload.max_tokens, 32_768),
+                            reasoning_effort: "none",
+                            calc_expr: payload.calc_expr,
+                            tools: nil,
+                            tool_choice: nil,
+                            context_tokens: payload.context_tokens,
+                            context_dropped: payload.context_dropped,
+                            context_source: payload.context_source)
+                        await runQueued(store: store, key: key, runID: runID,
+                                        conversationID: conversationID,
+                                        assistantMessageID: assistantMessageID,
+                                        spec: .chat(retryPayload), model: model,
+                                        started: started, timeout: timeout,
+                                        reasoningRetries: reasoningRetries + 1)
+                        return
+                    }
                     await handleTerminal(job: job, store: store, key: key, runID: runID,
                                          conversationID: conversationID,
                                          assistantMessageID: assistantMessageID,
@@ -525,10 +578,22 @@ final class ChatRuntime: ObservableObject {
         guard isCurrent(key, runID) else { return }
         var messages = payload.messages
         let allowed = Set(payload.tools?.map(\.function.name) ?? [])
+        if !allowed.isEmpty {
+            let toolList = allowed.sorted().joined(separator: ", ")
+            Self.mergeIntoSystemPrompt(
+                &messages,
+                note: "Active tools available right now in this turn: \(toolList). Call them directly whenever live web search, URL fetching, or Studio status is needed. Ignore any earlier tool errors from previous turns in this conversation."
+            )
+        }
         var rounds = 0
         var repairs = 0
         var answerRepairs = 0
+        var reasoningRepairs = 0
+        var webFallbackDone = false
+        var emptySearchCount = 0
         var suppressTools = false
+        var reasoningEffortOverride: String? = nil
+        var maxTokensOverride: Int? = nil
         var inferenceCalls = 0
         var seen: [String: String] = [:]
         var citations: [String] = []
@@ -551,10 +616,20 @@ final class ChatRuntime: ObservableObject {
                 return
             }
 
+            let isFinalSynthesisRound = rounds >= ChatToolRegistry.maxRounds
+            if isFinalSynthesisRound && !suppressTools {
+                suppressTools = true
+                Self.mergeIntoSystemPrompt(
+                    &messages,
+                    note: "You have reached the final synthesis step after gathering tool results. Write a complete, well-structured, cited final answer now using the verified results above. Do not call any more tools."
+                )
+            }
+            let roundMaxTokens = maxTokensOverride ?? (rounds > 0 ? max(payload.max_tokens, 32_768) : payload.max_tokens)
+            let roundReasoning = reasoningEffortOverride ?? payload.reasoning_effort
             let roundPayload = ChatPayload(
                 messages: messages,
-                max_tokens: payload.max_tokens,
-                reasoning_effort: payload.reasoning_effort,
+                max_tokens: roundMaxTokens,
+                reasoning_effort: roundReasoning,
                 calc_expr: nil,
                 tools: suppressTools ? nil : payload.tools,
                 tool_choice: suppressTools ? nil : "auto",
@@ -634,7 +709,67 @@ final class ChatRuntime: ObservableObject {
             }
 
             if response.toolCalls.isEmpty {
+                if !response.hasVisibleText, response.reasoningText != nil, response.wasTruncated, reasoningRepairs < 1 {
+                    reasoningRepairs += 1
+                    suppressTools = true
+                    reasoningEffortOverride = "none"
+                    maxTokensOverride = max(payload.max_tokens, 32_768)
+                    publish(store: store, key: key, runID: runID, conversationID: conversationID,
+                            assistantMessageID: assistantMessageID, phase: .generating,
+                            jobState: "RUNNING", waitReason: nil, jobID: job.id,
+                            detail: "Reasoning hit token limit; generating concise final answer…",
+                            model: model)
+                    Self.mergeIntoSystemPrompt(
+                        &messages,
+                        note: "Your previous draft exhausted the token limit during internal reasoning before emitting a final answer. Using the verified tool results already in this conversation, write only the concise final answer directly now. Keep reasoning minimal or skip it, and do not call tools.")
+                    continue
+                }
                 let answer = response.contentText
+                if !webFallbackDone, rounds == 0, allowed.contains("web_search"),
+                   Self.looksLikeWebRefusal(answer),
+                   let userQuery = messages.last(where: { $0.role == .user })?.content.trimmingCharacters(in: .whitespacesAndNewlines),
+                   !userQuery.isEmpty {
+                    webFallbackDone = true
+                    lastTool = "web_search"
+                    lastStatus = "running"
+                    publish(store: store, key: key, runID: runID, conversationID: conversationID,
+                            assistantMessageID: assistantMessageID, phase: .executingTool,
+                            jobState: "EXECUTING_TOOL", waitReason: nil, jobID: job.id,
+                            detail: "Searching the live web…", model: model)
+                    store.updateMessage(conversationID: conversationID, messageID: assistantMessageID) { stored in
+                        stored.toolName = "web_search"
+                        stored.toolStatus = "running"
+                    }
+                    if let outcome = await executeTool(
+                        name: "web_search",
+                        args: ["query": .string(String(userQuery.prefix(240))), "count": .number(5)],
+                        model: model, key: key, runID: runID,
+                        conversationID: conversationID, assistantMessageID: assistantMessageID,
+                        store: store
+                    ) {
+                        let capped = outcome.content.count > 18_000
+                            ? String(outcome.content.prefix(18_000)) + "\n\n[Truncated]"
+                            : outcome.content
+                        citations.append(contentsOf: outcome.citations)
+                        lastStatus = "completed"
+                        lastToolResult = String(outcome.content.prefix(1_200))
+                        store.updateMessage(conversationID: conversationID, messageID: assistantMessageID) { stored in
+                            stored.toolName = "web_search"
+                            stored.toolStatus = "completed"
+                            stored.toolResult = String(outcome.content.prefix(1_200))
+                            stored.toolDurationMs = outcome.durationMs
+                            stored.toolCitations = outcome.citations.isEmpty ? nil : outcome.citations
+                        }
+                        suppressTools = true
+                        maxTokensOverride = max(payload.max_tokens, 32_768)
+                        Self.mergeIntoSystemPrompt(
+                            &messages,
+                            note: "Live web search results for the user's request (use these verified facts to answer directly with dates/details and cite sources; do not claim you cannot search the web):\n\n" + capped
+                        )
+                        rounds += 1
+                        continue
+                    }
+                }
                 var mismatch: String?
                 if lastTool == "calculator", let result = lastToolResult,
                    let valueStart = result.range(of: " = "),
@@ -664,7 +799,7 @@ final class ChatRuntime: ObservableObject {
                     answerRepairs += 1
                     suppressTools = true
                     messages.append(ChatMessage(role: .assistant, content: answer))
-                    messages.append(ChatMessage(role: .system,
+                    messages.append(ChatMessage(role: .user,
                         content: "Verification failed: \(mismatch). Return only a corrected final answer using the verified tool result. Do not call tools."))
                     continue
                 }
@@ -746,22 +881,37 @@ final class ChatRuntime: ObservableObject {
                     }
 
                     guard let outcome = await executeTool(name: name, args: args,
+                                                          model: model,
                                                           key: key, runID: runID,
                                                           conversationID: conversationID,
                                                           assistantMessageID: assistantMessageID,
                                                           store: store) else {
                         settleFailed(store: store, key: key, runID: runID,
                                      conversationID: conversationID, assistantMessageID: assistantMessageID,
-                                     message: "Tool \(name) failed or was cancelled.", phase: .failed,
+                                     message: "Tool \(name) was cancelled.", phase: .cancelled,
                                      jobID: job.id)
                         finishRun(key: key, runID: runID)
                         return
                     }
-                    seen[canonical] = outcome.content
+                    let cappedToolContent = outcome.content.count > 18_000
+                        ? String(outcome.content.prefix(18_000)) + "\n\n[Truncated \(outcome.content.count - 18_000) chars of raw output to preserve reasoning/answer budget; summarize the items shown above.]"
+                        : outcome.content
+                    seen[canonical] = cappedToolContent
                     citations.append(contentsOf: outcome.citations)
                     lastStatus = "completed"
                     lastToolResult = String(outcome.content.prefix(1_200))
-                    messages.append(ChatMessage(role: .tool, content: outcome.content,
+                    var toolMsgContent = cappedToolContent
+                    if (name == "web_search" || name == "news_search")
+                        && (outcome.citations.isEmpty || cappedToolContent.contains("\"count\": 0") || cappedToolContent.contains("returned an error")) {
+                        emptySearchCount += 1
+                        if emptySearchCount >= 2 {
+                            suppressTools = true
+                            toolMsgContent += "\n\n[Live web search returned no usable results after retrying. Do NOT retry web_search or fabricate schedules, dates, or live facts. State clearly that live search returned no results.]"
+                        } else {
+                            toolMsgContent += "\n\n[No results for that narrow query. Try once more with broader keywords, or answer honestly if unavailable.]"
+                        }
+                    }
+                    messages.append(ChatMessage(role: .tool, content: toolMsgContent,
                                                 toolCallID: wire.id, name: name))
                     store.updateMessage(conversationID: conversationID, messageID: assistantMessageID) { stored in
                         stored.toolName = name
@@ -861,6 +1011,18 @@ final class ChatRuntime: ObservableObject {
                            phase: truncated ? .incomplete : .completed,
                            jobID: job.id,
                            detail: truncated ? "Output stopped at the maximum token limit." : nil)
+        } else if response.toolCalls.isEmpty, !response.wasTruncated, let fallbackText = response.reasoningText {
+            // Some local reasoning models emit their finished reply inside reasoning_content with empty content.
+            store.updateMessage(conversationID: conversationID, messageID: assistantMessageID) { stored in
+                stored.content = fallbackText
+                stored.status = ChatPhase.completed.persistedStatus
+                stored.error = nil
+                stored.detail = "Displayed from reasoning_content (model returned empty content on stop)."
+                base(&stored)
+                stored.reasoning = nil
+            }
+            finishActivity(key: key, runID: runID, phase: .completed,
+                           jobID: job.id, detail: nil)
         } else {
             let explanation = response.noVisibleExplanation ?? "The model returned no visible assistant text."
             store.updateMessage(conversationID: conversationID, messageID: assistantMessageID) { stored in
@@ -876,18 +1038,53 @@ final class ChatRuntime: ObservableObject {
     }
 
     private func executeTool(name: String, args: [String: JSONValue],
+                             model: String,
                              key: String, runID: UUID,
                              conversationID: UUID, assistantMessageID: UUID,
                              store: ChatStore) async -> ToolOutcome? {
         let started = Date()
-        if name.hasPrefix("mcp__") {
+        if name.hasPrefix("mcp__") || ChatToolRegistry.gatewayToolNames.contains(name) {
             do {
-                let text = try await MCPToolBridge.shared.call(name, args: args)
+                let text: String
+                if name.hasPrefix("mcp__") {
+                    text = try await MCPToolBridge.shared.call(
+                        name,
+                        args: args,
+                        conversationID: conversationID.uuidString,
+                        modelID: model
+                    )
+                } else {
+                    let resp = try await api.executeToolViaGateway(
+                        toolName: name,
+                        arguments: args,
+                        conversationID: conversationID.uuidString,
+                        modelID: model
+                    )
+                    if resp.ok {
+                        text = resp.resultText ?? "ok"
+                    } else {
+                        let msg = resp.error ?? "Tool execution denied by Studio ToolGateway (HTTP \(resp.httpStatus))."
+                        return ToolOutcome(
+                            name: name,
+                            content: "Tool \(name) returned an error: \(msg). Do not fabricate results; explain honestly or try another tool.",
+                            durationMs: Int(Date().timeIntervalSince(started) * 1_000),
+                            citations: []
+                        )
+                    }
+                }
+                let extractedCitations = Self.extractWebCitations(from: text, toolName: name)
                 return ToolOutcome(name: name, content: text,
                                    durationMs: Int(Date().timeIntervalSince(started) * 1_000),
-                                   citations: [])
+                                   citations: extractedCitations)
             } catch {
-                return nil
+                if Task.isCancelled { return nil }
+                let detail = error.localizedDescription
+                return ToolOutcome(
+                    name: name,
+                    content: "Tool \(name) returned an error: \(detail). Do not fabricate results; try another available tool or answer honestly based on available context.",
+                    durationMs: Int(Date().timeIntervalSince(started) * 1_000),
+                    citations: []
+                )
             }
         }
         switch name {
@@ -1150,6 +1347,24 @@ final class ChatRuntime: ObservableObject {
                                    phase: truncated ? .incomplete : .completed,
                                    jobID: job.id,
                                    detail: truncated ? "Output stopped at the maximum token limit." : nil)
+                } else if response.toolCalls.isEmpty, !response.wasTruncated, let fallbackText = response.reasoningText {
+                    store.updateMessage(conversationID: conversationID, messageID: assistantMessageID) { stored in
+                        stored.content = fallbackText
+                        stored.status = ChatPhase.completed.persistedStatus
+                        stored.error = nil
+                        stored.detail = "Displayed from reasoning_content (model returned empty content on stop)."
+                        stored.reasoning = nil
+                        stored.finishReason = response.finishReason
+                        stored.promptTokens = response.usage?.promptTokens
+                        stored.completionTokens = response.usage?.completionTokens
+                        stored.reasoningTokens = response.usage?.reasoningTokens
+                        stored.toolCalls = nil
+                        stored.durationMs = duration
+                        stored.model = response.model ?? stored.model ?? model
+                        stored.jobID = job.id
+                    }
+                    finishActivity(key: key, runID: runID, phase: .completed,
+                                   jobID: job.id, detail: nil)
                 } else {
                     let explanation = response.noVisibleExplanation
                         ?? "The model returned no visible assistant text."
@@ -1250,8 +1465,10 @@ final class ChatRuntime: ObservableObject {
                            reasoning: String, started: Date,
                            seedContent: String = "", seedUsage: ChatUsage? = nil,
                            inferenceCallCount: Int = 0, continuationCount: Int = 0,
+                           reasoningRetryCount: Int = 0,
                            continuationMessages: [ChatMessage]? = nil,
-                           isContinuation: Bool = false) async {
+                           isContinuation: Bool = false,
+                           useOptimizedEngine: Bool = false) async {
         guard isCurrent(key, runID) else { return }
         if !isContinuation {
             publish(store: store, key: key, runID: runID, conversationID: conversationID,
@@ -1262,13 +1479,16 @@ final class ChatRuntime: ObservableObject {
         let requestMessages = continuationMessages ?? messages ?? [ChatMessage(role: .user, content: text)]
         let usageBox = StreamUsageBox()
         let finishBox = StreamFinishBox()
+        let reasoningBox = StreamTextBox()
         let stream = await APIClient.shared.streamChat(
             model: model,
             messages: requestMessages,
             maxTokens: maxTokens,
             reasoning: reasoning,
+            useOptimizedEngine: useOptimizedEngine,
             onUsage: { usage in usageBox.set(usage) },
-            onFinish: { finish in finishBox.set(finish) }
+            onFinish: { finish in finishBox.set(finish) },
+            onReasoning: { chunk in reasoningBox.append(chunk) }
         )
 
         publish(store: store, key: key, runID: runID, conversationID: conversationID,
@@ -1276,6 +1496,7 @@ final class ChatRuntime: ObservableObject {
                 jobState: "STREAMING", waitReason: nil, jobID: nil,
                 detail: nil, model: model)
 
+        var roundBuffer = ""
         var accumulated = seedContent
         var firstTokenAt: Date?
         var lastUIFlush = Date.distantPast
@@ -1289,11 +1510,19 @@ final class ChatRuntime: ObservableObject {
                     firstTokenAt = Date()
                     updateFirstToken(key: key, runID: runID, at: firstTokenAt)
                 }
-                accumulated += token
+                roundBuffer += token
+                accumulated = isContinuation
+                    ? Self.stitchContinuation(existing: seedContent, addition: roundBuffer)
+                    : roundBuffer
 
                 let now = Date()
-                if now.timeIntervalSince(lastUIFlush) >= 0.05 {
-                    let persist = now.timeIntervalSince(lastDiskSave) >= 1.0
+                let cadence = Self.streamFlushIntervals(
+                    accumulatedLength: accumulated.count,
+                    thermalState: ProcessInfo.processInfo.thermalState,
+                    lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled
+                )
+                if now.timeIntervalSince(lastUIFlush) >= cadence.ui {
+                    let persist = now.timeIntervalSince(lastDiskSave) >= cadence.disk
                     store.updateMessage(conversationID: conversationID,
                                         messageID: assistantMessageID,
                                         persist: persist) { stored in
@@ -1348,35 +1577,93 @@ final class ChatRuntime: ObservableObject {
             return
         }
 
+        let streamedReasoning = reasoningBox.trimmed
+        let truncated = (finishReason ?? "").lowercased() == "length"
+        let calls = inferenceCallCount + 1
+        let mergedUsage = mergeUsage(seedUsage, streamUsage)
         let isEmpty = accumulated.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        if isEmpty {
+        if isEmpty, !truncated, let fallbackReasoning = streamedReasoning {
             store.updateMessage(conversationID: conversationID, messageID: assistantMessageID) { stored in
-                stored.content = ""
-                stored.status = ChatPhase.noVisibleResponse.persistedStatus
-                stored.error = "The stream finished without returning any assistant text. No text was fabricated."
+                stored.content = fallbackReasoning
+                stored.status = ChatPhase.completed.persistedStatus
+                stored.error = nil
+                stored.detail = "Displayed from reasoning_content (model returned empty content on stop)."
+                stored.reasoning = nil
                 stored.durationMs = duration
                 stored.model = model
                 stored.finishReason = finishReason
+                stored.promptTokens = mergedUsage?.promptTokens
+                stored.completionTokens = mergedUsage?.completionTokens
+                stored.reasoningTokens = mergedUsage?.reasoningTokens
+                stored.inferenceCalls = calls
+            }
+            finishActivity(key: key, runID: runID, phase: .completed, jobID: nil, detail: nil)
+        } else if isEmpty, truncated, streamedReasoning != nil, reasoningRetryCount < 1, !Task.isCancelled {
+            publish(store: store, key: key, runID: runID, conversationID: conversationID,
+                    assistantMessageID: assistantMessageID, phase: .generating,
+                    jobState: "STREAMING", waitReason: nil, jobID: nil,
+                    detail: "Reasoning hit token limit; generating direct final answer…",
+                    model: model)
+            var retryMessages = requestMessages
+            Self.mergeIntoSystemPrompt(
+                &retryMessages,
+                note: "Your previous draft exhausted the token limit during internal reasoning before emitting a final answer. Write the complete final answer directly now, keeping internal reasoning minimal or skipping it.")
+            await runStream(store: store, key: key, runID: runID,
+                            conversationID: conversationID,
+                            assistantMessageID: assistantMessageID,
+                            text: text, messages: retryMessages,
+                            model: model, maxTokens: max(maxTokens, 65_536),
+                            reasoning: "none", started: started,
+                            seedContent: "", seedUsage: mergedUsage,
+                            inferenceCallCount: calls, continuationCount: continuationCount,
+                            reasoningRetryCount: reasoningRetryCount + 1,
+                            continuationMessages: retryMessages, isContinuation: true,
+                            useOptimizedEngine: useOptimizedEngine)
+            return
+        } else if isEmpty {
+            let reasonMsg = (truncated && streamedReasoning != nil)
+                ? "The model exhausted the token budget during internal reasoning before emitting a final answer. Expand Reasoning above, switch to Fast mode, or retry."
+                : "The stream finished without returning any assistant text. No text was fabricated."
+            store.updateMessage(conversationID: conversationID, messageID: assistantMessageID) { stored in
+                stored.content = ""
+                stored.status = ChatPhase.noVisibleResponse.persistedStatus
+                stored.error = reasonMsg
+                stored.reasoning = streamedReasoning
+                stored.durationMs = duration
+                stored.model = model
+                stored.finishReason = finishReason
+                stored.promptTokens = mergedUsage?.promptTokens
+                stored.completionTokens = mergedUsage?.completionTokens
+                stored.reasoningTokens = mergedUsage?.reasoningTokens
+                stored.inferenceCalls = calls
             }
             finishActivity(key: key, runID: runID, phase: .noVisibleResponse,
-                           jobID: nil, detail: "The stream returned no text.")
+                           jobID: nil, detail: reasonMsg)
         } else {
-            let truncated = (finishReason ?? "").lowercased() == "length"
-            let calls = inferenceCallCount + 1
-            let mergedUsage = mergeUsage(seedUsage, streamUsage)
-            if truncated && continuationCount < 1 && !Task.isCancelled {
-                let contMessages = requestMessages
-                    + [ChatMessage(role: .assistant, content: accumulated),
+            if truncated && continuationCount < 32 && !Task.isCancelled {
+                publish(store: store, key: key, runID: runID, conversationID: conversationID,
+                        assistantMessageID: assistantMessageID, phase: .generating,
+                        jobState: "STREAMING", waitReason: nil, jobID: nil,
+                        detail: "Continuing long response (\(continuationCount + 1)/32)…",
+                        model: model)
+                let baseMessages = messages ?? [ChatMessage(role: .user, content: text)]
+                let anchor = accumulated.count > 6_400
+                    ? "…[earlier sections already written]…\n\n" + String(accumulated.suffix(4_800))
+                    : accumulated
+                let contMessages = baseMessages
+                    + [ChatMessage(role: .assistant, content: anchor),
                        ChatMessage(role: .user, content: "Continue the answer from the exact point where it stopped. Do not repeat any text. Output only the continuation.")]
                 await runStream(store: store, key: key, runID: runID,
                                 conversationID: conversationID,
                                 assistantMessageID: assistantMessageID,
-                                text: text, messages: contMessages,
-                                model: model, maxTokens: maxTokens,
-                                reasoning: reasoning, started: started,
+                                text: text, messages: baseMessages,
+                                model: model, maxTokens: max(maxTokens, 65_536),
+                                reasoning: "none", started: started,
                                 seedContent: accumulated, seedUsage: mergedUsage,
                                 inferenceCallCount: calls, continuationCount: continuationCount + 1,
-                                continuationMessages: contMessages, isContinuation: true)
+                                reasoningRetryCount: reasoningRetryCount,
+                                continuationMessages: contMessages, isContinuation: true,
+                                useOptimizedEngine: useOptimizedEngine)
                 return
             }
             store.updateMessage(conversationID: conversationID, messageID: assistantMessageID) { stored in
@@ -1384,6 +1671,7 @@ final class ChatRuntime: ObservableObject {
                 stored.status = (truncated ? ChatPhase.incomplete : ChatPhase.completed).persistedStatus
                 stored.error = nil
                 stored.detail = truncated ? "Output stopped at the maximum token limit." : nil
+                stored.reasoning = streamedReasoning
                 stored.durationMs = duration
                 stored.model = model
                 stored.finishReason = finishReason
@@ -1524,5 +1812,112 @@ final class ChatRuntime: ObservableObject {
     private func cleaned(_ value: String?) -> String? {
         let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return trimmed.isEmpty ? nil : trimmed
+    }
+
+    /// Adaptive UI flush and disk-save intervals during streaming to avoid
+    /// pegging a performance core re-parsing long Markdown or writing JSON on
+    /// every token when the Mac is warm or on Low Power Mode.
+    nonisolated static func streamFlushIntervals(
+        accumulatedLength: Int,
+        thermalState: ProcessInfo.ThermalState,
+        lowPower: Bool
+    ) -> (ui: TimeInterval, disk: TimeInterval) {
+        if lowPower || thermalState == .serious || thermalState == .critical {
+            return (0.20, 5.0)
+        }
+        if thermalState == .fair || accumulatedLength > 4_000 {
+            return (0.14, 4.0)
+        }
+        return (0.08, 3.0)
+    }
+
+    /// Seamlessly stitches a continuation chunk onto existing text by stripping
+    /// any exact suffix/prefix overlap (8...160 chars) so multi-round continuations
+    /// never duplicate boundary words or lines.
+    static func stitchContinuation(existing: String, addition: String) -> String {
+        guard !existing.isEmpty else { return addition }
+        guard !addition.isEmpty else { return existing }
+        let tail = String(existing.suffix(160))
+        let head = String(addition.prefix(160))
+        let maxOverlap = min(tail.count, head.count)
+        if maxOverlap >= 8 {
+            for len in stride(from: maxOverlap, through: 8, by: -1) {
+                if tail.suffix(len) == head.prefix(len) {
+                    return existing + String(addition.dropFirst(len))
+                }
+            }
+        }
+        return existing + addition
+    }
+
+    /// Merges a system-level instruction into the single leading system message
+    /// (index 0) so strict Jinja chat templates (Qwen, Llama, DeepSeek) never
+    /// fail with "System message must be at the beginning."
+    private static func mergeIntoSystemPrompt(_ messages: inout [ChatMessage], note: String) {
+        let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        var systemParts: [String] = []
+        var nonSystem: [ChatMessage] = []
+        for msg in messages {
+            if msg.role == .system {
+                let c = msg.content.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !c.isEmpty { systemParts.append(c) }
+            } else {
+                nonSystem.append(msg)
+            }
+        }
+        systemParts.append(trimmed)
+        messages = [ChatMessage(role: .system, content: systemParts.joined(separator: "\n\n"))] + nonSystem
+    }
+
+    private static func looksLikeWebRefusal(_ text: String) -> Bool {
+        let lower = text.lowercased()
+        let signals = [
+            "unable to directly check",
+            "unable to check live",
+            "cannot check live",
+            "don't have access to the internet",
+            "do not have access to the internet",
+            "don't have a built-in web search",
+            "do not have a built-in web search",
+            "no built-in web search",
+            "cannot browse the web",
+            "can't browse the web",
+            "cannot access live",
+            "can't access live",
+            "blocked by the studio toolgateway",
+            "blocked by studio toolgateway",
+            "knowledge cutoff",
+            "real-time information",
+            "unable to access live",
+        ]
+        return signals.contains { lower.contains($0) }
+    }
+
+    private static func extractWebCitations(from text: String, toolName: String) -> [String] {
+        guard ["web_search", "news_search", "fetch_url", "extract_links"].contains(toolName),
+              let data = text.data(using: .utf8),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return []
+        }
+        var out: [String] = []
+        var seen: Set<String> = []
+        if let results = obj["results"] as? [[String: Any]] {
+            for item in results.prefix(5) {
+                if let url = item["url"] as? String, !url.isEmpty, !seen.contains(url) {
+                    seen.insert(url)
+                    let title = ((item["title"] as? String) ?? url)
+                        .replacingOccurrences(of: "|", with: "-")
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    out.append("\(title)|\(url)")
+                }
+            }
+        } else if let url = (obj["canonical_url"] as? String) ?? (obj["retrieved_url"] as? String), !url.isEmpty {
+            let title = ((obj["title"] as? String) ?? url)
+                .replacingOccurrences(of: "|", with: "-")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            out.append("\(title)|\(url)")
+        }
+        return out
     }
 }

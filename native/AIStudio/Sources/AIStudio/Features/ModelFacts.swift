@@ -106,42 +106,70 @@ enum UsageFormat {
         return String(format: "%.0f%%", value * 100)
     }
 
-    /// Formats an ISO timestamp as local short date/time without inventing data.
-    static func localTimestamp(_ iso: String?) -> String {
-        guard let iso else { return "—" }
+    @MainActor
+    private static let isoFormatter: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
         f.formatOptions = [.withInternetDateTime]
-        guard let date = f.date(from: iso) else { return iso }
+        return f
+    }()
+
+    @MainActor
+    private static let shortDateTimeFormatter: DateFormatter = {
         let out = DateFormatter()
         out.dateStyle = .short
         out.timeStyle = .short
-        return out.string(from: date)
-    }
+        return out
+    }()
 
-    static func localDay(_ iso: String?) -> String {
-        guard let iso else { return "—" }
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime]
-        guard let date = f.date(from: iso) else { return iso }
+    @MainActor
+    private static let mediumDayFormatter: DateFormatter = {
         let out = DateFormatter()
         out.dateStyle = .medium
         out.timeStyle = .none
-        return out.string(from: date)
+        return out
+    }()
+
+    @MainActor
+    private static let bucketParsers: [(DateFormatter, DateFormatter)] = {
+        let specs: [(String, String)] = [
+            ("yyyy-MM-dd'T'HH:mm:ssZ", "HH:mm"),
+            ("yyyy-MM-dd", "d MMM"),
+            ("yyyy-'W'ww", "'Wk' ww"),
+            ("yyyy-MM", "MMM yyyy"),
+        ]
+        return specs.map { inFmt, outFmt in
+            let parser = DateFormatter()
+            parser.locale = Locale(identifier: "en_US_POSIX")
+            parser.timeZone = TimeZone(identifier: "UTC")
+            parser.dateFormat = inFmt
+            let renderer = DateFormatter()
+            renderer.dateFormat = outFmt
+            renderer.timeZone = .current
+            return (parser, renderer)
+        }
+    }()
+
+    /// Formats an ISO timestamp as local short date/time without inventing data.
+    @MainActor
+    static func localTimestamp(_ iso: String?) -> String {
+        guard let iso else { return "—" }
+        guard let date = isoFormatter.date(from: iso) else { return iso }
+        return shortDateTimeFormatter.string(from: date)
+    }
+
+    @MainActor
+    static func localDay(_ iso: String?) -> String {
+        guard let iso else { return "—" }
+        guard let date = isoFormatter.date(from: iso) else { return iso }
+        return mediumDayFormatter.string(from: date)
     }
 
     /// The backend buckets by UTC strings; label them in local time.
+    @MainActor
     static func bucketLabel(_ bucket: String) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = TimeZone(identifier: "UTC")
-        let parsers = ["yyyy-MM-dd'T'HH:mm:ssZ", "yyyy-MM-dd", "yyyy-'W'ww", "yyyy-MM"]
-        for pattern in parsers {
-            f.dateFormat = pattern
-            if let date = f.date(from: bucket) {
-                let out = DateFormatter()
-                out.dateFormat = pattern.contains("HH") ? "HH:mm" : (pattern.contains("'W'") ? "'Wk' ww" : (pattern == "yyyy-MM" ? "MMM yyyy" : "d MMM"))
-                out.timeZone = .current
-                return out.string(from: date)
+        for (parser, renderer) in bucketParsers {
+            if let date = parser.date(from: bucket) {
+                return renderer.string(from: date)
             }
         }
         return bucket

@@ -1,0 +1,16 @@
+id,integration,endpoint_or_scope,live_status_20261209,verification_mode,automated_proof,notes
+1,Studio API,127.0.0.1:17802,UP (PID 1166),Verified Live + Automated,deep_regression_test 16/16 + SWIFT-5,Port contract aligned
+2,Calculator Engine,127.0.0.1:17809,UP (PID 1102),Verified Live + Automated,calc_cases 41/41 (environments/math),Sympy + Pint verified
+3,Compute Scheduler,127.0.0.1:17810,UP (PID 1239),Verified Live + Automated,compute_scheduler_test 31/31,Memory-aware admission control
+4,Managed Gateway,127.0.0.1:17817,DOWN (standby),Verified Offline + Port Contract,SWIFT-5 + test_qa_remediation,Startable via scripts/ai-studio-candidate
+5,LM Studio,127.0.0.1:1234,UP (0 models loaded),Verified Live Socket,Live lsof probe,Requires user to load a model
+6,MCP Native Bridge (Swift),Local stdio + Chat tools,Built & Unit-Tested,Verified Offline/Unit,SWIFT-1..4,Approve/Revoke UI added in IntegrationsView
+7,MCP Hub (Python),stdio + streamable_http,Verified on Mock,Verified Offline/Mocked,test_nextgen_integrations 2a-2i + test_qa_remediation,Added prompts/list discovery
+8,Evaluation Lab,studio_native + optional CLIs,Verified Isolated,Verified Offline/Mocked,test_nextgen_integrations 3a-3c + test_qa_remediation,inspect_ai & promptfoo optional not installed
+9,Observability Lab,SQLite OTel + opt-in Langfuse,Local Only (Zero Egress),Verified Offline/Unit,test_nextgen_integrations 4a-4c + test_qa_remediation,otlp_enabled=False by default
+10,Dataset Lab,Local files + HF Hub,Local Verified,Verified Offline/Unit,test_nextgen_integrations 7a-7c + test_kaggle_gpu_pipeline 8-9,1-byte tamper detection verified
+11,Kaggle GPU + Unsloth T4,Kaggle T4 16GB FP16/4-bit,Verified Real Artifact + Guardrails,Verified Artifact + Offline,test_kaggle_gpu_pipeline 1-9 + test_nextgen_integrations 5a/6a-6f,Paid/quota launch blocked without owner consent
+12,MLflow Export,SDK or portable fallback,Portable Fallback Verified,Verified Offline/Isolated,test_nextgen_integrations 5b + test_qa_remediation,Marked is_fallback_bundle=true when SDK absent
+13,ComfyUI Visual AI,127.0.0.1:8188,OFFLINE (Optional),Verified Offline Detection,test_nextgen_integrations 8a-8c,11.4ms offline probe + 4 templates seeded
+14,ACE-Step 1.5 Music,127.0.0.1:8001,STANDBY (Manual Start),Verified By Design,VoiceAndAudioViews.swift,Never auto-started at launch
+15,Canonical SQLite Registry,registry/studio.db,Healthy (36 tables),Verified Read-Only + Isolated Migration,test_nextgen_integrations 1 + test_qa_remediation,integrity_check=ok; canonical SQL sets user_version=15

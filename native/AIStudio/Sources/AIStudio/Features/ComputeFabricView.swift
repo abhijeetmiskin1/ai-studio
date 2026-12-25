@@ -247,12 +247,13 @@ struct ComputeFabricView: View {
                 badge: "\(providers.count) providers"
             ) {
                 HStack(spacing: 6) {
-                    Button("Add Provider") { showAddProvider = true }.buttonStyle(QuietButtonStyle())
-                    Button("Connect") { showRemoteWizard = true }.buttonStyle(QuietButtonStyle())
-                    Button("Kaggle") { showKaggle = true }.buttonStyle(QuietButtonStyle())
-                    Button("Colab") { showColab = true }.buttonStyle(GoldButtonStyle())
+                    Button("Add Provider") { showAddProvider = true }.buttonStyle(QuietButtonStyle()).fixedSize(horizontal: true, vertical: false)
+                    Button("Connect") { showRemoteWizard = true }.buttonStyle(QuietButtonStyle()).fixedSize(horizontal: true, vertical: false)
+                    Button("Kaggle") { showKaggle = true }.buttonStyle(QuietButtonStyle()).fixedSize(horizontal: true, vertical: false)
+                    Button("Colab") { showColab = true }.buttonStyle(GoldButtonStyle()).fixedSize(horizontal: true, vertical: false)
                     Button(busy ? "…" : "Refresh") { Task { await reload() } }
                         .buttonStyle(QuietButtonStyle())
+                        .fixedSize(horizontal: true, vertical: false)
                         .disabled(busy)
                 }
             }
@@ -294,7 +295,7 @@ struct ComputeFabricView: View {
             Metric(label: "Active jobs", value: "\(jobs.filter { !$0.isTerminal }.count)",
                    detail: "\(jobs.count) total")
             Metric(label: "GPU quota", value: quota.first.map { String(format: "%.1f h", $0.gpuHoursTotal - $0.gpuHoursUsed) } ?? "—",
-                   detail: "hardcoded default, unverified")
+                   detail: "Default estimate (unverified)")
         }
     }
 
@@ -350,49 +351,49 @@ struct ComputeFabricView: View {
     @ViewBuilder private func providerActions(_ provider: ComputeProvider, state: ComputeProviderState) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 2), spacing: 6) {
             if provider.baseURL != nil {
-                Button("Open Provider") { open(provider.baseURL) }
+                Button { open(provider.baseURL) } label: { Text("Open Provider").frame(maxWidth: .infinity) }
                     .buttonStyle(QuietButtonStyle())
             }
             if state.allowsConfigure {
-                Button("Configure") { configure(provider) }
+                Button { configure(provider) } label: { Text("Configure").frame(maxWidth: .infinity) }
                     .buttonStyle(QuietButtonStyle())
             }
             if state.allowsTest {
-                Button(testingProvider == provider.id ? "Testing…" : "Test Connection") {
-                    Task { await test(provider) }
+                Button { Task { await test(provider) } } label: {
+                    Text(testingProvider == provider.id ? "Testing…" : "Test Connection").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(QuietButtonStyle())
                 .disabled(testingProvider != nil)
             }
             if provider.kind == "hosted_api" {
-                Button("Hosted Chat") { showHostedChat = true }
+                Button { showHostedChat = true } label: { Text("Hosted Chat").frame(maxWidth: .infinity) }
                     .buttonStyle(QuietButtonStyle())
             }
             if state.allowsExport {
-                Button("Export Notebook") { Task { await exportNotebook(provider) } }
+                Button { Task { await exportNotebook(provider) } } label: { Text("Export Notebook").frame(maxWidth: .infinity) }
                     .buttonStyle(QuietButtonStyle())
             }
             if state.allowsImport {
-                Button("Import Results") {
+                Button {
                     importTarget = provider.id
                     importJobID = ""
                     importResultText = "{}"
                     importError = nil
-                }
+                } label: { Text("Import Results").frame(maxWidth: .infinity) }
                 .buttonStyle(QuietButtonStyle())
             }
-            Button("View Jobs") { jobFilter = provider.id }
+            Button { jobFilter = provider.id } label: { Text("View Jobs").frame(maxWidth: .infinity) }
                 .buttonStyle(QuietButtonStyle())
             if hasActiveJob(provider) {
-                Button("Cancel") { Task { await cancelLatest(provider) } }
+                Button { Task { await cancelLatest(provider) } } label: { Text("Cancel").frame(maxWidth: .infinity) }
                     .buttonStyle(QuietButtonStyle())
             }
             if state.allowsDisconnect {
-                Button("Disconnect") { disconnect(provider) }
+                Button { disconnect(provider) } label: { Text("Disconnect").frame(maxWidth: .infinity) }
                     .buttonStyle(QuietButtonStyle())
             }
             if state.prefersDashboard || state == .unsupportedConnection {
-                Button("Open Provider Dashboard") { open(provider.baseURL) }
+                Button { open(provider.baseURL) } label: { Text("Provider Dashboard").frame(maxWidth: .infinity) }
                     .buttonStyle(QuietButtonStyle())
             }
         }
@@ -757,8 +758,7 @@ struct ComputeFabricView: View {
             }
             let package = try await ComputeClient.shared.package(job.id)
             let data = try JSONEncoder().encode(package)
-            let dir = URL(fileURLWithPath: NSHomeDirectory())
-                .appendingPathComponent("AppData/Ai studio/candidate/outputs/compute")
+            let dir = StudioPaths.outputsRoot.appendingPathComponent("compute")
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             let file = dir.appendingPathComponent("\(provider.id)-notebook.json")
             try data.write(to: file)
@@ -928,20 +928,31 @@ struct ComputeFabricView: View {
 
     // MARK: - Formatting
 
-    private static func parseISO(_ string: String) -> Date? {
-        let withFraction = ISO8601DateFormatter()
-        withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = withFraction.date(from: string) { return date }
-        let plain = ISO8601DateFormatter()
-        plain.formatOptions = [.withInternetDateTime]
-        return plain.date(from: string)
+    @MainActor private static let isoFraction: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
+
+    @MainActor private static let isoPlain: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        return f
+    }()
+
+    @MainActor private static let mediumTime: DateFormatter = {
+        let f = DateFormatter()
+        f.dateStyle = .none
+        f.timeStyle = .medium
+        return f
+    }()
+
+    @MainActor private static func parseISO(_ string: String) -> Date? {
+        isoFraction.date(from: string) ?? isoPlain.date(from: string)
     }
 
-    private static func shortTime(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .none
-        formatter.timeStyle = .medium
-        return formatter.string(from: date)
+    @MainActor private static func shortTime(_ date: Date) -> String {
+        mediumTime.string(from: date)
     }
 }
 

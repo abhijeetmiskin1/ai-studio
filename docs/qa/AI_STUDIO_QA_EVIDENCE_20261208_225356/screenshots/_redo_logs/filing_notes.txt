@@ -1,0 +1,10 @@
+Filed 2026-12-08 from _redo_raw verified captures (OCR heading + visual single-read verification):
+UI-011-overview <- nav-02; UI-012-live-models <- nav-03; UI-013-usage <- nav-04;
+UI-014-observability <- coord-A-243; UI-015-evaluation <- coord-A-270; UI-016-compute <- coord-A-298;
+UI-017-training <- coord-A-325; UI-018-experiments <- coord-A-352; UI-019-dataset <- coord-A-379;
+UI-020-workflows <- coord-A-406; UI-021-performance <- coord-A-433; UI-022-jobs <- coord-A-460;
+UI-023-api-server <- coord-A-487; UI-025-developer <- coord-B-y580; UI-027-video <- coord-B-y640;
+UI-029-library <- coord-B-y700.
+Kept genuine: UI-001-app-launch, UI-002-live-models, UI-002b-live-models-axclick.
+Quarantined to _invalid_sweep2_quarantine (mislabeled Usage duplicates / occlusions / blank duplicates):
+all other sweep2 files. UI-022 legacy contained third-party personal names (occlusion) - quarantined, DO NOT SHIP in final package without redaction; recommended deletion before checksum.

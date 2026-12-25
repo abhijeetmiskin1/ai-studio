@@ -1,0 +1,14 @@
+{
+  "math_venv_python": "/Users/abhijeetmiskin/AppData/Ai studio/environments/math/bin/python",
+  "math_venv_exists": true,
+  "math_venv_versions": {
+    "python": "3.15.2",
+    "pint": "0.26.2",
+    "sympy": "1.14.0"
+  },
+  "math_venv_result": {
+    "total": 41,
+    "passed": 41,
+    "failures": []
+  }
+}

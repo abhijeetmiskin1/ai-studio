@@ -2,8 +2,8 @@
 # V3 acceptance checks: leases, staleness, fairness, MCP, Vantage, rollback.
 # Prints a JSON array. Live where cheap; artifact/source inspection otherwise.
 set -uo pipefail
-S="${HOME}/AI-Studio"
-API="http://127.0.0.1:17801"
+S="${AI_STUDIO_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
+API="http://127.0.0.1:${AI_STUDIO_API_PORT:-17802}"
 TOKEN=$(cat "${S}/config/api_token")
 AUTH=(-H "Authorization: Bearer ${TOKEN}")
 JSON=(-H "Content-Type: application/json" -H "X-Studio-Request: 1")

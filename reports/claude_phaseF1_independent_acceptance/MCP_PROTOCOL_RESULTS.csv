@@ -1,0 +1,11 @@
+server,configured,init_ok,protocol_version,ping_ok,tools_count,resources_ok,prompts_ok,tool_execution_status,shutdown_rc,orphan_count,verdict,protocol_notes
+studio-filesystem,True,True,2025-11-25,True,3,True,True,EXECUTED_LIVE (fs_list_dir ok=true),0,0,VERIFIED,Matches MCPHub 2025-11-25
+studio-sqlite,True,True,2025-11-25,True,3,True,True,EXECUTED_LIVE (EMPTY_PATH validation),0,0,VERIFIED,Matches MCPHub 2025-11-25
+studio-terminal,True,True,2025-11-25,True,1,True,True,VERIFIED_VIA_SUITE_RT08,0,0,VERIFIED WITH LIMITATIONS,Direct standalone tools/call not run; covered by RT-08
+studio-browser,True,True,2025-11-25,True,4,True,True,EXECUTED_LIVE (browser_runtime_unavailable),0,0,VERIFIED WITH LIMITATIONS,Truthful offline status; Chromium absent
+studio-web-fetch,True,True,2025-11-25,True,2,True,True,SSRF_VERIFIED / PUBLIC_HTTPS_BLOCKED,0,0,VERIFIED WITH LIMITATIONS,Outbound HTTPS blocked by sandbox
+studio-web-search,True,True,2025-11-25,True,2,True,True,BLOCKED (MISSING_API_KEY),0,0,BLOCKED,Credential unset + outbound blocked
+studio-github,True,True,2025-11-25,True,5,True,True,BLOCKED (NETWORK_UNAVAILABLE),0,0,BLOCKED,Credential unset + outbound blocked
+mcp-local-studio,True,True,2025-11-25,True,36,True,True,DISCOVERED_ONLY (no live tools/call),0,0,VERIFIED WITH LIMITATIONS,36 tools listed; no live tools/call executed
+mcp-shuttrr,True,True,2025-06-18,True,20,True,True,BLOCKED (127.0.0.1:8484 Errno 1),0,0,BLOCKED,Legitimate MCP version negotiation (2025-06-18 accepted by MCPHub)
+mcp-colab,True,False,N/A,False,0,False,False,BLOCKED (WS/OAuth browser pairing),N/A,0,BLOCKED,Binary verified on disk; headless pairing blocked

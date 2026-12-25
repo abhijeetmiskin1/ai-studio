@@ -1,0 +1,23 @@
+case_id,category,query,expected_needs_tools,actual_needs_tools,selected_tools,status
+R-NEG-01,negative_conceptual,Explain what a binary search tree is.,False,False,,VERIFIED
+R-NEG-02,negative_conceptual,Explain linear search vs binary search time complexity.,False,False,,VERIFIED
+R-NEG-03,negative_conceptual,How does breadth-first search work in a graph?,False,False,,VERIFIED
+R-NEG-04,negative_conceptual,Explain depth-first search recursion and stack frames.,False,False,,VERIFIED
+R-NEG-05,negative_conceptual,How do search engines work conceptually?,False,False,,VERIFIED
+R-NEG-06,negative_conceptual,Explain browser rendering pipelines and layout trees.,False,False,,VERIFIED
+R-NEG-07,negative_conceptual,Explain database indexing with B-trees.,False,False,,VERIFIED
+R-NEG-08,negative_conceptual,Write a binary search function in Python.,False,False,,VERIFIED
+R-NEG-09,negative_conceptual,What is a hash table symbol table collision strategy?,False,False,,VERIFIED
+R-NEG-10,negative_conceptual,Describe how a linked list differs from an array.,False,False,,VERIFIED
+R-POS-01,positive_research,Search the web for the latest Model Context Protocol specification.,True,True,news_search;web_search,VERIFIED
+R-POS-02,positive_research,Find the latest official Swift 6 concurrency documentation online.,True,True,news_search;web_search,VERIFIED
+R-POS-03,positive_research,Fetch the official documentation at https://modelcontextprotocol.io/specification,True,True,fetch_url,VERIFIED
+R-POS-04,positive_research,Research recent developments in Apple Silicon MLX inference benchmarks.,True,True,news_search;web_search,VERIFIED
+R-POS-05,positive_research,Compare the latest news on local LLM tool-calling standards.,True,True,news_search;web_search,VERIFIED
+R-DOM-01,domain_or_edge,Open website https://example.com in a browser session with Playwright.,True,True,browser_navigate;browser_status;fetch_url,VERIFIED
+R-DOM-02,domain_or_edge,Inspect GitHub repo metadata and list releases for modelcontextprotocol/servers.,True,True,github_list_releases;github_read_file;github_repo_info,VERIFIED
+R-DOM-03,domain_or_edge,List files in the local project folder and read file README.md.,True,True,fs_list_dir;fs_read_file;fs_search_files,VERIFIED
+R-DOM-04,domain_or_edge,Check git status and git log for the current branch.,True,True,terminal_run_readonly,VERIFIED
+R-DOM-05,domain_or_edge,List tables in SQLite database studio.db.,True,True,sqlite_list_tables;sqlite_query_readonly,VERIFIED
+R-EDGE-01,domain_or_edge,,False,False,,VERIFIED
+R-EDGE-02,domain_or_edge,Hello! How are you doing today?,False,False,,VERIFIED

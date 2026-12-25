@@ -1,0 +1,94 @@
+== PHASE B RECONCILIATIONS (2026-12-11) ==
+-- prior package file count & missing checksum --
+      77
+      76 SHA256SUMS.txt
+00_EXECUTIVE_SUMMARY.md
+01_BASELINE_AND_PRESERVATION.md
+02_COMPLETE_FEATURE_INVENTORY.md
+03_MCP_SERVER_INVENTORY.md
+04_MCP_TOOL_BY_TOOL_RESULTS.md
+05_PLUGIN_INVENTORY.md
+06_PLUGIN_ACTION_RESULTS.md
+07_MODEL_AND_ROUTING_AUDIT.md
+08_WEB_SEARCH_AND_RESEARCH_AUDIT.md
+09_FULL_FEATURE_ACCEPTANCE.md
+10_COMPUTER_USE_ACCEPTANCE.md
+11_END_TO_END_WORKFLOWS.md
+12_AUTOMATED_TEST_RESULTS.md
+13_SECURITY_AND_PERMISSION_REVIEW.md
+14_ERRORS_AND_FAILURE_ANALYSIS.md
+15_BROKEN_AND_MISSING_FEATURES.md
+16_RECOMMENDATIONS_AND_PRIORITY.md
+17_FINAL_ACCEPTANCE_MATRIX.md
+18_TEST_ENVIRONMENT_AND_LIMITATIONS.md
+19_GUI_PASS_ADDENDUM.md
+SHA256SUMS.txt
+manifests/cleanup_deletion_manifest.txt
+raw_test_results/models_api_probe.txt
+raw_test_results/native20_run.txt
+raw_test_results/phaseC2_run.txt
+raw_test_results/phaseC3_run.txt
+raw_test_results/phaseC4_run.txt
+raw_test_results/phaseC5_run.txt
+raw_test_results/phaseC6_cap404_confirm.txt
+raw_test_results/phaseC6_cap404_rerun.txt
+raw_test_results/phaseC_discovery_run.txt
+raw_test_results/phaseC_run2.txt
+raw_test_results/phaseE_models_jobs_rag_probe.txt
+raw_test_results/phaseF_cricket_weather.txt
+raw_test_results/phaseG_backend_probe.txt
+raw_test_results/phaseI2_github_recheck.txt
+raw_test_results/phaseI_reverify.txt
+raw_test_results/regression_runner_full.txt
+raw_test_results/suite_g3.txt
+raw_test_results/suite_phase4_detail.txt
+raw_test_results/swift_unit_tests_170.txt
+screenshots/app/000_chat_existing_agent_session.png
+screenshots/gui_pass/00_overview.png
+screenshots/gui_pass/01_live_models.png
+screenshots/gui_pass/02_usage.png
+screenshots/gui_pass/03_observability.png
+screenshots/gui_pass/04_evaluation.png
+screenshots/gui_pass/05_compute.png
+screenshots/gui_pass/06_training.png
+screenshots/gui_pass/07_experiments.png
+screenshots/gui_pass/08_dataset.png
+screenshots/gui_pass/09_workflows.png
+screenshots/gui_pass/10_performance.png
+screenshots/gui_pass/11_jobs.png
+screenshots/gui_pass/12_api_server.png
+screenshots/gui_pass/13_image_studio.png
+screenshots/gui_pass/14_chat.png
+screenshots/gui_pass/15_video_studio.png
+screenshots/gui_pass/15a_developer.png
+screenshots/gui_pass/16_studio3d.png
+screenshots/gui_pass/17_library.png
+screenshots/gui_pass/18_voice_studio.png
+screenshots/gui_pass/19_transcription.png
+screenshots/gui_pass/20_music_studio.png
+screenshots/gui_pass/21_audio_editor.png
+screenshots/gui_pass/22_knowledge.png
+screenshots/gui_pass/23_calculator.png
+screenshots/gui_pass/24_model_library.png
+screenshots/gui_pass/25_downloads.png
+screenshots/gui_pass/26_runtimes.png
+screenshots/gui_pass/27_integrations.png
+screenshots/gui_pass/28_security.png
+screenshots/gui_pass/29_settings.png
+screenshots/gui_pass/30_calculator_screen.png
+screenshots/gui_pass/31_calculator_compute_result.png
+screenshots/gui_pass/32_chat_probe_failure.png
+screenshots/gui_pass/33_chat_viewjob_noop.png
+-- screenshot counts --
+       1
+      35
+       0
+-- G3 report-time total vs suite now --
+4:**Aggregate Result:** **17/17 suites VERIFIED — 415 passed, 0 failed**
+26:| | **TOTAL** | **415** | **0** | **32,777** | **17/17 PASS** |
+-- current G3 checks --
+11
+-- 38-tool claim search in prior packages --
+-- destinations source --
+71
+344:        case .help: HelpView()

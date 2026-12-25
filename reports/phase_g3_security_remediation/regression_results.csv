@@ -1,0 +1,18 @@
+suite,scope,command,exit_code,passed,failed,skipped,parser_status,duration_ms,db_isolated,status
+test_phase_g3_security_remediation.py,"Phase G.3 approval security, atomic rate-limit concurrency, version metadata",/Library/Developer/CommandLineTools/usr/bin/python3 tests/test_phase_g3_security_remediation.py,0,9,0,0,VERIFIED_TEXT,6795,True,VERIFIED
+test_phase_g1_mcp_gateway.py,"Phase G.1 unified ToolGateway, MCPHub dispatch, permissions, rate limit, SQLite",/Library/Developer/CommandLineTools/usr/bin/python3 tests/test_phase_g1_mcp_gateway.py,0,14,0,0,VERIFIED_TEXT,2249,True,VERIFIED
+test_phase_e1_intent_routing.py,"Phase E.1 intent routing, gateway E2E, and calculator parser",/Library/Developer/CommandLineTools/usr/bin/python3 tests/test_phase_e1_intent_routing.py,0,59,0,0,VERIFIED_TEXT,669,True,VERIFIED
+test_phase_e_mcp_architecture.py,Phase E MCP architecture & audit/routing/browser/lifecycle,/Library/Developer/CommandLineTools/usr/bin/python3 tests/test_phase_e_mcp_architecture.py,0,49,0,0,VERIFIED_TEXT,1246,True,VERIFIED
+test_phase_d_security_redteam.py,Phase D security red-team,/Library/Developer/CommandLineTools/usr/bin/python3 tests/test_phase_d_security_redteam.py,0,10,0,0,VERIFIED_TEXT,164,True,VERIFIED
+test_abc_plugin_agent_ecosystem.py,Phase A+B+C plugin & agent ecosystem,/Library/Developer/CommandLineTools/usr/bin/python3 tests/test_abc_plugin_agent_ecosystem.py,0,19,0,0,VERIFIED_TEXT,561,True,VERIFIED
+test_mcp_phase3.py,MCP Phase 3 hub & policy,/Library/Developer/CommandLineTools/usr/bin/python3 tests/test_mcp_phase3.py,0,20,0,0,VERIFIED_TEXT,11100,True,VERIFIED
+test_mcp_phase4.py,MCP Phase 4 hardening,/Library/Developer/CommandLineTools/usr/bin/python3 tests/test_mcp_phase4.py,0,12,0,0,VERIFIED_TEXT,2962,True,VERIFIED
+test_mcp_connectivity.py,MCP stdio connectivity,/Library/Developer/CommandLineTools/usr/bin/python3 tests/test_mcp_connectivity.py,0,12,0,0,VERIFIED_TEXT,538,True,VERIFIED
+test_central_platform.py,Central platform APIs,/Library/Developer/CommandLineTools/usr/bin/python3 tests/test_central_platform.py,0,35,0,0,VERIFIED_TEXT,621,True,VERIFIED
+test_nextgen_integrations.py,Nextgen integrations,/Library/Developer/CommandLineTools/usr/bin/python3 tests/test_nextgen_integrations.py,0,30,0,0,VERIFIED_TEXT,1770,True,VERIFIED
+test_phase2_platform.py,Phase 2 platform,/Library/Developer/CommandLineTools/usr/bin/python3 tests/test_phase2_platform.py,0,11,0,0,VERIFIED_UNITTEST,653,True,VERIFIED
+test_production_recovery.py,Production recovery,/Library/Developer/CommandLineTools/usr/bin/python3 tests/test_production_recovery.py,0,28,0,0,VERIFIED_TEXT,565,True,VERIFIED
+test_qa_remediation.py,QA remediation,/Library/Developer/CommandLineTools/usr/bin/python3 tests/test_qa_remediation.py,0,13,0,0,VERIFIED_TEXT,296,True,VERIFIED
+test_kaggle_gpu_pipeline.py,Kaggle GPU pipeline,/Library/Developer/CommandLineTools/usr/bin/python3 tests/test_kaggle_gpu_pipeline.py,0,11,0,0,VERIFIED_TEXT,107,True,VERIFIED
+calc_cases.py,SymPy/math calculation suite,environments/math/bin/python tests/calc_cases.py,0,41,0,0,VERIFIED_JSON,466,True,VERIFIED
+AIStudio --unit-tests (Phase F.2 app),Native Swift arm64 unit tests (subprocess-hardened),/Users/abhijeetmiskin/AppData/Ai studio/native/AIStudio/build/AI Studio 1.7.0-phaseF2-subprocess-hardened.app/Contents/MacOS/AIStudio --unit-tests,0,42,0,0,VERIFIED_TEXT,2315,True,VERIFIED

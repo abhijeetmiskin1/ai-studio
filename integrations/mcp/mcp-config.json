@@ -1,9 +1,25 @@
 {
   "mcpServers": {
-    "local-ai-studio": {
-      "command": "python3",
-      "args": ["-I", "/Users/abhijeetmiskin/AI-Studio/integrations/mcp/studio_mcp.py"],
-      "env": {}
+    "ai-studio": {
+      "command": "/usr/bin/python3",
+      "args": [
+        "-I",
+        "/Users/abhijeetmiskin/AppData/Ai studio/integrations/mcp/candidate/studio_mcp.py"
+      ]
+    },
+    "shuttrr": {
+      "command": "/usr/bin/python3",
+      "args": [
+        "-I",
+        "/Users/abhijeetmiskin/AppData/Ai studio/integrations/mcp/shuttrr_mcp.py"
+      ]
+    },
+    "colab-mcp": {
+      "command": "/Users/abhijeetmiskin/AppData/Ai studio/candidate/environments/mcp/colab-mcp/bin/colab-mcp",
+      "args": [
+        "-l",
+        "/Users/abhijeetmiskin/AppData/Ai studio/candidate/logs/colab-mcp"
+      ]
     }
   }
 }

@@ -1,0 +1,57 @@
+=== BUNDLE METADATA: AI Studio 1.7.0.app ===
+1.7.0
+2
+d7879ff1649ecb4370636f5934ad1780d5ac113a46294208999b19a434b8fd94  native/AIStudio/build/AI Studio 1.7.0.app/Contents/MacOS/AIStudio
+Dec 11 14:56:23 2026 native/AIStudio/build/AI Studio 1.7.0.app/Contents/MacOS/AIStudio
+=== BUNDLE METADATA: phaseF2 ===
+915087ead1baae23a9753df952635802ef03cc5f0a2301a85d0d004fc7940109  native/AIStudio/build/AI Studio 1.7.0-phaseF2-subprocess-hardened.app/Contents/MacOS/AIStudio
+=== RUNNING --unit-tests ON AI Studio 1.7.0.app ===
+PASS  SWIFT-1a. MCPRegistry rejects shell metacharacters in command
+PASS  SWIFT-1b. MCPRegistry saveLocked sets dir 0o700 and file 0o600 + persists (dir=0o700 file=0o600)
+PASS  SWIFT-1c. MCPRegistry defaults new server approved=false and excludes from enabled()
+PASS  SWIFT-1d. MCPRegistry includes server in enabled() after explicit approval
+PASS  SWIFT-1e. MCPRegistry.setApproved rolls back in-memory state on save failure
+PASS  SWIFT-2a. MCPToolBridge parses server names containing underscores
+PASS  SWIFT-2b. MCPToolBridge redacts sensitive argument keys
+PASS  SWIFT-3a. ChatToolRegistry validates registered mcp__* tools and required args
+PASS  SWIFT-3b. ChatToolRegistry rejects absolute sandbox escapes and traversals
+PASS  SWIFT-4. MCPStdioClient survives chatty stderr + split JSON-RPC response + clean stop
+PASS  SWIFT-5. StudioPortConfig matches candidate defaults and honors valid env overrides
+PASS  SWIFT-6. RegistryStore.mergeRegistries gives primary precedence and tags local overlay
+PASS  SWIFT-7. Workspace.allCases.count matches 32 sidebar destinations (32)
+PASS  SWIFT-8a. MCPRegistry add/approve/revoke/remove persists across reload
+PASS  SWIFT-8b. MCPRegistry.remove throws and rolls back servers + specs on write failure
+PASS  SWIFT-8c. MCPRegistry.setEnabled throws, rolls back, and preserves original file on permission failure
+PASS  SWIFT-8d. MCPRegistry.reload surfaces invalid JSON error via lastLoadError
+PASS  SWIFT-8e. MCPRegistry.sanitizeError redacts bearer/token/sk- credentials
+PASS  SWIFT-9. ColabConnectionState distinguishes process/protocol/WS from browser pairing & notebook session
+PASS  SWIFT-10a. AgentSecurityGuard blocks SSRF (localhost/RFC1918/metadata/file) and allows public HTTPS
+PASS  SWIFT-10b. PluginKeychainStore.redactSecrets scrubs Bearer/sk-/ghp_ credentials
+PASS  SWIFT-10c. PluginKeychainStore denies cross-plugin secret retrieval
+PASS  SWIFT-10d. AgentSecurityGuard resolves 3-tier model compatibility modes & 5 approval levels
+PASS  SWIFT-11. PD-QA-009 pipe drain returns 200 KB child output without deadlock
+PASS  SWIFT-12a. Small stdout, empty stderr
+PASS  SWIFT-12b. Empty stdout, small stderr
+PASS  SWIFT-12c. Simultaneous stdout and stderr
+PASS  SWIFT-12d. Large stdout (200 KB) drained cleanly
+PASS  SWIFT-12e. Large stderr (200 KB) drained cleanly
+PASS  SWIFT-12f. QA-F1-001 exact repro (128 KB stderr before OK stdout) (17 ms)
+PASS  SWIFT-12g. Continuous interleaved stdout+stderr (150 KB each)
+PASS  SWIFT-12h. Hung child triggers NextGenClientError.timedOut
+PASS  SWIFT-12i. Child keeping stdout open terminates on timeout
+PASS  SWIFT-12j. Child keeping stderr open terminates on timeout with snippet
+PASS  SWIFT-12k. Timed-out subprocess is terminated and reaped (no orphan)
+PASS  SWIFT-12l. Swift Task cancellation terminates child and throws .cancelled
+PASS  SWIFT-12m. Non-zero exit preserved and secrets redacted from stderr
+PASS  SWIFT-12n. Missing executable throws NextGenClientError.launchFailed
+PASS  SWIFT-12o. Paths & args containing spaces execute safely without shell
+PASS  SWIFT-12p. Explicit output cap truncates without deadlock + JSON validation
+PASS  SWIFT-12q. NextGenTimeoutPolicy assigns fast(30s)/medium(120s)/long(600s)/default(60s)
+PASS  SWIFT-12r. 15x repeated 70 KB stderr + stdout runs complete without race/hang
+PASS  SWIFT-13a. MCPToolBridge.call routes exclusively through ToolGateway seam
+PASS  SWIFT-13b. MCPToolBridge.call fails closed on 202 APPROVAL_REQUIRED
+PASS  SWIFT-13c. MCPToolBridge.call fails closed on 429 RATE_LIMIT_EXCEEDED
+PASS  SWIFT-13d. MCPToolBridge.call fails closed on unreachable Studio API (no local fallback)
+
+NATIVE SWIFT UNIT TESTS: 46/46 passed
+UNIT_TESTS_EXIT=0

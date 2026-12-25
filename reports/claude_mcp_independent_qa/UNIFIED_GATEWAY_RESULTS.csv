@@ -1,0 +1,9 @@
+scenario,status,evidence
+S1_ordinary_conversation,FAILED,needs_tools=True executed=0
+S2_web_research_live,BLOCKED,"Routing VERIFIED (['web_search', 'news_search', 'fetch_url'], 6.28ms); live Brave/HTTPS execution BLOCKED (no BRAVE_API_KEY + sandbox blocks outbound sockets)"
+S3_workspace_question,VERIFIED,"selected=['fs_list_dir', 'fs_read_file', 'fs_search_files'] calls=[{'iteration': 1, 'tool': 'fs_read_file', 'ok': True, 'execution_id': 'exec-d043d125135e', 'code': None, 'duration_ms': 1}]"
+S4_multistep_loop_guard,VERIFIED,stop_reason=loop_prevented calls=1
+S5_unsupported_model_fallback,VERIFIED,compat_mode=safe_chat_fallback selected=[] executed=0
+S6_permission_denied,VERIFIED,code=PERMISSION_DENIED error=Permission 'terminal_read_only' is denied for plugin 'studio-terminal'
+S7_scope_enforcement,PARTIAL_NO_AUDIT_ROW,blocked=True code=TOOL_OUT_OF_SCOPE audit_rows_in_db=0
+S8_cancellation,VERIFIED,status=cancelled stop_reason=user_cancelled

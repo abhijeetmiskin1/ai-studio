@@ -1,0 +1,17 @@
+VERIFIED | test_phase_e1_intent_routing.py        |  59 pass,  0 fail | rc=0 | VERIFIED_TEXT     |  1083 ms
+VERIFIED | test_phase_e_mcp_architecture.py       |  49 pass,  0 fail | rc=0 | VERIFIED_TEXT     |  1497 ms
+VERIFIED | test_phase_d_security_redteam.py       |  10 pass,  0 fail | rc=0 | VERIFIED_TEXT     |   139 ms
+VERIFIED | test_abc_plugin_agent_ecosystem.py     |  19 pass,  0 fail | rc=0 | VERIFIED_TEXT     |   546 ms
+VERIFIED | test_mcp_phase3.py                     |  20 pass,  0 fail | rc=0 | VERIFIED_TEXT     | 12921 ms
+VERIFIED | test_mcp_phase4.py                     |  12 pass,  0 fail | rc=0 | VERIFIED_TEXT     |  5051 ms
+VERIFIED | test_mcp_connectivity.py               |  12 pass,  0 fail | rc=0 | VERIFIED_TEXT     |   665 ms
+VERIFIED | test_central_platform.py               |  35 pass,  0 fail | rc=0 | VERIFIED_TEXT     |   690 ms
+VERIFIED | test_nextgen_integrations.py           |  30 pass,  0 fail | rc=0 | VERIFIED_TEXT     |  1797 ms
+VERIFIED | test_phase2_platform.py                |  11 pass,  0 fail | rc=0 | VERIFIED_UNITTEST |   578 ms
+VERIFIED | test_production_recovery.py            |  28 pass,  0 fail | rc=0 | VERIFIED_TEXT     |   580 ms
+VERIFIED | test_qa_remediation.py                 |  13 pass,  0 fail | rc=0 | VERIFIED_TEXT     |   301 ms
+VERIFIED | test_kaggle_gpu_pipeline.py            |  11 pass,  0 fail | rc=0 | VERIFIED_TEXT     |   117 ms
+VERIFIED | calc_cases.py                          |  41 pass,  0 fail | rc=0 | VERIFIED_JSON     |   458 ms
+VERIFIED | AIStudio --unit-tests (Phase E app)    |  24 pass,  0 fail | rc=0 | VERIFIED_TEXT     |   274 ms
+
+AGGREGATE ACROSS 15 SUITES: 374 passed, 0 failed

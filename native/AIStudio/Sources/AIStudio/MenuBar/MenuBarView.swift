@@ -17,7 +17,7 @@ struct MenuBarView: View {
                     .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
             }
             if let memory = state.status?.memory {
-                Text("\(state.loadedModels.count) loaded · \(state.activeJobs.count) active · \(memory.freePct ?? 0)% free · \(memory.swapUsedMb ?? 0) MB swap")
+                Text("\(state.loadedModels.count + state.magnitudeModels.count) loaded · \(state.activeJobs.count) active · \(memory.freePct ?? 0)% free · \(memory.swapUsedMb ?? 0) MB swap")
                     .font(.system(size: 10)).monospacedDigit()
                     .foregroundStyle(Theme.textSecondary)
             }
@@ -44,6 +44,11 @@ struct MenuBarView: View {
                 NSApp.activate(ignoringOtherApps: true)
                 openWindow(id: "main")
             }
+            Button("Model Optimization") {
+                state.workspace = .magnitude
+                NSApp.activate(ignoringOtherApps: true)
+                openWindow(id: "main")
+            }
             Button("Usage") {
                 state.workspace = .usage
                 NSApp.activate(ignoringOtherApps: true)
@@ -62,9 +67,28 @@ struct MenuBarView: View {
                     await state.refresh()
                 }
             }
-            if state.loadedModels.isEmpty {
+            Button(state.optimizationEnabled ? "Turn Off Model Optimization" : "Turn On Model Optimization") {
+                Task { await state.setOptimizationEnabled(!state.optimizationEnabled) }
+            }
+            if !state.magnitudeModels.isEmpty {
+                Menu("Optimized Models (\(state.magnitudeModels.count))") {
+                    ForEach(state.magnitudeModels, id: \.self) { modelID in
+                        Button("Chat · \(modelID)") {
+                            state.openInChat(modelID)
+                            NSApp.activate(ignoringOtherApps: true)
+                            openWindow(id: "main")
+                        }
+                    }
+                    Divider()
+                    Button(state.magnitudeModels.count == 1 ? "Unload \(state.magnitudeModels[0])" : "Unload All Optimized Models") {
+                        let target = state.magnitudeModels.count == 1 ? state.magnitudeModels[0] : nil
+                        Task { await state.unloadOptimizedModel(target) }
+                    }
+                }
+            }
+            if state.loadedModels.isEmpty && state.magnitudeModels.isEmpty {
                 Text("No resident models").font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
-            } else {
+            } else if !state.loadedModels.isEmpty {
                 Menu("Unload Resident Model") {
                     ForEach(state.loadedModels) { model in
                         Button(model.id) { Task { await state.unload(model.id) } }
@@ -89,8 +113,7 @@ struct MenuBarView: View {
             }
             Divider()
             Button("Open Outputs Folder") {
-                NSWorkspace.shared.open(URL(fileURLWithPath: NSHomeDirectory())
-                    .appendingPathComponent("AppData/Ai studio/candidate/outputs"))
+                NSWorkspace.shared.open(StudioPaths.outputsRoot)
             }
             Button("Stop Studio Services") {
                 Task { await ServiceManager.shared.stopStudioOwned(); await state.refresh(full: true) }
@@ -103,13 +126,20 @@ struct MenuBarView: View {
         .task { await loadToday() }
     }
 
-    private func loadToday() async {
-        let cal = Calendar.current
-        let start = cal.startOfDay(for: Date())
+    @MainActor private static let utcISO: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
         f.timeZone = TimeZone(identifier: "UTC")
         f.formatOptions = [.withInternetDateTime]
-        today = try? await state.api.usageSummary(["from": f.string(from: start), "to": f.string(from: Date())])
+        return f
+    }()
+
+    private func loadToday() async {
+        let cal = Calendar.current
+        let start = cal.startOfDay(for: Date())
+        today = try? await state.api.usageSummary([
+            "from": Self.utcISO.string(from: start),
+            "to": Self.utcISO.string(from: Date())
+        ])
     }
 
     private var connectionColor: Color {

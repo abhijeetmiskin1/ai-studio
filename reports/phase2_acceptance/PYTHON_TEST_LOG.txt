@@ -1,0 +1,161 @@
+=== SUITE: calc_cases ===
+{
+  "total": 41,
+  "passed": 41,
+  "failures": []
+}
+
+EXIT=0 DURATION=0.574s
+
+=== SUITE: compute_scheduler_test ===
+OK: 31 checks across 23 tests
+
+EXIT=0 DURATION=0.034s
+
+=== SUITE: deep_regression_test ===
+REGRESSION: 16/16 checks passed
+
+EXIT=0 DURATION=0.092s
+
+=== SUITE: test_nextgen_integrations ===
+PASS  1. Live studio.db copy additive migration (41 tables)
+PASS  2a. Community MCP server starts unapproved
+PASS  2b. Unapproved MCP server blocked from connecting
+PASS  2c. MCP 2026-07-28 discovery & schema sync
+PASS  2d. MCP 2025-11-25 fallback handshake
+PASS  2e. Unconfigured tool triggers approval gate (202)
+PASS  2f. Mutated arguments rejected (409)
+PASS  2g. Token-bound approved MCP tool execution
+PASS  2h. MCP audit log redacts sensitive keys
+PASS  2i. MCP stdio timeout kills hanging tool
+PASS  3a. Shared MODEL_REGISTRY.json loaded (16 models)
+PASS  3b. Eval Lab structured_json suite + isolated artifact + honesty metadata
+PASS  3c. Eval Lab local redteam suite
+PASS  4a. Observability zero-egress default (Local Only)
+PASS  4b. OTLP/HTTP JSON payload conforms to resourceSpans
+PASS  4c. Remote OTLP export blocked by default
+PASS  5a. Kaggle telemetry manifest, distinct timestamps & metrics ingested
+PASS  5b. Idempotent opt-in MLflow export (isolated + marked fallback)
+PASS  6a. Unsloth refuses Apple Silicon local
+PASS  6b. Unsloth refuses Kaggle P100 SM 6.0
+PASS  6c. Unsloth blocks 7B 16-bit LoRA on T4
+PASS  6d. Unsloth blocks 27B 4-bit on T4
+PASS  6e. Unsloth blocks BF16 on T4 SM 7.5
+PASS  6f. Unsloth 8B 4-bit FP16 validates & generates valid Python
+PASS  7a. Dataset Lab JSONL import + SFT modality detection
+PASS  7b. Dataset SHA-256 integrity passes before mutation
+PASS  7c. Dataset 1-byte tamper blocked (DATASET_CHECKSUM_MISMATCH)
+PASS  8a. ComfyUI offline detection < 700ms with setup guide (9.3 ms)
+PASS  8b. ComfyUI 4 modality templates seeded
+PASS  8c. Remote HTTP ComfyUI URL rejected
+
+NEXT-GEN INTEGRATIONS ACCEPTANCE: 30/30 checks passed
+
+EXIT=0 DURATION=1.463s
+
+=== SUITE: test_kaggle_gpu_pipeline ===
+PASS  1. Status normalization (COMPLETE/RUNNING/QUEUED/FAILED/CANCELLED/404)
+PASS  2. Retired NvidiaTeslaP100 rejected
+PASS  3. GPU submission blocked without explicit owner authorization
+PASS  4. GPU T4 x2 smoke script valid Python with mem_get_info & per-device sync
+PASS  5. Unsloth smoke script valid Python with single-GPU pin, FP16, no BF16, adamw_8bit
+PASS  6a. Real aistudiogpureal2/result.json exists
+PASS  6b. Real aistudiogpureal2 imported into canonical schema with integrity ok (run=run-27518d80e6)
+PASS  7. Non-finite FP16 metrics (NaN/Inf) skipped safely & kaggle_kernel_ref persisted (ingested=4, skipped=2)
+PASS  8a. Dataset Lab SFT rows verified & normalized
+PASS  8b. Custom Dataset Lab rows & SHA-256 embedded into valid Unsloth script
+PASS  9. Tampered Dataset Lab file blocked pre-push with DATASET_CHECKSUM_MISMATCH
+
+KAGGLE GPU PIPELINE VERIFICATION: 11/11 checks passed
+
+EXIT=0 DURATION=0.106s
+
+=== SUITE: test_qa_remediation ===
+PASS  BUG-0001 Eval Lab UI does not overstate Inspect/Promptfoo direct binding
+PASS  BUG-0002 EvalRunner writes isolated artifact with timestamps and is_mock
+PASS  BUG-0007 StudioPortConfig matches ai-studio-candidate defaults (17802/17817/17809/17810)
+PASS  BUG-0010 Primary & local overlay registries load with explicit mergeRegistries precedence (main=16, local_overlay=8)
+PASS  BUG-0014 training_runs preserves distinct started_at and ended_at from manifest
+PASS  BUG-0011 MLflow fallback bundle isolated and prominently marked
+PASS  BUG-0012 Canonical SQL reproduces full schema and sets PRAGMA user_version > 0 (tables=40, user_version=16)
+PASS  BUG-0013 Overview uses dynamic Workspace.allCases.count instead of stale '24 Workspaces'
+PASS  BUG-0015 acceptance_artifacts.sh does not hardcode ~/AI-Studio
+PASS  MCPHub.sync_server discovers tools, resources, and prompts (kinds=['prompt', 'resource', 'tool'])
+PASS  StudioTracer defaults to Local Only with zero external egress (mode=Local Only)
+PASS  MCPStdioClient resolves bare executable names against trusted system directories
+PASS  Zero pollution of shared reports/evals/ and reports/mlflow_bundles/ (evals=12, mlflow=6)
+
+QA REMEDIATION REGRESSION SUITE: 13/13 checks passed
+
+EXIT=0 DURATION=0.137s
+
+=== SUITE: test_central_platform ===
+Transport: in-process HTTP/1.1 wire through studio_api.Handler (sandbox bind restricted)
+  PASS  healthz returns 200 with api_version=v1
+  PASS  X-Request-Id header present
+  PASS  unauthenticated /api/v1/models rejected (401)
+  PASS  GET /api/v1/models returns merged registry
+  PASS  GET /api/v1/models/providers returns provider list
+  PASS  POST /api/v1/models/route selects text model
+  PASS  modality mismatch vision->text-only returns 422
+  PASS  unknown explicit model returns 404 (no silent fallback)
+  PASS  master creates pairing code (201)
+  PASS  unauthenticated client claims pairing code (201)
+  PASS  re-claiming used pairing code rejected (401)
+  PASS  scoped client denied devices:manage (403)
+  PASS  scoped client denied models:manage (403)
+  PASS  Client A GET /api/v1/models succeeds (200)
+  PASS  request_logs records verified client_id/device_id and ignores forged X-Studio-Client
+  PASS  Client A uploads valid PNG with sanitized filename (201)
+  PASS  uploaded path strictly isolated under outputs/uploads/<client_id> (no path leaked in JSON)
+  PASS  MIME spoofed upload rejected (400)
+  PASS  Client A uploads synthetic 64KB MP4 (201)
+  PASS  Client B blocked from Client A private asset metadata (404)
+  PASS  Client B blocked from Client A private asset stream (404)
+  PASS  Client A PATCHes sharing_scope=shared (200)
+  PASS  Client B streams shared MP4 with HTTP 206 Partial Content & exact byte slice
+  PASS  Client B forbidden from deleting Client A asset (403)
+  PASS  Client A deletes own asset (200)
+  PASS  master rotates Client A token (200)
+  PASS  old Client A token rejected after rotation (401)
+  PASS  new rotated Client A token accepted (200)
+  PASS  master revokes Client A (200)
+  PASS  revoked Client A token rejected (401)
+  PASS  per-client RPM rate limit enforces 429 on 4th request
+  PASS  StudioClient (vantage_adapter) defaults to 17802 & exposes v1 methods
+
+--- Latency Benchmarks (30 iterations each) ---
+  BENCH GET /healthz: P50=0.48ms  P95=0.53ms  (n=30)
+  BENCH GET /api/v1/models: P50=3.42ms  P95=3.85ms  (n=30)
+  BENCH POST /api/v1/models/route: P50=3.33ms  P95=3.69ms  (n=30)
+  BENCH GET /api/v1/assets: P50=3.03ms  P95=3.18ms  (n=30)
+  BENCH GET /api/v1/assets/{id}/stream (206 1KB): P50=4.49ms  P95=5.15ms  (n=30)
+  PASS  P95 /healthz < 25ms
+  PASS  P95 /api/v1/models < 100ms
+  PASS  P95 /api/v1/assets/{id}/stream < 50ms
+
+Central Platform E2E: 35 passed, 0 failed
+
+EXIT=0 DURATION=0.67s
+
+=== SUITE: test_phase2_platform ===
+
+test_01_provider_capability_matrix_complete (__main__.Phase2CentralPlatformTests) ... ok
+test_02_all_10_lifecycle_states_represented (__main__.Phase2CentralPlatformTests) ... ok
+test_03_model_detail_and_load_validation (__main__.Phase2CentralPlatformTests) ... ok
+test_04_safe_unload_blocks_active_lease_and_allows_force (__main__.Phase2CentralPlatformTests) ... ok
+test_05_model_switch_enforces_safety_and_queues_jobs (__main__.Phase2CentralPlatformTests) ... ok
+test_06_magic_byte_validation_matrix_accepts_valid_and_blocks_spoofed (__main__.Phase2CentralPlatformTests) ... ok
+test_07_duplicate_detection_verify_tamper_missing_and_symlink (__main__.Phase2CentralPlatformTests) ... ok
+test_08_asset_to_model_job_bridge_and_isolation (__main__.Phase2CentralPlatformTests) ... ok
+test_09_rate_limit_429_logged_in_request_logs (__main__.Phase2CentralPlatformTests) ... ok
+test_10_concurrent_uploads_and_routing_zero_lock_errors (__main__.Phase2CentralPlatformTests) ... ok
+test_11_vantage_studio_client_phase2_contract (__main__.Phase2CentralPlatformTests) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.533s
+
+OK
+
+EXIT=0 DURATION=0.587s
+

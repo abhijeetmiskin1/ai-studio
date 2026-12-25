@@ -251,7 +251,7 @@ class StudioTracer:
         return {
             "resourceSpans": [
                 {
-                    "resource": {"attributes": self._otel_attrs({"service.name": "ai-studio", "service.version": "1.5.35"})},
+                    "resource": {"attributes": self._otel_attrs({"service.name": "ai-studio", "service.version": "1.7.0"})},
                     "scopeSpans": [{"scope": {"name": "ai-studio.telemetry", "version": "1.0.0"}, "spans": otlp_spans}],
                 }
             ]

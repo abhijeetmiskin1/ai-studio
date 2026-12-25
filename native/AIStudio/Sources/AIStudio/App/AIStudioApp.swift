@@ -1,7 +1,21 @@
+import AppKit
 import SwiftUI
+
+final class AIStudioAppDelegate: NSObject, NSApplicationDelegate {
+    func applicationWillTerminate(_ notification: Notification) {
+        let sem = DispatchSemaphore(value: 0)
+        Task.detached {
+            await MCPToolBridge.shared.stopAll()
+            sem.signal()
+        }
+        _ = sem.wait(timeout: .now() + 2.0)
+        ColabMCPClient.shared.stop()
+    }
+}
 
 @main
 struct AIStudioApp: App {
+    @NSApplicationDelegateAdaptor(AIStudioAppDelegate.self) private var appDelegate
     @StateObject private var state = AppState()
 
     init() {
@@ -52,8 +66,7 @@ struct AIStudioApp: App {
             Button("Stop Managed Gateway") { Task { await ServiceManager.shared.stopGateway(); await state.refresh() } }
             Divider()
             Button("Open Outputs Folder") {
-                NSWorkspace.shared.open(URL(fileURLWithPath: NSHomeDirectory())
-                    .appendingPathComponent("AppData/Ai studio/candidate/outputs"))
+                NSWorkspace.shared.open(StudioPaths.outputsRoot)
             }
             Button("Stop Studio Services") { Task { await ServiceManager.shared.stopStudioOwned(); await state.refresh(full: true) } }
         }

@@ -178,16 +178,10 @@ struct SectionCard<Content: View>: View {
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(18)
-        .background(
-            LinearGradient(
-                colors: [Theme.surfaceRaised, Theme.surface],
-                startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-        )
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-            .strokeBorder(Theme.cardHighlight, lineWidth: 0.75))
-        .shadow(color: Theme.cardShadow, radius: 12, y: 5)
+        .padding(16)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .strokeBorder(Theme.separator, lineWidth: 0.8))
     }
 }
 
@@ -315,73 +309,43 @@ struct ErrorBanner: View {
 
 struct GoldButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        GoldButtonBody(configuration: configuration)
-    }
-
-    private struct GoldButtonBody: View {
-        let configuration: Configuration
-        @State private var hovering = false
-
-        var body: some View {
-            configuration.label
-                .font(.system(size: 13, weight: .semibold, design: .rounded))
-                .padding(.horizontal, 16).padding(.vertical, 8)
-                .foregroundStyle(Theme.onAccent)
-                .background(
-                    LinearGradient(
-                        colors: configuration.isPressed
-                            ? [Theme.accentHover, Theme.accent]
-                            : (hovering ? [Theme.accentHover, Theme.accent, Theme.vizPurple.opacity(0.85)] : [Theme.accent, Theme.accentHover]),
-                        startPoint: .topLeading, endPoint: .bottomTrailing),
-                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-                )
-                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(.white.opacity(hovering ? 0.42 : 0.22), lineWidth: 0.75))
-                .shadow(color: Theme.accent.opacity(hovering ? 0.52 : 0.32), radius: hovering ? 12 : 7, y: hovering ? 4 : 3)
-                .scaleEffect(configuration.isPressed ? 0.96 : (hovering ? 1.02 : 1))
-                .animation(.spring(response: 0.22, dampingFraction: 0.78), value: hovering)
-                .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
-                .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .onHover { hovering = $0 }
-        }
+        configuration.label
+            .font(.system(size: 13, weight: .semibold, design: .rounded))
+            .padding(.horizontal, 15).padding(.vertical, 7.5)
+            .foregroundStyle(Theme.onAccent)
+            .background(
+                configuration.isPressed ? Theme.accentHover : Theme.accent,
+                in: RoundedRectangle(cornerRadius: 9, style: .continuous)
+            )
+            .opacity(configuration.isPressed ? 0.92 : 1.0)
+            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
     }
 }
 
 struct QuietButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        QuietButtonBody(configuration: configuration)
-    }
-
-    private struct QuietButtonBody: View {
-        let configuration: Configuration
-        @State private var hovering = false
-
-        var body: some View {
-            configuration.label
-                .font(.system(size: 12.5, weight: .medium, design: .rounded))
-                .padding(.horizontal, 13).padding(.vertical, 7)
-                .foregroundStyle(Theme.textPrimary)
-                .background(
-                    (configuration.isPressed || hovering ? Theme.surfaceRaised : Theme.surface),
-                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-                )
-                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(hovering ? Theme.accent.opacity(0.45) : Theme.separator, lineWidth: hovering ? 1.0 : 0.75))
-                .shadow(color: Theme.cardShadow, radius: hovering ? 7 : 4, y: hovering ? 2 : 1)
-                .scaleEffect(configuration.isPressed ? 0.97 : (hovering ? 1.015 : 1))
-                .animation(.spring(response: 0.22, dampingFraction: 0.8), value: hovering)
-                .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
-                .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .onHover { hovering = $0 }
-        }
+        configuration.label
+            .font(.system(size: 12.5, weight: .medium, design: .rounded))
+            .padding(.horizontal, 12).padding(.vertical, 6.5)
+            .foregroundStyle(Theme.textPrimary)
+            .background(
+                configuration.isPressed ? Theme.surfaceRaised : Theme.surface,
+                in: RoundedRectangle(cornerRadius: 9, style: .continuous)
+            )
+            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .strokeBorder(Theme.separator, lineWidth: 0.8))
+            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
     }
 }
 
-/// Layered animated aurora background: drifting colour orbs and fine
-/// architectural grid. Purely decorative; content stays fully legible.
+/// Switchable ambient background supporting Galaxy, Aurora, Cosmic Nebula,
+/// Deep Starfield, Cyber Grid, and Plain modes. Purely decorative; content
+/// stays fully legible.
 struct PremiumBackground: View {
+    @StateObject private var theme = ThemeState.shared
+
     var body: some View {
-        AuroraAnimatedBackground()
+        StudioAmbientBackground(style: theme.backgroundStyle)
     }
 }
 

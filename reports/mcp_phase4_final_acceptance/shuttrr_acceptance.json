@@ -1,0 +1,82 @@
+{
+  "stdio_discovery": {
+    "ok": true,
+    "server_id": "mcp-shuttrr",
+    "protocol_version": "2025-06-18",
+    "health_status": "healthy",
+    "tools_count": 20,
+    "resources_count": 0,
+    "prompts_count": 0,
+    "duration_ms": 157
+  },
+  "daemon_port": 8484,
+  "daemon_status": "BLOCKED",
+  "daemon_note": "Shuttrr Rust daemon has no compiled target binary in candidate/environments/shuttrr/daemon and loopback server binding is restricted in sandbox.",
+  "calls": {
+    "download_model_confirm_false": {
+      "ok": true,
+      "status": "ok",
+      "audit_id": "b2ad497dc0e64d89bc4440760974e17a",
+      "duration_ms": 147,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n \"started\": false,\n \"message\": \"Not started. Ask the person first (downloads are large), then call again with confirm=true.\"\n}"
+          }
+        ],
+        "isError": false,
+        "structuredContent": {
+          "started": false,
+          "message": "Not started. Ask the person first (downloads are large), then call again with confirm=true."
+        }
+      }
+    },
+    "missing_required_arg": {
+      "ok": false,
+      "status": "tool_error",
+      "audit_id": "e3623065d8ba4a128c424087b94192d1",
+      "duration_ms": 146,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "get_model_options needs: model"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "invalid_queue_action": {
+      "ok": false,
+      "status": "tool_error",
+      "audit_id": "634ed61d7b1843ca92f92dd3fcd224aa",
+      "duration_ms": 145,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "unknown queue action 'invalid_op': use show, pause, resume or clear"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "shuttrr_status_offline": {
+      "ok": false,
+      "status": "tool_error",
+      "audit_id": "07b54fc65118453a93072f203d275ac0",
+      "duration_ms": 155,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Shuttrr is not running at http://127.0.0.1:8484 ([Errno 1] Operation not permitted). Open the Shuttrr app, or run `shutter serve`."
+          }
+        ],
+        "isError": true
+      }
+    }
+  },
+  "reconnect_3x_ms": 460.5
+}

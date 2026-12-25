@@ -1,0 +1,13 @@
+{
+  "server_id": "mcp-colab",
+  "sync_result": {
+    "ok": false,
+    "server_id": "mcp-colab",
+    "health_status": "offline",
+    "error": "MCP stdio error: )\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/asyncio/base_events.py\", line 1651, in create_server\n    raise OSError(err.errno, msg) from None\nPermissionError: [Errno 1] error while attempting to bind on address ('::1', 0, 0, 0): [errno 1] operation not permitted"
+  },
+  "classification": "BLOCKED",
+  "browser_paired": false,
+  "notebook_session_verified": false,
+  "note": "Sandbox blocks ws://localhost:0 socket bind (Operation not permitted) and has no signed-in Colab browser tab."
+}

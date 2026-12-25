@@ -1,0 +1,65 @@
+{
+  "canonical_before": {
+    "path": "/Users/abhijeetmiskin/AppData/Ai studio/registry/studio.db",
+    "sha256": "9734a3411333a6cffc9038c19bc55c8ec8df7cd1836f9954a086c1330a3b6dca",
+    "size_bytes": 1409024,
+    "user_version": 16,
+    "integrity_check": "ok",
+    "table_count": 46
+  },
+  "candidate_before": {
+    "path": "/Users/abhijeetmiskin/AppData/Ai studio/candidate/registry/studio.db",
+    "sha256": "547151b1ae207be7d79aa3c6838c3cd879eee4558b56406aafc00adce0ce29be",
+    "size_bytes": 360448,
+    "user_version": 0,
+    "integrity_check": "ok",
+    "table_count": 19
+  },
+  "isolated_runs": [
+    {
+      "mode": "cli_--db_flag",
+      "rc": 0,
+      "target_db": "/var/folders/d5/ntnmmx2d13qfwk5xk4f7bnd40000gn/T/aistudio-p4-db-xm7jlgvp/cli_flag.db",
+      "reported_db": "/var/folders/d5/ntnmmx2d13qfwk5xk4f7bnd40000gn/T/aistudio-p4-db-xm7jlgvp/cli_flag.db",
+      "seeded": 3
+    },
+    {
+      "mode": "env_AI_STUDIO_DB",
+      "rc": 0,
+      "target_db": "/var/folders/d5/ntnmmx2d13qfwk5xk4f7bnd40000gn/T/aistudio-p4-db-xm7jlgvp/env_aistudio.db",
+      "reported_db": "/var/folders/d5/ntnmmx2d13qfwk5xk4f7bnd40000gn/T/aistudio-p4-db-xm7jlgvp/env_aistudio.db",
+      "seeded": 3
+    },
+    {
+      "mode": "env_STUDIO_REGISTRY_DB",
+      "rc": 0,
+      "target_db": "/var/folders/d5/ntnmmx2d13qfwk5xk4f7bnd40000gn/T/aistudio-p4-db-xm7jlgvp/env_studio_reg.db",
+      "reported_db": "/var/folders/d5/ntnmmx2d13qfwk5xk4f7bnd40000gn/T/aistudio-p4-db-xm7jlgvp/env_studio_reg.db",
+      "user_version": 16
+    },
+    {
+      "mode": "MCPHub_constructor",
+      "target_db": "/var/folders/d5/ntnmmx2d13qfwk5xk4f7bnd40000gn/T/aistudio-p4-db-xm7jlgvp/hub_direct.db",
+      "sync_ok": true,
+      "shuttrr_tools": 20
+    }
+  ],
+  "canonical_after": {
+    "path": "/Users/abhijeetmiskin/AppData/Ai studio/registry/studio.db",
+    "sha256": "9734a3411333a6cffc9038c19bc55c8ec8df7cd1836f9954a086c1330a3b6dca",
+    "size_bytes": 1409024,
+    "user_version": 16,
+    "integrity_check": "ok",
+    "table_count": 46
+  },
+  "candidate_after": {
+    "path": "/Users/abhijeetmiskin/AppData/Ai studio/candidate/registry/studio.db",
+    "sha256": "547151b1ae207be7d79aa3c6838c3cd879eee4558b56406aafc00adce0ce29be",
+    "size_bytes": 360448,
+    "user_version": 0,
+    "integrity_check": "ok",
+    "table_count": 19
+  },
+  "canonical_unchanged": true,
+  "candidate_unchanged": true
+}

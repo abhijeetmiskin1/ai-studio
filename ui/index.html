@@ -106,6 +106,8 @@ pre{background:var(--panel2);padding:12px;border-radius:10px;overflow:auto;font-
 <div class="layout">
 <nav>
   <a href="#home" class="active">Home</a>
+  <a href="#models">Models</a>
+  <a href="#magnitude">Model Optimization</a>
   <a href="#chat">Chat</a>
   <a href="#calc">Calculator</a>
   <a href="#images">Images</a>
@@ -114,7 +116,6 @@ pre{background:var(--panel2);padding:12px;border-radius:10px;overflow:auto;font-
   <a href="#transcription">Transcription</a>
   <a href="#music">Music Studio</a>
   <a href="#documents">Documents</a>
-  <a href="#models">Models</a>
   <a href="#downloads">Downloads</a>
   <a href="#jobs">Jobs</a>
   <a href="#performance">Performance</a>
@@ -134,6 +135,7 @@ pre{background:var(--panel2);padding:12px;border-radius:10px;overflow:auto;font-
     <h3 style="margin-top:14px">Quick actions</h3>
     <div class="row" style="margin-top:6px">
       <button class="btn" onclick="go('chat')">Chat</button>
+      <button class="btn" onclick="go('magnitude')">Model Optimization</button>
       <button class="btn" onclick="go('images')">Generate image</button>
       <button class="btn" onclick="go('voice')">Speak</button>
       <button class="btn" onclick="go('documents')">Search knowledge</button>
@@ -153,6 +155,61 @@ pre{background:var(--panel2);padding:12px;border-radius:10px;overflow:auto;font-
     <div style="margin-top:10px"><button class="btn primary" id="chatSend">Send</button></div>
     <div class="progress hidden" id="chatProg"><i></i></div>
     <pre id="chatOut" class="hidden"></pre>
+  </div>
+</section>
+
+<section id="magnitude">
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
+    <h2 style="margin:0">Model Optimization</h2>
+    <span class="pill" id="magPill">checking…</span>
+    <span class="small" id="magVer"></span>
+    <span class="spacer"></span>
+    <label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;font-weight:600;color:var(--text)">
+      <input type="checkbox" id="optToggle"> Optimized Mode
+    </label>
+    <button class="btn primary sm" id="magInstall">Install Engine</button>
+    <button class="btn primary sm" id="magStart">Start Engine</button>
+    <button class="btn sm" id="magRestart">Restart</button>
+    <button class="btn sm danger" id="magStop">Stop</button>
+  </div>
+  <p class="sub">Native tiered VRAM &rarr; Unified RAM &rarr; NVMe sparse-MoE execution built into AI Studio. When Optimized Mode is ON, loading models uses tiered offloading automatically.</p>
+  <div class="grid g4" style="margin-bottom:14px">
+    <div class="card"><h3>Tier 1 · GPU VRAM</h3><div class="big" style="font-size:17px">Hot Experts</div><div class="small">Active attention &amp; KV cache</div></div>
+    <div class="card"><h3>Tier 2 · Unified RAM</h3><div class="big" style="font-size:17px">Warm Cache</div><div class="small">Zero-copy Apple Silicon prefetch</div></div>
+    <div class="card"><h3>Tier 3 · NVMe SSD</h3><div class="big" style="font-size:17px">Cold Weights</div><div class="small">Direct on-demand expert streaming</div></div>
+    <div class="card"><h3>Active Optimized</h3><div class="big" id="magActiveCount">0</div><div class="small" id="magActiveList">none running</div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Models &amp; Hardware</h3>
+      <div class="row" style="margin-top:8px">
+        <button class="btn sm" onclick="magAct('hardware')">Hardware Profile</button>
+        <button class="btn sm" onclick="magAct('recommend')">Recommendations</button>
+        <button class="btn sm" onclick="magAct('models_list')">Engine Models</button>
+        <button class="btn sm" onclick="magAct('connections_list')">Agent Connections</button>
+        <button class="btn sm" onclick="magAct('enable_folder', 'lm-studio')">Share LM Studio</button>
+        <button class="btn sm" onclick="magAct('enable_folder', 'ollama')">Share Ollama</button>
+        <button class="btn sm primary" onclick="magAct('benchmark', $('#magModel').value)">Benchmark Active</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div style="flex:2"><input id="magModel" type="text" placeholder="Model ID or HF search query (e.g. Qwen/Qwen3-30B-A3B)"></div>
+        <div style="flex:0"><button class="btn sm" onclick="magAct('search', $('#magModel').value)">Search HF</button></div>
+        <div style="flex:0"><button class="btn sm" onclick="magAct('show', $('#magModel').value)">Inspect</button></div>
+        <div style="flex:0"><button class="btn sm primary" onclick="magAct('pull', $('#magModel').value)">Pull</button></div>
+        <div style="flex:0"><button class="btn sm primary" onclick="magAct('load', $('#magModel').value)">Load Optimized</button></div>
+        <div style="flex:0"><button class="btn sm" onclick="magAct('unload', $('#magModel').value)">Unload</button></div>
+      </div>
+      <div class="progress hidden" id="magProg"><i></i></div>
+      <pre id="magOut" class="hidden" style="margin-top:10px;max-height:260px"></pre>
+    </div>
+    <div class="card">
+      <h3>Loopback API Endpoints</h3>
+      <p class="small" style="margin:6px 0 8px">All optimized models are served natively on localhost for OpenAI and Anthropic clients:</p>
+      <pre id="magApiInfo">OpenAI API: http://127.0.0.1:10100/inference/v1
+Anthropic:  http://127.0.0.1:10100/inference/anthropic
+
+ANTHROPIC_BASE_URL=http://127.0.0.1:10100/inference/anthropic ANTHROPIC_API_KEY=local claude</pre>
+    </div>
   </div>
 </section>
 
@@ -291,7 +348,7 @@ pre{background:var(--panel2);padding:12px;border-radius:10px;overflow:auto;font-
   <h2>Documents</h2><p class="sub">Local RAG over files you explicitly choose.</p>
   <div class="card">
     <div class="row">
-      <div style="flex:2"><label>File path (under your home)</label><input id="ragPath" type="text" placeholder="/Users/abhijeetmiskin/AI-Studio/reports/FINAL_SETUP.md"></div>
+      <div style="flex:2"><label>File path (under your home)</label><input id="ragPath" type="text" placeholder="~/Documents/notes.md"></div>
       <div><label>Collection</label><input id="ragCol" type="text" value="studio"></div>
     </div>
     <div style="margin-top:10px"><button class="btn" id="ragIngest">Ingest</button></div>
@@ -309,7 +366,14 @@ pre{background:var(--panel2);padding:12px;border-radius:10px;overflow:auto;font-
 </section>
 
 <section id="models">
-  <h2>Models</h2><p class="sub">LM Studio inventory and load controls (queued).</p>
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:4px">
+    <h2 style="margin:0">Models</h2>
+    <span class="spacer"></span>
+    <label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;font-weight:600;color:var(--text)">
+      <input type="checkbox" id="modelsOptToggle"> Optimized Mode
+    </label>
+  </div>
+  <p class="sub">Local model inventory and load controls. Enable Optimized Mode to load with tiered VRAM / RAM / NVMe offloading.</p>
   <div class="card"><table id="modelTable"><thead><tr><th>Model</th><th>State</th><th>Quant</th><th>Context</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
 </section>
 
@@ -378,6 +442,15 @@ pre{background:var(--panel2);padding:12px;border-radius:10px;overflow:auto;font-
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 let STATUS = null;
+let MAG_MODELS = [];
+
+function isOptModel(id) {
+  const low = (id || '').toLowerCase();
+  return MAG_MODELS.some(m => {
+    const ml = m.toLowerCase();
+    return ml === low || ml.endsWith('/' + low) || ml.includes(low) || low.includes(ml);
+  });
+}
 
 function toast(msg, kind) {
   const d = document.createElement('div');
@@ -470,9 +543,10 @@ function renderHome() {
   ];
   $('#homeCards').innerHTML = cards.map(([t, v, sub]) =>
     `<div class="card"><h3>${t}</h3><div class="big">${v}</div><div class="small">${sub}</div></div>`).join('');
-  $('#homeModels').textContent = (s.models_loaded || []).length
-    ? s.models_loaded.map(m => `${m.id} (${m.quantization || '?'}, ctx ${m.max_context || '?'})`).join(' · ')
-    : 'none loaded';
+  const stdModels = (s.models_loaded || []).map(m => `${m.id} (${m.quantization || '?'}, ctx ${m.max_context || '?'})`);
+  const optModels = MAG_MODELS.map(m => `${m} (optimized)`);
+  const allActive = [...optModels, ...stdModels];
+  $('#homeModels').textContent = allActive.length ? allActive.join(' · ') : 'none loaded';
   $('#homeJobs').textContent = (s.active_jobs || []).length
     ? s.active_jobs.map(j => `${j.capability} ${j.id} — ${j.state}`).join(' · ')
     : 'none';
@@ -484,20 +558,35 @@ async function loadModels() {
     const models = r.models || [];
     const llms = models.filter(m => m.type === 'llm' || m.type === 'vlm');
     $('#chatModel').innerHTML = llms.map(m => `<option>${m.id}</option>`).join('');
-    $('#modelTable tbody').innerHTML = models.map(m => `
+    const optOn = localStorage.getItem('ai.studio.optimizationEnabled') === '1';
+    $('#modelTable tbody').innerHTML = models.map(m => {
+      const opt = isOptModel(m.id);
+      const stateBadge = opt
+        ? '<span class="badge warn">optimized</span>'
+        : `<span class="badge ${m.state === 'loaded' ? 'ok' : ''}">${m.state}</span>`;
+      return `
       <tr><td>${m.id}<div class="small">${m.arch || ''} ${m.publisher || ''}</div></td>
-      <td><span class="badge ${m.state === 'loaded' ? 'ok' : ''}">${m.state}</span></td>
+      <td>${stateBadge}</td>
       <td>${m.quantization || '—'}</td><td>${m.max_context || '—'}</td>
       <td>
-        <button class="btn sm" onclick="modelAct('${m.id}','load')">Load</button>
+        <button class="btn sm" onclick="modelAct('${m.id}','load')">${optOn ? 'Load Optimized' : 'Load'}</button>
         <button class="btn sm" onclick="modelAct('${m.id}','unload')">Unload</button>
         <button class="btn sm" onclick="modelAct('${m.id}','benchmark')">Bench</button>
-      </td></tr>`).join('');
+      </td></tr>`;
+    }).join('');
   } catch (e) { }
 }
 
 async function modelAct(id, action) {
   try {
+    if (action === 'load' && localStorage.getItem('ai.studio.optimizationEnabled') === '1') {
+      await magAct('load', id);
+      return;
+    }
+    if (action === 'unload' && isOptModel(id)) {
+      await magAct('unload', id);
+      return;
+    }
     const r = await api('/api/models/' + encodeURIComponent(id) + '/' + action, { method: 'POST', body: {} });
     toast(action + ' queued: ' + r.id, 'ok');
     loadJobs();
@@ -623,7 +712,7 @@ async function genImage() {
 async function editImage() {
   const src = $('#edSrc').value;
   const payload = {
-    image: '/Users/abhijeetmiskin/AI-Studio/outputs/' + src,
+    image: src,
     prompt: $('#edPrompt').value, steps: +$('#edSteps').value, seed: +$('#edSeed').value,
   };
   $('#edBefore').innerHTML = `<img src="/api/outputs/${basename(src)}" style="width:100%;border-radius:10px">`;
@@ -652,7 +741,7 @@ async function genTTS() {
 
 async function transcribe() {
   const payload = {
-    audio: '/Users/abhijeetmiskin/AI-Studio/outputs/' + $('#sttSrc').value,
+    audio: $('#sttSrc').value,
     language: $('#sttLang').value,
   };
   $('#sttProg').classList.remove('hidden'); $('#sttOut').classList.add('hidden');
@@ -709,7 +798,7 @@ async function genMusic() {
 }
 
 async function runAudioOp() {
-  const payload = { op: $('#audOp').value, input: '/Users/abhijeetmiskin/AI-Studio/outputs/' + $('#audSrc').value };
+  const payload = { op: $('#audOp').value, input: $('#audSrc').value };
   if (payload.op === 'convert') payload.format = $('#audFmt').value;
   $('#audProg').classList.remove('hidden');
   try {
@@ -790,9 +879,56 @@ async function loadIntegrations() {
   } catch (e) { }
 }
 
+async function refreshMagnitude() {
+  try {
+    const r = await api('/api/magnitude/status');
+    const m = r.magnitude || {};
+    $('#magVer').textContent = m.version || '';
+    const models = m.models || [];
+    const avail = m.available_models || [];
+    MAG_MODELS = models;
+    $('#magActiveCount').textContent = models.length;
+    $('#magActiveList').textContent = models.length
+      ? models.join(' · ')
+      : (avail.length ? ('0 loaded · ' + avail.length + ' on disk') : 'none running');
+    renderHome();
+    loadModels();
+    if (m.running) {
+      $('#magPill').textContent = 'engine active :' + (m.port || 10100);
+      $('#magPill').className = 'pill ok';
+    } else if (m.installed) {
+      $('#magPill').textContent = 'standby';
+      $('#magPill').className = 'pill';
+    } else {
+      $('#magPill').textContent = 'not installed';
+      $('#magPill').className = 'pill bad';
+    }
+    $('#magInstall').classList.toggle('hidden', !!m.installed);
+    $('#magStart').classList.toggle('hidden', !m.installed || !!m.running);
+    $('#magRestart').classList.toggle('hidden', !m.running);
+    $('#magStop').classList.toggle('hidden', !m.running);
+  } catch (e) { }
+}
+
+async function magAct(action, model) {
+  $('#magProg').classList.remove('hidden');
+  try {
+    const r = await api('/api/magnitude/action', { method: 'POST', body: { action, model: model || '' } });
+    if (r.output) { $('#magOut').textContent = r.output; $('#magOut').classList.remove('hidden'); }
+    toast('Model Optimization ' + action + ' complete', 'ok');
+    await refreshMagnitude();
+  } catch (e) {
+    $('#magOut').textContent = e.message;
+    $('#magOut').classList.remove('hidden');
+    toast(e.message, 'bad');
+  }
+  $('#magProg').classList.add('hidden');
+}
+
 function init() {
-  refreshStatus(); loadModels(); loadJobs(); loadOutputs(); loadPerf(); loadStorage(); loadSecurity(); loadIntegrations();
+  refreshStatus(); refreshMagnitude(); loadModels(); loadJobs(); loadOutputs(); loadPerf(); loadStorage(); loadSecurity(); loadIntegrations();
   setInterval(refreshStatus, 3000);
+  setInterval(refreshMagnitude, 6000);
   setInterval(loadJobs, 5000);
   const h = (location.hash || '#home').slice(1); go(h);
 }
@@ -824,6 +960,25 @@ $('#ragQuery').onclick = ragQuery;
 $('#ragAsk').onclick = ragAnswer;
 $('#musGo').onclick = genMusic;
 $('#audGo').onclick = runAudioOp;
+function syncOptToggles(on) {
+  $('#optToggle').checked = on;
+  if ($('#modelsOptToggle')) $('#modelsOptToggle').checked = on;
+  loadModels();
+}
+async function onOptToggleChange(e) {
+  const on = e.target.checked;
+  localStorage.setItem('ai.studio.optimizationEnabled', on ? '1' : '0');
+  syncOptToggles(on);
+  toast(on ? 'Optimized Mode ON — models will load with tiered offloading' : 'Optimized Mode OFF');
+  if (on) await magAct('start');
+}
+syncOptToggles(localStorage.getItem('ai.studio.optimizationEnabled') === '1');
+$('#optToggle').onchange = onOptToggleChange;
+if ($('#modelsOptToggle')) $('#modelsOptToggle').onchange = onOptToggleChange;
+$('#magInstall').onclick = () => magAct('install');
+$('#magStart').onclick = () => magAct('start');
+$('#magRestart').onclick = () => magAct('restart');
+$('#magStop').onclick = () => magAct('stop');
 $('#logout').onclick = async () => { await fetch('/api/login', { method: 'POST' }); location.reload(); };
 
 // boot

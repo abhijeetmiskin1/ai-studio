@@ -1,0 +1,12 @@
+{
+  "original_gguf_path": "/Users/abhijeetmiskin/.lmstudio/models/mradermacher/Qwen3.8-9B-Distill-uncensored-heretic-GGUF/Qwen3.8-9B-Distill-uncensored-heretic.Q4_K_S.gguf",
+  "target_hf_repo": "nurdich/Qwen3.8-9B-Distill-uncensored-heretic",
+  "target_lineage": "Qwen/Qwen3.5-9B -> nurdich/Qwen3.8-9B-Distill-uncensored-heretic",
+  "size_bytes": 5488554336,
+  "mtime_epoch": 1795808738,
+  "boundary_sha256": "da4bf27cd708c60c33116bfe4da89aeb1cd955299a5ce58422b5d661ed8b0742",
+  "adapter_storage_root": "/Users/abhijeetmiskin/AppData/Ai studio/candidate/kaggle/outputs",
+  "private_export_root": "/Users/abhijeetmiskin/AppData/Ai studio/candidate/kaggle/exports",
+  "never_overwrite_original": true,
+  "recorded_at": "2026-12-17T18:57:20Z"
+}

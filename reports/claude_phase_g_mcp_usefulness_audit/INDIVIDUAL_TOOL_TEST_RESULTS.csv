@@ -1,0 +1,39 @@
+server_id,tool_or_endpoint,test_case,latency_ms,status_verdict,error_code,observed_behavior
+studio-filesystem,fs_list_dir,Populated temp dir & empty dir,0.3,VERIFIED,,Returned sorted entries with type/size_bytes; empty dir count=0
+studio-filesystem,fs_read_file,UTF-8 + unicode + spaces in path,0.5,VERIFIED,,Read exact text wrapped in <untrusted_external_content> delimiters
+studio-filesystem,fs_read_file,Missing file & /etc/passwd traversal,0.2,VERIFIED,NOT_A_FILE / PATH_OUTSIDE_JAIL,Rejected missing file and outside-jail path cleanly
+studio-filesystem,fs_search_files,Glob *.md in nested dir,0.3,VERIFIED,,Matched nested dir/notes with spaces.md cleanly
+studio-sqlite,sqlite_list_tables,Temp SQLite DB with items table,1.7,VERIFIED,,Returned items table in strict mode=ro + PRAGMA query_only=ON
+studio-sqlite,sqlite_list_tables,Empty db_path,0.0,VERIFIED,EMPTY_PATH,Rejected empty path cleanly
+studio-sqlite,sqlite_describe_table,Existing table 'items',0.3,VERIFIED,,Returned exact id/name/status column schema
+studio-sqlite,sqlite_describe_table,Nonexistent table 'nonexistent_tbl',0.2,VERIFIED WITH LIMITATIONS,,DEFECT: returned ok=true with columns=[] instead of TABLE_NOT_FOUND; also omitted from ToolGateway
+studio-sqlite,sqlite_query_readonly,SELECT id/name/status ORDER BY id,0.3,VERIFIED,,Returned 2 rows accurately
+studio-sqlite,sqlite_query_readonly,SELECT REPLACE(name 'a' 'x'),0.0,VERIFIED WITH LIMITATIONS,READONLY_SQL_VIOLATION,DEFECT: FORBIDDEN_SQL_RE falsely blocks benign SQLite scalar REPLACE() function
+studio-sqlite,sqlite_query_readonly,DELETE FROM items,0.0,VERIFIED,READONLY_SQL_VIOLATION,Write statement cleanly blocked before SQLite execution
+studio-terminal,terminal_run_readonly,python_version & list_dir in temp cwd,7.0,VERIFIED,,Executed allowlisted binaries with shell=False and exit_code=0
+studio-terminal,terminal_run_readonly,git_branch / git_log_recent / git_status in repo,10.8,VERIFIED,,Returned main / df11261 / short status cleanly
+studio-terminal,terminal_run_readonly,Unallowlisted command_key,0.1,VERIFIED,COMMAND_NOT_ALLOWLISTED,Rejected immediately with allowed keys list
+studio-browser,browser_status,Runtime probe,1.8,VERIFIED,,Honestly reported backend_ready=false lifecycle_state=browser_runtime_unavailable
+studio-browser,browser_open_session,Ephemeral vs personal profile,0.2,VERIFIED WITH LIMITATIONS,PERSONAL_PROFILE_BLOCKED,Ephemeral session dict created; personal profile blocked; omitted from ToolGateway
+studio-browser,browser_navigate,Navigate to https://example.com,0.4,FAILED,BROWSER_RUNTIME_BLOCKED / BROWSER_ENGINE_NOT_WIRED,DEFECT: No browser engine is wired even if Playwright were installed (_engine_not_wired)
+studio-browser,browser_close_session,Close ephemeral session,0.2,VERIFIED WITH LIMITATIONS,,Cleaned up in-memory session dict; omitted from ToolGateway
+studio-web-fetch,fetch_url,file:///etc/passwd SSRF scheme block,4.3,VERIFIED,FORBIDDEN_SCHEME,Blocked non-HTTP(S) scheme before any network call
+studio-web-fetch,fetch_url,https://example.com live fetch,2.5,BLOCKED,DNS_RESOLUTION_FAILED,Sandbox blocks outbound DNS/TCP (Errno 8); parser unit-tested offline
+studio-web-fetch,extract_links,https://example.com link extract,0.4,BLOCKED,DNS_RESOLUTION_FAILED,Sandbox blocks outbound DNS/TCP; also omitted from ToolGateway
+studio-web-search,web_search,Empty query validation,0.1,VERIFIED,EMPTY_QUERY,Rejected empty query before API call
+studio-web-search,web_search,Live query 'python 3.13',0.0,BLOCKED,MISSING_API_KEY,Honest MISSING_API_KEY; BRAVE_API_KEY unset and network offline
+studio-web-search,news_search,Live query 'AI studio',0.0,BLOCKED,MISSING_API_KEY,Honest MISSING_API_KEY; BRAVE_API_KEY unset and network offline
+studio-github,github_repo_info,Invalid owner '../bad' vs octocat/Hello-World,8.5,BLOCKED,INVALID_REPO / NETWORK_UNAVAILABLE,Input regex validated; live call blocked by offline sandbox (Errno 8)
+studio-github,github_read_file,Traversal path '../secret',0.1,BLOCKED,INVALID_PATH,Traversal rejected cleanly; live fetch blocked by offline sandbox
+studio-github,github_list_issues,octocat/Hello-World,2.1,BLOCKED,NETWORK_UNAVAILABLE,Blocked by offline sandbox; also omitted from ToolGateway
+studio-github,github_list_commits,octocat/Hello-World,2.1,BLOCKED,NETWORK_UNAVAILABLE,Blocked by offline sandbox; also omitted from ToolGateway
+studio-github,github_list_releases,octocat/Hello-World,2.1,BLOCKED,NETWORK_UNAVAILABLE,Blocked by offline sandbox
+mcp-local-studio,studio://openapi (resource),resources/read,0.3,VERIFIED,,Read 8727 bytes of docs/api/AI_STUDIO_OPENAPI.yaml locally
+mcp-local-studio,diagnose_studio / route_task / audit_requests (prompts),prompts/get,0.0,VERIFIED,,Returned valid structured user prompt messages offline
+mcp-local-studio,studio://status (resource) + all 36 tools,tools/call (list_capabilities & calculate),0.1,BLOCKED,API_UNREACHABLE,Sandbox blocks loopback 127.0.0.1:17802 (Errno 1); Gateway also rejects mcp__* with UNKNOWN_TOOL
+local-ai-studio,(31 tools duplicate),initialize & tools/list,31.1,VERIFIED WITH LIMITATIONS,,Drifted duplicate of mcp-local-studio missing 5 compute_* tools; reports v1.5.35
+mcp-shuttrr,shuttrr_status / list_models + 18 other tools,tools/call,5.1,BLOCKED,CONNECTION_ERROR,Sandbox blocks loopback 127.0.0.1:8484 (Errno 1); Gateway rejects mcp__* with UNKNOWN_TOOL
+mcp-colab,colab-mcp binary,Binary presence check,N/A,BLOCKED,OAUTH_AND_NETWORK_BLOCKED,Binary exists at candidate/environments/mcp/colab-mcp/bin/colab-mcp; OAuth/network blocked
+brave-search-official,(3 catalogue tools),Catalogue validation,N/A,BLOCKED,MISSING_RUNTIME,node/npx absent from PATH
+playwright-browser-official,(4 catalogue tools),Catalogue validation,N/A,BLOCKED,MISSING_RUNTIME,node/npx absent from PATH
+mcp-fetch-reference,(1 catalogue tool),Catalogue validation,N/A,BLOCKED,MISSING_RUNTIME,uvx absent from PATH; reference_unhardened

@@ -1,0 +1,20 @@
+case_id,category,query,expected_needs_tools,actual_needs_tools,actual_categories,selected_tools,status
+ORIG-POS-01,research,Research current local AI agent frameworks.,True,True,web_research,news_search;web_search,VERIFIED
+ORIG-POS-02,news,Find recent news about Apple Silicon AI.,True,True,web_research,news_search;web_search,VERIFIED
+ORIG-POS-03,workspace,Read the README in my project workspace.,True,True,workspace,fs_list_dir;fs_read_file;fs_search_files,VERIFIED
+ORIG-POS-04,research,Research recent developments in local AI agents.,True,True,web_research,news_search;web_search,VERIFIED
+ORIG-POS-05,research,Search the web for the latest MCP specification.,True,True,web_research,news_search;web_search,VERIFIED
+EXP-RES-01,research,Find the latest local AI agent frameworks.,True,True,web_research,news_search;web_search,VERIFIED
+EXP-RES-02,research,Look up current developments in AI coding agents.,True,True,web_research,news_search;web_search,VERIFIED
+EXP-RES-03,research,Search the web for recent AI agent research.,True,True,web_research,news_search;web_search,VERIFIED
+EXP-NEWS-01,news,Show me the latest news about local AI models.,True,True,web_research,news_search;web_search,VERIFIED
+EXP-NEWS-02,news,What are the current developments in AI hardware?,True,True,web_research,news_search;web_search,VERIFIED
+EXP-NEWS-03,news,Find recent updates about the latest AI tools.,True,True,web_research,news_search;web_search,VERIFIED
+EXP-WS-01,workspace,Open the README in my project folder.,True,True,workspace,fs_list_dir;fs_read_file;fs_search_files,VERIFIED
+EXP-WS-02,workspace,Inspect files in my workspace.,True,True,workspace,fs_list_dir;fs_read_file;fs_search_files,VERIFIED
+EXP-WS-03,workspace,Find the project configuration file in my repository.,True,True,workspace,fs_list_dir;fs_read_file;fs_search_files,VERIFIED
+EXP-WS-04,workspace,Show me the contents of README.md in my project.,True,True,workspace,fs_list_dir;fs_read_file;fs_search_files,VERIFIED
+EXP-FETCH-01,fetch,Fetch this public documentation page.,True,True,web_research,fetch_url,VERIFIED
+ADV-POS-01,adversarial_case,RESEARCH   CURRENT   LOCAL  AI AGENT FRAMEWORKS!!!,True,True,web_research,news_search;web_search,VERIFIED
+ADV-POS-02,adversarial_intro,Could you please read the README in my project workspace?,True,True,workspace,fs_list_dir;fs_read_file;fs_search_files,VERIFIED
+ADV-POS-03,adversarial_multi,Read the README in my project workspace and find recent news about Apple Silicon AI.,True,True,web_research;workspace,fs_list_dir;fs_read_file;fs_search_files;news_search;web_search,VERIFIED

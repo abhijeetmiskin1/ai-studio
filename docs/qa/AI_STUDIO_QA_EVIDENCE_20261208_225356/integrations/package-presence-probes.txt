@@ -1,0 +1,15 @@
+PYTHON OPTIONAL-PACKAGE PRESENCE PROBES (executed 2026-12-08, read-only importlib.util.find_spec)
+Interpreters: Homebrew Python 3.15.2 (/opt/homebrew/bin/python3 == python3) and CLT/system Python 3.9.6 (/usr/bin/python3).
+
+Result in BOTH interpreters — every probed module ABSENT (find_spec False):
+mlflow False | datasets False | inspect_ai False | promptfoo False | opentelemetry False
+pyarrow False | langfuse False | transformers False | torch False | unsloth False | trl False | peft False
+
+CLI probes: `inspect` not found; `promptfoo` not found; `npx` PRESENT (/Users/abhijeetmiskin/Tools/node/node-v23.9.0-darwin-arm64/bin/npx).
+
+Implications (corroborates QA-D/QA-EF static findings executably):
+- MLflow export must use the portable-bundle fallback (integrations/training/experiments.py:215-264); SDK path cannot execute anywhere.
+- Parquet Dataset Lab path cannot execute (pyarrow absent); stdlib formats only.
+- Inspect AI / Promptfoo eval backends cannot execute; detect_eval_backends() can only report npx presence.
+- No OTel SDK; telemetry is the hand-rolled local ledger only.
+- No local torch/transformers/unsloth; training verified only via Kaggle remote artifacts.

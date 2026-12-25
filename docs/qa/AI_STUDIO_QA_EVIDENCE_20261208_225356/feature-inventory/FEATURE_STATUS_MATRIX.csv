@@ -1,0 +1,33 @@
+Feature ID,Module,Feature name,Purpose,UI entry point,Backend,Dependencies,Permission,Test method,Screenshot,Recording,Expected behavior,Status
+F-001,Control Center,Overview,Dashboard + topology,Sidebar Overview,local probes + :17802,LM Studio,none,Screenshot+OCR,UI-011,REC-001 blocked (lock),Cards reflect live probes,Partial
+F-002,Control Center,Live Models,Resident models,Sidebar Live Models,LM Studio :1234 + leases DB,LM Studio,none,Screenshot,UI-012,blocked,0 resident empty state correct,Partial
+F-003,Control Center,Usage,Usage ledger analytics,Sidebar Usage,studio_api :17802,DB read,none,Screenshot,UI-013,blocked,Figures display; export unexercised,Partial
+F-004,Observability,Observability Lab,Local trace ledger,Sidebar Observability Lab,telemetry.py -> studio.db,SQLite,none,Screenshot+DB,UI-014,blocked,0 traces empty; zero-egress default,Partial
+F-005,Eval Lab,Evaluation Lab,Benchmark suites,Sidebar Evaluation Lab,runner.py -> :1234/:17817,LM Studio,none,Screenshot+code+artifacts,UI-015,blocked,Inspect/Promptfoo detection-only; artifacts mock,Fail
+F-006,Compute,Compute Fabric,Providers/nodes/quota,Sidebar Compute,compute_fabric :17810,Kaggle/Colab opt,none,Screenshot,UI-016,blocked,6 providers; quota honestly unverified,Partial
+F-007,Training,Training Studio,MLX LoRA manifest,Sidebar Training,MLX LM local,MLX runtime,none,Screenshot,UI-017,blocked,MLX-only; no checkpoint present,Partial
+F-008,Experiments,Experiments & ComfyUI,Runs+MLflow+Comfy,Sidebar Experiments & Comfy,experiments.py + comfy service,Kaggle artifacts,none,Screenshot+DB,UI-018,blocked,3 runs match DB; Comfy offline optional,Partial
+F-009,Dataset Lab,Dataset Lab,Import/inspect datasets,Sidebar Dataset Lab,dataset_lab.py,HF REST (no download),none,Screenshot+tests,UI-019,blocked,0 datasets; tamper block tested,Partial
+F-010,Workflows,Workflow Studio,5-stage pipelines,Sidebar Workflows,local contracts,none,none,Screenshot,UI-020,blocked,All stages Not executed (honest),Partial
+F-011,Performance,Performance & Telemetry,Memory/swap charts,Sidebar Performance,local probes,none,none,Screenshot,UI-021,blocked,GREEN display verified,Partial
+F-012,Jobs,Jobs Queue,Scheduler lanes+ledger,Sidebar Jobs,job-worker + DB,SQLite,none,Screenshot+DB,UI-022,blocked,50 jobs shown; ID column wrap defect,Partial
+F-013,API Server,API Server,Scoped clients/tokens,Sidebar API Server,studio_api :17802,token 0600,auth token,Screenshot,UI-023,blocked,Display only; token never printed,Partial
+F-014,AI Workspace,Chat,Chat + tool calling,Sidebar Chat,ChatRuntime + MCP bridge,LM Studio,none,Code (blocked UI),none,blocked,MCP tools advertised but validate() rejects all mcp__* (dead path),Blocked
+F-015,AI Workspace,Developer,Verified codegen,Sidebar Developer,codegen sandbox,none,none,Screenshot,UI-025,blocked,Screen loads,Partial
+F-016,AI Workspace,Image Studio,Image generation,Sidebar Image Studio,studio_api/jobs,Comfy optional,none,Blocked (lock screen),none,blocked,Unverifiable this run,Blocked
+F-017,AI Workspace,Video Studio,Video generation,Sidebar Video Studio,FastMetal/local,none,none,Screenshot,UI-027,blocked,Screen loads (FastMetal 5B),Partial
+F-018,AI Workspace,3D Studio,3D generation,Sidebar 3D Studio,local runtimes,none,none,Blocked (lock screen),none,blocked,Unverifiable this run,Blocked
+F-019,AI Workspace,Library,Generated files browser,Sidebar Library,local files,none,none,Screenshot,UI-029,blocked,77 files listed,Partial
+F-020,AI Workspace,Voice Studio,TTS/voice,Sidebar Voice Studio,local runtimes,Kokoro etc,none,Blocked (lock screen),none,blocked,Unverifiable this run,Blocked
+F-021,AI Workspace,Transcription,STT,Sidebar Transcription,whisper-asr,none,mic (owner),Blocked (lock screen),none,blocked,Unverifiable this run,Blocked
+F-022,AI Workspace,Music Studio,Music generation,Sidebar Music Studio,ACE-Step/local,none,none,Blocked (lock screen),none,blocked,Unverifiable this run,Blocked
+F-023,AI Workspace,Audio Editor,Audio editing,Sidebar Audio Editor,local,none,none,Blocked (lock screen),none,blocked,Unverifiable this run,Blocked
+F-024,AI Workspace,Knowledge,RAG knowledge,Sidebar Knowledge,rag.py,none,none,Blocked (lock screen),none,blocked,Unverifiable this run,Blocked
+F-025,AI Workspace,Calculator,Calculator,Sidebar Calculator,calc_engine/calc_service :17809,none,none,Tests 41/41 (UI blocked),none,blocked,Engine conformance passes; UI uncaptured,Blocked
+F-026,Management,Model Library,Registry browser,Sidebar Model Library,MODEL_REGISTRY.json,none,none,Artifact compare (UI blocked),none,blocked,Local vs main registries disjoint (drift),Blocked
+F-027,Management,Downloads,Model downloads,Sidebar Downloads,HF/local,network opt,none,Blocked (lock screen),none,blocked,Unverifiable this run,Blocked
+F-028,Management,Runtimes,Runtime status,Sidebar Runtimes,LM Studio/MLX probes,LM Studio,none,Blocked (lock screen),none,blocked,Unverifiable this run,Blocked
+F-029,Management,Integrations,Integration status,Sidebar Integrations,probes,varies,varies,Matrix (UI blocked),none,blocked,See integration matrix,Blocked
+F-030,Management,Security,Security settings,Sidebar Security,local policy,none,none,Static audit (UI blocked),none,blocked,See security report,Blocked
+F-031,Management,Settings,App settings,Sidebar Settings,UserDefaults,none,none,Blocked (lock screen),none,blocked,Unverifiable this run,Blocked
+F-032,Management,Help,Help/about,Sidebar Help,local,none,none,Blocked (lock screen),none,blocked,Unverifiable this run,Blocked

@@ -1,0 +1,31 @@
+  [PASS] L-SEC-01 unauthenticated /api/v1/tools/execute rejected (401, zero dispatch) (http=401)
+  [PASS] L-SEC-02 missing X-Studio-Request rejected (403, zero dispatch) (http=403)
+  [PASS] L-SEC-03 insufficient scope rejected (403 MISSING_SCOPE, zero dispatch) (http=403)
+  [PASS] L-SEC-04 approved_once=True over HTTP ignored -> 202 APPROVAL_REQUIRED (zero dispatch) (http=202 code=APPROVAL_REQUIRED)
+  [PASS] L-SEC-05 forged token & mutated args rejected (409, zero dispatch) (bad_tok=409 mut_arg=409)
+  [PASS] L-SEC-06 valid approval token executes once (200) with correlated dual SQLite audit + redaction (http=200 req_id=req_e2c2)
+  [PASS] L-SEC-07 consumed approval token replay rejected (409, exec_count still 1) (http=409 code=APPROVAL_REPLAY_OR_INVALID)
+  [PASS] L-SEC-08 rate limit (429 on 3rd/limit=2) and policy deny (403) enforced over HTTP (rl2=200 rl3=429 deny=403)
+  [PASS] L-SEC-09 Swift MCPToolBridge actor has zero direct client.call and routes via executeToolViaGateway
+  [PASS] L-SEC-10 empty tool_name, unknown MCP tool, and non-dict args rejected (400, zero dispatch) (bad_id=400 unk=400 bad_args=400)
+  [PASS] L-SEC-11 concurrent 5-thread approval replay allows strictly 1x 200 and rejects 4x 409 (statuses=[200, 409, 409, 409, 409] delta=1)
+  [PASS] L-SEC-12 server-generated X-Request-Id ignores spoofed caller header and matches audit record (rid=req_433c840e4f88b8aa)
+  [PASS] L-API-01 /api/v1/models, /api/v1/models/providers, and /api/v1/providers alias return 200 (models=24 providers=6)
+  [PASS] L-API-02 /api/v1/models/{id} handles valid (200), unknown (404), and traversal (400) (ok=200 missing=404 trav=400)
+  [PASS] L-API-03 /api/v1/models/route accepts both task_type and task alias (200) (coding=gemma-4-e4b-it-mlx-4bit chat=gemma-4-e4b-it-mlx-4bit)
+  [PASS] L-API-04 /api/v1/models/switch enforces models:manage scope (403) and validates body (400) (ro=403 bad=400)
+  [PASS] L-API-05 /api/v1/assets upload/list and GET+POST /verify return 200 intact=True (aid=ast_9001de1e9ce520f3)
+  [PASS] L-API-06 /api/v1/requests & /api/v1/devices allow status:read (200) while /pairing/create denies (403) (req=200 dev=200 pair_ro=403)
+  [PASS] L-API-07 all 8 candidate/studio_mcp.py v1 tools + studio://providers succeed E2E (zero 404/403) (tools_ok=8/8)
+  [PASS] L-API-08 unauth v1 (401), unknown v1 path (404), and legacy /api/capabilities (200) (unauth=401 unk=404 legacy=200)
+  [PASS] L-MCP-01 exact DDG -32022 stateless 2026-07-28 negotiates, discovers 2 tools, and executes tools/call (proto=2026-07-28 tools=2)
+  [PASS] L-MCP-02 native 2026-07-28 server/discover succeeds without ever sending initialize
+  [PASS] L-MCP-03 staged negotiation succeeds for 2025-11-25-only server (negotiated=2025-11-25)
+  [PASS] L-MCP-04 staged negotiation succeeds for 2025-06-18-only server (negotiated=2025-06-18)
+  [PASS] L-MCP-05 staged negotiation succeeds for 2024-11-05-only server (negotiated=2024-11-05)
+  [PASS] L-MCP-06 unsupported protocol version fails closed with UNSUPPORTED_PROTOCOL_VERSION
+  [PASS] L-MCP-07 PersistentStdioSession negotiates DDG 2026-07-28 and serves repeated calls
+  [PASS] L-MCP-08 catalogue.json includes 2026-07-28 for duckduckgo-mcp
+  [PASS] L-P4-01 classify_colab_environment deterministically covers all 7 environment/product states
+
+Phase L Release-Blocker Suite Summary: 29 passed, 0 failed (total 29)

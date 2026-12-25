@@ -1,0 +1,56 @@
+AI STUDIO 1.7.0 — PHASE E RELEASE CANDIDATE MANIFEST
+Generated: 2026-12-10
+Repository: /Users/abhijeetmiskin/AppData/Ai studio
+Branch: main
+Baseline Commit: df11261 (no git commits, pushes, resets, or installs performed)
+
+========================================================================
+1. NEW PHASE E CANDIDATE BUNDLE (SEPARATE, NON-DESTRUCTIVE)
+========================================================================
+Bundle Path:       native/AIStudio/build/AI Studio 1.7.0-phaseE-mcp-verified.app
+Executable Path:   native/AIStudio/build/AI Studio 1.7.0-phaseE-mcp-verified.app/Contents/MacOS/AIStudio
+Architecture:      Mach-O 64-bit executable arm64
+Executable SHA256: ed6c2ce9193759b4075c05b2c798f5ac1c71ffac590419db8a14c7026f2b8538
+Code Signature:    Ad-hoc signed; `codesign --verify --deep --strict` valid on disk
+Swift Unit Tests:  24/24 passed (includes SWIFT-11 PD-QA-009 200 KB pipe-drain fix)
+Source Basis:      Packaged from `AI Studio 1.7.0-phaseD-fix1.app` (zero Swift files changed in Phase E; all Phase E fixes are in Python runtime/gateway/browser/catalogue modules)
+
+========================================================================
+2. PRESERVED PRIOR BUNDLES (ALL 7 UNTOUCHED)
+========================================================================
+1. native/AIStudio/build/AI Studio 1.5.35.app
+   SHA256: ae9511c4acb70b2ad299d0418b96623981d4ae3d17fbc456fe8c35b6305f93fc
+2. native/AIStudio/build/AI Studio 1.5.35-phase3.app
+   SHA256: ed42a67f90eaefb97d8b17205814929179fa8679fcf5883359c78db73e8d1ca5
+3. native/AIStudio/build/AI Studio 1.5.35-phase3qa.app
+   SHA256: 5841c785336057fb8e9a6c747677b48b6a14f102879bb270ec5dcd99b3d151e9
+4. native/AIStudio/build/AI Studio 1.5.35-mcp-final.app
+   SHA256: 93e88a5158235543ea738075de74b935a3b39eedd1e3c758fd989676a10c47b4
+5. native/AIStudio/build/AI Studio 1.7.0-agent-ecosystem.app
+   SHA256: 7e1202372c177052b604bd01054bd4fbea8363141dac5caee7910700c85e974e
+6. native/AIStudio/build/AI Studio 1.7.0-phaseD-acceptance.app
+   SHA256: 7e1202372c177052b604bd01054bd4fbea8363141dac5caee7910700c85e974e
+7. native/AIStudio/build/AI Studio 1.7.0-phaseD-fix1.app
+   SHA256: ed6c2ce9193759b4075c05b2c798f5ac1c71ffac590419db8a14c7026f2b8538
+
+========================================================================
+3. PRESERVED DATABASES (BYTE-FOR-BYTE UNCHANGED)
+========================================================================
+registry/studio.db:
+  SHA256: 9734a3411333a6cffc9038c19bc55c8ec8df7cd1836f9954a086c1330a3b6dca
+candidate/registry/studio.db:
+  SHA256: a76d6bbb099477579d89f1e1cf6e410c8ffac2b5798611daa2400ad78e2a3442
+
+========================================================================
+4. PHASE E MODIFIED / ADDED FILES
+========================================================================
+Modified:
+  - integrations/agent/runtime.py
+  - integrations/agent/gateway.py
+  - integrations/mcp/servers/browser_mcp.py
+  - integrations/plugins/catalogue.json
+  - tests/test_abc_plugin_agent_ecosystem.py
+Added:
+  - tests/test_phase_e_mcp_architecture.py
+  - native/AIStudio/build/AI Studio 1.7.0-phaseE-mcp-verified.app
+  - reports/phase_e_mcp_architecture/* (16 evidence files incl. SHA256SUMS.txt)

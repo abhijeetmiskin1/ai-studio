@@ -20,11 +20,24 @@ struct KaggleAuthEnvelope: Decodable { let ok: Bool; let authenticated: Bool?; l
 
 actor KaggleClient {
     static let shared = KaggleClient()
-    private let cli = URL(fileURLWithPath: NSHomeDirectory())
-        .appendingPathComponent("AppData/Ai studio/candidate/environments/kaggle/bin/kaggle")
-    private let root = URL(fileURLWithPath: NSHomeDirectory())
-        .appendingPathComponent("AppData/Ai studio/candidate/kaggle")
+    private let cli = StudioPaths.environmentsRoot.appendingPathComponent("kaggle/bin/kaggle")
+    private let root = StudioPaths.dataRoot.appendingPathComponent("kaggle")
     private let accelerators = ["none", "NvidiaTeslaT4", "TpuV5E8"]
+
+    static func normalizeStatus(_ raw: String) -> String {
+        let up = raw.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        if up.isEmpty { return "IDLE" }
+        if up.contains("404") || up.contains("NOT FOUND") { return "NOT_FOUND" }
+        if up.contains("COMPLETE") { return "COMPLETE" }
+        if up.contains("ERROR") || up.contains("FAIL") { return "ERROR" }
+        if up.contains("CANCEL") { return "CANCELLED" }
+        if up.contains("STOP") { return "STOPPED" }
+        if up.contains("RUNNING") { return "RUNNING" }
+        if up.contains("QUEUED") || up.contains("PENDING") { return "QUEUED" }
+        if up.contains("TIMEOUT") { return "TIMED_OUT" }
+        let singleLine = raw.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+        return String(singleLine.prefix(48))
+    }
 
     private func run(_ args: [String], timeout: TimeInterval = 120) throws -> String {
         guard FileManager.default.isExecutableFile(atPath: cli.path) else {
@@ -33,14 +46,40 @@ actor KaggleClient {
         let p = Process()
         p.executableURL = cli
         p.arguments = args
-        p.environment = ["PATH": "/usr/bin:/bin", "HOME": NSHomeDirectory()]
-        let out = Pipe(); p.standardOutput = out; p.standardError = Pipe()
+        p.environment = ["PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin", "HOME": NSHomeDirectory(), "LANG": "en_US.UTF-8"]
+        let out = Pipe()
+        let err = Pipe()
+        p.standardOutput = out
+        p.standardError = err
         try p.run()
+        final class DataBox: @unchecked Sendable {
+            var data = Data()
+        }
+        let errBox = DataBox()
+        let errGroup = DispatchGroup()
+        errGroup.enter()
+        DispatchQueue.global(qos: .utility).async {
+            errBox.data = err.fileHandleForReading.readDataToEndOfFile()
+            errGroup.leave()
+        }
+        // PD-QA-009 class: drain stdout and stderr concurrently before waiting, or large output deadlocks.
+        let outData = out.fileHandleForReading.readDataToEndOfFile()
+        errGroup.wait()
         p.waitUntilExit()
-        let data = out.fileHandleForReading.readDataToEndOfFile()
-        let text = String(data: data, encoding: .utf8) ?? ""
-        if p.terminationStatus != 0 { throw KaggleClientError.cli(text.prefix(400).description) }
-        return text
+        let outText = String(data: outData, encoding: .utf8) ?? ""
+        let errText = String(data: errBox.data, encoding: .utf8) ?? ""
+        let combined: String
+        if outText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            combined = errText
+        } else if errText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            combined = outText
+        } else {
+            combined = outText + "\n" + errText
+        }
+        if p.terminationStatus != 0 {
+            throw KaggleClientError.cli(String(combined.trimmingCharacters(in: .whitespacesAndNewlines).prefix(800)))
+        }
+        return combined
     }
 
 func whoami() async -> KaggleAuthEnvelope {
@@ -125,8 +164,7 @@ func whoami() async -> KaggleAuthEnvelope {
         try data.write(to: dir.appendingPathComponent("kernel-metadata.json"))
         let response = try run(["kernels", "push", "-p", dir.path, "--timeout", String(timeout),
                                 "--accelerator", accelerator], timeout: 180)
-        let match = response.range(of: "([A-Za-z0-9._-]+/[A-Za-z0-9._-]+)", options: .regularExpression)
-        let kernel = match.map { String(response[$0]) } ?? jobID
+        let kernel = "\(username)/\(jobID)"
         let job = KaggleJob(jobID: jobID, challenge: challenge, accelerator: accelerator,
                             timeout: timeout, response: String(response.prefix(500)), kernel: kernel,
                             lastStatus: "QUEUED")
@@ -136,7 +174,8 @@ func whoami() async -> KaggleAuthEnvelope {
 
     func status(_ kernel: String) async throws -> String {
         try validate(kernel)
-        return try run(["kernels", "status", kernel], timeout: 60)
+        let raw = try run(["kernels", "status", kernel], timeout: 60)
+        return Self.normalizeStatus(raw)
     }
 
     func output(_ kernel: String, expected: KaggleJob) async throws -> [String: JSONValue] {
@@ -160,9 +199,30 @@ func whoami() async -> KaggleAuthEnvelope {
         return obj.mapValues { JSONValue.from($0) ?? .null }
     }
 
+    static func formatLogs(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.hasPrefix("["),
+           let data = trimmed.data(using: .utf8),
+           let arr = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] {
+            var lines: [String] = []
+            for entry in arr {
+                if let text = entry["data"] as? String {
+                    lines.append(text)
+                }
+            }
+            let joined = lines.joined()
+            if !joined.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                return joined
+            }
+        }
+        return raw
+    }
+
     func logs(_ kernel: String) async throws -> String {
         try validate(kernel)
-        return String(try run(["kernels", "logs", kernel], timeout: 60).prefix(4000))
+        let formatted = Self.formatLogs(try run(["kernels", "logs", kernel], timeout: 60))
+        if formatted.count <= 32_000 { return formatted }
+        return "... [truncated earlier lines] ...\n" + String(formatted.suffix(32_000))
     }
 
     private func validate(_ kernel: String) throws {

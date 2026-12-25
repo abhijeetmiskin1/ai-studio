@@ -1,0 +1,96 @@
+== v1 handler location ==
+Binary file scripts/__pycache__/studio_api.cpython-315.pyc matches
+scripts/studio_api.py:571:                return self.send_json(404, {"ok": False, "error": "unknown v1 path"})
+scripts/studio_api.py:1035:                return self.send_json(404, {"ok": False, "error": "unknown v1 path"})
+integrations/platform/v1_routes.py:100:        if path == "/api/v1/models/providers":
+Binary file integrations/platform/__pycache__/v1_routes.cpython-315.pyc matches
+Binary file integrations/mcp/candidate/__pycache__/studio_mcp.cpython-315.pyc matches
+integrations/mcp/candidate/studio_mcp.py:395:        data = call("GET", "/api/v1/providers")
+integrations/mcp/candidate/studio_mcp.py:457:        return text_result(call("GET", "/api/v1/providers"))
+integrations/mcp/studio_mcp.py:324:        data = call("GET", "/api/v1/providers")
+integrations/mcp/studio_mcp.py:386:        return text_result(call("GET", "/api/v1/providers"))
+integrations/vantage/vantage_adapter.py:129:        return self._call("GET", "/api/v1/models/providers")["providers"]
+Binary file integrations/vantage/__pycache__/vantage_adapter.cpython-315.pyc matches
+== diff candidate vs main studio_api ==
+IDENTICAL
+== Swift bridge audit ==
+10:    var approved: Bool
+42:    func call(_ tool: String, args: [String: JSONValue]) throws -> String
+201:    func call(_ tool: String, args: [String: JSONValue]) throws -> String {
+363:    func call(_ tool: String, args: [String: JSONValue]) throws -> String {
+474:    private(set) var auditLog: [MCPAuditEntry] = []
+535:        for server in MCPRegistry.shared.enabled() where clients[server.id] == nil {
+541:        guard let server = MCPRegistry.shared.enabled().first(where: { $0.id == id }) else {
+542:            lastErrors[id] = "Server must be enabled and approved before connecting."
+603:    func call(_ qualified: String, args: [String: JSONValue]) throws -> String {
+612:        guard let server = MCPRegistry.shared.list().first(where: { $0.name == serverName && $0.enabled }) else {
+613:            auditLog.append(MCPAuditEntry(timestamp: now, serverID: "unknown", serverName: serverName, toolName: tool, argsRedacted: redacted, approved: false, status: "denied_not_enabled", error: "Server not enabled"))
+616:        guard server.approved else {
+617:            auditLog.append(MCPAuditEntry(timestamp: now, serverID: server.id, serverName: serverName, toolName: tool, argsRedacted: redacted, approved: false, status: "denied_unapproved", error: "Server requires explicit user approval"))
+618:            throw MCPBridgeError.unapproved(serverName)
+621:            auditLog.append(MCPAuditEntry(timestamp: now, serverID: server.id, serverName: serverName, toolName: tool, argsRedacted: redacted, approved: true, status: "error_not_running", error: "Client not running"))
+626:            auditLog.append(MCPAuditEntry(timestamp: now, serverID: server.id, serverName: serverName, toolName: tool, argsRedacted: redacted, approved: true, status: "ok", error: nil))
+629:            auditLog.append(MCPAuditEntry(timestamp: now, serverID: server.id, serverName: serverName, toolName: tool, argsRedacted: redacted, approved: true, status: "error", error: error.localizedDescription))
+637:    case unapproved(String)
+644:        case .unapproved(let s): return "MCP server '\(s)' is not approved for tool execution."
+== ChatRuntime tool dispatch ==
+native/AIStudio/Sources/AIStudio/Core/ChatRuntime.swift:885:                let text = try await MCPToolBridge.shared.call(name, args: args)
+native/AIStudio/Sources/AIStudio/Core/MCPToolBridge.swift:467:actor MCPToolBridge {
+native/AIStudio/Sources/AIStudio/Core/MCPToolBridge.swift:468:    static let shared = MCPToolBridge()
+native/AIStudio/Sources/AIStudio/Core/RemediationUnitTests.swift:90:        let parsed = MCPToolBridge.parseQualifiedName("mcp__my_local_server__read_file")
+native/AIStudio/Sources/AIStudio/Core/RemediationUnitTests.swift:92:            "SWIFT-2a. MCPToolBridge parses server names containing underscores",
+native/AIStudio/Sources/AIStudio/Core/RemediationUnitTests.swift:95:        let redacted = MCPToolBridge.redactArgs(["query": .string("hello"), "api_key": .string("sk-secret-123"), "authToken": .string("tok")])
+native/AIStudio/Sources/AIStudio/Core/RemediationUnitTests.swift:97:            "SWIFT-2b. MCPToolBridge redacts sensitive argument keys",
+native/AIStudio/Sources/AIStudio/App/AIStudioApp.swift:8:            await MCPToolBridge.shared.stopAll()
+native/AIStudio/Sources/AIStudio/App/ContentView.swift:83:        .task { await MCPToolBridge.shared.sync() }
+native/AIStudio/Sources/AIStudio/Features/ManagementViews.swift:403:                                                 if !enabled { Task { await MCPToolBridge.shared.stop(server.id); await refreshMCPRuntime() } }
+native/AIStudio/Sources/AIStudio/Features/ManagementViews.swift:425:                            await MCPToolBridge.shared.stop(server.id)
+native/AIStudio/Sources/AIStudio/Features/ManagementViews.swift:428:                            await MCPToolBridge.shared.connect(server.id)
+native/AIStudio/Sources/AIStudio/Features/ManagementViews.swift:429:                            if let err = await MCPToolBridge.shared.lastError(for: server.id) {
+native/AIStudio/Sources/AIStudio/Features/ManagementViews.swift:444:                        await MCPToolBridge.shared.restart(server.id)
+native/AIStudio/Sources/AIStudio/Features/ManagementViews.swift:446:                        if let err = await MCPToolBridge.shared.lastError(for: server.id) {
+native/AIStudio/Sources/AIStudio/Features/ManagementViews.swift:463:                            Task { await MCPToolBridge.shared.stop(server.id); await refreshMCPRuntime() }
+native/AIStudio/Sources/AIStudio/Features/ManagementViews.swift:488:                                await MCPToolBridge.shared.stop(server.id)
+native/AIStudio/Sources/AIStudio/Features/ManagementViews.swift:525:            snap[srv.id] = await MCPToolBridge.shared.statusSnapshot(for: srv.id)
+== Python gateway dual audit ==
+integrations/agent/gateway.py:17:  token-bound 60s one-time approvals (`args_sha256`, non-replay), and durable
+integrations/agent/gateway.py:21:  `agent_tool_executions` with secret redaction and fail-closed error surfacing.
+integrations/agent/gateway.py:676:                FROM agent_tool_executions
+integrations/agent/gateway.py:722:                FROM agent_tool_executions
+integrations/agent/gateway.py:736:                    INSERT INTO agent_tool_executions (
+integrations/agent/gateway.py:765:                INSERT INTO agent_tool_executions (
+integrations/agent/gateway.py:1008:                    UPDATE agent_tool_executions
+integrations/agent/gateway.py:1030:                INSERT INTO agent_tool_executions (
+integrations/agent/gateway.py:1124:        approved_once: bool,
+integrations/agent/gateway.py:1294:        # Legacy `approved_once=True` NEVER authorizes MCPHub-dispatched tools.
+integrations/agent/gateway.py:1355:                        "args_sha256": pending["args_sha256"],
+integrations/agent/gateway.py:1360:        # 8. Execute through MCPHub (which also enforces durable rate limiting + mcp_audit_log)
+integrations/agent/gateway.py:1470:        approved_once: bool = False,
+integrations/agent/gateway.py:1493:                approved_once=approved_once,
+integrations/agent/gateway.py:1619:            elif approved_once:
+integrations/agent/gateway.py:1658:                    "args_sha256": pending_info.get("args_sha256"),
+integrations/agent/gateway.py:1851:                f"SELECT * FROM agent_tool_executions {where} ORDER BY created_at DESC LIMIT ?",
+integrations/core/schema.py:77:CREATE TABLE IF NOT EXISTS mcp_audit_log (
+integrations/core/schema.py:82:    args_sha256 TEXT NOT NULL,
+integrations/core/schema.py:92:CREATE INDEX IF NOT EXISTS idx_mcp_audit_server_time ON mcp_audit_log(server_id, created_at DESC);
+integrations/mcp/hub.py:14:  * Pending approvals bind a 60-second one-time `approval_token` to `args_sha256`.
+integrations/mcp/hub.py:15:  * Every call, denial, approval, error, and timeout is written to `mcp_audit_log`
+integrations/mcp/hub.py:476:                FROM mcp_audit_log
+integrations/mcp/hub.py:497:        """Create a 60-second one-time approval token bound to server_id, tool_name, and args_sha256."""
+integrations/mcp/hub.py:509:            "args_sha256": args_hash,
+integrations/mcp/hub.py:522:        """Strictly validate a one-time approval token bound to server_id, tool_name, and args_sha256."""
+integrations/mcp/hub.py:529:                row = c.execute("SELECT * FROM mcp_audit_log WHERE id=?", (approval_id,)).fetchone()
+integrations/mcp/hub.py:532:                    return {"ok": False, "status": "conflict", "code": "APPROVAL_REPLAY_OR_INVALID", "http_status": 409, "error": "Invalid or already consumed approval_id"}
+integrations/mcp/hub.py:536:                if row["args_sha256"] != args_hash or row["server_id"] != server_id or row["target"] != tool_name:
+integrations/mcp/hub.py:540:                    c.execute("UPDATE mcp_audit_log SET status='expired', approval_token=NULL WHERE id=?", (approval_id,))
+integrations/mcp/hub.py:545:                        "UPDATE mcp_audit_log SET policy_decision='approved', approval_token=NULL, status='executing' WHERE id=? AND status='pending_approval'",
+integrations/mcp/hub.py:550:                        return {"ok": False, "status": "conflict", "code": "APPROVAL_REPLAY_OR_INVALID", "http_status": 409, "error": "Approval already consumed concurrently"}
+integrations/mcp/hub.py:554:        return {"ok": True, "audit_id": approval_id, "args_sha256": args_hash}
+integrations/mcp/hub.py:1146:                INSERT INTO mcp_audit_log(
+integrations/mcp/hub.py:1147:                    id, server_id, method, target, args_sha256, args_redacted_json,
+integrations/mcp/hub.py:1157:            existing = c.execute("SELECT id FROM mcp_audit_log WHERE id=?", (aid,)).fetchone()
+integrations/mcp/hub.py:1160:                    "UPDATE mcp_audit_log SET policy_decision=?, approval_token=NULL, status=?, duration_ms=?, error_message=? WHERE id=?",
+integrations/mcp/hub.py:1166:                    INSERT INTO mcp_audit_log(
+integrations/mcp/hub.py:1167:                        id, server_id, method, target, args_sha256, args_redacted_json,
+integrations/mcp/hub.py:1215:                    "SELECT id, server_id, method, target, args_sha256, args_redacted_json, policy_decision, status, duration_ms, error_message, created_at FROM mcp_audit_log WHERE server_id=? ORDER BY created_at DESC LIMIT ?",
+integrations/mcp/hub.py:1220:                    "SELECT id, server_id, method, target, args_sha256, args_redacted_json, policy_decision, status, duration_ms, error_message, created_at FROM mcp_audit_log ORDER BY created_at DESC LIMIT ?",

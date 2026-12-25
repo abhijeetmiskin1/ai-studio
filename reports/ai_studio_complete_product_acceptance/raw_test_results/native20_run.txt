@@ -1,0 +1,45 @@
+LIVE PASS              fs_list_dir | ok=True entries=['sub', 'alpha.txt', 'beta.md', 'sample.sqlite'] code=None
+LIVE PASS              fs_read_file | ok=True content='<untrusted_external_content type="local_file" source="/priva' code=None
+LIVE PASS              fs_search_files | ok=True result={"ok": true, "root": "/private/var/folders/d5/ntnmmx2d13qfwk5xk4f7bnd40000gn/T/g2nat_h2krg_sc/ws", "pattern": "*.txt", "
+LIVE PASS              sqlite_list_tables | ok=True result={"ok": true, "count": 1, "tables": [{"name": "items", "type": "table"}]}
+LIVE PASS              sqlite_describe_table | ok=True result={"ok": true, "table": "items", "object_type": "table", "columns": [{"cid": 0, "name": "id", "type": "INTEGER", "notnull"
+LIVE PASS              sqlite_query_readonly | ok=True result={"ok": true, "row_count": 2, "rows": [{"n": "0ne"}, {"n": "tw0"}]} code=None
+LIVE PASS              terminal_run_readonly | ok=True out={"ok": true, "command_key": "python_version", "cwd": "/private/var/folders/d5/ntnmmx2d13qfwk5xk4f7bnd40000gn/T/g2nat_h2k
+LIVE FAIL              terminal_run_readonly[reject] | ok=False code=INVALID_ARGUMENTS err="Argument 'command_key' value 'rm_rf_obviously' not in allowed enum ['git_branch', 'git_log_recent', 'git_status', 'list
+LIVE PASS              browser_status | ok=True result={"ok": true, "backend_ready": true, "lifecycle_state": "engine_not_wired", "node_available": true, "npx_available": true, "python_playwright_avai
+LIVE FAIL              browser_open_session | ok=True sid=None result={"ok": true, "session": {"session_id": "bsess-14ec73c0e8", "read_only": true, "profile_mode": "ephemeral", "created_at": "2026-12-11T05:
+NOT RUN                browser_navigate | no session created — open_session did not yield sid
+NOT RUN                browser_close_session | no session to close
+LIVE PASS              fetch_url | ok=True len=890 head={"ok": true, "title": "Example Domain", "canonical_url": "https://example.com/", "retrieved_url": "https://example.com/" code=None
+LIVE PASS              extract_links | ok=True result={"ok": true, "canonical_url": "https://example.com/", "title": "Example Domain", "headings": [], "links": [], "retrieved_at": "2026-12-11T05 code
+BLOCKED BY ENVIRONMENT web_search | ok=False body={"ok": false, "code": "MISSING_API_KEY", "provider": "brave_search", "retrieval_mode": "unavailable", "error": "BRAVE_API_KEY is not configured. A
+BLOCKED BY ENVIRONMENT news_search | ok=False body={"ok": false, "code": "MISSING_API_KEY", "provider": "brave_search", "retrieval_mode": "unavailable", "error": "BRAVE_API_KEY is not configured. A
+LIVE PASS              github_repo_info | ok=True code=None body={"ok": true, "full_name": "python/cpython", "description": "The Python programming language", "html_url": "https://github.com/pyth
+LIVE PASS              github_list_issues | ok=True code=None body={"ok": true, "count": 1, "issues": [{"number": 163460, "title": "gh-85278: Document that os.DirEntry.stat() can be out of date on 
+LIVE PASS              github_list_commits | ok=True code=None body={"ok": true, "count": 1, "commits": [{"sha": "febd2d835df4", "message": "Fix the -b option in Mac/BuildScript/build-installer.py (
+LIVE PASS              github_list_releases | ok=True code=None body={"ok": true, "count": 0, "releases": [], "retrieved_at": "2026-12-11T05:45:22.983348+00:00"}
+LIVE PASS              github_read_file | ok=True code=None body={"ok": true, "kind": "file", "path": "README.rst", "sha": "b3058f63c27a1201670a2a6a0e0dfea38e43d048", "html_url": "https
+
+== SUMMARY ==
+Counter({'LIVE PASS': 15, 'LIVE FAIL': 2, 'NOT RUN': 2, 'BLOCKED BY ENVIRONMENT': 2})
+browser_close_session: NOT RUN
+browser_navigate: NOT RUN
+browser_open_session: LIVE FAIL
+browser_status: LIVE PASS
+extract_links: LIVE PASS
+fetch_url: LIVE PASS
+fs_list_dir: LIVE PASS
+fs_read_file: LIVE PASS
+fs_search_files: LIVE PASS
+github_list_commits: LIVE PASS
+github_list_issues: LIVE PASS
+github_list_releases: LIVE PASS
+github_read_file: LIVE PASS
+github_repo_info: LIVE PASS
+news_search: BLOCKED BY ENVIRONMENT
+sqlite_describe_table: LIVE PASS
+sqlite_list_tables: LIVE PASS
+sqlite_query_readonly: LIVE PASS
+terminal_run_readonly: LIVE PASS
+terminal_run_readonly[reject]: LIVE FAIL
+web_search: BLOCKED BY ENVIRONMENT

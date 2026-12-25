@@ -2,30 +2,58 @@ import AppKit
 import AVFoundation
 import SwiftUI
 
+@MainActor
+final class SessionImageCache {
+    static let shared = SessionImageCache()
+    private let cache: NSCache<NSURL, NSImage> = {
+        let c = NSCache<NSURL, NSImage>()
+        c.countLimit = 120
+        return c
+    }()
+    func image(for url: URL) -> NSImage? { cache.object(forKey: url as NSURL) }
+    func store(_ img: NSImage, for url: URL) { cache.setObject(img, forKey: url as NSURL) }
+}
+
 /// Loads an image file off the main thread and caches it for the session.
 struct AsyncImageFile: View {
     let url: URL
     var maxHeight: CGFloat = 220
+    var fill: Bool = false
     @State private var image: NSImage?
 
     var body: some View {
         Group {
             if let image {
-                Image(nsImage: image).resizable().scaledToFit()
-                    .frame(maxHeight: maxHeight)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                if fill {
+                    Image(nsImage: image).resizable().scaledToFill()
+                        .frame(height: maxHeight)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                } else {
+                    Image(nsImage: image).resizable().scaledToFit()
+                        .frame(maxHeight: maxHeight)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                }
             } else {
                 RoundedRectangle(cornerRadius: 8)
                     .fill(Theme.background)
-                    .frame(height: maxHeight * 0.6)
+                    .frame(height: fill ? maxHeight : maxHeight * 0.6)
                     .overlay(ProgressView().controlSize(.small))
             }
         }
         .task(id: url) {
-            let data = await Task.detached(priority: .userInitiated) {
-                try? Data(contentsOf: url)
+            if let cached = SessionImageCache.shared.image(for: url) {
+                image = cached
+                return
+            }
+            let targetURL = url
+            let loaded: NSImage? = await Task.detached(priority: .userInitiated) {
+                guard let data = try? Data(contentsOf: targetURL, options: .mappedIfSafe) else { return nil }
+                return NSImage(data: data)
             }.value
-            if let data { image = NSImage(data: data) }
+            if let loaded {
+                SessionImageCache.shared.store(loaded, for: url)
+                image = loaded
+            }
         }
     }
 }
@@ -122,7 +150,7 @@ struct AudioPlayerView: View {
 enum StudioFiles {
     static var home: URL { URL(fileURLWithPath: NSHomeDirectory()) }
     static var outputs: URL {
-        home.appendingPathComponent("AppData/Ai studio/candidate/outputs")
+        StudioPaths.outputsRoot
     }
 
     static func copyIntoOutputs(_ source: URL, group: String) throws -> URL {

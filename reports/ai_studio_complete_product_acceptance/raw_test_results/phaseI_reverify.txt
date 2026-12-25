@@ -1,0 +1,11 @@
+sync counts: {"mcp-colab": [true, 1, "2025-11-25"], "mcp-local-studio": [true, 17, "2026-07-28"], "mcp-shuttrr": [true, 20, "2025-06-18"]}
+DISCOVERY total=38 dupes=0
+by server: {"mcp-colab": 1, "mcp-local-studio": 17, "mcp-shuttrr": 20}
+CAP404 spot ok=False code=TOOL_ERROR res={"ok": false, "code": "TOOL_ERROR", "error": "MCP tool execution failed", "status": "tool_error", "mcp_result": {"content": [{"type": "text", "text": "{\n  \"ok\": false,\n  \"error\": \"unknown path\
+gate1 ok=False code=APPROVAL_REQUIRED
+approval created keys=['approval_id', 'approval_token', 'args_preview', 'args_sha256', 'audit_id', 'expires_at']
+gate2 ok=True code=None
+replay ok=False code=APPROVAL_REPLAY_OR_INVALID
+github ok=False code=PLUGIN_NOT_INSTALLED res=null
+ddg sync: {"ok": false, "server_id": "duckduckgo-mcp", "health_status": "offline", "error": "MCP handshake failed: {'code': -32022, 'message': 'connection is serving the 2026-07-28 protocol; the initialize handshake is not accepted', 'data': {'supported': ['2026-07-28'], 'requested': '2025-11-25'}}"}
+audit agent=5 mcp=3

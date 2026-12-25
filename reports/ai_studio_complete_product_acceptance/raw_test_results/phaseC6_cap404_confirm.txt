@@ -1,0 +1,18 @@
+token present=True len=32
+HTTP /api/v1/models -> 404 '{"ok": false, "error": "unknown path"}'
+HTTP /api/v1/providers -> 404 '{"ok": false, "error": "unknown path"}'
+HTTP /api/v1/models/providers -> 404 '{"ok": false, "error": "unknown path"}'
+HTTP /api/v1/devices -> 404 '{"ok": false, "error": "unknown path"}'
+HTTP /api/v1/requests -> 404 '{"ok": false, "error": "unknown path"}'
+HTTP /api/status -> 200 '{"ok": true, "status": {"at": "2026-12-11T05:53:50Z", "mode": "balanced", "memory": {"at": "2026-12-11T05:17:04Z", "page_size": 16384, "free_mb": 223, "inactive_mb": 4234, "active_mb": 4168, "wired_mb": 4744, "compressor_mb": 9389, "swap_used_mb": 7693, "swap_'
+HTTP /api/capabilities -> 200 '{"ok": true, "capabilities": [{"id": "jobs", "name": "Job lifecycle", "method": "GET", "endpoint": "/api/jobs", "scope": "jobs:read", "job": false, "cancel": false, "input": {}, "output": {"jobs": []}, "verified": true, "related": ["/api/jobs/{id}", "/api/jobs'
+HTTP /api/whoami -> 200 '{"ok": true, "name": "candidate-compute", "scopes": ["compute:execute", "compute:read", "jobs:read", "status:read"], "master": false}'
+seed: [{"id": "mcp-local-studio", "name": "local-ai-studio", "transport": "stdio", "protocol_version": null, "command_json": "[\"/usr/bin/python3\", \"-I\", \"/Users/abhijeetmiskin/AppData/Ai studio/integra
+sync local-ai-studio EXC KeyError 'MCP server not found: local-ai-studio'
+EXEC get_job args={"id": "00000000-0000-0000-0000-000000000000"} ok=False code=UNKNOWN_SERVER t=0.0s res=null
+EXEC wait_job args={"id": "00000000-0000-0000-0000-000000000000", "timeout": 1} ok=False code=UNKNOWN_SERVER t=0.0s res=null
+EXEC model_detail args={"model_id": "lfm3-1.7b"} ok=False code=UNKNOWN_SERVER t=0.0s res=null
+EXEC list_unified_models args={} ok=False code=UNKNOWN_SERVER t=0.0s res=null
+EXEC route_model args={"task": "general chat"} ok=False code=UNKNOWN_SERVER t=0.0s res=null
+audit agent=5 mcp=0
+[('mcp__local-ai-studio__get_job', 'denied', 'UNKNOWN_SERVER'), ('mcp__local-ai-studio__wait_job', 'denied', 'UNKNOWN_SERVER'), ('mcp__local-ai-studio__model_detail', 'denied', 'UNKNOWN_SERVER'), ('mcp__local-ai-studio__list_unified_models', 'denied', 'UNKNOWN_SERVER'), ('mcp__local-ai-studio__route_model', 'denied', 'UNKNOWN_SERVER')]

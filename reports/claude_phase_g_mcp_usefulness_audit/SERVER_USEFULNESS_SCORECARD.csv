@@ -1,0 +1,15 @@
+server_id,reliability_0_5,real_utility_0_5,security_0_5,ai_ergonomics_0_5,architecture_fit_0_5,overall_0_5,decision,primary_rationale
+studio-filesystem,5.0,4.0,5.0,3.5,4.0,4.3,KEEP AND IMPROVE,Rock-solid jailed read-only FS; add line-range read and content grep to boost utility
+studio-sqlite,4.0,4.0,5.0,3.0,3.5,3.9,KEEP AND IMPROVE,Strong mode=ro safety; fix REPLACE() regex false-positive, nonexistent table error, and add sqlite_describe_table to ToolGateway
+studio-terminal,4.5,2.5,5.0,3.0,3.5,3.7,KEEP AND IMPROVE,Very safe allowlist but only 5 zero-arg commands; expand safe read-only dev commands (git diff, pytest dry-run, rg)
+mcp-local-studio,4.0,4.5,4.5,3.5,2.5,3.8,KEEP AND IMPROVE,Core 36-tool platform control plane + resources/prompts; must fix ToolGateway mcp__* dispatch gap, bump v1.5.35->1.7.0, and remove root duplicate
+studio-web-fetch,4.0,4.5,5.0,4.0,4.0,4.3,KEEP AND IMPROVE,Best-in-class per-hop SSRF + untrusted wrapping; add extract_links to ToolGateway and verify live on host
+studio-web-search,4.0,4.0,4.5,4.0,4.0,4.1,KEEP AND IMPROVE,Clean Brave API adapter with provenance; requires BRAVE_API_KEY + live host verification
+studio-github,4.0,4.0,4.5,3.5,3.5,3.9,KEEP AND IMPROVE,Clean read-only GitHub inspector; add github_list_issues & github_list_commits to ToolGateway and verify live
+mcp-shuttrr,4.5,3.5,4.0,4.5,3.0,3.9,KEEP AS OPTIONAL,Well-crafted 20-tool media server with idempotency & memory estimation; keep optional for Shuttrr users after fixing Gateway dispatch
+mcp-colab,2.0,2.5,3.0,2.0,2.5,2.4,KEEP AS OPTIONAL,Niche remote GPU pairing; blocked headless; keep strictly optional
+playwright-browser-official,0.0,4.5,3.5,4.0,4.0,3.2,KEEP AS OPTIONAL,Real browser engine once Node 20+ is installed; should replace studio-browser shim behind SSRF policy
+studio-browser,2.0,1.0,4.5,1.5,1.0,2.0,REPLACE / MERGE,No browser engine wired (_engine_not_wired); open/close session omitted from ToolGateway; merge SSRF policy into real Playwright wrapper or retire
+local-ai-studio,3.0,1.0,3.5,1.5,0.5,1.9,REMOVE,Drifted 31-tool duplicate of mcp-local-studio missing 5 compute_* tools with stale catalogue.json metadata
+brave-search-official,0.0,2.0,3.5,2.5,1.5,1.9,REMOVE,Redundant with native studio-web-search and adds Node/npx runtime dependency
+mcp-fetch-reference,0.0,1.0,1.5,2.0,0.5,1.0,REMOVE,Unhardened (reference_unhardened), requires uvx, strictly inferior to SSRF-hardened studio-web-fetch

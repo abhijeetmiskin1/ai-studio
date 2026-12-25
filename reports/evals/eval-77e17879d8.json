@@ -1,0 +1,38 @@
+{
+  "run_id": "eval-77e17879d8",
+  "framework": "inspect_ai",
+  "suite_name": "structured_json",
+  "model_id": "qwen3.8-9b-distill",
+  "endpoint_url": "http://127.0.0.1:1234/v1",
+  "hardware": {
+    "platform": "macOS-26.3-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "python": "3.9.6"
+  },
+  "pass_rate": 1.0,
+  "mean_score": 1.0,
+  "passed": 2,
+  "failed": 0,
+  "total_tokens": 29,
+  "p50_latency_ms": 0.0,
+  "p95_latency_ms": 0.0,
+  "results": [
+    {
+      "sample_id": "json_city",
+      "passed": true,
+      "score": 1.0,
+      "latency_ms": 0.0,
+      "trace_id": "b574d54de2420be780c597cfdebc1a34",
+      "error": null
+    },
+    {
+      "sample_id": "json_status",
+      "passed": true,
+      "score": 1.0,
+      "latency_ms": 0.0,
+      "trace_id": "03e5a9bb20fafa6ac94624defedc6e47",
+      "error": null
+    }
+  ]
+}

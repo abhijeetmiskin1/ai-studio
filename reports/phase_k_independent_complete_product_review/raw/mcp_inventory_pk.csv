@@ -1,0 +1,16 @@
+server_id,display_name,transport,protocol_negotiated,tools,installed_canonical,installed_scratch,mcp_approved_scratch,exercised_phase_k,verdict
+mcp-colab,MCP Colab,stdio,2025-11-25,1,1,1,1,sync PASS 449ms,BLOCKED BY ENVIRONMENT (unpaired)
+mcp-local-studio / local-ai-studio,Local AI Studio,stdio,2026-07-28,17,1,1,1,sync PASS; dispatch 404s,BROKEN subset (PK-CAP-404)
+mcp-shuttrr,Shuttrr,stdio,2025-06-18,20,1,1,1,sync PASS,BLOCKED BY ENVIRONMENT (daemon down)
+studio-browser,Studio Browser,stdio,2025-11-25 (prior),4,1,1,1,not re-run,PARTIALLY WORKING
+studio-filesystem,Studio Filesystem,stdio,prior,3,1,1,1,not re-run,VERIFIED AUTOMATED ONLY (prior live)
+studio-github,Studio GitHub,stdio,prior,5,1,1,1,not re-run,VERIFIED AUTOMATED ONLY (prior live)
+studio-sqlite,Studio SQLite,stdio,prior,3,1,1,1,not re-run,VERIFIED AUTOMATED ONLY (prior live)
+studio-terminal,Studio Terminal,stdio,prior,1,1,1,1,not re-run,VERIFIED AUTOMATED ONLY (prior live)
+studio-web-fetch,Studio Web Fetch,stdio,prior,2,1,1,1,not re-run,VERIFIED AUTOMATED ONLY (prior live)
+studio-web-search,Studio Web Search,stdio,prior,2,1,1,1,not re-run,BLOCKED BY ENVIRONMENT (Brave key absent)
+parallel-search,Parallel Search,streamable_http,prior,search+fetch,plugin-only,1,0,not re-run,PARTIALLY WORKING (unexposed in UI path)
+playwright-browser-official,Playwright Official,stdio,prior,25,1,1,0,not re-run,PARTIALLY WORKING (2/25 prior)
+duckduckgo-mcp,DuckDuckGo,stdio,FAIL -32022,0,0,1,0,sync FAIL reproduced,BROKEN (PK-MCP-001)
+brave-search-official,Brave Official,stdio,prior,0,1,1,0,not re-run,REGISTERED BUT NOT EXECUTABLE (orphan)
+mcp-fetch-reference,Fetch Reference,stdio,prior,0,1,1,0,not re-run,REGISTERED BUT NOT EXECUTABLE (by design)

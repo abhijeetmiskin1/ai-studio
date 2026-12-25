@@ -1,0 +1,25 @@
+NATIVE CANDIDATE: /Users/abhijeetmiskin/AppData/Ai studio/native/AIStudio/build/AI Studio 1.7.0.app/Contents/MacOS/AIStudio (sha256=d7879ff1649ecb4370636f5934ad1780d5ac113a46294208999b19a434b8fd94)
+PROTECTED DBS BEFORE: canonical=9734a3411333a6cffc9038c19bc55c8ec8df7cd1836f9954a086c1330a3b6dca candidate=547151b1ae207be7d79aa3c6838c3cd879eee4558b56406aafc00adce0ce29be
+VERIFIED   | test_phase_l_release_blockers.py       |  29 pass,  0 fail | rc=0 | VERIFIED_TEXT     |   483 ms
+VERIFIED   | test_phase_g3_security_remediation.py  |  11 pass,  0 fail | rc=0 | VERIFIED_TEXT     |  7390 ms
+VERIFIED   | test_phase_g1_mcp_gateway.py           |  14 pass,  0 fail | rc=0 | VERIFIED_TEXT     |  2219 ms
+VERIFIED   | test_phase_e1_intent_routing.py        |  59 pass,  0 fail | rc=0 | VERIFIED_TEXT     |   738 ms
+VERIFIED   | test_phase_e_mcp_architecture.py       |  49 pass,  0 fail | rc=0 | VERIFIED_TEXT     |  1299 ms
+VERIFIED   | test_phase_d_security_redteam.py       |  10 pass,  0 fail | rc=0 | VERIFIED_TEXT     |   140 ms
+VERIFIED   | test_abc_plugin_agent_ecosystem.py     |  19 pass,  0 fail | rc=0 | VERIFIED_TEXT     |   515 ms
+VERIFIED   | test_mcp_phase3.py                     |  20 pass,  0 fail | rc=0 | VERIFIED_TEXT     | 10616 ms
+VERIFIED   | test_mcp_phase4.py                     |  12 pass,  0 fail | rc=0 | VERIFIED_TEXT     |  2879 ms
+VERIFIED   | test_mcp_connectivity.py               |  12 pass,  0 fail | rc=0 | VERIFIED_TEXT     |   540 ms
+VERIFIED   | test_central_platform.py               |  35 pass,  0 fail | rc=0 | VERIFIED_TEXT     |   626 ms
+VERIFIED   | test_nextgen_integrations.py           |  30 pass,  0 fail | rc=0 | VERIFIED_TEXT     |  1767 ms
+VERIFIED   | test_phase2_platform.py                |  11 pass,  0 fail | rc=0 | VERIFIED_UNITTEST |   567 ms
+VERIFIED   | test_production_recovery.py            |  28 pass,  0 fail | rc=0 | VERIFIED_TEXT     |   559 ms
+VERIFIED   | test_qa_remediation.py                 |  13 pass,  0 fail | rc=0 | VERIFIED_TEXT     |  1633 ms
+VERIFIED   | test_kaggle_gpu_pipeline.py            |  11 pass,  0 fail | rc=0 | VERIFIED_TEXT     |   102 ms
+VERIFIED   | calc_cases.py                          |  41 pass,  0 fail | rc=0 | VERIFIED_JSON     |   464 ms
+VERIFIED   | AIStudio --unit-tests (1.7.0 app)      |  46 pass,  0 fail | rc=0 | VERIFIED_TEXT     | 12264 ms
+PROTECTED DBS AFTER:  canonical=9734a3411333a6cffc9038c19bc55c8ec8df7cd1836f9954a086c1330a3b6dca candidate=8ecb82be98b41527c67e7cfb490e32961a0715f216b496518cbdd84f890930f3
+NOTE: candidate DB WAL checkpoint churn observed (logical identity intact) during: ['test_phase_g1_mcp_gateway.py', 'test_abc_plugin_agent_ecosystem.py', 'test_mcp_phase3.py', 'test_mcp_phase4.py']
+DB_PRESERVED: True
+
+AGGREGATE ACROSS 18 SUITES: 450 passed, 0 failed

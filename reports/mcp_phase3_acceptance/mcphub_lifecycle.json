@@ -1,0 +1,16 @@
+{
+  "stress_sync": {
+    "ok": true,
+    "server_id": "stress",
+    "protocol_version": "2026-07-28",
+    "health_status": "healthy",
+    "tools_count": 2,
+    "resources_count": 0,
+    "prompts_count": 0,
+    "duration_ms": 198
+  },
+  "eof_flush_ok": true,
+  "timeout_ms": 1513,
+  "concurrent_4x_ok": true,
+  "cli_seed_rc": 0
+}

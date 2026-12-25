@@ -4,7 +4,8 @@ import hashlib, http.server, ipaddress, json, os, re, secrets, socket, sqlite3, 
 from datetime import datetime, timezone
 import compute_scheduler_v4 as sched
 
-ROOT=os.environ.get("AI_STUDIO_COMPUTE_ROOT") or ("/Users/abhijeetmiskin/AppData/Ai studio/candidate" if os.environ.get("AI_STUDIO_CANDIDATE")=="1" else "/Users/abhijeetmiskin/AppData/Ai studio"); DB=ROOT+"/registry/compute.db"; PROVIDERS=ROOT+"/config/compute_providers.json"; INVENTORY=ROOT+"/config/remote_model_inventory.json"; TOKEN_FILE=ROOT+"/config/compute_token"; OUT=ROOT+"/outputs/compute"
+_DEFAULT_ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT=os.environ.get("AI_STUDIO_COMPUTE_ROOT") or os.environ.get("AI_STUDIO_ROOT") or (os.path.join(_DEFAULT_ROOT,"candidate") if os.environ.get("AI_STUDIO_CANDIDATE")=="1" else _DEFAULT_ROOT)
 HOST,PORT="127.0.0.1",int(os.environ.get("AI_STUDIO_COMPUTE_PORT","17808")); MAX_BODY=1_048_576
 ALLOWED_HOSTS={"127.0.0.1:%d"%PORT,"localhost:%d"%PORT,"[::1]:%d"%PORT}
 ALLOWED_ORIGINS={"http://127.0.0.1:%d"%PORT,"http://localhost:%d"%PORT}
@@ -27,8 +28,14 @@ def token_owner():
  except Exception: return "unknown"
 def caller(h):
  return token_owner()
+class _ClosingConnection(sqlite3.Connection):
+ def __exit__(self,et,ev,tb):
+  try: return super().__exit__(et,ev,tb)
+  finally:
+   try: self.close()
+   except Exception: pass
 def db():
- c=sqlite3.connect(DB,timeout=15); c.row_factory=sqlite3.Row; c.execute("PRAGMA busy_timeout=15000"); return c
+ c=sqlite3.connect(DB,timeout=15,factory=_ClosingConnection); c.row_factory=sqlite3.Row; c.execute("PRAGMA busy_timeout=15000"); return c
 def init_db():
  os.makedirs(os.path.dirname(DB),exist_ok=True); os.makedirs(OUT+"/artifacts",exist_ok=True); c=db()
  c.executescript("CREATE TABLE IF NOT EXISTS compute_jobs(id TEXT PRIMARY KEY,created_at TEXT,updated_at TEXT,provider_id TEXT,node_id TEXT,capability TEXT,state TEXT,payload TEXT,result TEXT,error TEXT,owner TEXT,privacy TEXT,execution_policy TEXT,reservation_id TEXT); CREATE TABLE IF NOT EXISTS compute_reservations(id TEXT PRIMARY KEY,node_id TEXT,job_id TEXT,state TEXT,acquired_at TEXT,expires_at TEXT); CREATE TABLE IF NOT EXISTS compute_quota(provider_id TEXT PRIMARY KEY,gpu_hours_total REAL,gpu_hours_used REAL,source TEXT,updated_at TEXT); CREATE TABLE IF NOT EXISTS compute_usage(id TEXT PRIMARY KEY,job_id TEXT,provider_id TEXT,node_id TEXT,capability TEXT,model TEXT,client TEXT,state TEXT,started_at TEXT,ended_at TEXT); CREATE TABLE IF NOT EXISTS compute_providers_custom(record TEXT PRIMARY KEY); CREATE TABLE IF NOT EXISTS compute_nodes_custom(record TEXT PRIMARY KEY); CREATE TABLE IF NOT EXISTS compute_nodes_registered(node_id TEXT PRIMARY KEY, record TEXT);")

@@ -1,0 +1,28 @@
+{
+  "phase": "phase2_baseline",
+  "captured_at": "2026-12-09T14:30:00Z",
+  "repository": "/Users/abhijeetmiskin/AppData/Ai studio",
+  "swift_package": "/Users/abhijeetmiskin/AppData/Ai studio/native/AIStudio",
+  "git_branch": "main",
+  "git_head_commit": "df11261",
+  "qa_baseline_commit": "738b4c2022148ca92fd1e40c22c08185bf328cf9",
+  "candidate_bundle": "native/AIStudio/build/AI Studio 1.5.35.app",
+  "candidate_binary_sha256": "cf440b89cc24fd5db5c8cc8851c08e1386ae83edd44a0a7ac4200471b023ae06",
+  "codesign_status": "valid on disk; satisfies its Designated Requirement",
+  "canonical_db": {
+    "path": "registry/studio.db",
+    "user_version": 0,
+    "integrity_check": "ok"
+  },
+  "protected_reports": {
+    "evals_count": 12,
+    "mlflow_bundles_count": 6
+  },
+  "phase1_test_baseline": {
+    "total_checks": 190,
+    "passed_checks": 190,
+    "suites": 8
+  },
+  "api_identity": "StudioAPI/3",
+  "schema_version": 16
+}

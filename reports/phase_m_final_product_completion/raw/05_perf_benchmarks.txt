@@ -1,0 +1,2 @@
+ToolGateway init: 36.19 ms | discover_tools (0 tools): p50=0.417 ms p95=0.603 ms
+classify_intent_and_route (300 runs): p50=0.0111 ms p95=0.0148 ms

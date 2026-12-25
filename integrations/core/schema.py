@@ -11,9 +11,22 @@ import sqlite3
 from pathlib import Path
 
 STUDIO_ROOT = Path(__file__).resolve().parent.parent.parent
-DEFAULT_DB_PATH = Path(
-    os.environ.get("STUDIO_REGISTRY_DB", str(STUDIO_ROOT / "registry" / "studio.db"))
-)
+_CANONICAL_DB_PATH = STUDIO_ROOT / "registry" / "studio.db"
+
+
+def resolve_db_path(db_path: Path | str | None = None) -> Path:
+    """Explicit path wins; else STUDIO_REGISTRY_DB, else AI_STUDIO_DB, else canonical.
+
+    Resolved at call time (not import) so subprocesses and tests that set the
+    env vars after import still isolate correctly.
+    """
+    if db_path:
+        return Path(db_path)
+    env_path = os.environ.get("STUDIO_REGISTRY_DB") or os.environ.get("AI_STUDIO_DB")
+    return Path(env_path) if env_path else _CANONICAL_DB_PATH
+
+
+DEFAULT_DB_PATH = resolve_db_path()
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS mcp_servers (
@@ -39,7 +52,7 @@ CREATE TABLE IF NOT EXISTS mcp_servers (
 
 CREATE TABLE IF NOT EXISTS mcp_capabilities (
     server_id TEXT NOT NULL REFERENCES mcp_servers(id) ON DELETE CASCADE,
-    kind TEXT NOT NULL CHECK (kind IN ('tool', 'resource', 'resource_template')),
+    kind TEXT NOT NULL CHECK (kind IN ('tool', 'resource', 'resource_template', 'prompt')),
     name_or_uri TEXT NOT NULL,
     title TEXT,
     description TEXT,
@@ -287,16 +300,119 @@ CREATE TABLE IF NOT EXISTS comfy_jobs (
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     completed_at TEXT
 );
+
+CREATE TABLE IF NOT EXISTS device_pairings (
+    code_sha256 TEXT PRIMARY KEY,
+    pairing_id TEXT NOT NULL UNIQUE,
+    device_name TEXT NOT NULL,
+    platform TEXT NOT NULL DEFAULT 'unknown',
+    app_name TEXT NOT NULL DEFAULT 'client',
+    scopes TEXT NOT NULL,
+    rate_limit_rpm INTEGER NOT NULL DEFAULT 60,
+    expires_at TEXT NOT NULL,
+    claimed_at TEXT,
+    claimed_client_id TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS client_devices (
+    client_id TEXT PRIMARY KEY,
+    device_id TEXT NOT NULL,
+    platform TEXT NOT NULL DEFAULT 'unknown',
+    app_name TEXT NOT NULL DEFAULT 'client',
+    credential_id TEXT NOT NULL,
+    expires_at TEXT,
+    rate_limit_rpm INTEGER NOT NULL DEFAULT 60,
+    last_ip TEXT,
+    rotated_at TEXT,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_client_devices_device ON client_devices(device_id);
+
+CREATE TABLE IF NOT EXISTS media_assets (
+    asset_id TEXT PRIMARY KEY,
+    owner_client_id TEXT NOT NULL,
+    owner_client_name TEXT NOT NULL,
+    sharing_scope TEXT NOT NULL DEFAULT 'private' CHECK (sharing_scope IN ('private', 'shared', 'studio')),
+    filename TEXT NOT NULL,
+    rel_path TEXT NOT NULL UNIQUE,
+    modality TEXT NOT NULL CHECK (modality IN ('image', 'video', 'audio', 'document', 'artifact')),
+    mime_type TEXT NOT NULL,
+    size_bytes INTEGER NOT NULL DEFAULT 0,
+    sha256 TEXT NOT NULL,
+    width INTEGER,
+    height INTEGER,
+    duration_s REAL,
+    model_id TEXT,
+    provider TEXT,
+    job_id TEXT,
+    request_id TEXT,
+    tags_json TEXT NOT NULL DEFAULT '[]',
+    collection TEXT NOT NULL DEFAULT 'default',
+    favorite INTEGER NOT NULL DEFAULT 0,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_media_assets_owner ON media_assets(owner_client_id, deleted, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_media_assets_modality ON media_assets(modality, deleted, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS request_logs (
+    request_id TEXT PRIMARY KEY,
+    client_id TEXT NOT NULL,
+    client_name TEXT NOT NULL,
+    device_id TEXT,
+    app_name TEXT,
+    platform TEXT,
+    credential_id TEXT,
+    source_ip TEXT,
+    method TEXT NOT NULL,
+    endpoint TEXT NOT NULL,
+    requested_model TEXT,
+    selected_model TEXT,
+    provider TEXT,
+    task_type TEXT,
+    job_id TEXT,
+    asset_ids_json TEXT NOT NULL DEFAULT '[]',
+    status_code INTEGER,
+    status TEXT NOT NULL,
+    queue_ms INTEGER,
+    exec_ms INTEGER,
+    input_tokens INTEGER,
+    output_tokens INTEGER,
+    bytes_in INTEGER,
+    bytes_out INTEGER,
+    error_code TEXT,
+    cancelled INTEGER NOT NULL DEFAULT 0,
+    started_at TEXT NOT NULL,
+    finished_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_request_logs_time ON request_logs(started_at DESC);
+CREATE INDEX IF NOT EXISTS idx_request_logs_client ON request_logs(client_id, started_at DESC);
+CREATE INDEX IF NOT EXISTS idx_request_logs_model ON request_logs(selected_model, started_at DESC);
 """
 
 
-SCHEMA_VERSION = 15
+SCHEMA_VERSION = 16
+
+
+class _ClosingConnection(sqlite3.Connection):
+    """SQLite connection that commits/rolls back AND closes FDs on `with` exit."""
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        try:
+            return super().__exit__(exc_type, exc_val, exc_tb)
+        finally:
+            try:
+                self.close()
+            except Exception:
+                pass
 
 
 def get_conn(db_path: Path | str | None = None) -> sqlite3.Connection:
-    path = Path(db_path) if db_path else DEFAULT_DB_PATH
+    path = resolve_db_path(db_path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(path), timeout=15)
+    conn = sqlite3.connect(str(path), timeout=15, factory=_ClosingConnection)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA busy_timeout=15000")
     conn.execute("PRAGMA journal_mode=WAL")
@@ -324,7 +440,7 @@ def ensure_schema(db_path: Path | str | None = None) -> dict:
             "ok": integrity == "ok",
             "integrity": integrity,
             "user_version": user_version,
-            "db": str(db_path or DEFAULT_DB_PATH),
+            "db": str(resolve_db_path(db_path)),
             "table_count": len(tables),
             "tables": tables,
         }

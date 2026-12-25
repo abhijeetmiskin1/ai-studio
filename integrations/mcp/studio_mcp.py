@@ -1,24 +1,31 @@
 #!/usr/bin/env python3
-"""Consolidated AI Studio MCP server (stdio, JSON-RPC 2.0).
+"""DEPRECATED — Legacy AI Studio MCP server (stdio, JSON-RPC 2.0).
 
-One server for the whole studio. Tools call the existing loopback REST API and
-therefore inherit its scheduler, admission, leases, receipts and ownership.
-The server never executes shell text and never reads the master token: it uses
-an environment token or a 0600 client credential file.
-
-stdout is protocol only; diagnostics go to stderr.
+Phase G.1 Deprecation Notice:
+  This 31-tool root copy is superseded by the canonical 36-tool Local Studio
+  MCP server at `integrations/mcp/candidate/studio_mcp.py` (v1.7.0, includes
+  Compute Fabric tools). Preserved temporarily for reversible migration
+  compatibility; do not add new integrations against this entrypoint.
 """
+import http.client
 import json
 import os
 import stat
 import sys
-import http.client
+import urllib.parse
+from pathlib import Path
 
-HOST = "127.0.0.1"
-PORT = 17801
-TOKEN_FILE = os.path.expanduser("~/AI-Studio/config/mcp_client_token")
+STUDIO_ROOT = Path(__file__).resolve().parents[2]
+HOST = os.environ.get("AI_STUDIO_HOST", "127.0.0.1")
+PORT = int(os.environ.get("AI_STUDIO_PORT", "17802"))
+TOKEN_CANDIDATES = (
+    str(STUDIO_ROOT / "candidate" / "config" / "mcp_client_token"),
+    str(STUDIO_ROOT / "config" / "mcp_client_token"),
+    os.path.expanduser("~/AppData/Ai studio/candidate/config/mcp_client_token"),
+)
 ENV_TOKEN = "AI_STUDIO_MCP_TOKEN"
-MAX_BODY = 262144
+MAX_BODY = 524288
+SERVER_VERSION = "1.5.35"
 
 
 def log(message):
@@ -30,23 +37,31 @@ def token():
     value = os.environ.get(ENV_TOKEN, "").strip()
     if value:
         return value
-    try:
-        mode = stat.S_IMODE(os.stat(TOKEN_FILE).st_mode)
+    for path in TOKEN_CANDIDATES:
+        try:
+            st = os.stat(path)
+        except OSError:
+            continue
+        mode = stat.S_IMODE(st.st_mode)
         if mode & 0o077:
-            log("refusing credential file with group/world permissions: " + TOKEN_FILE)
+            log("refusing credential file with group/world permissions: " + path)
             return ""
-        with open(TOKEN_FILE, "r", encoding="utf-8") as f:
-            return f.read().strip()
-    except Exception:
-        return ""
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                val = f.read().strip()
+                if val:
+                    return val
+        except OSError:
+            continue
+    return ""
 
 
-def call(method, path, body=None, idem=None):
+def call(method, path, body=None, idem=None, timeout=120):
     value = token()
     if not value:
         return {"ok": False, "error": "MCP credential missing; run ai-studio mcp status"}
-    conn = http.client.HTTPConnection(HOST, PORT, timeout=120)
-    headers = {"Authorization": "Bearer " + value}
+    conn = http.client.HTTPConnection(HOST, PORT, timeout=timeout)
+    headers = {"Authorization": "Bearer " + value, "X-Client-Name": "ai-studio-mcp"}
     payload = None
     if body is not None:
         payload = json.dumps(body)
@@ -61,7 +76,7 @@ def call(method, path, body=None, idem=None):
         status = resp.status
     except Exception as exc:
         conn.close()
-        return {"ok": False, "error": "studio API unreachable: " + str(exc)}
+        return {"ok": False, "error": "studio API unreachable: " + str(exc), "unreachable": True}
     conn.close()
     try:
         data = json.loads(raw)
@@ -82,15 +97,19 @@ def error_result(message):
 
 
 def schema(required, properties):
-    return {"type": "object", "required": required, "properties": properties,
-            "additionalProperties": False}
+    return {"type": "object", "required": required, "properties": properties, "additionalProperties": False}
 
 
 def job_tool(name, description, scope, capability, properties, required):
     props = {"idempotency_key": {"type": "string", "description": "Optional retry-safe key."}}
     props.update(properties)
-    return {"name": name, "description": description, "scope": scope,
-            "inputSchema": schema(required, props), "capability": capability}
+    return {
+        "name": name,
+        "description": description,
+        "scope": scope,
+        "inputSchema": schema(required, props),
+        "capability": capability,
+    }
 
 
 TOOLS = [
@@ -103,6 +122,43 @@ TOOLS = [
     {"name": "get_resource_status", "scope": "status:read",
      "description": "Memory headroom, mode, active jobs, leases and service health.",
      "inputSchema": schema([], {})},
+    # Phase 2 Central Platform v1 Tools
+    {"name": "list_unified_models", "scope": "status:read",
+     "description": "List all unified models merged across Studio registry and live LM Studio with capability matrices and lifecycle states.",
+     "inputSchema": schema([], {
+         "provider": {"type": "string"}, "modality": {"type": "string"},
+         "state": {"type": "string"}, "refresh": {"type": "boolean"}})},
+    {"name": "list_providers", "scope": "status:read",
+     "description": "List all model providers with live health and 14-flag capability matrices.",
+     "inputSchema": schema([], {})},
+    {"name": "model_detail", "scope": "status:read",
+     "description": "Inspect full metadata, lifecycle state, active jobs, and provider capabilities for a single model.",
+     "inputSchema": schema(["model_id"], {"model_id": {"type": "string"}})},
+    {"name": "route_model", "scope": "status:read",
+     "description": "Recommend the best model for a task/modality given current memory and provider health.",
+     "inputSchema": schema(["task"], {
+         "task": {"type": "string"}, "modality": {"type": "string"},
+         "prefer_loaded": {"type": "boolean"}, "max_memory_gb": {"type": "number"}})},
+    {"name": "switch_model", "scope": "models:manage",
+     "description": "Safely switch active models (checks unload safety for active jobs unless force=true).",
+     "inputSchema": schema(["target_model"], {
+         "target_model": {"type": "string"}, "unload_model": {"type": "string"},
+         "force": {"type": "boolean"}, "context": {"type": "integer"}, "ttl": {"type": "integer"}})},
+    {"name": "list_assets", "scope": "artifacts:read",
+     "description": "List media assets stored in the Central Media Library.",
+     "inputSchema": schema([], {
+         "media_type": {"type": "string"}, "visibility": {"type": "string"}, "limit": {"type": "integer"}})},
+    {"name": "verify_asset", "scope": "artifacts:read",
+     "description": "Verify on-disk SHA-256 integrity and metadata of a Central Media Library asset.",
+     "inputSchema": schema(["asset_id"], {"asset_id": {"type": "string"}})},
+    {"name": "list_requests", "scope": "status:read",
+     "description": "List attributed Central API request logs with client, endpoint, status, and latency.",
+     "inputSchema": schema([], {
+         "client_id": {"type": "string"}, "limit": {"type": "integer"}})},
+    {"name": "list_devices", "scope": "status:read",
+     "description": "List paired remote/local client devices and their scopes.",
+     "inputSchema": schema([], {})},
+    # Core Inference & Media Tools
     {"name": "local_chat", "scope": "chat:execute",
      "description": "Queue a local chat completion. Returns a job; use wait_job for the answer.",
      "inputSchema": schema(["prompt"], {
@@ -126,19 +182,20 @@ TOOLS = [
      "inputSchema": schema(["query"], {
          "query": {"type": "string"}, "collection": {"type": "string"},
          "k": {"type": "integer"}, "idempotency_key": {"type": "string"}})},
-    job_tool("analyze_image", "Analyse a studio-authorised image with Gemma.", "vision:analyze",
-             "vision", {"image": {"type": "string"}, "prompt": {"type": "string"},
-                        "model": {"type": "string"}}, ["image", "prompt"]),
+    job_tool("analyze_image", "Analyse a studio-authorised image or Central Media Library asset with Gemma.",
+             "vision:analyze", "vision",
+             {"image": {"type": "string"}, "input_asset_id": {"type": "string"},
+              "prompt": {"type": "string"}, "model": {"type": "string"}}, ["prompt"]),
     job_tool("generate_image", "Generate an image with Z-Image Turbo.",
              "image:generate", "image",
              {"prompt": {"type": "string"}, "width": {"type": "integer"},
               "height": {"type": "integer"}, "steps": {"type": "integer"},
               "seed": {"type": "integer"}}, ["prompt"]),
-    job_tool("edit_image", "Edit a studio-authorised image with FLUX.2 Klein.",
+    job_tool("edit_image", "Edit a studio-authorised image or Central Media Library asset with FLUX.2 Klein.",
              "image:edit", "image_edit",
-             {"image": {"type": "string"}, "prompt": {"type": "string"},
-              "steps": {"type": "integer"}, "seed": {"type": "integer"}},
-             ["image", "prompt"]),
+             {"image": {"type": "string"}, "input_asset_id": {"type": "string"},
+              "prompt": {"type": "string"}, "steps": {"type": "integer"},
+              "seed": {"type": "integer"}}, ["prompt"]),
     job_tool("generate_music", "Generate a short instrumental with ACE-Step.",
              "music:generate", "music",
              {"caption": {"type": "string"}, "duration": {"type": "integer"},
@@ -147,16 +204,18 @@ TOOLS = [
              "speech:generate", "tts",
              {"text": {"type": "string"}, "model": {"type": "string"},
               "voice": {"type": "string"}, "lang_code": {"type": "string"}}, ["text"]),
-    job_tool("transcribe_audio", "Transcribe studio-authorised audio with Whisper.",
+    job_tool("transcribe_audio", "Transcribe studio-authorised audio or Central Media Library asset with Whisper.",
              "audio:transcribe", "stt",
-             {"audio": {"type": "string"}, "language": {"type": "string"}}, ["audio"]),
+             {"audio": {"type": "string"}, "input_asset_id": {"type": "string"},
+              "language": {"type": "string"}}, []),
     job_tool("process_audio", "Run one of the verified FFmpeg audio operations.",
              "audio:process", "audio_op",
              {"op": {"type": "string"}, "input": {"type": "string"},
+              "input_asset_id": {"type": "string"},
               "inputs": {"type": "array", "items": {"type": "string"}},
               "format": {"type": "string"}, "rate": {"type": "integer"},
               "start": {"type": "number"}, "duration": {"type": "number"}},
-             ["op", "input"]),
+             ["op"]),
     job_tool("verify_code", "Generate, statically verify and sandbox-test code.",
              "code:verify", "codegen",
              {"task": {"type": "string"}, "tests": {"type": "string"},
@@ -181,8 +240,41 @@ TOOLS = [
     {"name": "load_model", "scope": "models:manage", "description": "Queue a model load.",
      "inputSchema": schema(["model"], {"model": {"type": "string"},
                                        "context": {"type": "integer"}, "ttl": {"type": "integer"}})},
-    {"name": "unload_model", "scope": "models:manage", "description": "Queue an unload of a studio-owned model.",
-     "inputSchema": schema(["model"], {"model": {"type": "string"}})},
+    {"name": "unload_model", "scope": "models:manage",
+     "description": "Safely unload a model via Central Platform v1 (checks active jobs unless force=true).",
+     "inputSchema": schema(["model"], {"model": {"type": "string"}, "force": {"type": "boolean"}})},
+]
+
+RESOURCES = [
+    {"uri": "studio://status", "name": "Studio Resource & Service Status",
+     "description": "Live memory headroom, operating mode, leases, and daemon health.",
+     "mimeType": "application/json"},
+    {"uri": "studio://models", "name": "Unified Model Registry",
+     "description": "All models merged across AI Studio and live LM Studio with capability flags.",
+     "mimeType": "application/json"},
+    {"uri": "studio://providers", "name": "Model Provider Health & Capabilities",
+     "description": "Provider health status and 14-flag capability matrix.",
+     "mimeType": "application/json"},
+    {"uri": "studio://openapi", "name": "AI Studio OpenAPI 3.1 Specification",
+     "description": "Full Central AI Control Platform REST API schema.",
+     "mimeType": "application/yaml"},
+]
+
+PROMPTS = [
+    {"name": "diagnose_studio",
+     "description": "Inspect Studio API health, providers, loaded models, and recent request errors.",
+     "arguments": []},
+    {"name": "route_task",
+     "description": "Choose the optimal local model for a specific task and memory budget.",
+     "arguments": [
+         {"name": "task", "description": "Task description (e.g. coding, vision, reasoning, fast chat)", "required": True},
+         {"name": "max_memory_gb", "description": "Optional memory cap in GB", "required": False},
+     ]},
+    {"name": "audit_requests",
+     "description": "Review recent Central API request attribution, latencies, and paired devices.",
+     "arguments": [
+         {"name": "limit", "description": "Number of recent requests to inspect (default 25)", "required": False},
+     ]},
 ]
 
 TOOL_BY_NAME = {t["name"]: t for t in TOOLS}
@@ -191,23 +283,27 @@ _SCOPES = None
 
 def client_scopes():
     global _SCOPES
-    if _SCOPES is not None:
+    if _SCOPES:
         return _SCOPES
-    info = call("GET", "/api/whoami")
+    info = call("GET", "/api/whoami", timeout=3)
     if info.get("ok"):
         _SCOPES = set(info.get("scopes") or [])
-    else:
-        _SCOPES = set()
-    return _SCOPES
+        return _SCOPES
+    return None
 
 
 def allowed_tools():
     scopes = client_scopes()
+    if scopes is None:
+        return list(TOOLS)
     return [t for t in TOOLS if "*" in scopes or t["scope"] in scopes]
 
 
 def wait_for(job_id, timeout):
-    return call("GET", "/api/jobs/%s/wait?timeout=%d" % (job_id, max(0, min(int(timeout), 60))))
+    return call(
+        "GET",
+        "/api/jobs/%s/wait?timeout=%d" % (urllib.parse.quote(str(job_id), safe=""), max(0, min(int(timeout), 60))),
+    )
 
 
 def submit(capability, model, payload, idem=None):
@@ -217,11 +313,62 @@ def submit(capability, model, payload, idem=None):
     return call("POST", "/api/jobs", body, idem=idem)
 
 
+def handle_resource_read(uri):
+    if uri == "studio://status":
+        data = call("GET", "/api/status")
+        return {"contents": [{"uri": uri, "mimeType": "application/json", "text": json.dumps(data, indent=2, default=str)}]}
+    if uri == "studio://models":
+        data = call("GET", "/api/v1/models")
+        return {"contents": [{"uri": uri, "mimeType": "application/json", "text": json.dumps(data, indent=2, default=str)}]}
+    if uri == "studio://providers":
+        data = call("GET", "/api/v1/models/providers")
+        return {"contents": [{"uri": uri, "mimeType": "application/json", "text": json.dumps(data, indent=2, default=str)}]}
+    if uri == "studio://openapi":
+        spec_path = STUDIO_ROOT / "docs" / "api" / "AI_STUDIO_OPENAPI.yaml"
+        text = spec_path.read_text(encoding="utf-8") if spec_path.is_file() else "# OpenAPI spec not found"
+        return {"contents": [{"uri": uri, "mimeType": "application/yaml", "text": text}]}
+    return {"contents": [{"uri": uri, "mimeType": "text/plain", "text": "Unknown resource URI: " + str(uri)}]}
+
+
+def handle_prompt_get(name, args):
+    args = args or {}
+    if name == "diagnose_studio":
+        return {
+            "description": "Diagnose AI Studio platform health and providers",
+            "messages": [{"role": "user", "content": {
+                "type": "text",
+                "text": "Call get_resource_status, list_providers, list_unified_models, and list_requests(limit=15), then summarize health, loaded models, memory headroom, and any failing endpoints.",
+            }}],
+        }
+    if name == "route_task":
+        task = args.get("task", "general chat")
+        cap = f" within {args['max_memory_gb']} GB RAM" if args.get("max_memory_gb") else ""
+        return {
+            "description": "Route a task to the optimal local model",
+            "messages": [{"role": "user", "content": {
+                "type": "text",
+                "text": f"Call route_model for task='{task}'{cap} and inspect model_detail for the top candidate. Explain why it fits current memory and provider health.",
+            }}],
+        }
+    if name == "audit_requests":
+        limit = args.get("limit", 25)
+        return {
+            "description": "Audit recent API requests and paired devices",
+            "messages": [{"role": "user", "content": {
+                "type": "text",
+                "text": f"Call list_devices and list_requests(limit={limit}). Report active clients, error rates, p95 latency, and any rate-limited or unauthorized attempts.",
+            }}],
+        }
+    return {"description": "Unknown prompt", "messages": []}
+
+
 def handle_tool(name, args):
     spec = TOOL_BY_NAME.get(name)
     if spec is None:
         return error_result("unknown tool: " + name)
     scopes = client_scopes()
+    if scopes is None:
+        return error_result("studio API unreachable or MCP credential invalid")
     if "*" not in scopes and spec["scope"] not in scopes:
         return error_result("tool not permitted for this client: " + spec["scope"])
     idem = args.get("idempotency_key")
@@ -232,6 +379,36 @@ def handle_tool(name, args):
         return text_result(call("GET", "/api/models"))
     if name == "get_resource_status":
         return text_result(call("GET", "/api/status"))
+    if name == "list_unified_models":
+        qs = urllib.parse.urlencode({k: v for k, v in args.items() if v is not None})
+        return text_result(call("GET", "/api/v1/models" + ("?" + qs if qs else "")))
+    if name == "list_providers":
+        return text_result(call("GET", "/api/v1/models/providers"))
+    if name == "model_detail":
+        mid = urllib.parse.quote(str(args.get("model_id", "")), safe="")
+        return text_result(call("GET", "/api/v1/models/" + mid))
+    if name == "route_model":
+        body = dict(args)
+        if "task_type" not in body and body.get("task"):
+            body["task_type"] = body["task"]
+        return text_result(call("POST", "/api/v1/models/route", body))
+    if name == "switch_model":
+        target = str(args.get("target_model") or args.get("model") or "").strip()
+        if not target:
+            return error_result("target_model is required")
+        mid = urllib.parse.quote(target, safe="")
+        return text_result(call("POST", f"/api/v1/models/{mid}/switch", args))
+    if name == "list_assets":
+        qs = urllib.parse.urlencode({k: v for k, v in args.items() if v is not None})
+        return text_result(call("GET", "/api/v1/assets" + ("?" + qs if qs else "")))
+    if name == "verify_asset":
+        aid = urllib.parse.quote(str(args.get("asset_id", "")), safe="")
+        return text_result(call("GET", f"/api/v1/assets/{aid}/verify"))
+    if name == "list_requests":
+        qs = urllib.parse.urlencode({k: v for k, v in args.items() if v is not None})
+        return text_result(call("GET", "/api/v1/requests" + ("?" + qs if qs else "")))
+    if name == "list_devices":
+        return text_result(call("GET", "/api/v1/devices"))
     if name == "local_chat":
         return text_result(submit("chat", args.get("model", "qwen3.8-9b-distill"), {
             "messages": [{"role": "user", "content": args.get("prompt", "")}],
@@ -246,17 +423,24 @@ def handle_tool(name, args):
             "k": args.get("k", 4),
             "tool_execution": True}, idem))
     if name == "analyze_image":
-        return text_result(submit("vision", args.get("model", "gemma-4-12b-it-heretic"), {
-            "image": args.get("image"), "prompt": args.get("prompt")}, idem))
+        payload = {"prompt": args.get("prompt")}
+        if args.get("image"):
+            payload["image"] = args["image"]
+        if args.get("input_asset_id"):
+            payload["input_asset_id"] = args["input_asset_id"]
+        return text_result(submit("vision", args.get("model", "gemma-4-12b-it-heretic"), payload, idem))
     if name == "generate_image":
         return text_result(submit("image", "z-image-turbo", {
             "prompt": args.get("prompt"), "width": args.get("width", 768),
             "height": args.get("height", 768), "steps": args.get("steps", 8),
             "seed": args.get("seed", 42)}, idem))
     if name == "edit_image":
-        return text_result(submit("image_edit", "flux2-klein-4b", {
-            "image": args.get("image"), "prompt": args.get("prompt"),
-            "steps": args.get("steps", 8), "seed": args.get("seed", 42)}, idem))
+        payload = {"prompt": args.get("prompt"), "steps": args.get("steps", 8), "seed": args.get("seed", 42)}
+        if args.get("image"):
+            payload["image"] = args["image"]
+        if args.get("input_asset_id"):
+            payload["input_asset_id"] = args["input_asset_id"]
+        return text_result(submit("image_edit", "flux2-klein-4b", payload, idem))
     if name == "generate_music":
         return text_result(submit("music", "acestep-v15-turbo", {
             "caption": args.get("caption"), "duration": args.get("duration", 10),
@@ -267,11 +451,15 @@ def handle_tool(name, args):
             "text": args.get("text"), "voice": args.get("voice", "serena"),
             "lang_code": args.get("lang_code", "en")}, idem))
     if name == "transcribe_audio":
-        return text_result(submit("stt", "whisper", {
-            "audio": args.get("audio"), "language": args.get("language", "en")}, idem))
+        payload = {"language": args.get("language", "en")}
+        if args.get("audio"):
+            payload["audio"] = args["audio"]
+        if args.get("input_asset_id"):
+            payload["input_asset_id"] = args["input_asset_id"]
+        return text_result(submit("stt", "whisper", payload, idem))
     if name == "process_audio":
-        payload = {"op": args.get("op"), "input": args.get("input")}
-        for key in ("inputs", "format", "rate", "start", "duration"):
+        payload = {"op": args.get("op")}
+        for key in ("input", "input_asset_id", "inputs", "format", "rate", "start", "duration"):
             if args.get(key) is not None:
                 payload[key] = args[key]
         return text_result(submit("audio_op", "", payload, idem))
@@ -280,33 +468,34 @@ def handle_tool(name, args):
             "task": args.get("task"), "tests": args.get("tests", ""),
             "rounds": args.get("rounds", 2)}, idem))
     if name == "get_job":
-        return text_result(call("GET", "/api/jobs/" + str(args.get("id", ""))))
+        return text_result(call("GET", "/api/jobs/" + urllib.parse.quote(str(args.get("id", "")), safe="")))
     if name == "wait_job":
         return text_result(wait_for(args.get("id", ""), args.get("timeout", 20)))
     if name == "cancel_job":
-        return text_result(call("POST", "/api/jobs/%s/cancel" % str(args.get("id", "")), {}))
+        return text_result(call("POST", "/api/jobs/%s/cancel" % urllib.parse.quote(str(args.get("id", "")), safe=""), {}))
     if name == "list_jobs":
         return text_result(call("GET", "/api/jobs"))
     if name == "get_artifact":
-        return text_result(call("GET", "/api/artifacts/" + str(args.get("id", ""))))
+        return text_result(call("GET", "/api/artifacts/" + urllib.parse.quote(str(args.get("id", "")), safe="")))
     if name == "export_artifact":
-        return text_result(call("POST", "/api/artifacts/%s/export" % str(args.get("id", "")), {
+        return text_result(call("POST", "/api/artifacts/%s/export" % urllib.parse.quote(str(args.get("id", "")), safe=""), {
             "destination": args.get("destination"),
             "overwrite": args.get("overwrite", False),
             "confirm_overwrite": args.get("confirm_overwrite", False)}))
     if name == "load_model":
-        return text_result(call("POST", "/api/models/%s/load" % args.get("model", ""),
+        return text_result(call("POST", "/api/models/%s/load" % urllib.parse.quote(str(args.get("model", "")), safe=""),
                                 {"context": args.get("context", 8192),
                                  "ttl": args.get("ttl", 600)}))
     if name == "unload_model":
-        return text_result(call("POST", "/api/models/%s/unload" % args.get("model", ""), {}))
+        mid = urllib.parse.quote(str(args.get("model", "")), safe="")
+        return text_result(call("POST", f"/api/v1/models/{mid}/unload", {"force": bool(args.get("force", False))}))
     return error_result("tool not implemented: " + name)
 
 
 def main():
     if not token():
-        log("no MCP credential. Create a scoped client and write config/mcp_client_token, or set " + ENV_TOKEN)
-    log("starting; tools are filtered by the token's scopes")
+        log("no MCP credential found. Write candidate/config/mcp_client_token or set " + ENV_TOKEN)
+    log(f"starting ai-studio v{SERVER_VERSION} on {HOST}:{PORT}")
     for line in sys.stdin:
         line = line.strip()
         if not line:
@@ -317,24 +506,45 @@ def main():
             continue
         mid = req.get("id")
         method = req.get("method", "")
-        if method == "initialize":
-            result = {"protocolVersion": "2024-11-05",
-                      "capabilities": {"tools": {}},
-                      "serverInfo": {"name": "ai-studio", "version": "1.2.0"}}
+        params = req.get("params") or {}
+        if method in ("notifications/initialized", "initialized"):
+            continue
+        if mid is None:
+            continue
+        if method == "server/discover":
+            result = {
+                "protocolVersion": "2026-07-28",
+                "capabilities": {"tools": {}, "resources": {}, "prompts": {}},
+                "serverInfo": {"name": "ai-studio", "version": SERVER_VERSION},
+            }
+        elif method == "initialize":
+            want = params.get("protocolVersion")
+            ver = want if want in ("2026-07-28", "2025-11-25", "2025-06-18", "2024-11-05") else "2025-06-18"
+            result = {
+                "protocolVersion": ver,
+                "capabilities": {"tools": {}, "resources": {}, "prompts": {}},
+                "serverInfo": {"name": "ai-studio", "version": SERVER_VERSION},
+            }
         elif method == "tools/list":
             result = {"tools": [{"name": t["name"], "description": t["description"],
                                  "inputSchema": t["inputSchema"]} for t in allowed_tools()]}
         elif method == "tools/call":
-            params = req.get("params") or {}
             result = handle_tool(params.get("name", ""), params.get("arguments") or {})
-        elif method in ("notifications/initialized", "initialized"):
-            continue
+        elif method == "resources/list":
+            result = {"resources": RESOURCES}
+        elif method == "resources/read":
+            result = handle_resource_read(params.get("uri", ""))
+        elif method == "prompts/list":
+            result = {"prompts": PROMPTS}
+        elif method == "prompts/get":
+            result = handle_prompt_get(params.get("name", ""), params.get("arguments") or {})
         elif method == "ping":
             result = {}
-        elif method in ("resources/list", "prompts/list"):
-            result = {method.split("/")[0]: []}
         else:
-            result = {}
+            out = {"jsonrpc": "2.0", "id": mid, "error": {"code": -32601, "message": f"method not found: {method}"}}
+            sys.stdout.write(json.dumps(out) + "\n")
+            sys.stdout.flush()
+            continue
         out = {"jsonrpc": "2.0", "id": mid, "result": result}
         sys.stdout.write(json.dumps(out) + "\n")
         sys.stdout.flush()

@@ -1,0 +1,44 @@
+[
+  {
+    "method": "GET",
+    "path": "/healthz",
+    "status": 200,
+    "ok": true,
+    "sample": "{\"ok\": true, \"service\": \"gateway\", \"upstream\": \"127.0.0.1:1234\", \"optimized_upstream\": \"127.0.0.1:10100\", \"anthropic_messages\": true, \"loaded_models\": [], \"avai"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/models",
+    "status": 503,
+    "ok": true,
+    "sample": "{\"ok\": false, \"error\": \"upstream unavailable\"}"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/messages/count_tokens",
+    "status": 200,
+    "ok": true,
+    "sample": "{\"input_tokens\": 4}"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "status": 400,
+    "ok": true,
+    "sample": "{\"ok\": false, \"error\": \"bad model id\"}"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/messages",
+    "status": 503,
+    "ok": true,
+    "sample": "{\"type\": \"error\", \"error\": {\"type\": \"overloaded_error\", \"message\": \"No local model is currently loaded in AI Studio. Load a model in AI Studio first, then retry"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/embeddings",
+    "status": 503,
+    "ok": true,
+    "sample": "{\"ok\": false, \"error\": \"embeddings upstream unavailable\"}"
+  }
+]

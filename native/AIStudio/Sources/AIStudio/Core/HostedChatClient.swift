@@ -133,7 +133,7 @@ actor HostedChatClient {
     ]
 
     /// Adapter limits, mirrored so the UI can validate before launching.
-    static let maxTokensLimit = 4096
+    static let maxTokensLimit = 131_072
     static let defaultMaxTokens = 64
     static let promptCharacterLimit = 4000
 
@@ -145,8 +145,7 @@ actor HostedChatClient {
     init(root: URL? = nil, adapter: URL? = nil,
          python: URL? = nil, timeout: TimeInterval = 60) {
         let resolvedRoot = root
-            ?? URL(fileURLWithPath: NSHomeDirectory())
-                .appendingPathComponent("AppData/Ai studio")
+            ?? StudioPaths.dataRoot
         self.root = resolvedRoot
         self.adapter = adapter
             ?? resolvedRoot.appendingPathComponent("scripts/modelscope_adapter.py")

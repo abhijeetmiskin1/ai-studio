@@ -1,0 +1,54 @@
+=== AI STUDIO 1.7.0 PHASE D — CANDIDATE FREEZE & INTEGRITY VERIFICATION ===
+Timestamp: 2026-12-10T08:14:05Z
+
+--- Codesign Verify (--deep --strict) ---
+/Users/abhijeetmiskin/AppData/Ai studio/native/AIStudio/build/AI Studio 1.7.0-phaseD-acceptance.app: valid on disk
+/Users/abhijeetmiskin/AppData/Ai studio/native/AIStudio/build/AI Studio 1.7.0-phaseD-acceptance.app: satisfies its Designated Requirement
+
+--- Binary Architecture ---
+/Users/abhijeetmiskin/AppData/Ai studio/native/AIStudio/build/AI Studio 1.7.0-phaseD-acceptance.app/Contents/MacOS/AIStudio: Mach-O 64-bit executable arm64
+
+--- Frozen Candidate Native Swift --unit-tests ---
+PASS  SWIFT-1a. MCPRegistry rejects shell metacharacters in command
+PASS  SWIFT-1b. MCPRegistry saveLocked sets dir 0o700 and file 0o600 + persists (dir=0o700 file=0o600)
+PASS  SWIFT-1c. MCPRegistry defaults new server approved=false and excludes from enabled()
+PASS  SWIFT-1d. MCPRegistry includes server in enabled() after explicit approval
+PASS  SWIFT-1e. MCPRegistry.setApproved rolls back in-memory state on save failure
+PASS  SWIFT-2a. MCPToolBridge parses server names containing underscores
+PASS  SWIFT-2b. MCPToolBridge redacts sensitive argument keys
+PASS  SWIFT-3a. ChatToolRegistry validates registered mcp__* tools and required args
+PASS  SWIFT-3b. ChatToolRegistry rejects absolute sandbox escapes and traversals
+PASS  SWIFT-4. MCPStdioClient survives chatty stderr + split JSON-RPC response + clean stop
+PASS  SWIFT-5. StudioPortConfig matches candidate defaults and honors valid env overrides
+PASS  SWIFT-6. RegistryStore.mergeRegistries gives primary precedence and tags local overlay
+PASS  SWIFT-7. Workspace.allCases.count matches 32 sidebar destinations (32)
+PASS  SWIFT-8a. MCPRegistry add/approve/revoke/remove persists across reload
+PASS  SWIFT-8b. MCPRegistry.remove throws and rolls back servers + specs on write failure
+PASS  SWIFT-8c. MCPRegistry.setEnabled throws, rolls back, and preserves original file on permission failure
+PASS  SWIFT-8d. MCPRegistry.reload surfaces invalid JSON error via lastLoadError
+PASS  SWIFT-8e. MCPRegistry.sanitizeError redacts bearer/token/sk- credentials
+PASS  SWIFT-9. ColabConnectionState distinguishes process/protocol/WS from browser pairing & notebook session
+PASS  SWIFT-10a. AgentSecurityGuard blocks SSRF (localhost/RFC1918/metadata/file) and allows public HTTPS
+PASS  SWIFT-10b. PluginKeychainStore.redactSecrets scrubs Bearer/sk-/ghp_ credentials
+PASS  SWIFT-10c. PluginKeychainStore denies cross-plugin secret retrieval
+PASS  SWIFT-10d. AgentSecurityGuard resolves 3-tier model compatibility modes & 5 approval levels
+
+NATIVE SWIFT UNIT TESTS: 23/23 passed
+
+--- All 6 .app Bundle Executable SHA-256 Checksums ---
+ae9511c4acb70b2ad299d0418b96623981d4ae3d17fbc456fe8c35b6305f93fc  /Users/abhijeetmiskin/AppData/Ai studio/native/AIStudio/build/AI Studio 1.5.35.app/Contents/MacOS/AIStudio
+ed42a67f90eaefb97d8b17205814929179fa8679fcf5883359c78db73e8d1ca5  /Users/abhijeetmiskin/AppData/Ai studio/native/AIStudio/build/AI Studio 1.5.35-phase3.app/Contents/MacOS/AIStudio
+5841c785336057fb8e9a6c747677b48b6a14f102879bb270ec5dcd99b3d151e9  /Users/abhijeetmiskin/AppData/Ai studio/native/AIStudio/build/AI Studio 1.5.35-phase3qa.app/Contents/MacOS/AIStudio
+93e88a5158235543ea738075de74b935a3b39eedd1e3c758fd989676a10c47b4  /Users/abhijeetmiskin/AppData/Ai studio/native/AIStudio/build/AI Studio 1.5.35-mcp-final.app/Contents/MacOS/AIStudio
+7e1202372c177052b604bd01054bd4fbea8363141dac5caee7910700c85e974e  /Users/abhijeetmiskin/AppData/Ai studio/native/AIStudio/build/AI Studio 1.7.0-agent-ecosystem.app/Contents/MacOS/AIStudio
+7e1202372c177052b604bd01054bd4fbea8363141dac5caee7910700c85e974e  /Users/abhijeetmiskin/AppData/Ai studio/native/AIStudio/build/AI Studio 1.7.0-phaseD-acceptance.app/Contents/MacOS/AIStudio
+
+--- Database Final SHA-256 & PRAGMA Integrity ---
+9734a3411333a6cffc9038c19bc55c8ec8df7cd1836f9954a086c1330a3b6dca  /Users/abhijeetmiskin/AppData/Ai studio/registry/studio.db
+f90bce6d294053cbc7c5454f6b7b3af712ab4fe7cf3015551095799ab29fd701  /Users/abhijeetmiskin/AppData/Ai studio/candidate/registry/studio.db
+16
+ok
+41
+0
+ok
+19

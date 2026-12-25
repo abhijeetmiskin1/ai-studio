@@ -1,0 +1,17 @@
+check_id,component,target,result,detail
+CON-01,catalogue.json,studio-browser,VERIFIED,trust=verified_native
+CON-02,ToolGateway->catalogue,plugin_ids,VERIFIED,checked=14 tools
+CON-03,ToolGateway->catalogue,permissions,VERIFIED,mismatches=0
+CON-04,ToolGateway,browser_tools,VERIFIED,plugin_id=studio-browser
+CON-05,browser_mcp,detect_browser_backend,VERIFIED,lifecycle_state=browser_runtime_unavailable
+CON-06,browser_mcp,ssrf_guard,VERIFIED,code=SSRF_BLOCKED_IP
+CON-07,browser_mcp,honest_navigate,VERIFIED,code=BROWSER_RUNTIME_BLOCKED
+CON-08,PluginRegistry+ToolGateway,restart_persistence,VERIFIED,installed=7 enabled_tools=11
+CON-MCP-studio-filesystem,MCPHub.sync_server,studio-filesystem,VERIFIED,tools=3 ok=True err=
+CON-MCP-studio-sqlite,MCPHub.sync_server,studio-sqlite,VERIFIED,tools=3 ok=True err=
+CON-MCP-studio-terminal,MCPHub.sync_server,studio-terminal,VERIFIED,tools=1 ok=True err=
+CON-MCP-studio-browser,MCPHub.sync_server,studio-browser,VERIFIED,tools=4 ok=True err=
+CON-MCP-studio-web-fetch,MCPHub.sync_server,studio-web-fetch,VERIFIED,tools=2 ok=True err=
+CON-MCP-studio-web-search,MCPHub.sync_server,studio-web-search,VERIFIED,tools=2 ok=True err=
+CON-MCP-studio-github,MCPHub.sync_server,studio-github,VERIFIED,tools=5 ok=True err=
+CON-10,MCPHub,mcp_capabilities_persistence,VERIFIED,persisted_rows=20

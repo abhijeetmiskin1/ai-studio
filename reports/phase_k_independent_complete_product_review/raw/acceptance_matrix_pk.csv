@@ -1,0 +1,48 @@
+feature,ui_present,source_implemented,backend_connected,live_execution,persistence,security_verified,test_evidence,verdict,defect_id
+Native fs/sqlite/terminal/github/fetch (gateway),partial,yes,yes,prior isolated PASS,n/a (fixtures),gateway path,suites+prior raw,VERIFIED AUTOMATED ONLY,
+Native web/news search (Brave),yes,yes,key absent,no,n/a,errors honest,prior raw,BLOCKED BY ENVIRONMENT,
+Native browser navigate,yes,partial,yes,unwired honest,no,n/a,prior raw,PARTIALLY WORKING,
+local-studio legacy reads,yes,yes,yes,prior PASS + spot 200,API ledger,token file present,prior raw + fresh HTTP,VERIFIED LIVE,
+local-studio v1 (6 tools),yes,yes,404,no,no,n/a,fresh direct HTTP 404,BROKEN,PK-CAP-404
+local-studio writes,yes,yes,blocked by QA safety,no,would write candidate DB,n/a,none,OWNER ACTION REQUIRED,
+shuttrr,colab (exec),yes,yes,discovery only,no,n/a,n/a,prior raw; fresh colab sync,BLOCKED BY ENVIRONMENT,
+Parallel search/fetch,no (UI),yes,yes (backend),prior keyless PASS,n/a,n/a,prior raw,PARTIALLY WORKING,
+Playwright official,no (approved 0),yes,configured,2/25 prior PASS,n/a,n/a,prior raw,PARTIALLY WORKING,
+DuckDuckGo MCP,plugin only,yes,no (handshake),no,no,n/a,fresh -32022,BROKEN,PK-MCP-001
+Brave-official orphan,no,registry row,no,no,no,n/a,fresh DB rows,BROKEN (registry orphan),PK-REG-001
+Approval lifecycle (gateway),dialog unverified,yes,yes,suite PASS,durable dual audit,yes,G.3 11/11 fresh,VERIFIED AUTOMATED ONLY,
+Rate-limit atomicity (gateway),n/a,yes,yes,suite PASS,durable,yes,G.3 fresh,VERIFIED AUTOMATED ONLY,
+Swift-path audit,yes (primary),yes (direct),stdio direct,yes,IN-MEMORY ONLY,no,source re-read + scratch=0,BROKEN,PK-SEC-001
+Chat inference,yes,yes,LM OFF,no,job ledger,token-gated,lms status OFF fresh,BLOCKED BY ENVIRONMENT,
+Model routing,yes,yes,404,no,no,n/a,fresh HTTP,BROKEN,PK-CAP-404
+Vision/embeddings/RAG,yes,yes,LM OFF,no,docs=1 canon,n/a,none live,BLOCKED BY ENVIRONMENT,
+Image gen/edit,yes,yes,on-demand claim + historical gallery,not clicked,historical PNGs,n/a,pk_39,PRESENT BUT UNVERIFIED,
+Video,yes,yes,READY UI claim,not clicked,historical,n/a,pk_37,PRESENT BUT UNVERIFIED,
+TTS (Voice),yes,yes,relevant engines off,not clicked,none,n/a,pk_25,BLOCKED BY ENVIRONMENT,
+STT (Transcription),yes,yes,off,not clicked,none,n/a,pk_27,BLOCKED BY ENVIRONMENT,
+Music (ACE-Step),yes,yes,:8001 DOWN,not clicked,historical wav,n/a,pk_28,BLOCKED BY ENVIRONMENT,
+Audio Editor (FFmpeg),yes,yes,binary present,not clicked,outputs/ (unproven),n/a,pk_29,PRESENT BUT UNVERIFIED,
+3D Studio,yes,yes,remote GPU req.,impossible local,n/a,n/a,pk_38 RUNTIME BLOCKED,BLOCKED BY ENVIRONMENT,
+Knowledge/RAG UI,yes,yes/:1234 OFF,not clicked,none,n/a,pk_30,BLOCKED BY ENVIRONMENT,
+Calculator,yes,yes,:17809 UP,prior UI PASS (L7); not clicked PK,n/a (stateless),token-gated,prior raw + pk_31,PARTIALLY WORKING,
+Jobs list+detail,yes,yes,yes,reads 200, candidate ledger,visible states; UI selection unverified,fresh HTTP + pk_09/10,PARTIALLY WORKING,PK-UI-001
+Usage Analytics,yes,yes,yes,read 43 proven candidate,usage_events,token-gated,fresh HTTP match pk_16,VERIFIED LIVE,
+Observability,yes,yes,scratch read path,read 0/0/0,true (scratch) but label false,token-gated suite,env chain + pk_17,PARTIALLY WORKING,PK-UI-006
+API Server screen,yes,yes,yes,display matches lsof,n/a,n/a,pk_14 + lsof,VERIFIED LIVE,
+Overview/Performance read surfaces,yes,yes,yes,read-only consistent,n/a,n/a,pk_12/pk_22,VERIFIED LIVE,
+Compute Fabric,yes,yes,yes,display only (36h hardcoded disclosed),n/a,n/a,pk_13,PARTIALLY WORKING,
+Developer/Codegen,yes,claimed pipe,LM OFF,no,none,n/a,pk_23,BLOCKED BY ENVIRONMENT,
+Evaluation Lab,yes,yes,registry 16,Run Suite not clicked,0 runs,n/a,pk_05/15/06,PRESENT BUT UNVERIFIED,
+Dataset Lab,yes,yes,empty honest,not clicked,0 datasets,n/a,pk_20,PRESENT BUT UNVERIFIED,
+Training Studio,yes,yes,no checkpoint,not started,none,n/a,pk_18,PRESENT BUT UNVERIFIED,
+Experiments/Comfy,yes,partial,:8188 OFFLINE,not clicked,none,n/a,pk_19,PRESENT BUT UNVERIFIED,
+Workflows,yes,declared contracts,not executed (honest),no,none,n/a,pk_21,PRESENT BUT UNVERIFIED,
+Library,yes,yes,candidate outputs listed,Refresh not clicked,541 Text JSON,n/a,pk_24,PARTIALLY WORKING,PK-UI-007
+Downloads (HF cache),yes,yes,inventory only,Refresh not clicked,cache on disk,n/a,pk_32,PRESENT BUT UNVERIFIED,
+Runtimes screen,yes,yes,ported rows match lsof,Start not clicked,n/a,n/a,pk_33,PARTIALLY WORKING,
+Integrations screen,yes,yes,registry-backed,none clicked,registry,n/a,pk_02,PARTIALLY WORKING,PK-UI-003
+Model Library / Live Models,yes,yes,metadata,Load not clicked,Idle states,n/a,pk_00/01/03/08,PARTIALLY WORKING,PK-UI-004
+Security screen,yes,yes,display,Run audit not clicked,n/a,displayed values,pk_34,PRESENT BUT UNVERIFIED,
+Settings,yes,yes,display,edits forbidden,prefs (untouched),n/a (no edits),pk_35,PRESENT BUT UNVERIFIED,
+Recordings,—,—,—,none created,—,—,0 files,NOT VERIFIED (no claim),
+Help screen,footer button,yes,—,not captured,—,—,—,PRESENT BUT UNVERIFIED,

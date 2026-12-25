@@ -1,0 +1,6 @@
+http://127.0.0.1:17802/healthz -> 200 {"ok": true, "worker": true, "lock": "free"}
+http://127.0.0.1:17802/api/models -> 401 {"ok": false, "error": "unauthorized"}
+http://127.0.0.1:17802/v1/models -> 401 {"ok": false, "error": "unauthorized"}
+http://127.0.0.1:1234/v1/models -> ERR URLError: <urlopen error [Errno 61] Connection refused>
+http://127.0.0.1:17817/healthz -> ERR URLError: <urlopen error [Errno 61] Connection refused>
+http://127.0.0.1:17810/healthz -> 200 {"ok": true, "service": "compute"}

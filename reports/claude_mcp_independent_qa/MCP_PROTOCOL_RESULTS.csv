@@ -1,0 +1,15 @@
+server_id,exe_exists,process_status,init_status,protocol_version,ping_status,tools_count,resources_count,prompts_count,rc,notes
+mcp-local-studio,True,VERIFIED,VERIFIED,2024-11-05,VERIFIED,36,4,3,0,elapsed=115.8ms stderr_bytes=82
+local-ai-studio-root,True,VERIFIED,VERIFIED,2024-11-05,VERIFIED,31,4,3,0,elapsed=104.6ms stderr_bytes=62
+mcp-shuttrr,True,VERIFIED,VERIFIED,2024-11-05,VERIFIED,20,0,0,0,elapsed=155.2ms stderr_bytes=0
+mcp-colab,True,WARN_RC_1,FAILED,,NO_RESPONSE,0,0,0,1,elapsed=852.4ms stderr_bytes=3938
+studio-web-fetch,True,VERIFIED,VERIFIED,2024-11-05,VERIFIED,2,0,0,0,elapsed=43.3ms stderr_bytes=0
+studio-web-search,True,VERIFIED,VERIFIED,2024-11-05,VERIFIED,2,0,0,0,elapsed=41.2ms stderr_bytes=0
+studio-browser,True,VERIFIED,VERIFIED,2024-11-05,VERIFIED,4,0,0,0,elapsed=30.4ms stderr_bytes=0
+studio-github,True,VERIFIED,VERIFIED,2024-11-05,VERIFIED,5,0,0,0,elapsed=43.8ms stderr_bytes=0
+studio-filesystem,True,VERIFIED,VERIFIED,2024-11-05,VERIFIED,3,0,0,0,elapsed=32.0ms stderr_bytes=0
+studio-terminal,True,VERIFIED,VERIFIED,2024-11-05,VERIFIED,1,0,0,0,elapsed=27.7ms stderr_bytes=0
+studio-sqlite,True,VERIFIED,VERIFIED,2024-11-05,VERIFIED,3,0,0,0,elapsed=31.0ms stderr_bytes=0
+brave-search-official,False,BLOCKED,BLOCKED,,BLOCKED,0,0,0,,Missing executable 'npx' on PATH
+playwright-browser-official,False,BLOCKED,BLOCKED,,BLOCKED,0,0,0,,Missing executable 'npx' on PATH
+mcp-fetch-reference,False,BLOCKED,BLOCKED,,BLOCKED,0,0,0,,Missing executable 'uvx' on PATH

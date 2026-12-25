@@ -1,9 +1,1 @@
-[
-  {
-    "id": "mcp-local-studio",
-    "name": "local-ai-studio",
-    "command": "python3",
-    "args": ["-I", "/Users/abhijeetmiskin/AppData/Ai studio/integrations/mcp/candidate/studio_mcp.py"],
-    "enabled": true
-  }
-]
+[{"name":"local-ai-studio","command":"/usr/bin/python3","args":["-I","/Users/abhijeetmiskin/AppData/Ai studio/integrations/mcp/candidate/studio_mcp.py"],"enabled":true,"id":"mcp-local-studio","approved":true},{"name":"shuttrr","command":"/usr/bin/python3","args":["-I","/Users/abhijeetmiskin/AppData/Ai studio/integrations/mcp/shuttrr_mcp.py"],"enabled":true,"id":"mcp-shuttrr","approved":true},{"name":"colab-mcp","command":"/Users/abhijeetmiskin/AppData/Ai studio/candidate/environments/mcp/colab-mcp/bin/colab-mcp","args":["-l","/Users/abhijeetmiskin/AppData/Ai studio/candidate/logs/colab-mcp"],"enabled":true,"id":"mcp-colab","approved":true},{"name":"duckduckgo-mcp","command":"/opt/homebrew/bin/uvx","args":["duckduckgo-mcp-server"],"enabled":true,"id":"mcp-duckduckgo","approved":true}]

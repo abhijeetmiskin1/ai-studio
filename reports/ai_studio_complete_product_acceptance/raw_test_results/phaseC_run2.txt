@@ -1,0 +1,75 @@
+install studio-filesystem: True
+install studio-sqlite: True
+install studio-terminal: True
+install studio-browser: True
+install studio-web-fetch: True
+install studio-web-search: True
+install studio-github: True
+seed (0.0s): [{'id': 'mcp-local-studio', 'name': 'local-ai-studio', 'transport': 'stdio', 'protocol_version': None, 'command_json': '["/usr/bin/python3", "-I", "/Users/abhijeetmiskin/AppData/Ai studio/integrations/mcp/candidate/studio_mcp.py"]', 'env_keys_json': '["AI_STUDIO_MCP_TOKEN", "AI_STUDIO_COMPUTE_TOKEN", "AI_STUDIO_PORT"]', 'working_dir': '/Users/abhijeetmiskin/AppData/Ai studio', 'endpoint_url': None, 'auth_mode': 'none', 'trust_tier': 'builtin', 'approved': 1, 'enabled': 1, 'timeout_ms': 30000, 'health_status': 'unknown', 'last_health_at': None, 'last_error': None, 'created_at': '2026-12-11 05:45:03', 'updated_at': '2026-12-11T05:45:03Z'}, {'id': 'mcp-shuttrr', 'name': 'shuttrr', 'transport': 'stdio', 'protocol_version': None, 'command_json': '["/usr/bin/python3", "-I", "/Users/abhijeetmiskin/AppData/Ai studio/integrations/mcp/shuttrr_mcp.py"]', 'env_keys_json': '["SHUTTER_URL", "SHUTTER_API_KEY"]', 'working_dir': '/Users/abhijeetmiskin/AppData/Ai studio', 'endpoint_url': None, 'auth_mode': 'none', 'trust_tier': 'builtin', 'approved': 1, 'enabled': 1, 'timeout_ms': 30000, 'health_status': 'unknown', 'last_health_at': None, 'last_error': None, 'created_at': '2026-12-11 05:45:03', 'updated_at': '2026-12-11T05:45:03Z'}, {'id': 'mcp-colab', 'name': 'colab-mcp', 'transport': 'stdio', 'protocol_version': None, 'command_json': '["/Users/abhijeetmiskin/AppData/Ai studio/candidate/environments/mcp/colab-mcp/bin/colab-mcp", "-l", "/Users/abhijeetmiskin/AppData/Ai studio/candidate/logs/colab-mcp"]', 'env_keys_json': '[]', 'working_dir': '/Users/abhijeetmiskin/AppData/Ai studio', 'endpoint_url': None, 'auth_mode': 'none', 'trust_tier': 'builtin', 'approved': 1, 'enabled': 1, 'timeout_ms': 30000, 'health_status': 'unknown', 'last_health_at': None, 'last_error': None, 'created_at': '2026-12-11 05:45:03', 'updated_at': '2026-12-11T05:45:03Z'}]
+servers seeded:
+  mcp-colab | colab-mcp | transport=stdio | enabled=1 approved=1 health=unknown
+  mcp-local-studio | local-ai-studio | transport=stdio | enabled=1 approved=1 health=unknown
+  mcp-shuttrr | shuttrr | transport=stdio | enabled=1 approved=1 health=unknown
+  studio-browser | Browser Session & SSRF Guard (Native) | transport=stdio | enabled=1 approved=1 health=unknown
+  studio-terminal | Controlled Developer Terminal | transport=stdio | enabled=1 approved=1 health=unknown
+  studio-filesystem | Controlled Workspace Filesystem | transport=stdio | enabled=1 approved=1 health=unknown
+  studio-github | GitHub Repository Inspector | transport=stdio | enabled=1 approved=1 health=unknown
+  studio-sqlite | SQLite Inspector (Read-Only) | transport=stdio | enabled=1 approved=1 health=unknown
+  studio-web-fetch | Web Reader & Fetch (SSRF-Hardened) | transport=stdio | enabled=1 approved=1 health=unknown
+  studio-web-search | Web Search (Optional Brave Adapter) | transport=stdio | enabled=1 approved=1 health=unknown
+sync mcp-colab (0.5s): {"ok": true, "server_id": "mcp-colab", "protocol_version": "2025-11-25", "health_status": "healthy", "tools_count": 1, "resources_count": 0, "prompts_count": 0, "duration_ms": 460}
+sync mcp-local-studio (0.1s): {"ok": true, "server_id": "mcp-local-studio", "protocol_version": "2026-07-28", "health_status": "healthy", "tools_count": 17, "resources_count": 4, "prompts_count": 3, "duration_ms": 117}
+sync mcp-shuttrr (0.1s): {"ok": true, "server_id": "mcp-shuttrr", "protocol_version": "2025-06-18", "health_status": "healthy", "tools_count": 20, "resources_count": 0, "prompts_count": 0, "duration_ms": 136}
+sync studio-browser (0.0s): {"ok": true, "server_id": "studio-browser", "protocol_version": "2025-11-25", "health_status": "healthy", "tools_count": 4, "resources_count": 0, "prompts_count": 0, "duration_ms": 25}
+sync studio-terminal (0.0s): {"ok": true, "server_id": "studio-terminal", "protocol_version": "2025-11-25", "health_status": "healthy", "tools_count": 1, "resources_count": 0, "prompts_count": 0, "duration_ms": 23}
+sync studio-filesystem (0.0s): {"ok": true, "server_id": "studio-filesystem", "protocol_version": "2025-11-25", "health_status": "healthy", "tools_count": 3, "resources_count": 0, "prompts_count": 0, "duration_ms": 21}
+sync studio-github (0.0s): {"ok": true, "server_id": "studio-github", "protocol_version": "2025-11-25", "health_status": "healthy", "tools_count": 5, "resources_count": 0, "prompts_count": 0, "duration_ms": 32}
+sync studio-sqlite (0.0s): {"ok": true, "server_id": "studio-sqlite", "protocol_version": "2025-11-25", "health_status": "healthy", "tools_count": 3, "resources_count": 0, "prompts_count": 0, "duration_ms": 23}
+sync studio-web-fetch (0.0s): {"ok": true, "server_id": "studio-web-fetch", "protocol_version": "2025-11-25", "health_status": "healthy", "tools_count": 2, "resources_count": 0, "prompts_count": 0, "duration_ms": 34}
+sync studio-web-search (0.0s): {"ok": true, "server_id": "studio-web-search", "protocol_version": "2025-11-25", "health_status": "healthy", "tools_count": 2, "resources_count": 0, "prompts_count": 0, "duration_ms": 32}
+discovered total=78 unique=78 dup=0
+by server: {'(native)': 20, 'mcp-colab': 1, 'mcp-local-studio': 17, 'mcp-shuttrr': 20, 'studio-browser': 4, 'studio-filesystem': 3, 'studio-github': 5, 'studio-sqlite': 3, 'studio-terminal': 1, 'studio-web-fetch': 2, 'studio-web-search': 2}
+PASS native 20 zero-drift | 20
+errprobe mcp__: code=INVALID_TOOL_IDENTITY ok=False audit=True
+errprobe mcp__no-such__ping: code=UNKNOWN_SERVER ok=False audit=True
+errprobe mcp__mcp-local-studio__nonexistent_xyz: code=UNKNOWN_TOOL ok=False audit=True
+errprobe badarg: code=INVALID_ARGUMENTS ok=False
+local-studio discovered tools (17):
+  mcp__mcp-local-studio__compute_cancel | exec=True | desc=Cancel a Compute Fabric job owned by this credential.
+  mcp__mcp-local-studio__compute_jobs | exec=True | desc=List Compute Fabric jobs visible to this credential.
+  mcp__mcp-local-studio__compute_providers | exec=True | desc=List Compute Fabric providers and nodes. Read-only.
+  mcp__mcp-local-studio__compute_quota | exec=True | desc=Read Compute Fabric quota records. Provider-described values are unverified.
+  mcp__mcp-local-studio__compute_submit | exec=True | desc=Submit a typed Compute Fabric job. Remote data requires explicit approval.
+  mcp__mcp-local-studio__get_job | exec=True | desc=Inspect one job.
+  mcp__mcp-local-studio__get_model_status | exec=True | desc=Loaded and available model state.
+  mcp__mcp-local-studio__get_resource_status | exec=True | desc=Memory headroom, mode, active jobs, leases and service health.
+  mcp__mcp-local-studio__list_capabilities | exec=True | desc=List verified local capabilities, models, endpoints and scopes.
+  mcp__mcp-local-studio__list_devices | exec=True | desc=List paired remote/local client devices and their scopes.
+  mcp__mcp-local-studio__list_jobs | exec=True | desc=List jobs visible to this client.
+  mcp__mcp-local-studio__list_providers | exec=True | desc=List all model providers (LM Studio, Studio Local, MLX, Compute Fabric) with liv
+  mcp__mcp-local-studio__list_requests | exec=True | desc=List attributed Central API request logs with client, endpoint, status, and late
+  mcp__mcp-local-studio__list_unified_models | exec=True | desc=List all unified models merged across Studio registry and live LM Studio with ca
+  mcp__mcp-local-studio__model_detail | exec=True | desc=Inspect full metadata, lifecycle state, active jobs, and provider capabilities f
+  mcp__mcp-local-studio__route_model | exec=True | desc=Recommend the best model for a task/modality given current memory and provider h
+  mcp__mcp-local-studio__wait_job | exec=True | desc=Wait for a job with a bounded timeout; returns the job state.
+  SKIP compute_cancel (not in safe-read set)
+  SKIP compute_jobs (not in safe-read set)
+  EXEC compute_providers ok=True code=None (0.1s) result={"ok": true, "providers": [{"id": "local-mac", "kind": "local", "display_name": "This Mac", "execution_environment": "macos", "connection_method": "local", "credential_ref": "[REDACTED]", "status": "available", "verifica
+  SKIP compute_quota (not in safe-read set)
+  SKIP compute_submit (not in safe-read set)
+  EXEC get_job ok=False code=INVALID_ARGUMENTS (0.0s) result=null
+  EXEC get_model_status ok=True code=None (0.1s) result={"ok": true, "models": []}
+  EXEC get_resource_status ok=True code=None (0.1s) result={"ok": true, "status": {"at": "2026-12-11T05:45:04Z", "mode": "balanced", "memory": {"at": "2026-12-11T05:17:04Z", "page_size": 16384, "free_mb": 223, "inactive_mb": 4234, "active_mb": 4168, "wired_mb": 4744, "compressor
+  EXEC list_capabilities ok=True code=None (0.1s) result={"ok": true, "capabilities": [{"id": "jobs", "name": "Job lifecycle", "method": "GET", "endpoint": "/api/jobs", "scope": "jobs:read", "job": false, "cancel": false, "input": {}, "output": {"jobs": []}, "verified": true, 
+  SKIP list_devices (not in safe-read set)
+  EXEC list_jobs ok=True code=None (0.1s) result={"ok": true, "jobs": []}
+  EXEC list_providers ok=False code=TOOL_ERROR (0.1s) result={"ok": false, "code": "TOOL_ERROR", "error": "MCP tool execution failed", "status": "tool_error", "mcp_result": {"content": [{"type": "text", "text": "{\n  \"ok\": false,\n  \"error\": \"unknown path\",\n  \"http\": 404\
+  SKIP list_requests (not in safe-read set)
+  EXEC list_unified_models ok=False code=TOOL_ERROR (0.1s) result={"ok": false, "code": "TOOL_ERROR", "error": "MCP tool execution failed", "status": "tool_error", "mcp_result": {"content": [{"type": "text", "text": "{\n  \"ok\": false,\n  \"error\": \"unknown path\",\n  \"http\": 404\
+  SKIP model_detail (not in safe-read set)
+  SKIP route_model (not in safe-read set)
+  SKIP wait_job (not in safe-read set)
+audit agent=12 mcp=7
+agent by tool: [('unknown', 'mcp__', 'denied', 1), ('mcp-local-studio', 'mcp__mcp-local-studio__compute_providers', 'ok', 1), ('mcp-local-studio', 'mcp__mcp-local-studio__get_job', 'error', 1), ('mcp-local-studio', 'mcp__mcp-local-studio__get_model_status', 'ok', 1), ('mcp-local-studio', 'mcp__mcp-local-studio__get_resource_status', 'ok', 1), ('mcp-local-studio', 'mcp__mcp-local-studio__list_capabilities', 'error', 1), ('mcp-local-studio', 'mcp__mcp-local-studio__list_capabilities', 'ok', 1), ('mcp-local-studio', 'mcp__mcp-local-studio__list_jobs', 'ok', 1), ('mcp-local-studio', 'mcp__mcp-local-studio__list_providers', 'error', 1), ('mcp-local-studio', 'mcp__mcp-local-studio__list_unified_models', 'error', 1), ('mcp-local-studio', 'mcp__mcp-local-studio__nonexistent_xyz', 'denied', 1), ('no-such', 'mcp__no-such__ping', 'denied', 1)]
+RESULTS_JSON:{"compute_cancel": "('SKIPPED_WRITE_OR_UNKNOWN', 'compute_cancel')", "compute_jobs": "('SKIPPED_WRITE_OR_UNKNOWN', 'compute_jobs')", "compute_providers": "(True, None, 0.11924099922180176)", "compute_quota": "('SKIPPED_WRITE_OR_UNKNOWN', 'compute_quota')", "compute_submit": "('SKIPPED_WRITE_OR_UNKNOWN', 'compute_submit')", "get_job": "(False, 'INVALID_ARGUMENTS', 0.0010020732879638672)", "get_model_status": "(True, None, 0.10440301895141602)", "get_resource_status": "(True, None, 0.10530614852905273)", "list_capabilities": "(True, None, 0.10106801986694336)", "list_devices": "('SKIPPED_WRITE_OR_UNKNOWN', 'list_devices')", "list_jobs": "(True, None, 0.10014891624450684)", "list_providers": "(False, 'TOOL_ERROR', 0.10788702964782715)", "list_requests": "('SKIPPED_WRITE_OR_UNKNOWN', 'list_requests')", "list_unified_models": "(False, 'TOOL_ERROR', 0.10077214241027832)", "model_detail": "('SKIPPED_WRITE_OR_UNKNOWN', 'model_detail')", "route_model": "('SKIPPED_WRITE_OR_UNKNOWN', 'route_model')", "wait_job": "('SKIPPED_WRITE_OR_UNKNOWN', 'wait_job')"}
+FAILS: none

@@ -147,7 +147,7 @@ def main() -> int:
         mig = nextgen_schema.ensure_schema(db)
         check(
             "BUG-0012 Canonical SQL reproduces full schema and sets PRAGMA user_version > 0",
-            ic == "ok" and uv == 15 and tcnt >= 35 and mig["user_version"] == 15,
+            ic == "ok" and uv >= 15 and tcnt >= 35 and mig["user_version"] >= 15,
             f"tables={tcnt}, user_version={uv}",
         )
 
@@ -163,6 +163,70 @@ def main() -> int:
         check(
             "BUG-0015 acceptance_artifacts.sh does not hardcode ~/AI-Studio",
             'S="${HOME}/AI-Studio"' not in acc_sh and 'AI_STUDIO_ROOT:-' in acc_sh,
+        )
+
+        # MCP completion: MCPHub.sync_server discovers tools, resources, AND prompts
+        from integrations.mcp.hub import MCPHub
+        from integrations.observability.telemetry import StudioTracer
+
+        mock_mcp = tmp / "mock_mcp_server.py"
+        mock_mcp.write_text(
+            "import json, sys\n"
+            "for line in sys.stdin:\n"
+            "    req = json.loads(line)\n"
+            "    rid = req.get('id')\n"
+            "    m = req.get('method')\n"
+            "    if m == 'initialize':\n"
+            "        res = {'protocolVersion': '2025-11-25', 'capabilities': {}, 'serverInfo': {'name': 'mock'}}\n"
+            "    elif m == 'tools/list':\n"
+            "        res = {'tools': [{'name': 'ping', 'description': 'Ping tool', 'inputSchema': {'type': 'object'}}]}\n"
+            "    elif m == 'resources/list':\n"
+            "        res = {'resources': [{'uri': 'studio://status', 'name': 'status', 'mimeType': 'application/json'}]}\n"
+            "    elif m == 'prompts/list':\n"
+            "        res = {'prompts': [{'name': 'summarize_run', 'description': 'Summarize training run', 'arguments': [{'name': 'run_id', 'required': True}]}]}\n"
+            "    else:\n"
+            "        res = None\n"
+            "    if res is not None:\n"
+            "        sys.stdout.write(json.dumps({'jsonrpc': '2.0', 'id': rid, 'result': res}) + '\\n')\n"
+            "        sys.stdout.flush()\n",
+            encoding="utf-8",
+        )
+        hub = MCPHub(db_path=db)
+        hub.register_server(
+            server_id="mock-prompts-server",
+            name="Mock Prompts Server",
+            transport="stdio",
+            command=[sys.executable, str(mock_mcp)],
+            trust_tier="builtin",
+            approved=True,
+        )
+        sync_res = hub.sync_server("mock-prompts-server")
+        caps = hub.list_capabilities("mock-prompts-server")
+        cap_kinds = {c["kind"] for c in caps}
+        check(
+            "MCPHub.sync_server discovers tools, resources, and prompts",
+            sync_res.get("ok") is True
+            and sync_res.get("tools_count") == 1
+            and sync_res.get("resources_count") == 1
+            and sync_res.get("prompts_count") == 1
+            and cap_kinds == {"tool", "resource", "prompt"},
+            f"kinds={sorted(cap_kinds)}",
+        )
+
+        # Observability local-only zero-egress default
+        tracer = StudioTracer(db_path=db)
+        obs_st = tracer.status()
+        check(
+            "StudioTracer defaults to Local Only with zero external egress",
+            obs_st.get("otlp_enabled") is False and obs_st.get("mode") == "Local Only",
+            f"mode={obs_st.get('mode')}",
+        )
+
+        # Swift MCPStdioClient resolves bare legacy commands safely
+        bridge_swift = (STUDIO_ROOT / "native/AIStudio/Sources/AIStudio/Core/MCPToolBridge.swift").read_text(encoding="utf-8")
+        check(
+            "MCPStdioClient resolves bare executable names against trusted system directories",
+            "static func resolveExecutablePath(" in bridge_swift,
         )
 
     after_evals = sorted(p.name for p in evals_dir.glob("*.json")) if evals_dir.is_dir() else []

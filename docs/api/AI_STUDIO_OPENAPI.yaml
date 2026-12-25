@@ -1,0 +1,242 @@
+openapi: 3.1.0
+info:
+  title: AI Studio Central Platform API
+  version: 1.5.35-v1
+  description: >
+    Central local and opt-in remote AI control plane for model discovery,
+    lifecycle control (load/unload/switch with safe-unload enforcement),
+    modality-safe routing, scoped device pairing, central media library with
+    magic-byte validation, integrity verification, HTTP 206 range streaming,
+    authorized asset-to-model job execution, and request attribution.
+servers:
+  - url: http://127.0.0.1:17802
+    description: Local Studio API (default loopback)
+  - url: http://127.0.0.1:17817
+    description: Managed OpenAI-Compatible Gateway (opt-in)
+security:
+  - BearerAuth: []
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: Master token (0600 Keychain/file) or scoped device token (`ais_*`).
+paths:
+  /healthz:
+    get:
+      summary: Service health and worker lock status
+      security: []
+      responses:
+        '200': { description: Healthy }
+  /api/v1/openapi.yaml:
+    get:
+      summary: Retrieve this OpenAPI 3.1 specification
+      responses:
+        '200': { description: OpenAPI YAML document }
+  /api/v1/models:
+    get:
+      summary: List unified models across primary registry, local overlay, and live runtime
+      parameters:
+        - name: modality
+          in: query
+          schema: { type: string }
+        - name: provider
+          in: query
+          schema: { type: string }
+        - name: state
+          in: query
+          schema: { type: string }
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { description: Model list }
+        '401': { description: Unauthorized }
+        '403': { description: Missing status:read or models:read scope }
+  /api/v1/models/providers:
+    get:
+      summary: List provider health, model counts, and 14-flag capability matrix
+      responses:
+        '200': { description: Provider summary }
+  /api/v1/models/route:
+    post:
+      summary: Modality-safe model routing decision
+      responses:
+        '200': { description: Selected model and rationale }
+        '404': { description: Explicit model not found (MODEL_NOT_FOUND) }
+        '422': { description: Capability/modality mismatch (CAPABILITY_MISMATCH) }
+        '503': { description: Model currently unavailable or failed (MODEL_UNAVAILABLE) }
+  /api/v1/models/{model_id}:
+    get:
+      summary: Detailed model state, capabilities, active leases, and active jobs
+      parameters:
+        - name: model_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Detailed model record }
+        '404': { description: Model not found }
+  /api/v1/models/{model_id}/load:
+    post:
+      summary: Queue model load job (requires models:manage; LM Studio models only)
+      parameters:
+        - name: model_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '201': { description: Load job queued }
+        '404': { description: Model not found }
+        '422': { description: Provider does not support explicit load }
+  /api/v1/models/{model_id}/unload:
+    post:
+      summary: Safely unload model; returns 409 if active leases/jobs exist unless force=true
+      parameters:
+        - name: model_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '201': { description: Unload job queued }
+        '409': { description: Active workload conflict (ACTIVE_WORKLOAD_CONFLICT) }
+        '422': { description: Provider does not support explicit unload }
+  /api/v1/models/{model_id}/switch:
+    post:
+      summary: Safely switch active model (unloads other loaded models unless blocked by leases/jobs)
+      parameters:
+        - name: model_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '202': { description: Switch plan queued with unload_jobs and load_job_id }
+        '409': { description: Active workload conflict on currently loaded model }
+  /api/v1/pairing/create:
+    post:
+      summary: Generate one-time device pairing code (master or devices:manage)
+      responses:
+        '201': { description: Pairing code created }
+        '403': { description: Forbidden }
+  /api/v1/pairing/claim:
+    post:
+      summary: Exchange one-time pairing code for scoped Bearer token
+      security: []
+      responses:
+        '201': { description: Scoped token issued once }
+        '401': { description: Invalid, expired, or already-claimed code }
+  /api/v1/devices:
+    get:
+      summary: List paired devices and client credentials
+      responses:
+        '200': { description: Device list }
+  /api/v1/devices/{client_id}/rotate:
+    post:
+      summary: Rotate a device's Bearer token immediately
+      parameters:
+        - name: client_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: New token returned once; old token invalidated }
+  /api/v1/assets:
+    get:
+      summary: List accessible media assets (scoped to owner + shared/studio)
+      responses:
+        '200': { description: Asset list }
+    post:
+      summary: Upload binary asset (max 100 MB, MIME + magic-byte validated across image/video/audio/pdf)
+      responses:
+        '201': { description: Asset stored and indexed with SHA-256 and duplicate_of metadata }
+        '400': { description: Validation or MIME signature mismatch error }
+  /api/v1/assets/{asset_id}:
+    get:
+      summary: Get asset metadata
+      parameters:
+        - name: asset_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Asset metadata }
+        '404': { description: Not found or private to another client }
+    patch:
+      summary: Update sharing_scope, tags, collection, or favorite
+      parameters:
+        - name: asset_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Updated asset }
+        '403': { description: Not owner }
+    delete:
+      summary: Delete owned asset (requires assets:delete)
+      parameters:
+        - name: asset_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Asset deleted }
+        '403': { description: Forbidden }
+  /api/v1/assets/{asset_id}/verify:
+    get:
+      summary: Re-hash backing file on disk (O_NOFOLLOW) and compare against stored SHA-256
+      parameters:
+        - name: asset_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Backing file exists and SHA-256 matches }
+        '409': { description: Backing file corrupted / SHA-256 mismatch }
+        '410': { description: Backing file missing on disk }
+  /api/v1/assets/{asset_id}/stream:
+    get:
+      summary: Stream or download asset with HTTP 206 Partial Content byte ranges
+      parameters:
+        - name: asset_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: download
+          in: query
+          schema: { type: string, enum: ['0', '1'] }
+      responses:
+        '200': { description: Full asset stream }
+        '206': { description: Partial Content byte range }
+        '403': { description: Symlink escape blocked }
+        '410': { description: Backing file missing on disk }
+  /api/v1/requests:
+    get:
+      summary: Query request attribution ledger (master sees all; clients see own)
+      responses:
+        '200': { description: Request log entries }
+  /api/v1/activity/stream:
+    get:
+      summary: Live Server-Sent Events (SSE) stream of platform activity
+      responses:
+        '200': { description: text/event-stream }
+  /api/jobs:
+    get:
+      summary: List jobs
+      responses:
+        '200': { description: Job list }
+    post:
+      summary: Submit asynchronous generation or control job (supports authorized input_asset_id)
+      responses:
+        '201': { description: Job queued }
+        '410': { description: Referenced input_asset_id file missing on disk }
+        '422': { description: Referenced input_asset_id modality incompatible with capability }
+  /v1/chat/completions:
+    post:
+      summary: OpenAI-compatible managed chat completions (Gateway :17817)
+      responses:
+        '200': { description: Completion or SSE stream }
+  /v1/embeddings:
+    post:
+      summary: OpenAI-compatible embeddings proxy (Gateway :17817)
+      responses:
+        '200': { description: Embedding vectors }

@@ -1,0 +1,9 @@
+captured: 2026-12-08T22:54:05+05:30
+commit 738b4c2022148ca92fd1e40c22c08185bf328cf9
+Author:     Abhijeet Miskin <abhijeetmiskin@local>
+AuthorDate: Tue Dec 8 20:06:17 2026 +0530
+Commit:     Abhijeet Miskin <abhijeetmiskin@local>
+CommitDate: Tue Dec 8 20:06:17 2026 +0530
+
+    Add native Evaluation Run Inspector with per-sample pass/fail, OTel trace IDs, and report JSON reveal
+HEAD: 738b4c2022148ca92fd1e40c22c08185bf328cf9

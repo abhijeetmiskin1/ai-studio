@@ -1,0 +1,15 @@
+id,name,source,transport,cmd,installed
+mcp-local-studio,local-ai-studio,mcp_servers.json+studio.db,stdio,/usr/bin/python3 -I /Users/abhijeetmiskin/AppData/Ai studio/integrations/mcp/candidate/studio_mcp.py,YES
+local-ai-studio-root,local-ai-studio (root),catalogue.json,stdio,/usr/bin/python3 -I /Users/abhijeetmiskin/AppData/Ai studio/integrations/mcp/studio_mcp.py,CATALOGUE_ONLY
+mcp-shuttrr,shuttrr,mcp_servers.json+studio.db,stdio,/usr/bin/python3 -I /Users/abhijeetmiskin/AppData/Ai studio/integrations/mcp/shuttrr_mcp.py,YES
+mcp-colab,colab-mcp,mcp_servers.json+studio.db,stdio,/Users/abhijeetmiskin/AppData/Ai studio/candidate/environments/mcp/colab-mcp/bin/colab-mcp -l /Users/abhijeetmiskin/AppData/Ai studio/candidate/logs/colab-mcp,YES
+studio-web-fetch,Web Reader & Fetch,catalogue.json+servers/,stdio,/usr/bin/python3 /Users/abhijeetmiskin/AppData/Ai studio/integrations/mcp/servers/web_fetch_mcp.py,CATALOGUE_ONLY
+studio-web-search,Brave Web Search,catalogue.json+servers/,stdio,/usr/bin/python3 /Users/abhijeetmiskin/AppData/Ai studio/integrations/mcp/servers/web_search_mcp.py,CATALOGUE_ONLY
+studio-browser,Native Browser Manager,servers/+ToolGateway,stdio,/usr/bin/python3 /Users/abhijeetmiskin/AppData/Ai studio/integrations/mcp/servers/browser_mcp.py,UNLISTED_IN_CATALOGUE
+studio-github,GitHub Inspector,catalogue.json+servers/,stdio,/usr/bin/python3 /Users/abhijeetmiskin/AppData/Ai studio/integrations/mcp/servers/github_mcp.py,CATALOGUE_ONLY
+studio-filesystem,Jailed Workspace Filesystem,catalogue.json+servers/,stdio,/usr/bin/python3 /Users/abhijeetmiskin/AppData/Ai studio/integrations/mcp/servers/filesystem_mcp.py,CATALOGUE_ONLY
+studio-terminal,Read-Only Developer Terminal,catalogue.json+servers/,stdio,/usr/bin/python3 /Users/abhijeetmiskin/AppData/Ai studio/integrations/mcp/servers/terminal_mcp.py,CATALOGUE_ONLY
+studio-sqlite,Read-Only SQLite Inspector,catalogue.json+servers/,stdio,/usr/bin/python3 /Users/abhijeetmiskin/AppData/Ai studio/integrations/mcp/servers/sqlite_mcp.py,CATALOGUE_ONLY
+brave-search-official,Brave Search Official,catalogue.json,stdio,npx -y @brave/brave-search-mcp-server,BLOCKED_NO_NPX
+playwright-browser-official,Playwright Browser Official,catalogue.json,stdio,npx -y @playwright/mcp@latest --headless,BLOCKED_NO_NPX
+mcp-fetch-reference,MCP Fetch Reference,catalogue.json,stdio,uvx mcp-server-fetch,BLOCKED_NO_UVX

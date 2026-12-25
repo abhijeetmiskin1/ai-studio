@@ -21,7 +21,7 @@ struct ToolOutcome: Sendable {
 }
 
 enum ChatToolRegistry {
-    static let maxRounds = 4
+    static let maxRounds = 6
     static let maxRepairs = 1
 
     private static func string(_ value: String) -> JSONValue { .string(value) }
@@ -123,40 +123,228 @@ enum ChatToolRegistry {
             ], required: ["audio"])
     }
 
-    /// Normally zero tools; one or two only when the request clearly needs them.
-    static func select(for text: String) -> ToolSelection {
+    static let gatewayToolNames: Set<String> = [
+        "fetch_url", "extract_links", "web_search", "news_search",
+        "fs_list_dir", "fs_read_file", "fs_search_files", "github_repo_info",
+    ]
+
+    private static var fetchURLTool: ChatTool {
+        ChatTool(function: .init(
+            name: "fetch_url",
+            description: "Fetch a public HTTP(S) webpage or PDF URL with SSRF protection and extract readable text/Markdown.",
+            parameters: .object([
+                "type": string("object"),
+                "properties": .object([
+                    "url": .object(["type": string("string"), "description": string("Public http:// or https:// URL to fetch.")]),
+                    "max_chars": .object(["type": string("integer"), "description": string("Optional max characters (500-40000; default 12000).")]),
+                ]),
+                "required": .array([.string("url")]),
+                "additionalProperties": .bool(false),
+            ])))
+    }
+
+    private static var extractLinksTool: ChatTool {
+        ChatTool(function: .init(
+            name: "extract_links",
+            description: "Fetch a public HTTP(S) webpage and return its extracted outbound HTTP(S) links and headings.",
+            parameters: .object([
+                "type": string("object"),
+                "properties": .object([
+                    "url": .object(["type": string("string"), "description": string("Public http:// or https:// URL.")]),
+                ]),
+                "required": .array([.string("url")]),
+                "additionalProperties": .bool(false),
+            ])))
+    }
+
+    private static var webSearchTool: ChatTool {
+        ChatTool(function: .init(
+            name: "web_search",
+            description: "Search the live web for current information, documentation, facts, or URLs.",
+            parameters: .object([
+                "type": string("object"),
+                "properties": .object([
+                    "query": .object(["type": string("string"), "description": string("Web search query.")]),
+                    "count": .object(["type": string("integer"), "description": string("Number of results (1-10; default 5).")]),
+                ]),
+                "required": .array([.string("query")]),
+                "additionalProperties": .bool(false),
+            ])))
+    }
+
+    private static var newsSearchTool: ChatTool {
+        ChatTool(function: .init(
+            name: "news_search",
+            description: "Search recent news articles on a topic.",
+            parameters: .object([
+                "type": string("object"),
+                "properties": .object([
+                    "query": .object(["type": string("string"), "description": string("News search query.")]),
+                    "count": .object(["type": string("integer"), "description": string("Number of results (1-10; default 5).")]),
+                ]),
+                "required": .array([.string("query")]),
+                "additionalProperties": .bool(false),
+            ])))
+    }
+
+    private static var fsListDirTool: ChatTool {
+        ChatTool(function: .init(
+            name: "fs_list_dir",
+            description: "List files and subdirectories inside an approved local workspace path.",
+            parameters: .object([
+                "type": string("object"),
+                "properties": .object([
+                    "path": .object(["type": string("string"), "description": string("Directory path inside the AI Studio workspace.")]),
+                    "limit": .object(["type": string("integer"), "description": string("Max entries (default 100).")]),
+                ]),
+                "required": .array([.string("path")]),
+                "additionalProperties": .bool(false),
+            ])))
+    }
+
+    private static var fsReadFileTool: ChatTool {
+        ChatTool(function: .init(
+            name: "fs_read_file",
+            description: "Read a UTF-8 text file inside an approved local workspace path.",
+            parameters: .object([
+                "type": string("object"),
+                "properties": .object([
+                    "path": .object(["type": string("string"), "description": string("File path inside the AI Studio workspace.")]),
+                    "max_chars": .object(["type": string("integer"), "description": string("Max characters (default 12000).")]),
+                ]),
+                "required": .array([.string("path")]),
+                "additionalProperties": .bool(false),
+            ])))
+    }
+
+    private static var fsSearchFilesTool: ChatTool {
+        ChatTool(function: .init(
+            name: "fs_search_files",
+            description: "Search for files matching a glob pattern inside an approved local workspace directory.",
+            parameters: .object([
+                "type": string("object"),
+                "properties": .object([
+                    "root": .object(["type": string("string"), "description": string("Root directory path to search.")]),
+                    "pattern": .object(["type": string("string"), "description": string("Glob pattern like '*.py' or '*.swift'.")]),
+                    "limit": .object(["type": string("integer"), "description": string("Max matches (default 50).")]),
+                ]),
+                "required": .array([.string("root"), .string("pattern")]),
+                "additionalProperties": .bool(false),
+            ])))
+    }
+
+    private static var githubRepoInfoTool: ChatTool {
+        ChatTool(function: .init(
+            name: "github_repo_info",
+            description: "Fetch public GitHub repository metadata (stars, language, description, default branch).",
+            parameters: .object([
+                "type": string("object"),
+                "properties": .object([
+                    "owner": .object(["type": string("string"), "description": string("GitHub organization or username.")]),
+                    "repo": .object(["type": string("string"), "description": string("Repository name.")]),
+                ]),
+                "required": .array([.string("owner"), .string("repo")]),
+                "additionalProperties": .bool(false),
+            ])))
+    }
+
+    /// Autonomous Gemini/ChatGPT-style tool selection: attaches relevant
+    /// built-in ToolGateway tools and ranked MCP tools whenever the prompt
+    /// references URLs, live web facts, files, GitHub, media, math, or Studio MCPs,
+    /// or when the user toggles Web Search on.
+    static func select(for text: String, forceWebSearch: Bool = false) -> ToolSelection {
         let lower = text.lowercased()
         let asksMath = containsAny(lower, ["calculate", "compute", "arithmetic", "calculator tool",
                                            "use the calculator", "sum of", "product of", "exact math"])
         let asksKnowledge = containsAny(lower, ["knowledge", "document", "documents", "notes", "notebook",
                                                 "look up", "lookup", "search my", "according to", "cite",
                                                 "citation", "rag", "local files", "readme", "setup guide"])
-        let asksImage = containsAny(lower, ["generate an image", "generate image", "draw ", "create an image", "make an image", "image of"])
-        let asksEdit = containsAny(lower, ["edit this image", "edit the image", "edit image", "modify this image", "add ... to the image"])
-        let asksSpeech = containsAny(lower, ["say this", "speak this", "read this aloud", "generate speech", "text to speech", "tts"])
-        let asksMusic = containsAny(lower, ["generate music", "make music", "compose music", "instrumental", "song", "soundtrack"])
-        let asksTranscribe = containsAny(lower, ["transcribe", "transcription of", "speech to text", "stt"])
-        let asksMCP = containsAny(lower, ["mcp", "tool server", "use a tool", "call a tool"])
+        let asksURL = containsAny(lower, ["http://", "https://", "www.", ".pdf", "fetch ", "download ",
+                                          "webpage", "web page", "website", "open link", "read link",
+                                          "extract links", "from this url", "this url", "the url"])
+        let asksWeb = forceWebSearch || containsAny(lower, [
+            "deep research", "research ", "investigate", "look up online", "find sources", "with sources",
+            "web search", "search the web", "search online", "search google", "google ",
+            "latest news", "today's news", "breaking news", "weather", "forecast",
+            "stock price", "share price", "live score", "match score",
+            "upcoming match", "fixture", "today's", "yesterday's",
+            "who won", "what happened today", "latest release",
+            "recent ", "current ", "latest ", "up to date", "2025", "2026", "compare ", "benchmark",
+            "cricket score", "ipl ", "world cup", "fifa", "nba ", "nfl ",
+            "points table", "standings", "election result", "bitcoin price", "btc price",
+            "gold rate", "nifty", "sensex", "exchange rate", "box office",
+            "current ceo of", "current president of", "current prime minister"
+        ])
+        let asksFS = containsAny(lower, ["list files", "list dir", "read file", "inspect file", "search files",
+                                         "find files", "workspace files"])
+        let asksGitHub = containsAny(lower, ["github repo", "github repository", "github.com/"])
+        let asksImage = containsAny(lower, ["generate an image", "generate image", "draw an image", "create an image", "make an image"])
+        let asksEdit = containsAny(lower, ["edit this image", "edit the image", "edit image", "modify this image"])
+        let asksSpeech = containsAny(lower, ["say this aloud", "speak this", "read this aloud", "generate speech", "text to speech"])
+        let asksMusic = containsAny(lower, ["generate music", "make music", "compose music", "generate a song"])
+        let asksTranscribe = containsAny(lower, ["transcribe this", "transcription of", "speech to text"])
+        let asksMCP = containsAny(lower, ["mcp", "tool server", "use a tool", "call a tool",
+                                          "studio capabilities", "model status", "loaded models", "available models",
+                                          "studio status", "resource status", "shuttrr", "colab", "my jobs", "my artifacts"])
         var specs: [ChatTool] = []
         var reason: [String] = []
+        if asksWeb {
+            specs.append(webSearchTool)
+            specs.append(newsSearchTool)
+            reason.append("web search")
+        }
+        if asksURL || asksWeb {
+            specs.append(fetchURLTool)
+            if asksURL { specs.append(extractLinksTool) }
+            reason.append("web fetch")
+        }
+        if asksFS {
+            specs.append(fsListDirTool)
+            specs.append(fsReadFileTool)
+            specs.append(fsSearchFilesTool)
+            reason.append("workspace files")
+        }
+        if asksGitHub {
+            specs.append(githubRepoInfoTool)
+            reason.append("github")
+        }
         if asksMath { specs.append(calculator); reason.append("arithmetic") }
         if asksKnowledge { specs.append(knowledgeSearch); reason.append("local knowledge") }
         if asksEdit { specs.append(editImage); reason.append("image edit") } else if asksImage { specs.append(generateImage); reason.append("image generation") }
         if asksMusic { specs.append(generateMusic); reason.append("music") } else if asksSpeech { specs.append(generateSpeech); reason.append("speech") }
         if asksTranscribe { specs.append(transcribeAudio); reason.append("transcription") }
-        let mcp = MCPRegistry.shared.toolSpecs()
-            .filter { _ in asksMCP || asksKnowledge || asksMath || asksImage || asksSpeech || asksMusic || asksTranscribe }
-            .prefix(2)
-            .map { ChatTool(function: .init(name: $0.qualifiedName,
-                                            description: $0.description.isEmpty ? "MCP tool on \($0.serverName)." : $0.description,
-                                            parameters: .object($0.inputSchema))) }
-        specs.append(contentsOf: mcp)
-        if !mcp.isEmpty { reason.append("MCP tools") }
-        if specs.count > 4 { specs = Array(specs.prefix(4)) }
+
+        let shouldAttachMCP = asksMCP || asksURL || asksWeb || asksKnowledge || asksMath || asksImage || asksSpeech || asksMusic || asksTranscribe
+        if shouldAttachMCP {
+            let promptTokens = Set(lower.components(separatedBy: CharacterSet.alphanumerics.inverted).filter { $0.count >= 3 })
+            let allMCP = MCPRegistry.shared.toolSpecs()
+            let priorityTools = Set(["list_capabilities", "get_model_status", "get_resource_status", "list_unified_models", "list_providers"])
+            let ranked = allMCP.sorted { lhs, rhs in
+                func score(_ spec: MCPToolSpec) -> Int {
+                    var s = priorityTools.contains(spec.toolName) ? 5 : 0
+                    let hay = "\(spec.serverName) \(spec.toolName) \(spec.description)".lowercased()
+                    for tok in promptTokens where hay.contains(tok) { s += 3 }
+                    return s
+                }
+                let ls = score(lhs), rs = score(rhs)
+                if ls != rs { return ls > rs }
+                return lhs.qualifiedName < rhs.qualifiedName
+            }
+            let mcp = ranked.prefix(6).map {
+                ChatTool(function: .init(
+                    name: $0.qualifiedName,
+                    description: $0.description.isEmpty ? "MCP tool on \($0.serverName)." : $0.description,
+                    parameters: .object($0.inputSchema)
+                ))
+            }
+            specs.append(contentsOf: mcp)
+            if !mcp.isEmpty { reason.append("MCP tools") }
+        }
+        if specs.count > 8 { specs = Array(specs.prefix(8)) }
         let names = Set(specs.map(\.function.name))
         return ToolSelection(specs: specs, names: names,
                              reason: reason.isEmpty ? "no tool needed" : reason.joined(separator: " + "),
-                             schemaTokenEstimate: specs.count * 300)
+                             schemaTokenEstimate: specs.count * 220)
     }
 
     private static func containsAny(_ text: String, _ needles: [String]) -> Bool {
@@ -196,6 +384,7 @@ enum ChatToolRegistry {
             let std = URL(fileURLWithPath: trimmed).standardizedFileURL.path
             let home = NSHomeDirectory()
             let allowedPrefixes = [
+                StudioPaths.dataRoot.path + "/",
                 home + "/AppData/Ai studio/",
                 home + "/AI-Studio/",
             ]
@@ -343,6 +532,56 @@ enum ChatToolRegistry {
             guard language.count == 2 else { return .invalid("Language code must be two letters.") }
             return .valid(name: callName, args: ["audio": .string(audio), "language": .string(language)],
                           canonical: "transcribe_audio|\(language)|\(audio)")
+        case "fetch_url", "extract_links":
+            guard let url = args["url"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  url.hasPrefix("http://") || url.hasPrefix("https://") else {
+                return .invalid("\(callName) requires a public http:// or https:// 'url'.")
+            }
+            var clean: [String: JSONValue] = ["url": .string(url)]
+            if callName == "fetch_url", let maxC = intArg(args["max_chars"], default: 12000, min: 500, max: 40000) {
+                clean["max_chars"] = .number(Double(maxC))
+            }
+            return .valid(name: callName, args: clean, canonical: "\(callName)|\(url)")
+        case "web_search", "news_search":
+            guard let query = args["query"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !query.isEmpty, query.count <= 400 else {
+                return .invalid("\(callName) requires a non-empty string 'query'.")
+            }
+            let count = intArg(args["count"], default: 5, min: 1, max: 10) ?? 5
+            return .valid(name: callName,
+                          args: ["query": .string(query), "count": .number(Double(count))],
+                          canonical: "\(callName)|\(count)|\(query)")
+        case "fs_list_dir", "fs_read_file":
+            guard let path = args["path"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  Self.isSafeStudioPath(path) else {
+                return .invalid("\(callName) requires a safe studio workspace 'path'.")
+            }
+            var clean: [String: JSONValue] = ["path": .string(path)]
+            if callName == "fs_list_dir", let lim = intArg(args["limit"], default: 100, min: 1, max: 500) {
+                clean["limit"] = .number(Double(lim))
+            } else if callName == "fs_read_file", let maxC = intArg(args["max_chars"], default: 12000, min: 100, max: 40000) {
+                clean["max_chars"] = .number(Double(maxC))
+            }
+            return .valid(name: callName, args: clean, canonical: "\(callName)|\(path)")
+        case "fs_search_files":
+            guard let root = args["root"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  Self.isSafeStudioPath(root),
+                  let pattern = args["pattern"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !pattern.isEmpty else {
+                return .invalid("fs_search_files requires a safe 'root' and non-empty 'pattern'.")
+            }
+            let lim = intArg(args["limit"], default: 50, min: 1, max: 200) ?? 50
+            return .valid(name: callName,
+                          args: ["root": .string(root), "pattern": .string(pattern), "limit": .number(Double(lim))],
+                          canonical: "fs_search_files|\(root)|\(pattern)")
+        case "github_repo_info":
+            guard let owner = args["owner"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines), !owner.isEmpty,
+                  let repo = args["repo"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines), !repo.isEmpty else {
+                return .invalid("github_repo_info requires non-empty 'owner' and 'repo'.")
+            }
+            return .valid(name: callName,
+                          args: ["owner": .string(owner), "repo": .string(repo)],
+                          canonical: "github_repo_info|\(owner)/\(repo)")
         default:
             return .invalid("Tool '\(callName)' is not implemented.")
         }

@@ -1,0 +1,14 @@
+server_id,catalogue_status,install_status,process_launch,initialize,ping,tools_list_count,resources_count,prompts_count,safe_tool_execution,authorization_audit,clean_shutdown,ui_status,overall_status
+studio-filesystem,verified_native,catalogue_only_in_canonical,VERIFIED,VERIFIED,VERIFIED,3,0,0,VERIFIED (fs_read_file),VERIFIED,VERIFIED (rc=0),BLOCKED (headless),VERIFIED_OFFLINE
+studio-sqlite,verified_native,catalogue_only_in_canonical,VERIFIED,VERIFIED,VERIFIED,3,0,0,VERIFIED (sqlite_query_readonly),VERIFIED,VERIFIED (rc=0),BLOCKED (headless),VERIFIED_OFFLINE
+studio-terminal,verified_native,catalogue_only_in_canonical,VERIFIED,VERIFIED,VERIFIED,1,0,0,VERIFIED (terminal_run_readonly),VERIFIED,VERIFIED (rc=0),BLOCKED (headless),VERIFIED_OFFLINE
+studio-browser,verified_native,catalogue_only_in_canonical,VERIFIED,VERIFIED,VERIFIED,4,0,0,PARTIAL (browser_status OK; navigate BLOCKED),VERIFIED,VERIFIED (rc=0),BLOCKED (headless),PARTIAL
+studio-web-fetch,verified_native,catalogue_only_in_canonical,VERIFIED,VERIFIED,VERIFIED,2,0,0,BLOCKED (DNS/network blocked),VERIFIED,VERIFIED (rc=0),BLOCKED (headless),BLOCKED
+studio-web-search,verified_native,catalogue_only_in_canonical,VERIFIED,VERIFIED,VERIFIED,2,0,0,BLOCKED (BRAVE_API_KEY unset + no net),VERIFIED,VERIFIED (rc=0),BLOCKED (headless),BLOCKED
+studio-github,verified_native,catalogue_only_in_canonical,VERIFIED,VERIFIED,VERIFIED,5,0,0,BLOCKED (outbound HTTPS blocked),VERIFIED,VERIFIED (rc=0),BLOCKED (headless),BLOCKED
+mcp-local-studio,builtin_legacy,installed_in_canonical,VERIFIED,VERIFIED,VERIFIED,36,4,3,PARTIAL (stdio OK; live HTTP daemon blocked),VERIFIED,VERIFIED (rc=0),BLOCKED (headless),PARTIAL
+mcp-shuttrr,builtin_legacy,installed_in_canonical,VERIFIED,VERIFIED,VERIFIED,20,0,0,BLOCKED (:8484 socket blocked),VERIFIED,VERIFIED (rc=0),BLOCKED (headless),BLOCKED
+mcp-colab,builtin_legacy,installed_in_canonical,FAILED_IN_SANDBOX (rc=1),BLOCKED,BLOCKED,0,0,0,BLOCKED (WS/OAuth blocked),NOT_TESTED,BLOCKED,BLOCKED (headless),BLOCKED
+brave-search-official,official_external,not_installed (npx absent),BLOCKED,BLOCKED,BLOCKED,0,0,0,BLOCKED,NOT_TESTED,BLOCKED,BLOCKED (headless),BLOCKED
+playwright-browser-official,official_external,not_installed (npx absent),BLOCKED,BLOCKED,BLOCKED,0,0,0,BLOCKED,NOT_TESTED,BLOCKED,BLOCKED (headless),BLOCKED
+fetch-reference,known_publisher,not_installed (uvx absent),BLOCKED,BLOCKED,BLOCKED,0,0,0,BLOCKED,NOT_TESTED,BLOCKED,BLOCKED (headless),BLOCKED

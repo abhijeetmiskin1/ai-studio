@@ -16,9 +16,9 @@ import sys
 from datetime import datetime, timezone
 
 ROOT = os.environ.get("AI_STUDIO_TRAINING_ROOT",
-                      "/Users/abhijeetmiskin/AppData/Ai studio/candidate/training")
+                      os.path.join(os.environ.get("AI_STUDIO_ROOT", os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "training"))
 MAX_BYTES = 100 * 1024 * 1024
-HOME = "/Users/abhijeetmiskin"
+HOME = os.path.expanduser("~")
 
 
 def utc():
@@ -30,7 +30,7 @@ def safe_input(path):
     if os.path.commonpath([os.path.realpath(HOME), real]) != os.path.realpath(HOME):
         raise ValueError("dataset must be under home")
     for sub in ("config", "registry", "scripts", "native", "integrations", "environments"):
-        protected = os.path.realpath(os.path.join("/Users/abhijeetmiskin/AppData/Ai studio", sub))
+        protected = os.path.realpath(os.path.join(os.environ.get("AI_STUDIO_ROOT", os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), sub))
         if real == protected or real.startswith(protected + os.sep):
             raise ValueError("dataset path is protected")
     if os.path.getsize(real) > MAX_BYTES:

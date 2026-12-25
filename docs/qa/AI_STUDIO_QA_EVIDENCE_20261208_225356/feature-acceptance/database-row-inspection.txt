@@ -1,0 +1,28 @@
+DATABASE ROW INSPECTION (read-only, on COPY at /tmp/qa_db_copy/studio.db)
+Date: 2026-12-08. Canonical registry/studio.db was never opened write-mode.
+PRAGMA integrity_check = ok; foreign_key_check = no rows; user_version = 0.
+User tables (excl. sqlite_%): 36 incl. FTS shadow tables.
+
+ROW COUNTS:
+models 0 | jobs 327 | events 1187 | approvals 0 | mcp_servers 0 | mcp_audit_log 0
+otel_traces 0 | otel_spans 0 | eval_runs 0 | eval_results 0 | training_runs 3
+training_artifacts 13 | training_metrics 29 | datasets 0 | dataset_splits 0
+experiments 1 | comfy_jobs 0 | comfy_templates 4 | comfy_engines 1
+
+jobs.state distribution: COMPLETED 272, CANCELLED 27, FAILED 23, INTERRUPTED 5 (=327)
+
+training_runs (3 rows, all backend kaggle*, all status completed, all smokes):
+1. run-1fac1c62b1 | exp-e440130454 | kaggle_trl | completed | ai-studio.gpu-smoke/1
+   config: {"workload":"gpu_smoke","accelerator":"NvidiaTeslaT4","job_id":"aistudiogpureal2"}
+   kaggle_kernel_ref: abhijeetmiskin1/aistudiogpureal2 | 2026-12-08T09:46:48Z (started==ended)
+2. run-8b97375801 | exp-e440130454 | kaggle_trl | completed | cuda-fp16-smoke
+   config: {"workload":"gpu_smoke","accelerator":"NvidiaTeslaT4","fp16":true,"bf16":false,"single_gpu_only":true}
+   kaggle_kernel_ref: abhijeetmiskin1/aistudio-gpusmoke-0f96ecbc | 2026-12-08T09:54:04Z
+3. run-3bdb85cc2d | exp-e440130454 | kaggle_unsloth | completed | unsloth/Qwen2.5-0.5B-Instruct-bnb-4bit
+   config: {"workload":"unsloth_smoke","accelerator":"NvidiaTeslaT4","max_steps":5,"load_in_4bit":true,"fp16":true,"bf16":false,"optim":"adamw_8bit","lora_r":8}
+   kaggle_kernel_ref: abhijeetmiskin1/aistudio-unslothsmoke-0eb8239f | 2026-12-08T13:34:43Z
+All mlflow_run_id NULL. No dataset_id/dataset_sha256 on any run.
+
+experiments (1 row): exp-e440130454 | kaggle-t4-gpu | ai-studio | 2026-12-08T09:46:48Z | tags {} | mlflow_experiment_id NULL
+
+compute.db copy: integrity ok, 4 tables (compute_usage, compute_quota, compute_reservations, compute_jobs).

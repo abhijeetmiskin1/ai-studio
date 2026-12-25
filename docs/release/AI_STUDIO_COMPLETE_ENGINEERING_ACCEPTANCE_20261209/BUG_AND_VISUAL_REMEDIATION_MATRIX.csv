@@ -1,0 +1,25 @@
+id,category,summary,fix_location,verification,status
+BUG-0001,QA Bug,Eval Lab subtitle overstated Inspect/Promptfoo direct binding,NextGenLabsViews.swift,test_qa_remediation.py,FIXED
+BUG-0002,QA Bug,EvalRunner polluted shared reports/evals and lacked timestamps/is_mock,integrations/evals/runner.py,test_qa_remediation.py,FIXED
+BUG-0003,QA Bug,MCP command injection risk via unvalidated commands,MCPRegistry.swift + hub.py,SWIFT-1a,FIXED
+BUG-0004,QA Bug,MCP config file permissions not hardened,MCPRegistry.swift (0o700/0o600),SWIFT-1b + SWIFT-1e,FIXED
+BUG-0005,QA Bug,No explicit MCP server approval gate or UI toggle,MCPRegistry.swift + MCPToolBridge.swift + ManagementViews.swift,SWIFT-1c/1d/1e,FIXED
+BUG-0006,QA Bug,MCPStdioClient stderr deadlock / split stdout / zombie process,MCPToolBridge.swift,SWIFT-4,FIXED
+BUG-0007,QA Bug,Port contract drift between launcher and Swift client,StudioPortConfig.swift,SWIFT-5 + test_qa_remediation.py,FIXED
+BUG-0008,QA Bug,MCP qualified tool parsing broke on underscores in server names,MCPToolBridge.swift,SWIFT-2a,FIXED
+BUG-0009,QA Bug,ChatToolRegistry path traversal / argument validation gaps,ChatToolRegistry.swift,SWIFT-3a/3b,FIXED
+BUG-0010,QA Bug,Registry precedence ambiguity between primary and local overlay,RegistryStore.swift,SWIFT-6 + test_qa_remediation.py,FIXED
+BUG-0011,QA Bug,MLflow fallback bundles polluted shared dir & lacked fallback warning,integrations/training/experiments.py,test_qa_remediation.py,FIXED
+BUG-0012,QA Bug,No canonical SQL schema & user_version stayed 0,scripts/studio_schema_canonical.sql + schema.py,test_qa_remediation.py,FIXED
+BUG-0013,QA Bug,Overview hardcoded 24 Workspaces instead of 32,VisualsAndBots.swift,SWIFT-7 + test_qa_remediation.py,FIXED
+BUG-0014,QA Bug,training_runs collapsed started_at and ended_at,integrations/training/experiments.py,test_qa_remediation.py,FIXED
+BUG-0015,QA Bug,acceptance_artifacts.sh hardcoded ~/AI-Studio,tests/acceptance_artifacts.sh,test_qa_remediation.py,FIXED
+BUG-0016..0018,QA Bugs,Audit redaction / Kaggle non-finite metrics / test isolation hygiene,MCPToolBridge.swift + experiments.py + tests,SWIFT-2b + test_kaggle_gpu_pipeline.py,FIXED
+VIS-001,Visual Audit,WorkspaceHeroHeader ~400px vertical blowout across views,TabVisuals.swift (df11261),Release build verified,FIXED
+VIS-002,Visual Audit,FloatingAssistant orb overlapped Chat Send button,ContentView.swift (df11261),Release build verified,FIXED
+VIS-003,Visual Audit,ModelLibraryView MLX runtime mislabeling + column truncation + hardcoded fourteen,ModelLibraryView.swift (df11261),Release build verified,FIXED
+VIS-004,Visual Audit,Voice Studio Language picker clipped en to e,VoiceAndAudioViews.swift (110->135),Release build verified,FIXED
+VIS-005,Visual Audit,Transcription Studio Language picker clipped English to En...,VoiceAndAudioViews.swift (130->165),Release build verified,FIXED
+VIS-006,Visual Audit,Observability Lab OTel Spans KPI card wrapped to 2 lines,NextGenLabsViews.swift,Release build verified,FIXED
+MCP-001,MCP Completion,Added prompts/list discovery (kind=prompt) to MCPHub & schema,integrations/mcp/hub.py + schema.py + studio_schema_canonical.sql,test_qa_remediation.py,FIXED
+MCP-002,MCP Completion,Legacy bare executable resolution (python3) in MCPStdioClient.start,MCPToolBridge.swift,test_qa_remediation.py + release build,FIXED

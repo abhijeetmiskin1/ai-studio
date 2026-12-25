@@ -10,8 +10,43 @@ struct KnowledgeView: View {
     @State private var filePath = ""
     @State private var query = ""
     @State private var k = 5
+    @State private var selectedModel = ""
     @State private var answer: String?
     @State private var citations: [(String, Int, String)] = []
+
+    private var availableModels: [String] {
+        var list: [String] = []
+        for m in state.loadedModels where !list.contains(m.id) { list.append(m.id) }
+        for m in state.magnitudeModels where !list.contains(m) { list.append(m) }
+        for m in state.models where (m.type == nil || m.type == "llm") && !list.contains(m.id) { list.append(m.id) }
+        return list.isEmpty ? ["qwen3.8-9b-distill"] : list
+    }
+
+    private var activeModel: String {
+        if !selectedModel.isEmpty && availableModels.contains(selectedModel) {
+            return selectedModel
+        }
+        if let loaded = state.loadedModels.first?.id, availableModels.contains(loaded) {
+            return loaded
+        }
+        if let opt = state.magnitudeModels.first, availableModels.contains(opt) {
+            return opt
+        }
+        for preferred in ["lfm3-1.7b", "qwen3.8-9b-distill"] where availableModels.contains(preferred) {
+            return preferred
+        }
+        return availableModels.first ?? "qwen3.8-9b-distill"
+    }
+
+    private func submitQuery() {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !queryRunner.isRunning else { return }
+        let payload = RAGPayload(query: trimmed, path: nil, collection: collection, k: k, model: activeModel)
+        Task {
+            answer = nil; citations = []
+            await queryRunner.submit(capability: "rag_answer", payload: payload)
+        }
+    }
 
     var body: some View {
         ScrollView {
@@ -35,10 +70,18 @@ struct KnowledgeView: View {
 
                 SectionCard(title: "Add document", subtitle: "PDF, Markdown, text or source code under your home folder") {
                     HStack(spacing: 10) {
-                        TextField("Collection", text: $collection).frame(width: 140)
-                        Text(filePath.isEmpty ? "No file selected" : filePath)
+                        HStack(spacing: 6) {
+                            Text("Collection")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(Theme.textSecondary)
+                            TextField("studio", text: $collection)
+                                .textFieldStyle(.roundedBorder)
+                                .frame(width: 120)
+                        }
+                        Text(filePath.isEmpty ? "No file selected" : filePath.replacingOccurrences(of: NSHomeDirectory(), with: "~"))
                             .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
-                            .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                            .lineLimit(1).truncationMode(.middle)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         Button("Choose file…") { chooseFile() }.buttonStyle(QuietButtonStyle())
                         Button("Index") {
                             let payload = RAGPayload(query: nil, path: filePath, collection: collection, k: nil, model: nil)
@@ -51,19 +94,18 @@ struct KnowledgeView: View {
                         .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
                 }
 
-                SectionCard(title: "Ask", subtitle: "Grounded answer with citations; NOT_FOUND when absent") {
+                SectionCard(title: "Ask", subtitle: "Grounded answer with citations; reports when no source matches") {
                     HStack(spacing: 10) {
-                        TextField("Question", text: $query).textFieldStyle(.roundedBorder)
-                        Stepper("k \(k)", value: $k, in: 1...10).frame(width: 90)
-                        Button("Ask") {
-                            let payload = RAGPayload(query: query, path: nil, collection: collection, k: k,
-                                                     model: "qwen3.8-9b-distill")
-                            Task {
-                                answer = nil; citations = []
-                                await queryRunner.submit(capability: "rag_answer", payload: payload)
-                            }
-                        }.buttonStyle(GoldButtonStyle())
-                        .disabled(query.isEmpty || queryRunner.isRunning)
+                        TextField("Ask a question about your indexed documents…", text: $query)
+                            .textFieldStyle(.roundedBorder)
+                            .onSubmit { submitQuery() }
+                        Picker("", selection: Binding(get: { activeModel }, set: { selectedModel = $0 })) {
+                            ForEach(availableModels, id: \.self) { Text($0).tag($0) }
+                        }.labelsHidden().frame(maxWidth: 190)
+                        Stepper("Sources \(k)", value: $k, in: 1...10).frame(width: 118)
+                        Button("Ask") { submitQuery() }
+                            .buttonStyle(GoldButtonStyle())
+                            .disabled(query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || queryRunner.isRunning)
                     }
                     JobStatusLine(runner: queryRunner) { queryRunner.cancel() }
                     if let answer {
@@ -107,7 +149,7 @@ struct KnowledgeView: View {
     private func chooseFile() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.pdf, .plainText, .sourceCode, .text, .json]
-        panel.directoryURL = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("AppData/Ai studio")
+        panel.directoryURL = StudioPaths.dataRoot
         if panel.runModal() == .OK { filePath = panel.url?.path ?? "" }
     }
 }
@@ -140,11 +182,13 @@ struct CalculatorView: View {
                         }.labelsHidden().frame(width: 130)
                         TextField(placeholder, text: $expr)
                             .textFieldStyle(.roundedBorder).font(.system(size: 13, design: .monospaced))
+                            .onSubmit { if !working { compute() } }
                         Button("Compute") { compute() }
                             .buttonStyle(GoldButtonStyle()).disabled(working)
                     }
                     TextField("Extra JSON (optional), e.g. {\"to\":\"miles\"}", text: $extra)
                         .textFieldStyle(.roundedBorder).font(.system(size: 11))
+                        .onSubmit { if !working { compute() } }
                     if !result.isEmpty {
                         Text(result).font(.system(size: 12, design: .monospaced))
                             .textSelection(.enabled)
@@ -229,7 +273,20 @@ struct CalculatorView: View {
                 if let rate = obj["to_base"] as? Int { request.to_base = rate }
             }
             do {
-                let response = try await APIClient.shared.calc(request)
+                let response = try await {
+                    do {
+                        return try await APIClient.shared.calc(request)
+                    } catch {
+                        let msg = error.localizedDescription.lowercased()
+                        if msg.contains("calc service unavailable") || msg.contains("503") {
+                            result = "Starting calculator service…"
+                            if await ServiceManager.shared.startCalc() {
+                                return try await APIClient.shared.calc(request)
+                            }
+                        }
+                        throw error
+                    }
+                }()
                 if let error = response.error {
                     result = "Error: \(error)"
                 } else if let value = response.result {
@@ -268,7 +325,7 @@ struct DeveloperView: View {
     @StateObject private var runner = JobRunner()
     @State private var task = "Implement an LRUCache class in Python with O(1) get and put. Standard library only."
     @State private var model = "qwen3.8-9b-distill"
-    @State private var tests = NSHomeDirectory() + "/AppData/Ai studio/tests/codegen_lru_tests.py"
+    @State private var tests = StudioPaths.testsRoot.appendingPathComponent("codegen_lru_tests.py").path
     @State private var rounds = 2
     @State private var report: [String: Any]?
 
@@ -298,9 +355,13 @@ struct DeveloperView: View {
                         .background(Theme.background, in: RoundedRectangle(cornerRadius: 7))
                         .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Theme.separator))
                     HStack(spacing: 12) {
+                        let llmIDs: [String] = {
+                            let ids = state.models.filter { $0.type == nil || $0.type == "llm" }.map(\.id)
+                            return ids.contains(model) ? ids : [model] + ids
+                        }()
                         Picker("Model", selection: $model) {
-                            ForEach(state.models.filter { $0.type == nil || $0.type == "llm" }) { m in
-                                Text(m.id).tag(m.id)
+                            ForEach(llmIDs, id: \.self) { id in
+                                Text(id).tag(id)
                             }
                         }.frame(maxWidth: 240)
                         Stepper("Rounds \(rounds)", value: $rounds, in: 1...3)
@@ -311,7 +372,11 @@ struct DeveloperView: View {
                             Task { await runner.submit(capability: "codegen", model: model, payload: payload) }
                         }.buttonStyle(GoldButtonStyle()).disabled(runner.isRunning)
                     }
-                    Text(tests).font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary).lineLimit(1)
+                    Text(tests.replacingOccurrences(of: NSHomeDirectory(), with: "~"))
+                        .font(.system(size: 9.5, design: .monospaced))
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                     JobStatusLine(runner: runner) { runner.cancel() }
                 }
 
@@ -363,6 +428,12 @@ struct DeveloperView: View {
             .padding(20)
         }
         .background(Color.clear)
+        .onAppear {
+            if let loaded = state.loadedModels.first?.id ?? state.magnitudeModels.first,
+               !state.loadedModels.contains(where: { $0.id == model }) {
+                model = loaded
+            }
+        }
         .onChange(of: runner.job?.state) { _, _ in parseReport() }
         .onChange(of: runner.outputText) { _, _ in parseReport() }
     }
@@ -377,9 +448,9 @@ struct DeveloperView: View {
     private func chooseTests() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.pythonScript, .plainText]
-        panel.directoryURL = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("AppData/Ai studio/tests")
+        panel.directoryURL = StudioPaths.testsRoot
         if panel.runModal() == .OK, let url = panel.url {
-            if url.path.hasPrefix(NSHomeDirectory() + "/AppData/Ai studio/") { tests = url.path }
+            if (url.path.hasPrefix(StudioPaths.dataRoot.path + "/") || url.path.hasPrefix(StudioPaths.resourcesRoot.path + "/")) { tests = url.path }
         }
     }
 

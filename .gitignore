@@ -12,8 +12,16 @@ candidate/environments/
 # Secrets & local tokens (NEVER commit)
 config/*token*
 candidate/config/*token*
+config/*key*
+candidate/config/*key*
+config/*secret*
+candidate/config/*secret*
 .env
 .env.*
+
+# Editor / agent local state
+.claude/
+.mimosa/
 
 # Databases, logs, outputs, backups & runtime state
 registry/*.db
@@ -24,11 +32,15 @@ candidate/registry/*.db-wal
 candidate/registry/*.db-shm
 logs/
 candidate/logs/
+candidate/run/
 outputs/
 candidate/outputs/
 backups/
 quarantine/
+exports/
 candidate/kaggle/outputs/
+candidate/training/repaired_datasets/
+candidate/training/datasets/
 
 # Large model weights, generated media & staging
 ExternalModels/
@@ -47,3 +59,12 @@ native/AIStudio/build/*.tar.gz
 native/AIStudio/build/*.zip
 *.zip
 *.tar.gz
+
+# Untracked QA screen recordings & working screenshot dumps
+docs/qa/**/*.mov
+**/_redo_raw/
+**/_invalid_*/
+
+# Release bundles
+dist/
+native/AIStudio/dist/

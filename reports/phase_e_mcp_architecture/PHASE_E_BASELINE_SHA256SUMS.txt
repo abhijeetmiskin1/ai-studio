@@ -1,0 +1,14 @@
+ae9511c4acb70b2ad299d0418b96623981d4ae3d17fbc456fe8c35b6305f93fc  native/AIStudio/build/AI Studio 1.5.35.app/Contents/MacOS/AIStudio
+ed42a67f90eaefb97d8b17205814929179fa8679fcf5883359c78db73e8d1ca5  native/AIStudio/build/AI Studio 1.5.35-phase3.app/Contents/MacOS/AIStudio
+5841c785336057fb8e9a6c747677b48b6a14f102879bb270ec5dcd99b3d151e9  native/AIStudio/build/AI Studio 1.5.35-phase3qa.app/Contents/MacOS/AIStudio
+93e88a5158235543ea738075de74b935a3b39eedd1e3c758fd989676a10c47b4  native/AIStudio/build/AI Studio 1.5.35-mcp-final.app/Contents/MacOS/AIStudio
+7e1202372c177052b604bd01054bd4fbea8363141dac5caee7910700c85e974e  native/AIStudio/build/AI Studio 1.7.0-agent-ecosystem.app/Contents/MacOS/AIStudio
+7e1202372c177052b604bd01054bd4fbea8363141dac5caee7910700c85e974e  native/AIStudio/build/AI Studio 1.7.0-phaseD-acceptance.app/Contents/MacOS/AIStudio
+ed6c2ce9193759b4075c05b2c798f5ac1c71ffac590419db8a14c7026f2b8538  native/AIStudio/build/AI Studio 1.7.0-phaseD-fix1.app/Contents/MacOS/AIStudio
+9734a3411333a6cffc9038c19bc55c8ec8df7cd1836f9954a086c1330a3b6dca  registry/studio.db
+a76d6bbb099477579d89f1e1cf6e410c8ffac2b5798611daa2400ad78e2a3442  candidate/registry/studio.db
+62ea447c021d3199e4d29dbee2c82180f74707fce873c76826f7f6ace0b802ab  candidate/config/mcp_servers.json
+9b704958ca3d3048c410060ec99cc669e6594834921497f43d80d265c523d7f5  integrations/plugins/catalogue.json
+3dcbcb590bbf518bcba61c68c9f501d8597ad9a20daf2af153baa9fa50601ed7  integrations/agent/runtime.py
+b24a3f9c9282a55a8115679f03b3fb6c63c6a9b252fffe9b8c62ffb04b91dcb4  integrations/agent/gateway.py
+8cd5942e9764841d6b6519699219b2ed57bbdb867b332526d9a76f7a2aa0d83a  integrations/mcp/servers/browser_mcp.py

@@ -67,6 +67,9 @@ struct VideoStudioView: View {
                         .font(.system(size: 12))
                         .frame(minHeight: 80)
                         .scrollContentBackground(.hidden)
+                        .padding(7)
+                        .background(Theme.background, in: RoundedRectangle(cornerRadius: 7))
+                        .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Theme.separator))
                     HStack(spacing: 10) {
                         Stepper("Width \(width)", value: $width, in: 256...1280, step: 64)
                         Stepper("Height \(height)", value: $height, in: 256...1280, step: 64)
@@ -128,12 +131,8 @@ struct VideoStudioView: View {
             if newEngine == .fastmetal { applyPreset(draft: false) }
         }
         .task(id: engine) {
-            guard engine == .fastmetal || engine == .ltx else { return }
-            while !Task.isCancelled {
-                if engine == .fastmetal { fastMetalReady = Self.fastMetalAssetsPresent() }
-                if engine == .ltx { ltxReady = Self.ltxAssetsPresent() }
-                try? await Task.sleep(nanoseconds: 15_000_000_000)
-            }
+            if engine == .fastmetal { fastMetalReady = Self.fastMetalAssetsPresent() }
+            if engine == .ltx { ltxReady = Self.ltxAssetsPresent() }
         }
     }
 
@@ -240,6 +239,7 @@ struct VideoStudioView: View {
 
 /// 3D models are staged but their runtimes are CUDA/NVIDIA only.
 struct ThreeDStudioView: View {
+    @EnvironmentObject private var state: AppState
     @StateObject private var registry = RegistryStore.shared
     private var items: [RegistryModel] {
         registry.models.filter { $0.tasks?.contains("image_to_3d") == true }
@@ -253,10 +253,16 @@ struct ThreeDStudioView: View {
                     subtitle: "Installed 3D assets and their runtime requirements",
                     symbol: "cube.transparent.fill",
                     colors: [Theme.vizPurple, Theme.accent],
-                    badge: "\(items.count) models")
+                    badge: "\(items.count) models"
+                ) {
+                    Button("Open Compute Fabric") { state.workspace = .compute }
+                        .buttonStyle(QuietButtonStyle())
+                }
                 if items.isEmpty {
                     SectionCard(title: "No 3D models", subtitle: "Install Hunyuan3D or TRELLIS") {
-                        Text("No image_to_3d models are registered.")
+                        Text("No image-to-3D models are registered.")
+                            .font(.system(size: 11))
+                            .foregroundStyle(Theme.textSecondary)
                     }
                 }
                 ForEach(items) { model in
@@ -265,18 +271,19 @@ struct ThreeDStudioView: View {
                             Text("\(model.quant ?? "—") · \(String(format: "%.2f", model.sizeGB ?? 0)) GB")
                                 .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
                             Spacer()
-                            StatusPill(text: model.runtimeSupported == true ? "AVAILABLE" : "RUNTIME BLOCKED",
+                            StatusPill(text: model.runtimeSupported == true ? "Available" : "Remote GPU Only",
                                        color: model.runtimeSupported == true ? Theme.success : Theme.warning)
                         }
                         if let limits = model.knownLimitations, !limits.isEmpty {
-                            ForEach(limits, id: \.self) { Text("• \($0)").font(.system(size: 10)) }
+                            ForEach(limits, id: \.self) { Text("• \($0)").font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary) }
+                        } else {
+                            Text("Requires a remote NVIDIA GPU node; no local MPS path.")
+                                .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
                         }
-                        Text("Requires a remote NVIDIA GPU node; no local MPS path.")
-                            .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
                     }
                 }
             }
-            .padding(.bottom, 20)
+            .padding(18)
         }
         .onAppear { registry.loadIfNeeded() }
         .background(Color.clear)

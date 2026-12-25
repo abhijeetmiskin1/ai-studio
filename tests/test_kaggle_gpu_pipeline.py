@@ -11,7 +11,15 @@ from pathlib import Path
 STUDIO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(STUDIO_ROOT))
 
-from integrations.training.kaggle_gpu import KaggleGPURunner, normalize_kaggle_status
+from integrations.training.kaggle_gpu import (
+    HERETIC_9B_LINEAGE,
+    HERETIC_9B_REPO,
+    KaggleGPURunner,
+    is_feasibility_passed,
+    normalize_kaggle_status,
+    record_feasibility_passed_model,
+    validate_hf_model_spec,
+)
 
 PASSED = 0
 TOTAL = 0
@@ -69,11 +77,15 @@ def main() -> int:
         check("5. Unsloth smoke script valid Python with single-GPU pin, FP16, no BF16, adamw_8bit",
               'CUDA_VISIBLE_DEVICES"] = "0"' in u_script and "fp16=True" in u_script and "bf16=False" in u_script and 'optim="adamw_8bit"' in u_script)
 
-        # 6. Import actual downloaded real T4 x2 evidence (`aistudiogpureal2/result.json`)
-        real_res = STUDIO_ROOT / "candidate" / "kaggle" / "outputs" / "aistudiogpureal2" / "result.json"
-        check("6a. Real aistudiogpureal2/result.json exists", real_res.is_file())
-        imp = runner.import_local_result(real_res, "abhijeetmiskin1/aistudiogpureal2")
-        check("6b. Real aistudiogpureal2 imported into canonical schema with integrity ok",
+        # 6. Import actual downloaded real T4 x2 evidence (`aistudio-qwen35feasibility-363d141f/result.json` or legacy `aistudiogpureal2/result.json`)
+        real_res = STUDIO_ROOT / "candidate" / "kaggle" / "outputs" / "aistudio-qwen35feasibility-363d141f" / "result.json"
+        real_ref = "abhijeetmiskin1/aistudio-qwen35feasibility-363d141f"
+        if not real_res.is_file():
+            real_res = STUDIO_ROOT / "candidate" / "kaggle" / "outputs" / "aistudiogpureal2" / "result.json"
+            real_ref = "abhijeetmiskin1/aistudiogpureal2"
+        check(f"6a. Real {real_res.parent.name}/result.json exists", real_res.is_file())
+        imp = runner.import_local_result(real_res, real_ref)
+        check(f"6b. Real {real_res.parent.name} imported into canonical schema with integrity ok",
               imp["ok"] and imp["db_integrity"] == "ok" and len(imp["sha256"]) == 64, f"run={imp['run_id']}")
 
         # 7. Non-finite FP16 GradScaler metrics (NaN/Inf) are skipped safely without tripping SQLite NOT NULL
@@ -127,6 +139,75 @@ def main() -> int:
         blocked = runner.submit_job("unsloth_smoke", accelerator="NvidiaTeslaT4", authorized_gpu=True, dataset_id=ds["dataset_id"])
         check("9. Tampered Dataset Lab file blocked pre-push with DATASET_CHECKSUM_MISMATCH",
               not blocked["ok"] and blocked.get("code") == "DATASET_CHECKSUM_MISMATCH")
+
+        # 10. Heretic 9B exact repository, lineage, and no silent fallback/substitution
+        heretic_spec = validate_hf_model_spec(HERETIC_9B_REPO)
+        check("10. Heretic 9B preset resolves exact repo, qwen35 arch, FP16 cast, lineage, and requires probe",
+              heretic_spec["ok"]
+              and heretic_spec["repo"] == HERETIC_9B_REPO
+              and "qwen35" in heretic_spec["architecture"]
+              and "FP16" in heretic_spec["precision"]
+              and HERETIC_9B_LINEAGE in heretic_spec["lineage"]
+              and "NOT DDP" in heretic_spec["sharding_mode"]
+              and heretic_spec["requires_feasibility_probe"] is True)
+
+        # 11. Custom HF model entry accepted verbatim without fallback to Unsloth preset
+        custom_spec = validate_hf_model_spec("my-org/custom-qwen35-heretic-v2")
+        check("11. Custom HF model ID accepted verbatim and requires feasibility probe",
+              custom_spec["ok"]
+              and custom_spec["repo"] == "my-org/custom-qwen35-heretic-v2"
+              and custom_spec["requires_feasibility_probe"] is True
+              and not custom_spec["is_unsloth_preset"])
+
+        # 12. Invalid repository & GGUF-only repository rejected with explicit error (zero silent fallback)
+        bad_local = validate_hf_model_spec("/Users/abhijeetmiskin/.lmstudio/models/mradermacher/Qwen3.8-9B-Distill-uncensored-heretic-GGUF")
+        bad_fmt = validate_hf_model_spec("not a valid repo id")
+        bad_gguf = validate_hf_model_spec("mradermacher/Qwen3.8-9B-Distill-uncensored-heretic-GGUF")
+        check("12. Invalid local path, malformed repo, and GGUF-only repo rejected without fallback",
+              not bad_local["ok"] and bad_local["code"] == "INVALID_HF_MODEL"
+              and not bad_fmt["ok"] and bad_fmt["code"] == "INVALID_HF_MODEL"
+              and not bad_gguf["ok"] and bad_gguf["code"] == "GGUF_OR_MLX_ONLY_REPO")
+
+        # 13. GPU feasibility gating blocks full training until exact checkpoint passes probe
+        unprobed_repo = "my-org/unprobed-qwen35-gate-test"
+        gate_res = runner.submit_job(
+            "unsloth_smoke",
+            accelerator="NvidiaTeslaT4",
+            authorized_gpu=True,
+            base_model=unprobed_repo,
+            params_b=9.0,
+        )
+        check("13a. Full training blocked with FEASIBILITY_PROBE_REQUIRED before 2x T4 probe passes",
+              not gate_res["ok"] and gate_res.get("code") == "FEASIBILITY_PROBE_REQUIRED")
+        tmp_reg = Path(tmpdir) / "feasibility_passed.json"
+        check("13b. Isolated feasibility registry starts empty and records pass for exact repo",
+              not is_feasibility_passed(HERETIC_9B_REPO, tmp_reg)
+              and record_feasibility_passed_model(HERETIC_9B_REPO, {"job_id": "probe1"}, tmp_reg)["passed"] is True
+              and is_feasibility_passed(HERETIC_9B_REPO, tmp_reg) is True
+              and not is_feasibility_passed("Qwen/Qwen3.5-9B", tmp_reg))
+
+        # 14. Feasibility & training scripts embed exact Heretic 9B repo + Safetensors/Arch/FP16/DDP-vs-sharding/Grad checks
+        f_script = runner._qwen35_feasibility_script("job4", "chal4", "exp4", base_model=HERETIC_9B_REPO)
+        ast.parse(f_script)
+        check("14. Feasibility script uses exact Heretic 9B repo and checks Safetensors, transformers>=5.25, kernels, FP16, finite grads, sharding vs DDP",
+              f"BASE_MODEL = {HERETIC_9B_REPO!r}" in f_script
+              and "unsloth/Qwen3-8B-unsloth-bnb-4bit" not in f_script
+              and "SAFETENSORS_MISSING" in f_script
+              and "transformers>=5.25.0" in f_script
+              and "causal_conv1d" in f_script
+              and "bf16_to_fp16_cast_ok" in f_script
+              and "FP16_OVERFLOW" in f_script
+              and "FP16_GRAD_OVERFLOW" in f_script
+              and "finite_gradients_ok" in f_script
+              and '"is_ddp": False' in f_script
+              and "parameter_sharded_device_map_balanced" in f_script)
+
+        h_train_script = runner._unsloth_smoke_script("job5", "chal5", "exp5", base_model=HERETIC_9B_REPO)
+        ast.parse(h_train_script)
+        check("15. Training script preserves exact Heretic 9B repo without substituting Qwen3-8B or Qwen/Qwen3.5-9B",
+              f"BASE_MODEL = {HERETIC_9B_REPO!r}" in h_train_script
+              and "unsloth/Qwen3-8B-unsloth-bnb-4bit" not in h_train_script
+              and "Qwen/Qwen3.5-9B" not in h_train_script)
 
     print(f"\nKAGGLE GPU PIPELINE VERIFICATION: {PASSED}/{TOTAL} checks passed")
     return 0

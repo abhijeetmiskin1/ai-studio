@@ -44,12 +44,14 @@ struct VoiceStudioView: View {
                             voice = value == 0 ? "serena" : "af_heart"
                         }
                         Picker("Voice", selection: $voice) {
-                            ForEach(engine == 0 ? qwenVoices : kokoroVoices, id: \.self) { Text($0).tag($0) }
-                        }.frame(width: 150)
+                            ForEach(engine == 0 ? qwenVoices : kokoroVoices, id: \.self) {
+                                Text($0.replacingOccurrences(of: "_", with: " ").capitalized).tag($0)
+                            }
+                        }.frame(width: 155)
                         Picker("Language", selection: $language) {
-                            Text("en").tag("en"); Text("hi").tag("hi")
-                            Text("mr").tag("mr"); Text("ta").tag("ta")
-                        }.frame(width: 110)
+                            Text("English").tag("en"); Text("Hindi").tag("hi")
+                            Text("Marathi").tag("mr"); Text("Tamil").tag("ta")
+                        }.frame(width: 150)
                         Spacer()
                         Button("Generate") {
                             let payload = TTSPayload(text: text, voice: voice, lang_code: language)
@@ -126,16 +128,16 @@ struct TranscriptionView: View {
                     HStack(spacing: 10) {
                         Picker("Audio", selection: $audioPath) {
                             Text("Select a studio audio file").tag("")
-                            ForEach(state.outputs.filter { $0.group == "audio" && OutputKind.isAudio($0.name) }) { item in
-                                Text(item.name).tag(StudioFiles.outputs
-                                    .appendingPathComponent("audio").appendingPathComponent(item.name).path)
+                            ForEach(state.outputs.filter { ($0.group == "audio" || $0.group == "music") && OutputKind.isAudio($0.name) }) { item in
+                                Text("\(item.group ?? "audio")/\(item.name)").tag(StudioFiles.outputs
+                                    .appendingPathComponent(item.group ?? "audio").appendingPathComponent(item.name).path)
                             }
                         }.frame(maxWidth: 320)
                         Button("Import…") { importAudio() }.buttonStyle(QuietButtonStyle())
                         Picker("Language", selection: $language) {
                             Text("English").tag("en"); Text("Hindi").tag("hi")
                             Text("Marathi").tag("mr"); Text("Tamil").tag("ta")
-                        }.frame(width: 130)
+                        }.frame(width: 165)
                         Spacer()
                         Button("Transcribe") {
                             let payload = STTPayload(audio: audioPath, language: language)
@@ -215,7 +217,7 @@ struct MusicStudioView: View {
                 )
                 AnimatedWaveformStrip(
                     colors: [Theme.vizRose, Theme.vizPurple],
-                    isActive: runner.isRunning || state.musicOn,
+                    isActive: runner.isRunning,
                     label: runner.isRunning ? "COMPOSING \(duration)s…" : (state.musicOn ? "ACE-STEP :8001 READY" : "START ENGINE TO COMPOSE")
                 )
 
@@ -260,13 +262,8 @@ struct MusicStudioView: View {
                         .disabled(caption.isEmpty || runner.isRunning || !state.musicOn)
                     }
                     if !state.musicOn {
-                        HStack(spacing: 8) {
-                            Button("Start music engine") {
-                                Task { state.musicOn = await ServiceManager.shared.startMusic() }
-                            }.buttonStyle(QuietButtonStyle())
-                            Text("The engine is never started automatically at launch.")
-                                .font(.system(size: 10)).foregroundStyle(Theme.warning)
-                        }
+                        Text("Start the music engine above to enable generation. The engine stays stopped at launch to conserve RAM.")
+                            .font(.system(size: 10)).foregroundStyle(Theme.warning)
                     }
                     JobStatusLine(runner: runner) { runner.cancel() }
                     if runner.isRunning {
@@ -340,10 +337,10 @@ struct AudioEditorView: View {
                         Picker("Input", selection: $input) {
                             Text("Select a studio file").tag("")
                             ForEach(state.outputs.filter {
-                                ($0.group == "audio" || $0.group == "video") &&
+                                ($0.group == "audio" || $0.group == "music" || $0.group == "video") &&
                                 (OutputKind.isAudio($0.name) || OutputKind.isVideo($0.name))
                             }) { item in
-                                Text("\(item.group ?? "")/\(item.name)").tag(StudioFiles.outputs
+                                Text("\(item.group ?? "audio")/\(item.name)").tag(StudioFiles.outputs
                                     .appendingPathComponent(item.group ?? "audio")
                                     .appendingPathComponent(item.name).path)
                             }
@@ -368,9 +365,9 @@ struct AudioEditorView: View {
                         if op == "merge" {
                             Picker("Second file", selection: $mergeSecond) {
                                 Text("Select").tag("")
-                                ForEach(state.outputs.filter { $0.group == "audio" && OutputKind.isAudio($0.name) }) { item in
-                                    Text(item.name).tag(StudioFiles.outputs
-                                        .appendingPathComponent("audio").appendingPathComponent(item.name).path)
+                                ForEach(state.outputs.filter { ($0.group == "audio" || $0.group == "music") && OutputKind.isAudio($0.name) }) { item in
+                                    Text("\(item.group ?? "audio")/\(item.name)").tag(StudioFiles.outputs
+                                        .appendingPathComponent(item.group ?? "audio").appendingPathComponent(item.name).path)
                                 }
                             }.frame(maxWidth: 240)
                         }

@@ -1,0 +1,80 @@
+{
+  "captured_at": "2026-12-09T15:20:21Z",
+  "lmstudio_provider": {
+    "id": "lmstudio",
+    "name": "LM Studio (llama.cpp / MLX)",
+    "endpoint": "http://127.0.0.1:1234",
+    "status": "online",
+    "models_discovered": 12,
+    "models_loaded": 0,
+    "capabilities": {
+      "detection": true,
+      "discovery": true,
+      "installed_discovery": true,
+      "download": false,
+      "load": true,
+      "unload": true,
+      "switch": true,
+      "inference": true,
+      "cancel": true,
+      "health": true,
+      "memory_reporting": true,
+      "streaming": true,
+      "concurrent_requests": true,
+      "remote_api": true
+    },
+    "notes": "Supports real load/unload/switch via lms CLI + Studio lease protection; downloads managed via LM Studio UI/CLI."
+  },
+  "unified_total": 25,
+  "loaded_models": [],
+  "available_lmstudio_models": [
+    "gemma-4-12b-it-heretic",
+    "holo2-4b",
+    "inkling-2-mini-uncensored",
+    "lfm3-1.7b",
+    "mist-8b",
+    "qwen3.5-9b-heretic",
+    "qwen3.8-27b-darrellbest-heretic-mlx-g64-affine",
+    "qwen3.8-27b-mlx",
+    "qwen3.8-9b-distill",
+    "qwen3.8-9b-distill-uncensored-heretic",
+    "ternary-bonsai-2.5-27b",
+    "text-embedding-nomic-embed-text-v1.5"
+  ],
+  "route_text_generation": {
+    "ok": true,
+    "model": "gemma-4-12b-it-heretic",
+    "provider": "lmstudio_llamacpp",
+    "state": "available",
+    "capabilities": [
+      "image_understanding",
+      "text_generation",
+      "vision"
+    ],
+    "reason": "selected highest-readiness compatible model (available) for text_generation",
+    "fallback": true,
+    "alternatives": [
+      "holo2-4b",
+      "inkling-2-mini-uncensored",
+      "lfm3-1.7b"
+    ]
+  },
+  "route_vision": {
+    "ok": true,
+    "model": "gemma-4-12b-it-heretic",
+    "provider": "lmstudio_llamacpp",
+    "state": "available",
+    "capabilities": [
+      "image_understanding",
+      "text_generation",
+      "vision"
+    ],
+    "reason": "selected highest-readiness compatible model (available) for vision",
+    "fallback": true,
+    "alternatives": [
+      "holo2-4b",
+      "qwen3.5-9b-heretic",
+      "qwen3.8-27b-darrellbest-heretic-mlx-g64-affine"
+    ]
+  }
+}

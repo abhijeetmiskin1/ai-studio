@@ -1,0 +1,114 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/compute/providers",
+    "status": 200,
+    "ok": true,
+    "sample": "{\"ok\": true, \"providers\": [{\"id\": \"local-mac\", \"name\": \"Local Mac\", \"kind\": \"local\"}]}"
+  },
+  {
+    "method": "GET",
+    "path": "/api/compute/nodes",
+    "status": 200,
+    "ok": true,
+    "sample": "{\"ok\": true, \"nodes\": [{\"id\": \"local-node\", \"provider_id\": \"local-mac\", \"kind\": \"local\", \"status\": \"online\"}]}"
+  },
+  {
+    "method": "GET",
+    "path": "/api/compute/models",
+    "status": 200,
+    "ok": true,
+    "sample": "{\"ok\": true, \"inventory\": {\"models\": [{\"id\": \"test-model\", \"provider_id\": \"local-mac\"}]}}"
+  },
+  {
+    "method": "GET",
+    "path": "/api/compute/jobs",
+    "status": 200,
+    "ok": true,
+    "sample": "{\"ok\": true, \"jobs\": []}"
+  },
+  {
+    "method": "GET",
+    "path": "/api/compute/quota",
+    "status": 200,
+    "ok": true,
+    "sample": "{\"ok\": true, \"quota\": [{\"provider_id\": \"modelscope-gpu-notebook\", \"gpu_hours_total\": 36.0, \"gpu_hours_used\": 0.0, \"source\": \"hardcoded-default-unverified\", \"updated_at\": \"2026-12-15T15:59:19Z\"}]}"
+  },
+  {
+    "method": "GET",
+    "path": "/api/compute/usage",
+    "status": 200,
+    "ok": true,
+    "sample": "{\"ok\": true, \"usage\": []}"
+  },
+  {
+    "method": "GET",
+    "path": "/api/compute/jobs/nonexistent_job",
+    "status": 404,
+    "ok": true,
+    "sample": "{\"ok\": false, \"error\": \"job not found\"}"
+  },
+  {
+    "method": "GET",
+    "path": "/api/compute/jobs/nonexistent_job/package",
+    "status": 404,
+    "ok": true,
+    "sample": "{\"ok\": false, \"error\": \"job not found\"}"
+  },
+  {
+    "method": "POST",
+    "path": "/api/compute/providers/test",
+    "status": 200,
+    "ok": true,
+    "sample": "{\"ok\": true, \"provider\": \"local-mac\", \"status\": \"available\"}"
+  },
+  {
+    "method": "POST",
+    "path": "/api/compute/dry-run",
+    "status": 200,
+    "ok": true,
+    "sample": "{\"ok\": true, \"decision\": {\"state\": \"BLOCKED\", \"target\": null, \"reasons\": [\"invalid model reference\"]}}"
+  },
+  {
+    "method": "POST",
+    "path": "/api/compute/jobs",
+    "status": 400,
+    "ok": true,
+    "sample": "{\"ok\": false, \"error\": \"unknown provider/node\"}"
+  },
+  {
+    "method": "POST",
+    "path": "/api/compute/nodes/register",
+    "status": 400,
+    "ok": true,
+    "sample": "{\"ok\": false, \"error\": \"invalid node id\"}"
+  },
+  {
+    "method": "POST",
+    "path": "/api/compute/providers",
+    "status": 400,
+    "ok": true,
+    "sample": "{\"ok\": false, \"error\": \"display name required\"}"
+  },
+  {
+    "method": "POST",
+    "path": "/api/compute/jobs/nonexistent_job/cancel",
+    "status": 404,
+    "ok": true,
+    "sample": "{\"ok\": false, \"error\": \"job not found\"}"
+  },
+  {
+    "method": "POST",
+    "path": "/api/compute/jobs/nonexistent_job/result",
+    "status": 400,
+    "ok": true,
+    "sample": "{\"ok\": false, \"error\": \"bad state\"}"
+  },
+  {
+    "method": "POST",
+    "path": "/api/compute/quota",
+    "status": 200,
+    "ok": true,
+    "sample": "{\"ok\": true}"
+  }
+]

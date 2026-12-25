@@ -11,12 +11,12 @@
       "runtime": "mlx-lm",
       "license": "apache-2.0",
       "revision": "04f8ca5e4d547d045149c0b381bd95f00a090111",
-      "verified": false,
+      "verified": true,
       "tasks": ["chat", "coding", "reasoning"],
       "publisher": "jorch",
-      "integrity": "sha256 42d49561… (in progress)",
+      "integrity": "sha256 verified 42d49561…",
       "runtime_supported": true,
-      "download_completeness": "downloading",
+      "download_completeness": "complete",
       "known_limitations": ["text-only extraction; no vision/audio towers", "requires Gemma 4 support in the MLX runtime"]
     },
     {

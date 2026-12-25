@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct LiveModelsView: View {
@@ -9,6 +10,8 @@ struct LiveModelsView: View {
     @State private var forceUnloadModel: String?
     @State private var activityModel: StudioModel?
     @State private var activities: [String: APIClient.ModelActivity] = [:]
+    @State private var showImportSheet = false
+    @State private var diskModels: [StudioModel] = []
 
     private var loaded: [StudioModel] {
         state.models.filter { $0.isLoaded }
@@ -30,11 +33,22 @@ struct LiveModelsView: View {
             }
     }
     private var allModels: [StudioModel] {
-        state.models + registryOnly
+        let existing = state.models + registryOnly
+        var seenIDs = Set(existing.map { $0.id.lowercased() })
+        var seenBases = Set(existing.map { ($0.id.split(separator: "/").last.map(String.init) ?? $0.id).lowercased() })
+        let extraDisk = diskModels.filter { dm in
+            let lid = dm.id.lowercased()
+            let base = (dm.id.split(separator: "/").last.map(String.init) ?? dm.id).lowercased()
+            guard !seenIDs.contains(lid), !seenBases.contains(base) else { return false }
+            seenIDs.insert(lid)
+            seenBases.insert(base)
+            return true
+        }
+        return existing + extraDisk
     }
     private var residentAvailable: [StudioModel] {
         searchModels.filter {
-            !$0.isLoaded && ModelFacts.isResidentRuntime($0, registry: registry)
+            !$0.isLoaded && !state.isModelOptimized($0.id) && ModelFacts.isResidentRuntime($0, registry: registry)
         }
     }
     private var onDemand: [StudioModel] {
@@ -64,6 +78,7 @@ struct LiveModelsView: View {
                     ErrorBanner(message: error) { Task { await state.refresh(full: true) } }
                 }
                 loadedSection
+                magnitudeSection
                 if !waiting.isEmpty { waitingSection }
                 availableSection
                 if showOnDemand && !onDemand.isEmpty { onDemandSection }
@@ -72,11 +87,28 @@ struct LiveModelsView: View {
             .padding(18)
         }
         .background(Color.clear)
-        .onAppear { registry.loadIfNeeded() }
+        .onAppear {
+            registry.loadIfNeeded()
+            diskModels = LocalModelManager.discoverLocalModels()
+        }
+        .onChange(of: state.models.count) {
+            diskModels = LocalModelManager.discoverLocalModels()
+        }
         .task { await openRequestedDetail() }
         .sheet(item: $detailModel) { model in
             ModelDetailView(model: model)
                 .environmentObject(state)
+        }
+        .sheet(isPresented: $showImportSheet) {
+            ImportLocalModelSheet {
+                diskModels = LocalModelManager.discoverLocalModels()
+                Task {
+                    _ = await ServiceManager.shared.run(["models", "list"])
+                    await state.refresh(full: true)
+                    diskModels = LocalModelManager.discoverLocalModels()
+                }
+            }
+            .environmentObject(state)
         }
     }
 
@@ -98,16 +130,61 @@ struct LiveModelsView: View {
         VStack(spacing: 12) {
             WorkspaceHeroHeader(
                 title: "Live Models",
-                subtitle: "Resident state from the LM Studio runtime · lease-aware load & unload",
+                subtitle: state.optimizationEnabled
+                    ? "Optimized Mode ON · tiered VRAM / RAM / NVMe model loading & execution"
+                    : "Resident state from the local runtime · lease-aware load & unload",
                 symbol: "cpu.fill",
-                colors: [Theme.vizCyan, Theme.vizBlue],
-                badge: "\(loaded.count) resident"
+                colors: state.optimizationEnabled ? [Theme.vizAmber, Theme.gold] : [Theme.vizCyan, Theme.vizBlue],
+                badge: "\(loaded.count + state.magnitudeModels.count) active"
             ) {
-                HStack(spacing: 8) {
+                HStack(spacing: 6) {
+                    HStack(spacing: 5) {
+                        Image(systemName: "square.stack.3d.up.fill")
+                            .font(.system(size: 10))
+                            .foregroundStyle(state.optimizationEnabled ? Theme.vizAmber : Theme.textSecondary)
+                        Text("Optimized")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(state.optimizationEnabled ? Theme.vizAmber : Theme.textSecondary)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                        Toggle("", isOn: Binding(
+                            get: { state.optimizationEnabled },
+                            set: { enabled in Task { await state.setOptimizationEnabled(enabled) } }
+                        ))
+                        .toggleStyle(.switch)
+                        .controlSize(.mini)
+                        .labelsHidden()
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(Theme.surfaceSunken, in: Capsule())
+                    .overlay(Capsule().strokeBorder(state.optimizationEnabled ? Theme.vizAmber.opacity(0.6) : Theme.separator, lineWidth: 0.7))
+                    .help("When ON, loading any model uses AI Studio's tiered VRAM / RAM / NVMe optimization engine")
+
+                    Button {
+                        showImportSheet = true
+                    } label: {
+                        Label("Add Model", systemImage: "plus.circle.fill")
+                    }
+                    .buttonStyle(GoldButtonStyle())
+                    .fixedSize(horizontal: true, vertical: false)
+                    .help("Import a downloaded .gguf file or MLX model folder into AI Studio")
+
+                    Button {
+                        LocalModelManager.openModelsRoot()
+                    } label: {
+                        Image(systemName: "folder")
+                    }
+                    .buttonStyle(QuietButtonStyle())
+                    .help("Open ~/.lmstudio/models in Finder")
+
                     TextField("Filter models", text: $search)
-                        .textFieldStyle(.roundedBorder).frame(width: 190)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(minWidth: 96, idealWidth: 140, maxWidth: 175)
                     Toggle("On-demand", isOn: $showOnDemand).toggleStyle(.checkbox)
                         .font(.system(size: 11))
+                        .fixedSize(horizontal: true, vertical: false)
                     Button { Task { await state.refresh(full: true) } } label: {
                         Image(systemName: "arrow.clockwise")
                     }.buttonStyle(QuietButtonStyle())
@@ -116,18 +193,22 @@ struct LiveModelsView: View {
             MemoryAllocationBar(
                 freePct: state.status?.memory?.freePct ?? 0,
                 admissionMb: state.status?.memory?.admissionMb ?? 0,
-                loadedCount: loaded.count,
+                loadedCount: loaded.count + state.magnitudeModels.count,
                 totalCount: allModels.count
             )
         }
     }
 
     private var summary: some View {
-        HStack(spacing: 10) {
-            Metric(label: "Resident", value: "\(loaded.count)",
-                   detail: loaded.isEmpty ? "nothing loaded" : "in LM Studio runtime",
-                   tint: loaded.isEmpty ? Theme.textSecondary : Theme.success)
-            Metric(label: "Available", value: "\(allModels.filter { !$0.isLoaded }.count)",
+        let totalActive = loaded.count + state.magnitudeModels.count
+        let activeDetail = state.magnitudeModels.isEmpty
+            ? (loaded.isEmpty ? "nothing loaded" : "in standard runtime")
+            : "\(state.magnitudeModels.count) optimized · \(loaded.count) standard"
+        return HStack(spacing: 10) {
+            Metric(label: "Active", value: "\(totalActive)",
+                   detail: activeDetail,
+                   tint: !state.magnitudeModels.isEmpty ? Theme.vizAmber : (loaded.isEmpty ? Theme.textSecondary : Theme.success))
+            Metric(label: "Available", value: "\(allModels.filter { !$0.isLoaded && !state.isModelOptimized($0.id) }.count)",
                    detail: "\(allModels.count) total installed")
             Metric(label: "Leases", value: "\(state.leases.count)",
                    detail: state.leases.isEmpty ? "no active job" : "unload blocked while held",
@@ -155,14 +236,11 @@ struct LiveModelsView: View {
                 ForEach(loaded) { model in loadedRow(model) }
             }
         }
-        .task {
-            while !Task.isCancelled {
-                for model in loaded where activities[model.id] == nil {
-                    if let a = try? await state.api.activity(model: model.id) {
-                        activities[model.id] = a
-                    }
+        .task(id: loaded.map(\.id)) {
+            for model in loaded where activities[model.id] == nil {
+                if let a = try? await state.api.activity(model: model.id) {
+                    activities[model.id] = a
                 }
-                try? await Task.sleep(nanoseconds: 5_000_000_000)
             }
         }
     }
@@ -238,6 +316,18 @@ struct LiveModelsView: View {
                             .buttonStyle(QuietButtonStyle())
                             .help("Unload now, interrupting the active generation")
                     }
+                    Button("Connect API") {
+                        Task {
+                            if !state.gatewayOn {
+                                _ = await ServiceManager.shared.startGateway()
+                                await state.refresh()
+                            }
+                            state.workspace = .apiServer
+                            state.toast = "Gateway ready on :17817 for Claude Code & ZCode (\(model.id))"
+                        }
+                    }
+                    .buttonStyle(GoldButtonStyle())
+                    .help("Start Managed Gateway and open Claude Code / ZCode connection setup")
                     Button("Chat") { state.openInChat(model.id) }
                         .buttonStyle(QuietButtonStyle())
 Button("Details") { detailModel = model }
@@ -313,10 +403,33 @@ Button("Details") { detailModel = model }
                                 Button("Cancel") { Task { await state.cancel(busy) } }
                                     .buttonStyle(.borderless).font(.system(size: 10.5))
                             } else {
-                                Button("Load") { Task { await state.quickLoad(model.id) } }
+                                if !loaded.isEmpty {
+                                    Button("Switch") {
+                                        Task {
+                                            do {
+                                                _ = try await state.api.switchModel(id: model.id)
+                                                state.toast = "Queued model switch to \(model.id)"
+                                                await state.refresh(full: true)
+                                            } catch {
+                                                state.lastError = "Switch blocked or failed: \(error.localizedDescription)"
+                                            }
+                                        }
+                                    }
                                     .buttonStyle(.borderless)
-                                    .font(.system(size: 11, weight: .semibold))
-                                    .disabled(state.busyLabels.contains("load:\(model.id)"))
+                                    .font(.system(size: 10.5, weight: .medium))
+                                    .foregroundStyle(Theme.accent)
+                                    .help("Safely unload other resident models and load \(model.id)")
+                                }
+                                Button(state.optimizationEnabled ? "Load Optimized" : "Load") {
+                                    Task { await state.quickLoad(model.id) }
+                                }
+                                .buttonStyle(.borderless)
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(state.optimizationEnabled ? Theme.vizAmber : Theme.accent)
+                                .disabled(state.busyLabels.contains("load:\(model.id)") || state.busyLabels.contains("magnitude:\(model.id)"))
+                                .help(state.optimizationEnabled
+                                      ? "Load \(model.id) with tiered VRAM / RAM / NVMe optimization"
+                                      : "Load \(model.id) in standard runtime")
                                 Button("Details") { detailModel = model }
                                     .buttonStyle(.borderless).font(.system(size: 10.5))
                                     .foregroundStyle(Theme.textSecondary)
@@ -356,6 +469,89 @@ Button("Details") { detailModel = model }
                         }
                         .padding(.vertical, 5)
                         if model.id != onDemand.last?.id { Divider() }
+                    }
+                }
+            }
+        }
+    }
+
+    private var magnitudeSection: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            sectionTitle(
+                "Optimized Models",
+                count: state.magnitudeModels.count,
+                note: state.magnitudeOn
+                    ? (state.magnitudeAvailableModels.isEmpty
+                        ? "tiered VRAM / RAM / NVMe engine active"
+                        : "\(state.magnitudeModels.count) loaded · \(state.magnitudeAvailableModels.count) on disk")
+                    : "turn Optimized ON to enable tiered offloading"
+            )
+            SectionCard {
+                if state.magnitudeModels.isEmpty {
+                    HStack(alignment: .center, spacing: 12) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .fill(Theme.vizAmber.opacity(0.16))
+                                .frame(width: 34, height: 34)
+                            Image(systemName: "square.stack.3d.up.fill")
+                                .font(.system(size: 14))
+                                .foregroundStyle(Theme.vizAmber)
+                        }
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(spacing: 6) {
+                                Text(state.optimizationEnabled ? "Model Optimization Ready" : "Model Optimization Off")
+                                    .font(.system(size: 12.5, weight: .semibold))
+                                StatusPill(
+                                    text: state.magnitudeOn ? "ENGINE ONLINE" : "STANDBY",
+                                    color: state.magnitudeOn ? Theme.success : Theme.textSecondary
+                                )
+                            }
+                            Text(state.magnitudeAvailableModels.isEmpty
+                                 ? "Toggle Optimized ON in the header to launch and operate models with tiered VRAM / RAM / NVMe sparse-MoE offloading."
+                                 : "0 loaded · \(state.magnitudeAvailableModels.count) available on disk. Toggle Optimized ON in the header or open Model Optimization to load one.")
+                                .font(.system(size: 10.5))
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        Spacer()
+                        Button("Model Optimization") {
+                            state.workspace = .magnitude
+                        }
+                        .buttonStyle(QuietButtonStyle())
+                    }
+                } else {
+                    VStack(spacing: 0) {
+                        ForEach(state.magnitudeModels, id: \.self) { modelID in
+                            HStack(spacing: 10) {
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                        .fill(Theme.vizAmber.opacity(0.16))
+                                        .frame(width: 32, height: 32)
+                                    Image(systemName: "square.stack.3d.up.fill")
+                                        .font(.system(size: 13))
+                                        .foregroundStyle(Theme.vizAmber)
+                                }
+                                VStack(alignment: .leading, spacing: 2) {
+                                    HStack(spacing: 6) {
+                                        Text(modelID)
+                                            .font(.system(size: 12.5, weight: .semibold))
+                                        StatusPill(text: "OPTIMIZED", color: Theme.vizAmber)
+                                    }
+                                    Text("Running with tiered VRAM / RAM / NVMe offloading · ready in AI Studio Chat")
+                                        .font(.system(size: 10))
+                                        .foregroundStyle(Theme.textSecondary)
+                                }
+                                Spacer()
+                                Button("Chat") { state.openInChat(modelID) }
+                                    .buttonStyle(GoldButtonStyle())
+                                Button("Unload") { Task { await state.unloadOptimizedModel(modelID) } }
+                                    .buttonStyle(QuietButtonStyle())
+                                    .disabled(state.busyLabels.contains("magnitude:unload") || state.busyLabels.contains("magnitude:unload:\(modelID)"))
+                                Button("Settings") { state.workspace = .magnitude }
+                                    .buttonStyle(QuietButtonStyle())
+                            }
+                            .padding(.vertical, 5)
+                            if modelID != state.magnitudeModels.last { Divider() }
+                        }
                     }
                 }
             }
@@ -436,11 +632,163 @@ private struct ModelActivitySheet: View {
         }
         .frame(minWidth: 520, minHeight: 420)
         .background(Theme.background)
-.task {
-            while !Task.isCancelled {
-                activityData = try? await api.activity(model: model.id)
-                try? await Task.sleep(nanoseconds: 5_000_000_000)
+        .task {
+            activityData = try? await api.activity(model: model.id)
+        }
+    }
+}
+
+private struct ImportLocalModelSheet: View {
+    @EnvironmentObject private var state: AppState
+    @Environment(\.dismiss) private var dismiss
+    let onImported: () -> Void
+
+    @State private var selectedURL: URL?
+    @State private var customName = ""
+    @State private var mode: LocalModelManager.ImportMode = .move
+    @State private var importing = false
+    @State private var errorMessage: String?
+    @State private var importedLocation: LocalModelManager.DiskLocation?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 10) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Theme.goldSoft).frame(width: 36, height: 36)
+                    Image(systemName: "square.and.arrow.down.fill")
+                        .font(.system(size: 15)).foregroundStyle(Theme.gold)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Add Downloaded Model").font(.system(size: 16, weight: .semibold))
+                    Text("Import a .gguf file or MLX / Safetensors folder into ~/.lmstudio/models/local-imports")
+                        .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                }
+                Spacer()
             }
+
+            Divider()
+
+            SectionCard(title: "1. Select downloaded model") {
+                HStack(spacing: 8) {
+                    Button("Choose .gguf File or Model Folder…") {
+                        pickSource()
+                    }
+                    .buttonStyle(GoldButtonStyle())
+                    if let url = selectedURL {
+                        Text(url.lastPathComponent)
+                            .font(.system(size: 11, weight: .medium))
+                            .lineLimit(1)
+                    } else {
+                        Text("No file or folder selected")
+                            .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                    }
+                }
+                if let url = selectedURL {
+                    Text(url.path)
+                        .font(.system(size: 9.5, design: .monospaced))
+                        .foregroundStyle(Theme.textSecondary)
+                        .textSelection(.enabled)
+                }
+            }
+
+            SectionCard(title: "2. Model name & import method") {
+                HStack {
+                    Text("Folder name").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                        .frame(width: 110, alignment: .leading)
+                    TextField("e.g. qwen3-8b-q4", text: $customName)
+                        .textFieldStyle(.roundedBorder)
+                }
+                HStack {
+                    Text("Import method").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                        .frame(width: 110, alignment: .leading)
+                    Picker("", selection: $mode) {
+                        ForEach(LocalModelManager.ImportMode.allCases) { m in
+                            Text(m.rawValue).tag(m)
+                        }
+                    }
+                    .labelsHidden()
+                }
+                Text("Destination: \(LocalModelManager.localImportsRoot.path)/\(customName.isEmpty ? "<name>" : customName)")
+                    .font(.system(size: 9.5, design: .monospaced))
+                    .foregroundStyle(Theme.textSecondary)
+                    .textSelection(.enabled)
+            }
+
+            if let errorMessage {
+                ErrorBanner(message: errorMessage)
+            }
+
+            if let loc = importedLocation {
+                SectionCard {
+                    HStack(spacing: 10) {
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.success)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Model imported (\(loc.format) · \(loc.formattedSize))")
+                                .font(.system(size: 11.5, weight: .semibold))
+                            Text(loc.displayPath)
+                                .font(.system(size: 9.5, design: .monospaced))
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        Spacer()
+                        Button("Show in Finder") { LocalModelManager.revealInFinder(loc) }
+                            .buttonStyle(QuietButtonStyle())
+                    }
+                }
+            }
+
+            Spacer()
+            Divider()
+            HStack {
+                Button("Open Models Folder") { LocalModelManager.openModelsRoot() }
+                    .buttonStyle(QuietButtonStyle())
+                Spacer()
+                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(importing ? "Importing…" : "Add to AI Studio") {
+                    runImport()
+                }
+                .buttonStyle(GoldButtonStyle())
+                .disabled(selectedURL == nil || importing)
+            }
+        }
+        .padding(18)
+        .frame(minWidth: 560, minHeight: 430)
+        .background(Theme.background)
+    }
+
+    private func pickSource() {
+        let panel = NSOpenPanel()
+        panel.title = "Select a downloaded .gguf file or MLX model folder"
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.canCreateDirectories = false
+        if panel.runModal() == .OK, let url = panel.url {
+            selectedURL = url
+            customName = url.deletingPathExtension().lastPathComponent
+            errorMessage = nil
+            importedLocation = nil
+        }
+    }
+
+    private func runImport() {
+        guard let url = selectedURL else { return }
+        importing = true
+        errorMessage = nil
+        let name = customName
+        let chosenMode = mode
+        Task {
+            do {
+                let loc = try await Task.detached(priority: .userInitiated) {
+                    try LocalModelManager.importModel(from: url, customName: name, mode: chosenMode)
+                }.value
+                importedLocation = loc
+                state.toast = "Imported \(loc.folderURL.lastPathComponent) (\(loc.formattedSize))"
+                onImported()
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+            importing = false
         }
     }
 }

@@ -27,7 +27,7 @@ cp "$IMPL" "$WORK/impl.py" || fail "copy impl"
   printf '\nprint("TESTS_PASS")\n'
 } > "$WORK/run_tests.py" || fail "write runner"
 
-PROFILE="(version 1)(allow default)(deny network*)(deny file-write*)(allow file-write* (subpath \"$WORK\"))(deny file-read* (subpath \"/Users/abhijeetmiskin\"))"
+PROFILE="(version 1)(allow default)(deny network*)(deny file-write*)(allow file-write* (subpath \"$WORK\"))(deny file-read* (subpath \"${HOME}\"))"
 
 OUT=$(cd "$WORK" && env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin HOME="$WORK" \
       "$SANDBOX" -p "$PROFILE" "$PY" -I run_tests.py 2>"$WORK/.err")

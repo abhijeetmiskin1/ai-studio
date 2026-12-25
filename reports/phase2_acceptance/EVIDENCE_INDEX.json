@@ -1,0 +1,43 @@
+{
+  "phase": "phase2_acceptance",
+  "generated_at": "2026-12-09T15:20:44Z",
+  "candidate_binary_sha256": "0b8d5bfb4152c40f30ca56690bb64ba668dc141c76f85b7ee8fbbc02a39376a5",
+  "file_count": 7,
+  "files": [
+    {
+      "file": "BASELINE_MANIFEST.json",
+      "size_bytes": 926,
+      "sha256": "ce9087c042459070031904d820ea50e54d7428e0e26a5f5d1ab1dd609415dc77"
+    },
+    {
+      "file": "BENCHMARK_GROUP1_INPROCESS.json",
+      "size_bytes": 882,
+      "sha256": "45992514d75af70abceb25ef32425fde1f8fa33aa2c604d71f712b5ba3ac37ce"
+    },
+    {
+      "file": "BENCHMARK_GROUP2_LOCALHOST_TCP.json",
+      "size_bytes": 1910,
+      "sha256": "ad12b0808aebe6db988aec186c04b117fb9950e25ae9932a7868206e62f41bc1"
+    },
+    {
+      "file": "LIVE_LMSTUDIO_DISCOVERY.json",
+      "size_bytes": 2155,
+      "sha256": "d8ce9c15e592f741199be7f02bb8ceba87027a6c14d5af4ef8b671f3b60782a9"
+    },
+    {
+      "file": "PYTHON_TEST_LOG.txt",
+      "size_bytes": 8001,
+      "sha256": "26b38adde06a6e5c59c1377c21cc758ca2993c3f96568f5ab1e68f7e44a5b440"
+    },
+    {
+      "file": "SECURITY_EVIDENCE.json",
+      "size_bytes": 3441,
+      "sha256": "dc8ffae4a2695c419ef3416425980b0aef263a82428bc23a22b28fbd97334a11"
+    },
+    {
+      "file": "SWIFT_UNIT_TESTS.txt",
+      "size_bytes": 1118,
+      "sha256": "f40105c9d0e08c1988440b735acd34c1ef0929d75410bf80062f8b9d01931225"
+    }
+  ]
+}

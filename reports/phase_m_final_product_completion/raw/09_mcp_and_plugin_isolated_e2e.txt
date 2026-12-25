@@ -1,0 +1,18 @@
+INSTALL studio-filesystem   : ok=True err=None
+INSTALL studio-sqlite       : ok=True err=None
+INSTALL studio-web-fetch    : ok=True err=None
+INSTALL studio-web-search   : ok=True err=None
+INSTALL studio-browser      : ok=True err=None
+INSTALL studio-github       : ok=True err=None
+INSTALL studio-terminal     : ok=True err=None
+INSTALL mcp-fetch-reference (expect blocked): ok=False code=UNHARDENED_OR_DEPRECATED_PLUGIN
+EXEC fs_list_dir              : ok=True code=None err=None
+EXEC fs_read_file             : ok=True code=None err=None
+EXEC sqlite_list_tables       : ok=False code=PATH_OUTSIDE_JAIL err=Path '/var/folders/d5/ntnmmx2d13qfwk5xk4f7bnd40000gn/T/aistudio_pm_mcp_6u0w7_cj/pm.db' resolves outs
+EXEC web_search_no_key        : ok=False code=MISSING_API_KEY err=BRAVE_API_KEY is not configured. Add it via Plugins & Integrations -> Connected Accounts (Keychain) 
+EXEC browser_navigate_unwired : ok=False code=INVALID_ARGUMENTS err=Missing required argument 'session_id'
+SYNC mcp-local-studio    : ok=True proto=2026-07-28 tools=36 err=None
+SYNC mcp-shuttrr         : ok=True proto=2025-06-18 tools=20 err=None
+SYNC mcp-colab           : ok=False proto=None tools=None err=MCP stdio error: )
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  Fil

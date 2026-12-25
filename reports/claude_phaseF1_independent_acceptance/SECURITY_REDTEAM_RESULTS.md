@@ -1,0 +1,5 @@
+# Phase F.1 Independent Security Red-Team Results
+
+## Security Boundary Distinction
+- **Application-Level Controls (`VERIFIED`):** Independently reproduced `tests/test_phase_d_security_redteam.py` (**10/10 PASS**, `141 ms`) and `tests/test_phase_e_mcp_architecture.py` (**49/49 PASS**, `1597 ms`). Covers 24 SSRF vectors + 302 metadata redirect + redirect loop cap (`RT-01`), prompt-injection tag/attribute breakout (`RT-02`), empty-scope out-of-scope blocking (`RT-03`), 16 malicious plugin manifests (`RT-04`), 19x5 permissions + 4-actor escalation block (`RT-05`), cross-plugin credential isolation + 6-pattern secret redaction (`RT-06`), filesystem jail (`RT-07`), terminal allowlist + SQLite read-only (`RT-08`), malformed output / crash / cancellation (`RT-09`), DB immutability (`RT-10`), and audit-failure honesty (`AUD-11`).
+- **macOS App Sandbox (`NOT ENABLED`):** `AI Studio 1.7.0-phaseE-mcp-verified.app` is **ad-hoc signed** with **zero macOS App Sandbox entitlements**. It is **not** OS-sandboxed; all security boundaries are application-level controls.

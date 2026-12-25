@@ -1,0 +1,45 @@
+=== DISK SIZES (CLEANUP PROPOSAL INVENTORY) ===
+ 93G	.
+ 51M	.git
+6.2M	registry
+1.2G	candidate
+1.1G	candidate/environments
+ 36K	candidate/registry
+1.5G	environments
+ 25M	outputs
+345M	reports
+ 41M	native/AIStudio/build
+1.0G	docs
+=== REPORTS SIZES ===
+ 95M	reports/phase_k_independent_complete_product_review
+ 82M	reports/phase_g2_live_host_acceptance
+ 82M	reports/ai_studio_complete_product_acceptance
+ 36M	reports/mcp_phase3_claude_qa
+ 22M	reports/phase_d_acceptance
+ 14M	reports/screenshots
+ 11M	reports/native11
+1.4M	reports/native12
+112K	reports/phase_l_release_blocker_remediation
+ 92K	reports/claude_phase_g_mcp_usefulness_audit
+ 88K	reports/mcp_phase3_acceptance
+ 76K	reports/phase_g1_mcp_gateway_remediation
+ 76K	reports/claude_phaseF1_independent_acceptance
+ 72K	reports/phase_f_host_acceptance
+ 72K	reports/claude_phaseE_independent_acceptance
+ 72K	reports/claude_mcp_independent_qa
+ 68K	reports/phase_e_mcp_architecture
+ 64K	reports/phase_g3_security_remediation
+ 60K	reports/phase_e1_intent_routing
+ 48K	reports/phase_f2_subprocess_hardening
+ 48K	reports/evals
+ 40K	reports/phase2_acceptance
+ 40K	reports/mcp_phase4_final_acceptance
+ 24K	reports/model-downloads
+ 24K	reports/mlflow_bundles
+=== LOGICAL DB SNAPSHOTS (READ-ONLY IMMUTABLE) ===
+registry/studio.db user_version= 16 quick_check= ok tables= 40 nonempty= {'api_clients': 8, 'chunks': 6, 'chunks_fts': 6, 'chunks_fts_config': 1, 'chunks_fts_content': 6, 'chunks_fts_data': 4, 'chunks_fts_docsize': 6, 'chunks_fts_idx': 2, 'comfy_engines': 1, 'comfy_templates': 4, 'documents': 1, 'events': 1242, 'experiments': 1, 'gw_output': 51, 'jobs': 336, 'mcp_servers': 3, 'model_leases': 96, 'model_usage': 12, 'request_logs': 834, 'training_artifacts': 13, 'training_metrics': 29, 'training_runs': 3, 'usage_events': 193}
+candidate/registry/studio.db user_version= 0 quick_check= ok tables= 0 nonempty= {}
+=== PERFORMANCE BENCHMARKS (ISOLATED TEMP DB) ===
+Traceback (most recent call last):
+  File "<string>", line 22, in <module>
+TypeError: classify_intent_and_route() missing 1 required positional argument: 'available_tools'

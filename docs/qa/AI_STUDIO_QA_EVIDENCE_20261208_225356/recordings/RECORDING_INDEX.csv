@@ -1,0 +1,14 @@
+Recording ID,Tour,File,Status,Notes
+REC-001,Complete tour,recordings/REC-001-overview-tour.mov,Complete,180.9s h264 2360x1526; verify ok (ss=1.0 markers=3; ss=179.7 markers=3); clicks Jobs/API Server/Chat/Developer/Image Studio/Video Studio/Library + dwells; started on Help frame (sidebar at scrolled position).
+REC-002,Model registry tour,recordings/REC-002-model-registry.mov,Complete,52.4s h264; verify ok; Model Library + Downloads dwell tour.
+REC-003,Eval Lab execution,Blocked,Blocked,"No genuine Eval execution attempted: inspect-ai/promptfoo absent (detect-only, BUG-0001); running a mock-labeled suite would fabricate evidence. UI capture exists (UI-015)."
+REC-004,Observability remote-off proof,Blocked,Blocked,"No remote export exists to record: STUDIO_OTLP_ENABLED default false, zero-egress verified by code+test (30/30). Recording the empty Local-Only screen is in stills (UI-014); enabling remote telemetry to stage a success is prohibited."
+REC-005,MCP discovery/protocol,recordings/REC-005-mcp-discovery.mov,Complete,26.5s h264; verify ok; Integrations & MCP screen dwell (1 MCP).
+REC-006,Kaggle GPU job (historical),Blocked,Blocked,No new GPU submission authorized; historical CUDA proof is artifact-based (result.json/logs in repo). No tour fabricated.
+REC-007,Unsloth guardrails,Blocked,Blocked,"Guardrails are in the static UI validator + Python engine (UI-018, test 6a-6f pass); a live Apple-Silicon refusal click-through was not staged to avoid implying CUDA-on-Mac behavior. Covered by stills+tests."
+REC-008,Security & settings,recordings/REC-008-security-settings.mov,Complete,52.1s h264; verify ok; Security & Settings dwell tour.
+REC-009,MLflow export (idempotent),Blocked,Blocked,mlflow SDK absent; portable-bundle fallback verified by test 5b + 5 synthetic bundles on disk (BUG-0011). No live export recorded; installing mlflow prohibited in read-only mode.
+REC-010,Creative studios tour,recordings/REC-010-creative-studios.mov,Complete,129.6s h264; verify ok; 3D/Voice/Transcription/Music/Audio Editor dwell tour.
+REC-011,Knowledge & calculator,recordings/REC-011-knowledge-calculator.mov,Complete,52.4s h264; verify ok; Knowledge + Calculator tour.
+REC-012,Training/Dataset Lab,Blocked,Blocked,Dataset Lab still captured empty (UI-019); no import performed (would mutate registered state); MLX training not started (no checkpoint present). Honest Blocked.
+REC-013,Accessibility/responsive,recordings/REC-013-accessibility-responsive.mov,Complete (partial scope),38.3s h264; verify ok; Cmd+K sent on Calculator but sampled frame shows no visible palette change — recorded honestly as-is; window-resize/sidebar-collapse NOT performed (AX drag untested).

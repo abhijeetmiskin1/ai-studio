@@ -1,0 +1,12 @@
+server_id,tool,mode,ok,code,status,detail
+studio-filesystem,fs_read_file,real_local,True,,VERIFIED,chars=259
+studio-sqlite,sqlite_query_readonly,real_local,True,,VERIFIED,rows=1
+studio-terminal,terminal_run_readonly,real_local,True,,VERIFIED,Python 3.9.6
+studio-browser,browser_status,real_local,True,browser_runtime_unavailable,VERIFIED,backend_ready=False
+studio-browser,browser_navigate,live_browser,False,BROWSER_RUNTIME_BLOCKED,BLOCKED,node/npx/playwright absent in sandbox
+studio-web-fetch,fetch_url,live_network,False,DNS_RESOLUTION_FAILED,BLOCKED,DNS resolution failed for 'example.com': [Errno 8] nodename nor servname provide
+studio-web-search,web_search,live_network,False,MISSING_API_KEY,BLOCKED,BRAVE_API_KEY unset + no outbound network
+studio-github,github_repo_info,live_network,False,NETWORK_BLOCKED,BLOCKED,Outbound HTTPS blocked in sandbox
+mcp-local-studio,tools/list+ping,stdio_protocol,True,OK,PARTIAL,36 tools/4 resources/3 prompts discovered; live daemon HTTP blocked
+mcp-shuttrr,tools/list+ping,stdio_protocol,True,OK,BLOCKED,20 tools discovered; Shuttrr :8484 blocked in sandbox
+mcp-colab,initialize,stdio_protocol,False,SANDBOX_SOCKET_BLOCKED,BLOCKED,colab-mcp exited rc=1 in sandbox without live WS/OAuth

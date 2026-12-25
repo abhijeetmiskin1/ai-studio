@@ -1,0 +1,297 @@
+=== IDX 2 2026-12-08 23:10:02 IST ===
+SIDEBAR_COUNT=34
+CLICK_OK idx=2
+SELECTED=2 6 
+DETAIL_TEXT=AI Studio
+DETAIL_TEXT=Private, loopback-isolated local inference, creative studios, training & hybrid compute fabric.
+DETAIL_TEXT=Engine Online · Loopback Verified
+DETAIL_TEXT=MEMORY HEADROOM
+DETAIL_TEXT=72%
+DETAIL_TEXT=Admission 14622 MB
+DETAIL_TEXT_TOTAL=33
+FRONTMOST=AIStudio
+CAPTURED nav-02.png
+=== IDX 3 2026-12-08 23:10:28 IST ===
+SIDEBAR_COUNT=34
+CLICK_OK idx=3
+SELECTED=3 6 
+DETAIL_TEXT=Live Models
+DETAIL_TEXT=Resident state from the LM Studio runtime · lease-aware load & unload
+DETAIL_TEXT=0/19 resident · 14,622 MB admission
+DETAIL_TEXT=Available Headroom (72%)
+DETAIL_TEXT=19, 19 total installed
+DETAIL_TEXT=0, no active job
+DETAIL_TEXT_TOTAL=55
+FRONTMOST=AIStudio
+CAPTURED nav-03.png
+=== IDX 4 2026-12-08 23:10:58 IST ===
+=== SWEEP_V2_RESTART 2026-12-08 23:13:00 IST (v1 idx4 traversal hung >120s, killed; watchdog 45s) ===
+=== IDX 4 2026-12-08 23:13:00 IST ===
+NAV_TIMEOUT idx=4 after 45s (partial out: )
+NAV_TIMEOUT_NO_CAPTURE idx=4
+=== IDX 5 2026-12-08 23:13:47 IST ===
+NAV_TIMEOUT idx=5 after 45s (partial out: )
+NAV_TIMEOUT_NO_CAPTURE idx=5
+=== IDX 6 2026-12-08 23:14:35 IST ===
+=== SWEEP_V3_CLICKONLY 2026-12-08 23:15:06 IST (v2: idx4+5 NAV_TIMEOUT 45s on 2nd traversal; click-only used) ===
+=== IDX 4 2026-12-08 23:15:06 IST ===
+=== SWEEP_V4B_COORD 2026-12-08 23:17:01 IST ===
+=== CLICK 23:17:01 coord- x=180 y=256 A-243 ===
+FRONTMOST=AIStudio tag=coord-
+CAPTURED coord-.png
+=== CLICK 23:17:05 coord- x=180 y=283 A-270 ===
+FRONTMOST=AIStudio tag=coord-
+CAPTURED coord-.png
+=== CLICK 23:17:09 coord- x=180 y=311 A-298 ===
+FRONTMOST=AIStudio tag=coord-
+CAPTURED coord-.png
+=== CLICK 23:17:13 coord- x=180 y=338 A-325 ===
+FRONTMOST=AIStudio tag=coord-
+CAPTURED coord-.png
+=== CLICK 23:17:17 coord- x=180 y=365 A-352 ===
+SWEEP_V4B_ABORTED zsh word-splitting: set -- $pair failed (zsh SH_WORD_SPLIT off), tags collapsed to coord- and overwrote single file. Fixed with (s: :) split. 2026-12-08 23:17:27 IST
+=== SWEEP_V4B_COORD 2026-12-08 23:17:44 IST ===
+=== CLICK 23:17:44 coord-A-243 x=180 y=256 ===
+FRONTMOST=AIStudio tag=coord-A-243
+CAPTURED coord-A-243.png
+=== CLICK 23:17:48 coord-A-270 x=180 y=283 ===
+FRONTMOST=AIStudio tag=coord-A-270
+CAPTURED coord-A-270.png
+=== CLICK 23:17:52 coord-A-298 x=180 y=311 ===
+FRONTMOST=AIStudio tag=coord-A-298
+CAPTURED coord-A-298.png
+=== CLICK 23:17:56 coord-A-325 x=180 y=338 ===
+FRONTMOST=AIStudio tag=coord-A-325
+CAPTURED coord-A-325.png
+=== CLICK 23:18:00 coord-A-352 x=180 y=365 ===
+FRONTMOST=AIStudio tag=coord-A-352
+CAPTURED coord-A-352.png
+=== CLICK 23:18:05 coord-A-379 x=180 y=392 ===
+FRONTMOST=AIStudio tag=coord-A-379
+CAPTURED coord-A-379.png
+=== CLICK 23:18:09 coord-A-406 x=180 y=419 ===
+FRONTMOST=AIStudio tag=coord-A-406
+CAPTURED coord-A-406.png
+=== CLICK 23:18:13 coord-A-433 x=180 y=446 ===
+FRONTMOST=AIStudio tag=coord-A-433
+CAPTURED coord-A-433.png
+=== CLICK 23:18:17 coord-A-460 x=180 y=473 ===
+FRONTMOST=AIStudio tag=coord-A-460
+CAPTURED coord-A-460.png
+=== CLICK 23:18:21 coord-A-487 x=180 y=500 ===
+FRONTMOST=AIStudio tag=coord-A-487
+CAPTURED coord-A-487.png
+=== CLICK 23:18:25 coord-A-514 x=180 y=527 ===
+FRONTMOST=AIStudio tag=coord-A-514
+CAPTURED coord-A-514.png
+=== CLICK 23:18:30 coord-A-538 x=180 y=551 ===
+FRONTMOST=AIStudio tag=coord-A-538
+CAPTURED coord-A-538.png
+=== CLICK 23:18:34 coord-A-566 x=180 y=579 ===
+FRONTMOST=AIStudio tag=coord-A-566
+CAPTURED coord-A-566.png
+=== CLICK 23:18:38 coord-A-593 x=180 y=606 ===
+FRONTMOST=AIStudio tag=coord-A-593
+CAPTURED coord-A-593.png
+=== CLICK 23:18:42 coord-A-620 x=180 y=633 ===
+FRONTMOST=AIStudio tag=coord-A-620
+CAPTURED coord-A-620.png
+=== CLICK 23:18:46 coord-A-647 x=180 y=660 ===
+FRONTMOST=AIStudio tag=coord-A-647
+CAPTURED coord-A-647.png
+=== CLICK 23:18:51 coord-A-675 x=180 y=688 ===
+FRONTMOST=AIStudio tag=coord-A-675
+CAPTURED coord-A-675.png
+=== CLICK 23:18:55 coord-A-703 x=180 y=716 ===
+FRONTMOST=AIStudio tag=coord-A-703
+CAPTURED coord-A-703.png
+=== CLICK 23:18:59 coord-A-730 x=180 y=743 ===
+FRONTMOST=AIStudio tag=coord-A-730
+CAPTURED coord-A-730.png
+=== CLICK 23:19:03 coord-A-757 x=180 y=770 ===
+FRONTMOST=AIStudio tag=coord-A-757
+CAPTURED coord-A-757.png
+=== CLICK 23:19:07 coord-A-784 x=180 y=797 ===
+FRONTMOST=AIStudio tag=coord-A-784
+CAPTURED coord-A-784.png
+=== CLICK 23:19:11 coord-A-811 x=180 y=824 ===
+FRONTMOST=AIStudio tag=coord-A-811
+CAPTURED coord-A-811.png
+=== CLICK 23:19:16 coord-A-839 x=180 y=852 ===
+FRONTMOST=AIStudio tag=coord-A-839
+CAPTURED coord-A-839.png
+FRONTMOST=AIStudio tag=coord-scrollB-state
+CAPTURED coord-scrollB-state.png
+=== CLICK 23:19:23 coord-B-y220 x=180 y=220 ===
+FRONTMOST=AIStudio tag=coord-B-y220
+CAPTURED coord-B-y220.png
+=== CLICK 23:19:27 coord-B-y280 x=180 y=280 ===
+FRONTMOST=AIStudio tag=coord-B-y280
+CAPTURED coord-B-y280.png
+=== CLICK 23:19:31 coord-B-y340 x=180 y=340 ===
+FRONTMOST=AIStudio tag=coord-B-y340
+CAPTURED coord-B-y340.png
+=== CLICK 23:19:35 coord-B-y400 x=180 y=400 ===
+FRONTMOST=AIStudio tag=coord-B-y400
+CAPTURED coord-B-y400.png
+=== CLICK 23:19:39 coord-B-y460 x=180 y=460 ===
+FRONTMOST=AIStudio tag=coord-B-y460
+CAPTURED coord-B-y460.png
+=== CLICK 23:19:43 coord-B-y520 x=180 y=520 ===
+FRONTMOST=AIStudio tag=coord-B-y520
+CAPTURED coord-B-y520.png
+=== CLICK 23:19:47 coord-B-y580 x=180 y=580 ===
+FRONTMOST=AIStudio tag=coord-B-y580
+CAPTURED coord-B-y580.png
+=== CLICK 23:19:52 coord-B-y640 x=180 y=640 ===
+FRONTMOST=AIStudio tag=coord-B-y640
+CAPTURED coord-B-y640.png
+=== CLICK 23:19:56 coord-B-y700 x=180 y=700 ===
+FRONTMOST=AIStudio tag=coord-B-y700
+CAPTURED coord-B-y700.png
+=== CLICK 23:20:00 coord-B-y760 x=180 y=760 ===
+FRONTMOST=AIStudio tag=coord-B-y760
+CAPTURED coord-B-y760.png
+=== CLICK 23:20:04 coord-B-y820 x=180 y=820 ===
+FRONTMOST=AIStudio tag=coord-B-y820
+CAPTURED coord-B-y820.png
+FRONTMOST=AIStudio tag=coord-scrollC-state
+CAPTURED coord-scrollC-state.png
+=== CLICK 23:20:11 coord-C-y220 x=180 y=220 ===
+FRONTMOST=AIStudio tag=coord-C-y220
+CAPTURED coord-C-y220.png
+=== CLICK 23:20:15 coord-C-y280 x=180 y=280 ===
+FRONTMOST=AIStudio tag=coord-C-y280
+CAPTURED coord-C-y280.png
+=== CLICK 23:20:19 coord-C-y340 x=180 y=340 ===
+FRONTMOST=AIStudio tag=coord-C-y340
+CAPTURED coord-C-y340.png
+=== CLICK 23:20:23 coord-C-y400 x=180 y=400 ===
+FRONTMOST=AIStudio tag=coord-C-y400
+CAPTURED coord-C-y400.png
+=== CLICK 23:20:28 coord-C-y460 x=180 y=460 ===
+FRONTMOST=AIStudio tag=coord-C-y460
+CAPTURED coord-C-y460.png
+=== CLICK 23:20:32 coord-C-y520 x=180 y=520 ===
+FRONTMOST=AIStudio tag=coord-C-y520
+CAPTURED coord-C-y520.png
+=== CLICK 23:20:36 coord-C-y580 x=180 y=580 ===
+FRONTMOST=AIStudio tag=coord-C-y580
+CAPTURED coord-C-y580.png
+=== CLICK 23:20:40 coord-C-y640 x=180 y=640 ===
+FRONTMOST=AIStudio tag=coord-C-y640
+CAPTURED coord-C-y640.png
+=== CLICK 23:20:44 coord-C-y700 x=180 y=700 ===
+FRONTMOST=AIStudio tag=coord-C-y700
+CAPTURED coord-C-y700.png
+=== CLICK 23:20:48 coord-C-y760 x=180 y=760 ===
+FRONTMOST=AIStudio tag=coord-C-y760
+CAPTURED coord-C-y760.png
+=== CLICK 23:20:52 coord-C-y820 x=180 y=820 ===
+FRONTMOST=AIStudio tag=coord-C-y820
+CAPTURED coord-C-y820.png
+ALL_DONE_V4
+
+=== SCREEN_LOCKED 2026-12-08 23:30:43 IST macOS lock screen (Touch ID/password) - UI capture BLOCKED; keyboard probe failed, screencapture rect errors, AX window count 0. Requires owner unlock. ===
+02:31:27 === SWEEP_V5_DRIVER start ===
+02:38:32 CAPTURED v5-chat.png via "ChatGPT" y=770 isAIStudio=False heading:  || 19 models | Model Library | Installed local GGUF, MLX & creative weights with registry metadata and load controls
+02:39:21 === SWEEP_V5_DRIVER start ===
+02:49:31 FAIL chat label "Chat" not found after search; last labels=['Al Studic', 'Al Studio', '.ocal inference', '•', 'NTROL CENTER', 'Overview', 'Live Models', 'Usage', 'Observability Lab', 'Evaluation Lab', 'Compute', 'Training', 'Experiments & Comfy', 'Dataset Lab', 'Workflows', 'Performance', 'Jobs', 'API Server', 'WORKSPACE', 'Chat', 'Developer', 'mage Studio', 'Video Studio', '3D Studio', 'Library', 'Voice Studio', 'adroom 72%', 'elp', 'lah', 'Mc', 'Insta', 'All', 'MODEL', 'yrUIVU LIN MU.', 'strangecreator', 'qwen3.8-27b-mlx', 'Imstudio-community', 'qwen3.8-9b-disti', 'empero-ai', 'qwen3.8-9b-disti', 'mradermacher', 'ternary-bonsai-2.', 'prism-ml', 'ternary-bonsai-2.', 'prism-ml', 'text-embedding-.', 'nomic-ai', '0 loaded', 'Processes', '• Online', '4 O load']
+02:50:40 === SWEEP_V5_DRIVER start ===
+02:53:26 FAIL chat could not get clean AI Studio frame after click
+02:56:18 FAIL image-studio could not get clean AI Studio frame after click
+02:59:11 FAIL 3d-studio could not get clean AI Studio frame after click
+11:53:37 === SWEEP_V5_DRIVER start ===
+11:54:19 CAPTURED v5-chat.png via "Chat" y=553 heading: onversations 10 | Acceptance 1.1.2 - knowl | Acceptance 1.1.2... || 2 msg • qwen3.8-9b-distill | Loads on demand | qwen3.8-9b-distillv
+11:55:01 CAPTURED v5-image-studio.png via "mage Studio" y=609 heading: Create | Image Studio | On-device diffusion • Z-Image Turbo Q4 for creation & FLUX.2 k || VI UVVIV MILLUOIVIE | IVIIE | ON-DEVICE MFLUX DIFFUSION PIPELINE
+11:55:42 CAPTURED v5-3d-studio.png via "3D Studio" y=663 heading: 2 models | ЗD Studio | Installed 3D assets and their runtime requirements || hunyuan3d-2mini-turbo | tencent/Hunyuan3D-2mini | fp16 • 3.82 GB
+11:56:23 CAPTURED v5-voice-studio.png via "Voice Studio" y=718 heading: Qwen3-TTS | Voice Studio | On-device neural speech • Qwen3-TTS CustomVoice (expressiv || Text | Hello. Your private local Al studio is ready.
+12:06:39 FAIL transcription label "Transcription" not found after search; last labels=['Al Studio', '.ocal inference', 'NTROL CENTER', 'Overview', 'Live Models', 'Usage', 'Observability Lab', 'Evaluation Lab', 'Compute', 'Training', 'Experiments & Comfy', 'Dataset Lab', 'Workflows', 'Performance', 'Jobs', 'API Server', 'WORKSPACE', 'Chat', 'Developer', 'mage Studio', 'Video Studio', '3D Studio', 'Library', 'Voice Studio', 'adroom 79%', 'elp']
+12:08:10 WALK === WALK start ===
+12:08:19 WALK click Voice Studio via "Voice Studio" y=718
+12:08:38 WALK after Voice click heading: Qwen3-TTS | Voice Studio | On-device neural speech • Qwen3-TTS CustomVoice (expressiv || LVVUIIN | Text | Hello. Your private local Al studio is ready.
+12:08:56 WALK STEP transcription attempt 1 heading: Qwen3-TTS | Voice Studio | On-device neural speech • Qwen3-TTS CustomVoice (expressiv || AuAлA A
+12:08:56 WALK MISS transcription (see STEP headings above)
+12:09:13 WALK STEP music-studio attempt 1 heading: Qwen3-TTS | Voice Studio | On-device neural speech • Qwen3-TTS CustomVoice (expressiv || Text | Hello. Your private local Al studio is ready.
+12:09:13 WALK MISS music-studio (see STEP headings above)
+12:09:31 WALK STEP audio-editor attempt 1 heading: Qwen3-TTS | Voice Studio | On-device neural speech • Qwen3-TTS CustomVoice (expressiv || ULIVCOLE | Text | Hello. Your private local Al studio is ready.
+12:09:31 WALK CAPTURED v5-audio-editor.png heading matches "audio"
+12:09:49 WALK STEP knowledge attempt 1 heading: Qwen3-TTS | Voice Studio | On-device neural speech • Qwen3-TTS CustomVoice (expressiv || ULIVIAS | Text | Hello. Your private local Al studio is ready.
+12:09:49 WALK MISS knowledge (see STEP headings above)
+12:10:07 WALK STEP calculator attempt 1 heading: Qwen3-TTS | Voice Studio | On-device neural speech • Qwen3-TTS CustomVoice (expressiv || Text | Hello. Your private local Al studio is ready.
+12:10:07 WALK MISS calculator (see STEP headings above)
+12:10:24 WALK STEP model-library attempt 1 heading unchanged (Qwen3-TTS | Voice Studio | On-device neural speech • Qwen3-TTS CustomVoice (expressiv || Text | Hell), pressing Down again
+12:10:42 WALK STEP model-library attempt 2 heading unchanged (Qwen3-TTS | Voice Studio | On-device neural speech • Qwen3-TTS CustomVoice (expressiv || Text | Hell), pressing Down again
+12:11:00 WALK STEP model-library attempt 3 heading: Qwen3-TTS | Voice Studio | On-device neural speech • Qwen3-TTS CustomVoice (expressiv || Text | Hello. Your private local Al studio is ready.
+12:11:00 WALK MISS model-library (see STEP headings above)
+12:11:18 WALK STEP downloads attempt 1 heading: Kokoro 82M | Voice Studio | On-device neural speech • Qwen3-TTS CustomVoice (expressiv || Text | Hello. Your private local Al studio is ready.
+12:11:18 WALK MISS downloads (see STEP headings above)
+12:11:36 WALK STEP runtimes attempt 1 heading: Whisper V3 Turbo | Transcription Studio | Local Whisper Large V3 Turbo ASR • private on-device speech- || RUIl | uvvivy swwn | Audio | Select a studio audio fil
+12:11:36 WALK MISS runtimes (see STEP headings above)
+12:11:53 WALK STEP integrations attempt 1 heading: STANDBY | Music Studio | ACE-Step 1.5 Turbo MLX • local instrumental generation on loop || Engine | STOPPED | Starting loads several GB. The runtime stays stopp
+12:11:53 WALK MISS integrations (see STEP headings above)
+12:12:11 WALK STEP security attempt 1 heading unchanged (STANDBY | Music Studio | ACE-Step 1.5 Turbo MLX • local instrumental generation on loop || Engine | ), pressing Down again
+12:12:29 WALK STEP security attempt 2 heading: STANDBY | Music Studio | ACE-Step 1.5 Turbo MLX • local instrumental generation on loop || Engine | STOPPED | Starting loads several GB. The runtime stays stopp
+12:12:29 WALK MISS security (see STEP headings above)
+12:12:47 WALK STEP settings attempt 1 heading unchanged (STANDBY | Music Studio | ACE-Step 1.5 Turbo MLX • local instrumental generation on loop || Engine | ), pressing Down again
+12:13:05 WALK STEP settings attempt 2 heading unchanged (STANDBY | Music Studio | ACE-Step 1.5 Turbo MLX • local instrumental generation on loop || Engine | ), pressing Down again
+12:13:22 WALK STEP settings attempt 3 heading: STANDBY | Music Studio | ACE-Step 1.5 Turbo MLX • local instrumental generation on loop || Engine | STOPPED | Starting loads several GB. The runtime stays stopp
+12:13:22 WALK MISS settings (see STEP headings above)
+12:13:31 WALK click Help via "elp" y=771
+12:13:49 WALK HELP heading: STANDBY | Music Studio | ACE-Step 1.5 Turbo MLX • local instrumental generation on loop || Engine | STOPPED | Starting loads several GB. The runtime stays stopp
+12:13:49 WALK MISS help heading did not match
+12:13:49 WALK === WALK DONE ===
+12:29:18 R2 === R2 start ===
+12:29:26 R2 click Transcription via "Transcription" y=585 attempt 1
+12:29:42 R2 heading transcription: Whisper V3 Turbo | Transcription Studio | Local Whisper Large V3 Turbo ASR • private on-device speech- || RUIl | uvvivv swwlvr | Audio | Select a studio audio file
+12:29:42 R2 CAPTURED v5-transcription.png
+12:29:49 R2 click Audio Editor via "Audio Editor" y=640 attempt 1
+12:30:04 R2 heading audio-editor: (NORMALIZE | Audio Editor | Nine verified FFmpeg operations • non-destructive processing il || VuLulo | normalize | Select a studio file | Import...
+12:30:04 R2 CAPTURED v5-audio-editor.png
+12:30:11 R2 click Knowledge via "Knowledge" y=505 attempt 1
+12:30:26 R2 heading knowledge: Collection: studio | Knowledge & Local RAG | lah | Hybrid FTS5 + binary float32 semantic retrieval with grounded ( || vrtaIvle | HYBRID RETRIEVAL PIPELINE | Local Docs | 
+12:30:26 R2 CAPTURED v5-knowledge.png
+12:30:33 R2 click Calculator via "Calculator" y=531 attempt 1
+12:30:48 R2 heading calculator: EVAL | Deterministic Calculator | f(X) | Exact symbolic, matrix, unit conversion & fraction engine on 127 || eval | 17*23+9 | Extra JSON (optional), e.g. {"to":"miles"} |
+12:30:48 R2 CAPTURED v5-calculator.png
+12:30:57 R2 click Model Library via "Model Library" y=584 attempt 1
+12:31:19 R2 heading model-library:  || 20 models | Model Library | Installed local GGUF, MLX & creative weights with registry metadata and load controls
+12:31:19 R2 CAPTURED v5-model-library.png
+12:31:26 R2 click Downloads via "Downloads" y=611 attempt 1
+12:31:42 R2 heading downloads: 0 cached | Downloads & Storage | Hugging Face cache inventory & local disk footprint snapshot | Modo nanho || vavlıunivannonynccn | Model cache | No snapshot yet. Refresh
+12:31:42 R2 CAPTURED v5-downloads.png
+12:31:49 R2 click Runtimes via "Runtimes" y=637 attempt 1
+12:32:04 R2 heading runtimes: LM Studio | llama.cpp + MLX engines | Calculator | deterministic engine || Calculator | • | deterministic engine | • Compute Fabric
+12:32:04 R2 RETRY runtimes heading mismatch (wanted "runtime")
+12:32:11 R2 click Runtimes via "Runtimes" y=637 attempt 2
+12:32:27 R2 heading runtimes: Al Studio API | management API + dashboard | Dual-lane worker | control + main queue lanes || • | control + main queue lanes | • LM Studio | Ilama.cpp + MLX engines
+12:32:27 R2 RETRY runtimes heading mismatch (wanted "runtime")
+12:32:41 R2 click Runtimes via "Runtimes" y=637 attempt 3
+12:33:04 R2 heading runtimes: LM Studio | llama.cpp + MLX engines | Calculator | deterministic engine || Calculator | • | deterministic engine | • Compute Fabric
+12:33:04 R2 RETRY runtimes heading mismatch (wanted "runtime")
+12:33:11 R2 click Runtimes via "Runtimes" y=637 attempt 4
+12:33:26 R2 heading runtimes: LM Studio | llama.cpp + MLX engines | Calculator | deterministic engine || Calculator | • | deterministic engine | • Compute Fabric
+12:33:26 R2 RETRY runtimes heading mismatch (wanted "runtime")
+12:33:26 R2 FAIL runtimes not captured this round
+12:33:33 R2 click Integrations via "Integrations" y=664 attempt 1
+12:33:48 R2 heading integrations: ZCode | Installed; MCP config not modified. | 9Router / Vantage / ActionMesh | Adapter/template only; unverified in production. || LM Studio / OpenAI SDK | Direct inferen
+12:33:48 R2 RETRY integrations heading mismatch (wanted "integration")
+12:33:55 R2 click Integrations via "ntegrations" y=664 attempt 2
+12:34:11 R2 heading integrations: 1 MCP | Integrations & МСР | Local stdio MCP servers, skill packs & preview-only client confi | MOD corvorc || LUVOI OUUIUIVIUE | MCP servers | Local stdio servers. Disco
+12:34:11 R2 CAPTURED v5-integrations.png
+12:34:18 R2 click Security via "Security" y=692 attempt 1
+12:34:33 R2 heading security: Loopback Only | Security & Boundaries | Loopback-only isolation, Keychain storage, canonical path confi | Anıcit || vAnacAAT | Audit | Api Bind | 127.0.0.1:17802
+12:34:33 R2 CAPTURED v5-security.png
+12:34:40 R2 click Settings via "Settings" y=719 attempt 1
+12:34:55 R2 heading settings: Classic Gold | Settings & Themes | Customize visual themes (Classic Gold, Silver, RGB, Aurora), de | Annoaranno || Appearance | Theme and light/dark are independent; both
+12:34:55 R2 CAPTURED v5-settings.png
+12:35:03 R2 click Help via "elp" y=771
+12:35:18 R2 heading help: Classic Gold | Settings & Themes | Customize visual themes (Classic Gold, Silver, RGB, Aurora), de | Annoaranno || Appearance | Theme and light/dark are independent; both
+12:35:18 R2 RETRY help heading mismatch
+12:35:25 R2 click Help via "elp" y=771
+12:35:40 R2 heading help: Classic Gold | Settings & Themes | Customize visual themes (Classic Gold, Silver, RGB, Aurora), de | Annoaranno || Appearance | Theme and light/dark are independent; both
+12:35:40 R2 RETRY help heading mismatch
+12:35:47 R2 click Help via "elp" y=771
+12:36:03 R2 heading help: Classic Gold | Settings & Themes | Customize visual themes (Classic Gold, Silver, RGB, Aurora), de | Annoaranno || Appearance | Theme and light/dark are independent; both
+12:36:03 R2 RETRY help heading mismatch
+12:36:03 R2 === R2 DONE ===

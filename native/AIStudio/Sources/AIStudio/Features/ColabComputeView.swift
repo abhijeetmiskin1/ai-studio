@@ -20,9 +20,20 @@ struct ColabComputeView: View {
     @State private var busy = false
     @State private var error: String?
     @State private var mcpRunning = false
+    @State private var mcpState: ColabConnectionState = .disconnected
     @State private var mcpTools: [String] = []
     @State private var mcpStatus = ""
     @State private var mcpResult: [String: JSONValue]?
+
+    private var colabStateColor: Color {
+        switch mcpState {
+        case .notebookSessionAvailable: return Theme.success
+        case .browserPaired: return Theme.vizCyan
+        case .processStarted, .protocolInitialized, .websocketListenerAvailable: return Theme.warning
+        case .error: return Color.red
+        case .disconnected: return Theme.textSecondary
+        }
+    }
 
     var body: some View {
         ScrollView {
@@ -39,6 +50,14 @@ struct ColabComputeView: View {
                 if let error { ErrorBanner(message: error) }
                 SectionCard(title: "Browser Notebook (MCP)", subtitle: "Official googlecolab/colab-mcp v1.0.2 pinned bridge; pairing token stays inside the server") {
                     HStack(spacing: 8) {
+                        StatusPill(text: mcpState.displayLabel, color: colabStateColor)
+                        Text(mcpState.detailDescription)
+                            .font(.system(size: 10))
+                            .foregroundStyle(Theme.textSecondary)
+                            .lineLimit(2)
+                        Spacer()
+                    }
+                    HStack(spacing: 8) {
                         Button(mcpRunning ? "Bridge Running" : "Start Bridge") { Task { await startBridge() } }
                             .buttonStyle(GoldButtonStyle()).disabled(busy || mcpRunning)
                         Button("Pair Existing Notebook") { Task { await pairBrowser() } }
@@ -46,7 +65,7 @@ struct ColabComputeView: View {
                         Button("Discover Tools") { Task { await discoverTools() } }
                             .buttonStyle(QuietButtonStyle()).disabled(busy || !mcpRunning)
                         Button("Run CPU Check") { Task { await runBrowserCPU() } }
-                            .buttonStyle(QuietButtonStyle()).disabled(busy || mcpTools.isEmpty)
+                            .buttonStyle(QuietButtonStyle()).disabled(busy || mcpTools.isEmpty || !mcpState.isBrowserPairedOrReady)
                         if mcpRunning {
                             Button("Disconnect") { disconnectBridge() }.buttonStyle(QuietButtonStyle())
                         }
@@ -191,23 +210,36 @@ struct ColabComputeView: View {
         busy = true; defer { busy = false }
         do {
             try ColabMCPClient.shared.start()
-            mcpRunning = true
-            mcpStatus = "Bridge started. Pair the existing notebook, then discover tools."
-        } catch { self.error = error.localizedDescription }
+            mcpRunning = ColabMCPClient.shared.isRunning()
+            mcpState = ColabMCPClient.shared.connectionState
+            mcpStatus = "Local stdio bridge initialized (NOT browser-paired yet). Click Pair Existing Notebook next."
+        } catch {
+            mcpRunning = ColabMCPClient.shared.isRunning()
+            mcpState = ColabMCPClient.shared.connectionState
+            self.error = error.localizedDescription
+        }
     }
     @MainActor private func pairBrowser() async {
         busy = true; defer { busy = false }
         do {
             let ok = try ColabMCPClient.shared.openBrowserConnection()
-            mcpStatus = ok ? "Notebook paired." : "Pairing not completed within 60s. Retry in the notebook."
-        } catch { self.error = error.localizedDescription }
+            mcpState = ColabMCPClient.shared.connectionState
+            mcpStatus = ok ? "Browser paired. Discover tools or run a notebook check to verify session." : "Pairing not completed within 60s. Retry in the notebook."
+        } catch {
+            mcpState = ColabMCPClient.shared.connectionState
+            self.error = error.localizedDescription
+        }
     }
     @MainActor private func discoverTools() async {
         busy = true; defer { busy = false }
         do {
             mcpTools = try ColabMCPClient.shared.tools()
+            mcpState = ColabMCPClient.shared.connectionState
             mcpStatus = mcpTools.isEmpty ? "No notebook tools yet — pair first." : "\(mcpTools.count) tools available."
-        } catch { self.error = error.localizedDescription }
+        } catch {
+            mcpState = ColabMCPClient.shared.connectionState
+            self.error = error.localizedDescription
+        }
     }
     @MainActor private func runBrowserCPU() async {
         busy = true; defer { busy = false }
@@ -225,14 +257,18 @@ struct ColabComputeView: View {
             var args: [String: JSONValue] = [:]
             args["code"] = JSONValue.string(code)
             let result = try ColabMCPClient.shared.callTool(tool, arguments: args)
+            mcpState = ColabMCPClient.shared.connectionState
             if case .object(let obj) = result { mcpResult = obj }
             let text = Self.prettyJSON(result)
             mcpStatus = text.contains(challenge) ? "CPU check verified (challenge matched)." : "Executed, but challenge was not returned."
-        } catch { self.error = error.localizedDescription }
+        } catch {
+            mcpState = ColabMCPClient.shared.connectionState
+            self.error = error.localizedDescription
+        }
     }
     @MainActor private func disconnectBridge() {
         ColabMCPClient.shared.stop()
-        mcpRunning = false; mcpTools = []; mcpStatus = "Disconnected."; mcpResult = nil
+        mcpRunning = false; mcpState = .disconnected; mcpTools = []; mcpStatus = "Disconnected."; mcpResult = nil
     }
     private static func prettyJSON(_ value: JSONValue) -> String {
         if case .object(let obj) = value { return pretty(obj) }

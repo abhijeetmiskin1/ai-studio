@@ -22,12 +22,11 @@ private enum SidebarGroup: String, CaseIterable, Identifiable {
     var workspaces: [Workspace] {
         switch self {
         case .controlCenter:
-            return [.overview, .liveModels, .usage, .observability, .evalLab, .compute, .training, .experiments, .datasets, .workflows, .performance, .jobs, .apiServer]
+            return [.overview, .liveModels, .magnitude, .compute, .training, .datasets, .jobs, .apiServer]
         case .aiWorkspace:
-            return [.chat, .developer, .images, .video, .threeD, .library, .voice, .transcription,
-                    .music, .audio, .knowledge, .calculator]
+            return [.chat, .developer, .images, .video, .threeD, .voice, .transcription, .music, .library, .knowledge]
         case .management:
-            return [.models, .downloads, .runtimes, .integrations, .security, .settings]
+            return [.models, .downloads, .runtimes, .settings]
         }
     }
 }
@@ -49,34 +48,34 @@ struct ContentView: View {
     var body: some View {
         NavigationSplitView {
             sidebar
-                .navigationSplitViewColumnWidth(min: 196, ideal: 216, max: 300)
+                .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+                .clipped()
+                .navigationSplitViewColumnWidth(min: 184, ideal: 210, max: 280)
         } detail: {
             VStack(spacing: 0) {
                 ZStack {
                     PremiumBackground()
                     detail
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+                .clipped()
                 Rectangle()
                     .fill(Theme.separator)
                     .frame(height: 0.5)
                 StatusBar()
             }
+            .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
         }
         .toolbar { toolbar }
         .tint(Theme.accent)
         .preferredColorScheme(theme.colorScheme)
         .sheet(isPresented: $showPalette) { CommandPalette(isPresented: $showPalette) }
         .overlay(alignment: .bottom) { toast }
+        .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.86), value: state.toast)
         .environmentObject(theme)
         .id(theme.rebuildKey)
-        .background(PremiumBackground())
-        .overlay(alignment: .bottomTrailing) {
-            if state.workspace != .chat {
-                FloatingAssistant()
-            }
-        }
         .onReceive(NotificationCenter.default.publisher(for: .aiStudioToggleCommandPalette)) { _ in
             showPalette.toggle()
         }
@@ -226,7 +225,11 @@ struct ContentView: View {
 
     private func badge(for workspace: Workspace) -> Int? {
         switch workspace {
-        case .liveModels: return state.loadedModels.isEmpty ? nil : state.loadedModels.count
+        case .liveModels:
+            let total = state.loadedModels.count + state.magnitudeModels.count
+            return total == 0 ? nil : total
+        case .magnitude:
+            return state.magnitudeModels.isEmpty ? nil : state.magnitudeModels.count
         case .jobs: return state.activeJobs.isEmpty ? nil : state.activeJobs.count
         default: return nil
         }
@@ -255,16 +258,25 @@ struct ContentView: View {
             Rectangle().fill(Theme.separator).frame(height: 0.5)
             VStack(alignment: .leading, spacing: 7) {
                 memorySummary
-                HStack(spacing: 10) {
+                HStack(spacing: 6) {
                     Button {
                         state.workspace = .help
+                        focusedWorkspace = .help
                     } label: {
                         Label("Help", systemImage: "questionmark.circle")
-                            .font(.system(size: 10.5))
+                            .font(.system(size: 11, weight: state.workspace == .help ? .semibold : .medium))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 4)
+                            .background(
+                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    .fill(state.workspace == .help ? Theme.sidebarSelection : Color.clear)
+                            )
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(state.workspace == .help ? Theme.accent : Theme.textSecondary)
-                    .help("Help, shortcuts and known limitations")
+                    .keyboardShortcut("?", modifiers: .command)
+                    .help("Help, shortcuts and known limitations (⌘?)")
                     .accessibilityLabel("Help")
 
                     Spacer(minLength: 4)
@@ -284,7 +296,7 @@ struct ContentView: View {
                 Image(systemName: "memorychip").font(.system(size: 9.5))
                 Text(headroom.map { "Headroom \($0)%" } ?? "Headroom unknown")
                 Spacer(minLength: 4)
-                Text("\(state.loadedModels.count) loaded")
+                Text("\(state.loadedModels.count + state.magnitudeModels.count) loaded")
             }
             .font(.system(size: 9.5, weight: .medium))
             .monospacedDigit()
@@ -293,7 +305,7 @@ struct ContentView: View {
             .help("Backend admission headroom \(headroom.map { "\($0)%" } ?? "unknown"), pressure \(memory.pressure ?? "unknown"). This is not exact free RAM.")
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Memory headroom")
-            .accessibilityValue("\(headroom.map { "\($0) percent" } ?? "unknown"), pressure \(memory.pressure ?? "unknown"), \(state.loadedModels.count) models loaded")
+            .accessibilityValue("\(headroom.map { "\($0) percent" } ?? "unknown"), pressure \(memory.pressure ?? "unknown"), \(state.loadedModels.count + state.magnitudeModels.count) models loaded")
         } else {
             HStack(spacing: 5) {
                 Image(systemName: "memorychip").font(.system(size: 9.5))
@@ -322,6 +334,7 @@ struct ContentView: View {
         case .workflows: WorkflowStudioView()
         case .chat: ChatView()
         case .developer: DeveloperView()
+        case .magnitude: MagnitudeView()
         case .images: ImageStudioView()
         case .video: VideoStudioView()
         case .threeD: ThreeDStudioView()
@@ -376,6 +389,11 @@ struct ContentView: View {
     }
 
     private var modelSummary: ModelSummary {
+        if let opt = state.magnitudeModels.first {
+            return ModelSummary(name: opt,
+                                readiness: "Optimized",
+                                color: Theme.vizAmber)
+        }
         if let resident = state.loadedModels.first {
             let ready = (resident.state ?? "").lowercased() == "loaded"
             return ModelSummary(name: resident.id,
@@ -392,17 +410,39 @@ struct ContentView: View {
     }
 
     private var loadCandidates: [StudioModel] {
-        Array(state.models.filter { !$0.isLoaded }.prefix(8))
+        Array(state.models.filter { !$0.isLoaded && !state.isModelOptimized($0.id) }.prefix(8))
     }
 
     private var modelMenu: some View {
         let summary = modelSummary
         return Menu {
-            if state.loadedModels.isEmpty {
+            if !state.magnitudeModels.isEmpty {
+                Section("Optimized (VRAM · RAM · NVMe)") {
+                    ForEach(state.magnitudeModels, id: \.self) { modelID in
+                        Button {
+                            state.openInChat(modelID)
+                        } label: {
+                            Label("Chat · \(modelID)", systemImage: "square.stack.3d.up.fill")
+                        }
+                    }
+                    Button {
+                        let target = state.magnitudeModels.count == 1 ? state.magnitudeModels[0] : nil
+                        Task { await state.unloadOptimizedModel(target) }
+                    } label: {
+                        Label(state.magnitudeModels.count == 1 ? "Unload \(state.magnitudeModels[0])" : "Unload All Optimized Models", systemImage: "eject")
+                    }
+                }
+            }
+            if state.loadedModels.isEmpty && state.magnitudeModels.isEmpty {
                 Text("No model resident")
-            } else {
+            } else if !state.loadedModels.isEmpty {
                 Section("Resident") {
                     ForEach(state.loadedModels) { model in
+                        Button {
+                            state.openInChat(model.id)
+                        } label: {
+                            Label("Chat · \(model.id)", systemImage: "bubble.left.and.bubble.right")
+                        }
                         Button {
                             Task { await state.unload(model.id) }
                         } label: {
@@ -412,17 +452,21 @@ struct ContentView: View {
                 }
             }
             if !loadCandidates.isEmpty {
-                Section("Load") {
+                Section(state.optimizationEnabled ? "Load Optimized" : "Load") {
                     ForEach(loadCandidates) { model in
                         Button {
                             Task { await state.quickLoad(model.id) }
                         } label: {
-                            Label(model.id, systemImage: "bolt")
+                            Label(model.id, systemImage: state.optimizationEnabled ? "square.stack.3d.up.fill" : "bolt")
                         }
                     }
                 }
             }
             Divider()
+            Button(state.optimizationEnabled ? "Turn Off Model Optimization" : "Turn On Model Optimization") {
+                Task { await state.setOptimizationEnabled(!state.optimizationEnabled) }
+            }
+            Button("Open Model Optimization") { state.workspace = .magnitude }
             Button("Open Live Models") { state.workspace = .liveModels }
         } label: {
             HStack(spacing: 5) {
@@ -474,6 +518,7 @@ struct ContentView: View {
             }
             .font(.system(size: 10.5, weight: .medium))
             .lineLimit(1)
+            .padding(.horizontal, 4)
             .foregroundStyle(headroom != nil ? pressureColor(memory.pressure) : Theme.textSecondary)
             .help("Memory headroom: backend admission headroom \(headroom.map { "\($0)%" } ?? "unknown"), pressure \(memory.pressure ?? "unknown"). Not exact free RAM.")
             .accessibilityElement(children: .ignore)
@@ -569,6 +614,19 @@ struct ContentView: View {
                     }
                 }
             }
+            Section("Background Visuals") {
+                ForEach(BackgroundVisualStyle.allCases) { bg in
+                    Button {
+                        theme.backgroundStyle = bg
+                    } label: {
+                        if theme.backgroundStyle == bg {
+                            Label(bg.title, systemImage: "checkmark")
+                        } else {
+                            Label(bg.title, systemImage: bg.symbol)
+                        }
+                    }
+                }
+            }
             Section("Appearance") {
                 ForEach(ThemeAppearance.allCases) { mode in
                     Button {
@@ -588,9 +646,9 @@ struct ContentView: View {
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
-        .help("Theme: \(theme.preset.title) · Appearance: \(theme.appearance.title)")
-        .accessibilityLabel("Theme and appearance")
-        .accessibilityValue("\(theme.preset.title), \(theme.appearance.title)")
+        .help("Theme: \(theme.preset.title) · Background: \(theme.backgroundStyle.title) · Appearance: \(theme.appearance.title)")
+        .accessibilityLabel("Theme, background visuals and appearance")
+        .accessibilityValue("\(theme.preset.title), \(theme.backgroundStyle.title), \(theme.appearance.title)")
     }
 
     private var refreshButton: some View {
@@ -608,21 +666,27 @@ struct ContentView: View {
 
     @ViewBuilder private var toast: some View {
         if let text = state.toast {
-            Text(text)
-                .font(.system(size: 11.5, weight: .medium))
-                .foregroundStyle(Theme.textPrimary)
-                .padding(.horizontal, 12).padding(.vertical, 7)
-                .background(Theme.surface, in: Capsule())
-                .overlay(Capsule().strokeBorder(Theme.separator))
-                .padding(.bottom, 40)
-                .transition(.opacity)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Notice")
-                .accessibilityValue(text)
-                .task(id: text) {
-                    try? await Task.sleep(nanoseconds: 2_600_000_000)
-                    if state.toast == text { state.toast = nil }
-                }
+            HStack(spacing: 6) {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Theme.success)
+                Text(text)
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(Theme.textPrimary)
+            }
+            .padding(.horizontal, 13).padding(.vertical, 7.5)
+            .background(Theme.surface, in: Capsule())
+            .overlay(Capsule().strokeBorder(Theme.separator))
+            .shadow(color: Color.black.opacity(0.22), radius: 10, y: 4)
+            .padding(.bottom, 40)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Notice")
+            .accessibilityValue(text)
+            .task(id: text) {
+                try? await Task.sleep(nanoseconds: 2_600_000_000)
+                if state.toast == text { state.toast = nil }
+            }
         }
     }
 
@@ -678,6 +742,7 @@ private struct SidebarRow: View {
         case .usage, .performance: return Theme.vizBlue
         case .compute, .workflows: return Theme.vizGreen
         case .training, .developer: return Theme.vizPurple
+        case .magnitude: return Theme.vizAmber
         case .images: return Theme.vizBlue
         case .video: return Theme.vizCyan
         case .threeD: return Theme.vizPurple
@@ -726,12 +791,11 @@ private struct SidebarRow: View {
             .overlay(alignment: .leading) {
                 if isSelected {
                     RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                        .fill(LinearGradient(colors: [iconAccent, Theme.accent], startPoint: .top, endPoint: .bottom))
+                        .fill(iconAccent)
                         .frame(width: 3, height: 14)
                         .padding(.leading, 2)
                 }
             }
-            .animation(.easeOut(duration: 0.14), value: hovering)
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
@@ -764,6 +828,10 @@ private struct SidebarProcessesButton: View {
 /// Verbose process names and service ports live here instead of the toolbar.
 private struct ProcessesPopover: View {
     @EnvironmentObject private var state: AppState
+    @State private var diag: DiagnosticsBundle?
+    @State private var diagExportPath: String?
+    @State private var diagLoading = false
+    @State private var diagError: String?
 
     var body: some View {
         ScrollView {
@@ -778,12 +846,67 @@ private struct ProcessesPopover: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
+                section("Self-Diagnostics (Privacy-Redacted)") {
+                    HStack(spacing: 8) {
+                        Button {
+                            Task { await runDiagnostics(export: false) }
+                        } label: {
+                            Label(diagLoading ? "Checking…" : "Run Check", systemImage: "stethoscope")
+                                .font(.system(size: 10.5, weight: .medium))
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .disabled(diagLoading)
+
+                        Button {
+                            Task { await runDiagnostics(export: true) }
+                        } label: {
+                            Label("Export JSON", systemImage: "square.and.arrow.up")
+                                .font(.system(size: 10.5, weight: .medium))
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .disabled(diagLoading)
+                    }
+
+                    if let diagError {
+                        Text(diagError)
+                            .font(.system(size: 9.5))
+                            .foregroundStyle(Theme.failure)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    if let d = diag {
+                        fact("Health", (d.healthStatus ?? "unknown").replacingOccurrences(of: "_", with: " ").capitalized)
+                        if let db = d.database {
+                            fact("SQLite", "\(db.integrity ?? "?") · \((db.journalMode ?? "?").uppercased()) · \(db.sizeMb.map { String(format: "%.2f MB", $0) } ?? "—")")
+                            if let mcp = db.mcpGovernance {
+                                fact("MCP Governance", "\(mcp.approved ?? 0)/\(mcp.total ?? 0) approved")
+                            }
+                        }
+                        if let recs = d.recommendations, !recs.isEmpty {
+                            ForEach(recs, id: \.self) { rec in
+                                Text("• \(rec)")
+                                    .font(.system(size: 9.5))
+                                    .foregroundStyle(Theme.textSecondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+
+                    if let exported = diagExportPath, !exported.isEmpty {
+                        Text("Saved (0600): \(URL(fileURLWithPath: exported).lastPathComponent)")
+                            .font(.system(size: 9.5, design: .monospaced))
+                            .foregroundStyle(Theme.success)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+
                 section("Services") {
                     service("Studio API", port: "127.0.0.1:17802", running: state.connection.isReady)
                     service("Managed gateway", port: "127.0.0.1:17817", running: state.gatewayOn)
-                    service("Calculator", port: "127.0.0.1:17809", running: state.status?.services?.calc)
-                    service("Compute fabric", port: "127.0.0.1:17810", running: true)
-                    service("ACE-Step music", port: "127.0.0.1:8001", running: state.musicOn)
+                    service("Model Optimization", port: "127.0.0.1:\(StudioPortConfig.shared.magnitudePort)", running: state.magnitudeOn)
                     service("LM Studio", port: "127.0.0.1:1234", running: nil)
                     Text("LM Studio on port 1234 bypasses Studio scheduling; its presence is not verified by the Studio API.")
                         .font(.system(size: 9))
@@ -829,13 +952,37 @@ private struct ProcessesPopover: View {
                     fact("Leases", "\(state.status?.leasesActive ?? 0)")
                     fact("Waiting", "\(state.status?.jobsWaiting ?? 0)")
                     fact("Approvals", "\(state.status?.approvalsPending ?? 0)")
+                    Button {
+                        Task { await state.restartBackend() }
+                    } label: {
+                        Label("Restart Studio Backend & Workers", systemImage: "arrow.triangle.2.circlepath")
+                            .font(.system(size: 10.5, weight: .medium))
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .padding(.top, 4)
                 }
             }
             .padding(14)
         }
-        .frame(width: 360)
-        .frame(maxHeight: 470)
+        .frame(width: 370)
+        .frame(maxHeight: 520)
         .background(Theme.content)
+    }
+
+    private func runDiagnostics(export: Bool) async {
+        diagLoading = true
+        diagError = nil
+        do {
+            let env = try await APIClient.shared.diagnostics(export: export, probe: true)
+            diag = env.diagnostics
+            if let path = env.exportedPath ?? env.diagnostics?.exportedPath {
+                diagExportPath = path
+            }
+        } catch {
+            diagError = error.localizedDescription
+        }
+        diagLoading = false
     }
 
     private func section<Content: View>(_ title: String,
@@ -897,81 +1044,176 @@ private struct ProcessesPopover: View {
 struct StatusBar: View {
     @EnvironmentObject private var state: AppState
     @StateObject private var theme = ThemeState.shared
+    @State private var showAssistant = false
 
     var body: some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 4) {
-                Circle().fill(connectionColor).frame(width: 6, height: 6)
-                Text(connectionText).font(.system(size: 9.5, weight: .medium))
-            }
-            .layoutPriority(1)
-            .help(connectionHelp)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Backend")
-            .accessibilityValue(connectionText)
-
-            divider
-
-            Label("\(state.loadedModels.count) loaded", systemImage: "bolt.fill")
-                .help("Models resident in the studio runtime")
-
-            if !state.leases.isEmpty {
-                HStack(spacing: 3) {
-                    Image(systemName: "lock.fill").foregroundStyle(Theme.accent)
-                    Text("\(state.leases.count) leased")
+        GeometryReader { geo in
+            let compact = geo.size.width < 760
+            let veryCompact = geo.size.width < 560
+            HStack(spacing: compact ? 6 : 8) {
+                HStack(spacing: 4) {
+                    Circle().fill(connectionColor).frame(width: 6, height: 6)
+                    Text(connectionText).font(.system(size: 9.5, weight: .medium))
+                    if case .offline = state.connection {
+                        Button("Restart") {
+                            Task { await state.restartBackend() }
+                        }
+                        .buttonStyle(.borderless)
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundStyle(Theme.accent)
+                        .help("Restart the local Studio backend")
+                    } else if state.connection.isReady && state.status?.worker == false {
+                        Button(veryCompact ? "Restart" : "Worker idle · Restart") {
+                            Task { await state.restartBackend() }
+                        }
+                        .buttonStyle(.borderless)
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundStyle(Theme.warning)
+                        .help("Studio worker is idle — click to restart backend workers")
+                    }
                 }
-                .help("Active model leases")
-            }
+                .fixedSize(horizontal: true, vertical: false)
+                .layoutPriority(2)
+                .help(connectionHelp)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Backend")
+                .accessibilityValue(connectionText)
 
-            let running = state.jobs.filter { $0.state == "RUNNING" || $0.state == "LOADING" }.count
-            let waiting = state.jobs.filter {
-                $0.state == "QUEUED" || $0.state == "WAITING_FOR_MEMORY" || $0.state == "WAITING_FOR_LEASE"
-            }.count
-            if running > 0 {
-                Label("\(running) running", systemImage: "gearshape.2.fill")
-                    .help("Jobs currently running or loading")
-            }
-            if waiting > 0 {
-                Label("\(waiting) waiting", systemImage: "hourglass")
-                    .foregroundStyle(Theme.warning)
-                    .help("Jobs queued or waiting for memory / a lease")
-            }
+                divider
 
-            Spacer(minLength: 8)
+                Label("\(state.loadedModels.count + state.magnitudeModels.count) loaded", systemImage: "bolt.fill")
+                    .fixedSize(horizontal: true, vertical: false)
+                    .layoutPriority(1)
+                    .help("Models active in standard and optimized runtimes")
 
-            if state.gatewayOn {
-                HStack(spacing: 3) {
-                    Image(systemName: "network")
-                    Text("GW :17817").monospacedDigit()
+                if !state.leases.isEmpty && !veryCompact {
+                    HStack(spacing: 3) {
+                        Image(systemName: "lock.fill").foregroundStyle(Theme.accent)
+                        Text("\(state.leases.count) leased")
+                    }
+                    .help("Active model leases")
                 }
-                .foregroundStyle(Theme.success)
-                .help("Managed gateway running on 127.0.0.1:17817")
-                .accessibilityLabel("Managed gateway running on port 17817")
-            }
-            if state.musicOn {
-                Image(systemName: "music.note")
-                    .help("ACE-Step music service on 127.0.0.1:8001")
-                    .accessibilityLabel("Music service running on port 8001")
-            }
 
-            Label("\(theme.preset.title) · \(theme.appearance.shortTitle)",
-                  systemImage: "circle.lefthalf.filled")
-                .foregroundStyle(Theme.textSecondary)
-                .lineLimit(1)
-                .help("\(theme.preset.title), \(theme.appearance.title). \(theme.effectiveDescription)")
-                .accessibilityLabel("Theme")
-                .accessibilityValue("\(theme.preset.title), \(theme.appearance.title)")
+                let running = state.jobs.filter { $0.state == "RUNNING" || $0.state == "LOADING" }.count
+                let waiting = state.jobs.filter {
+                    $0.state == "QUEUED" || $0.state == "WAITING_FOR_MEMORY" || $0.state == "WAITING_FOR_LEASE"
+                }.count
+                if running > 0 {
+                    Label("\(running) running", systemImage: "gearshape.2.fill")
+                        .fixedSize(horizontal: true, vertical: false)
+                        .help("Jobs currently running or loading")
+                }
+                if waiting > 0 {
+                    Label("\(waiting) waiting", systemImage: "hourglass")
+                        .foregroundStyle(Theme.warning)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .help("Jobs queued or waiting for memory / a lease")
+                }
 
-            Text("v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.5.20")")
-                .foregroundStyle(Theme.textTertiary)
-                .help("AI Studio version")
+                Spacer(minLength: 4)
+
+                if state.gatewayOn {
+                    HStack(spacing: 3) {
+                        Image(systemName: "network")
+                        Text(veryCompact ? "GW" : "GW :17817").monospacedDigit()
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+                    .foregroundStyle(Theme.success)
+                    .help("Managed gateway running on 127.0.0.1:17817")
+                    .accessibilityLabel("Managed gateway running on port 17817")
+                }
+                if state.magnitudeOn || state.optimizationEnabled {
+                    Button { state.workspace = .magnitude } label: {
+                        HStack(spacing: 3) {
+                            Image(systemName: "square.stack.3d.up.fill")
+                            Text(state.magnitudeOn
+                                 ? (veryCompact ? "Opt" : "Optimized")
+                                 : (compact ? "Opt (Standby)" : "Optimized (Standby)"))
+                        }
+                        .foregroundStyle(state.magnitudeOn ? Theme.vizAmber : Theme.textSecondary)
+                    }
+                    .buttonStyle(.plain)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .help(state.magnitudeOn
+                          ? "Model Optimization engine active (tiered VRAM / RAM / NVMe)"
+                          : "Model Optimization enabled — click to manage runtime")
+                    .accessibilityLabel("Model Optimization")
+                }
+
+                if !compact {
+                    Menu {
+                        ForEach(BackgroundVisualStyle.allCases) { bg in
+                            Button {
+                                theme.backgroundStyle = bg
+                            } label: {
+                                if theme.backgroundStyle == bg {
+                                    Label(bg.title, systemImage: "checkmark")
+                                } else {
+                                    Label(bg.title, systemImage: bg.symbol)
+                                }
+                            }
+                        }
+                    } label: {
+                        Label(theme.backgroundStyle.title, systemImage: theme.backgroundStyle.symbol)
+                            .foregroundStyle(Theme.textSecondary)
+                            .lineLimit(1)
+                    }
+                    .menuStyle(.borderlessButton)
+                    .menuIndicator(.hidden)
+                    .help("Background visuals: \(theme.backgroundStyle.title) — click to switch (Galaxy, Aurora, Cosmic Nebula, Deep Starfield, Cyber Grid, or Plain)")
+                    .accessibilityLabel("Background visuals")
+                    .accessibilityValue(theme.backgroundStyle.title)
+
+                    divider
+
+                    Label("\(theme.preset.title) · \(theme.appearance.shortTitle)",
+                          systemImage: "circle.lefthalf.filled")
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1)
+                        .help("\(theme.preset.title), \(theme.appearance.title). \(theme.effectiveDescription)")
+                        .accessibilityLabel("Theme")
+                        .accessibilityValue("\(theme.preset.title), \(theme.appearance.title)")
+                }
+
+                if state.workspace != .chat {
+                    divider
+                    Button { showAssistant.toggle() } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "sparkles")
+                                .font(.system(size: 9.5, weight: .semibold))
+                                .foregroundStyle(Theme.accent)
+                            Text("Assist")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(Theme.textPrimary)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .help("Open AI Studio Quick Assistant")
+                    .popover(isPresented: $showAssistant, arrowEdge: .top) {
+                        BotHubPopoverContent(dismiss: { showAssistant = false })
+                            .environmentObject(state)
+                    }
+                }
+
+                divider
+
+                Text("v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.7.0")")
+                    .foregroundStyle(Theme.textTertiary)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .layoutPriority(2)
+                    .help("AI Studio version")
+            }
+            .font(.system(size: 10.5))
+            .lineLimit(1)
+            .foregroundStyle(Theme.textSecondary)
+            .padding(.horizontal, 12)
+            .frame(width: geo.size.width, height: 24, alignment: .leading)
         }
-        .font(.system(size: 10.5))
-        .lineLimit(1)
-        .foregroundStyle(Theme.textSecondary)
-        .padding(.horizontal, 12)
+        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: 24)
         .frame(height: 24)
         .background(Theme.sidebar)
+        .clipped()
         .help("Loopback-only studio — no cloud routing")
     }
 
@@ -1010,6 +1252,7 @@ struct CommandPalette: View {
     @EnvironmentObject private var state: AppState
     @Binding var isPresented: Bool
     @State private var query = ""
+    @FocusState private var searchFocused: Bool
 
     private func matches(_ workspace: Workspace) -> Bool {
         query.isEmpty || workspace.title.localizedCaseInsensitiveContains(query)
@@ -1030,6 +1273,7 @@ struct CommandPalette: View {
                 TextField("Search workspaces and models", text: $query)
                     .textFieldStyle(.plain)
                     .font(.system(size: 13))
+                    .focused($searchFocused)
                     .accessibilityLabel("Search workspaces and models")
                 Button("Close") { isPresented = false }
                     .keyboardShortcut(.cancelAction)
@@ -1071,19 +1315,33 @@ struct CommandPalette: View {
                 if !modelHits.isEmpty {
                     Section("Models") {
                         ForEach(modelHits) { model in
+                            let isReady = model.isLoaded || state.isModelOptimized(model.id)
                             Button {
-                                state.workspace = .models
+                                if isReady {
+                                    state.openInChat(model.id)
+                                } else {
+                                    Task { await state.quickLoad(model.id) }
+                                    state.toast = "Loading \(model.id)…"
+                                }
                                 isPresented = false
                             } label: {
                                 HStack(spacing: 6) {
                                     Circle()
-                                        .fill(model.isLoaded ? Theme.success : Theme.textTertiary)
+                                        .fill(state.isModelOptimized(model.id) ? Theme.vizAmber : (model.isLoaded ? Theme.success : Theme.textTertiary))
                                         .frame(width: 6, height: 6)
                                     Text(model.id).font(.system(size: 12)).lineLimit(1)
                                     Spacer()
-                                    Text(model.quantization ?? "")
-                                        .font(.system(size: 10.5))
-                                        .foregroundStyle(Theme.textSecondary)
+                                    if let quant = model.quantization, !quant.isEmpty {
+                                        Text(quant)
+                                            .font(.system(size: 10))
+                                            .foregroundStyle(Theme.textTertiary)
+                                    }
+                                    Text(isReady ? "Chat" : "Load")
+                                        .font(.system(size: 10, weight: .semibold))
+                                        .foregroundStyle(isReady ? Theme.success : Theme.accent)
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 2)
+                                        .background((isReady ? Theme.success : Theme.accent).opacity(0.12), in: Capsule())
                                 }
                             }
                             .buttonStyle(.plain)
@@ -1097,5 +1355,6 @@ struct CommandPalette: View {
         }
         .frame(width: 480, height: 400)
         .background(Theme.content)
+        .onAppear { searchFocused = true }
     }
 }

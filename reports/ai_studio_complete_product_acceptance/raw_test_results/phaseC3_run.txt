@@ -1,0 +1,21 @@
+install parallel-search: ok=True code=None err=
+install duckduckgo-mcp: ok=True code=None err=
+install playwright-browser-official: ok=True code=None err=
+install brave-search-official: ok=False code=None err=Plugin 'brave-search-official' not found in catalogue
+install mcp-fetch-reference: ok=False code=UNHARDENED_OR_DEPRECATED_PLUGIN err=Plugin 'mcp-fetch-reference' is deprecated/unhardened (prefer 'studio-web-fetch'); pass allow_unhardened=True to override.
+servers now:[('mcp-colab', 'colab-mcp', 'stdio', 1, 1), ('mcp-local-studio', 'local-ai-studio', 'stdio', 1, 1), ('mcp-shuttrr', 'shuttrr', 'stdio', 1, 1), ('duckduckgo-mcp', 'DuckDuckGo Search MCP (Recommended Local)', 'stdio', 0, 0), ('parallel-search', 'Parallel Search MCP (Recommended Remote)', 'streamable_http', 0, 0), ('playwright-browser-official', 'Playwright Browser Automation (Official Optional)', 'stdio', 0, 0), ('studio-web-fetch', 'Web Reader & Fetch (SSRF-Hardened)', 'stdio', 1, 1), ('studio-web-search', 'Web Search (Optional Brave Adapter)', 'stdio', 1, 1)]
+sync duckduckgo-mcp (0.0s pre): {"ok": false, "error": "Server is not approved. Explicit user consent is required before connecting.", "requires_approval": true, "server_id": "duckduckgo-mcp"}
+sync parallel-search (0.0s pre): {"ok": false, "error": "Server is not approved. Explicit user consent is required before connecting.", "requires_approval": true, "server_id": "parallel-search"}
+sync playwright-browser-official (0.0s pre): {"ok": false, "error": "Server is not approved. Explicit user consent is required before connecting.", "requires_approval": true, "server_id": "playwright-browser-official"}
+parallel-search discovered (0): []
+duckduckgo-mcp discovered (0): []
+playwright-browser-official discovered (0): []
+brave-search-official discovered (0): []
+mcp-fetch-reference discovered (0): []
+approval-gate (prompt policy, no token): ok=False code=UNKNOWN_TOOL res="Tool 'compute_providers' is not synced on MCP server 'mcp-local-studio'"
+hub approval methods: ['_approval_lock', 'approve_server', 'create_pending_approval', 'validate_approval']
+gw approval methods: []
+FETCH https://www.icc-cricket.com/news ok=False code=SSRF_DNS_PRIVATE (0.1s) title=None len=200
+FETCH https://www.espncricinfo.com/cricket/news ok=False code=HTTP_403 (0.2s) title=None len=139
+CRICKET web_search(native Brave): ok=False code=MISSING_API_KEY res={"ok": false, "code": "MISSING_API_KEY", "provider": "brave_search", "retrieval_mode": "unavailable", "error": "BRAVE_API_KEY is not configured. Add it via Plugins & Integrations -> Connected Accounts (Keychain) or BRAVE_API_KEY env var.", "results": []}
+audit agent=4 mcp=0

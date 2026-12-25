@@ -1,0 +1,54 @@
+=== 1. test_mcp_phase4.py ===
+=== AI STUDIO MCP ECOSYSTEM PHASE 4 VERIFICATION ===
+Traceback (most recent call last):
+  File "/Users/abhijeetmiskin/AppData/Ai studio/tests/test_mcp_phase4.py", line 309, in <module>
+    raise SystemExit(main())
+  File "/Users/abhijeetmiskin/AppData/Ai studio/tests/test_mcp_phase4.py", line 137, in main
+    cand_before = db_snapshot(CANDIDATE_DB)
+  File "/Users/abhijeetmiskin/AppData/Ai studio/tests/test_mcp_phase4.py", line 57, in db_snapshot
+    uv = c.execute("PRAGMA user_version").fetchone()[0]
+sqlite3.OperationalError: unable to open database file
+=== 2. test_mcp_phase3.py ===
+=== AI STUDIO MCP ECOSYSTEM PHASE 3 VERIFICATION ===
+PASS  P3-1. seed_local_servers is idempotent with zero duplicate servers
+PASS  P3-2. local-ai-studio discovered via 2026-07-28 (36 full / scoped subset when :17802 live, 4 res, 3 prompts) (tools=36 (full=36; scoped when API reachable))
+PASS  P3-3. shuttrr discovered cleanly via stdio (20 tools)
+PASS  P3-4. ai-studio root CLI discovered via 2026-07-28 (31 full / scoped subset when :17802 live, 4 res, 3 prompts) (tools=31 (full=31; scoped when API reachable))
+FAIL  P3-5. colab-mcp honestly classified (VERIFIED or BLOCKED on sandbox socket) (FAILED)
+PASS  P3-6. MCPHub.read_resource(studio://openapi) returns OpenAPI 3.1 spec
+PASS  P3-7. MCPHub.get_prompt retrieves all 3 studio prompts cleanly
+PASS  P3-8. shuttrr download_model(confirm=false) refuses safely with structuredContent
+PASS  P3-9. shuttrr missing required argument propagates clean isError
+PASS  P3-10. shuttrr_status propagates offline engine error cleanly
+PASS  P3-11. shuttrr invalid queue action propagates ValueError cleanly
+PASS  P3-12. local-ai-studio unknown tool returns clean tool_error
+PASS  P3-13. MCPHub handles >80KB stderr, partial chunks, malformed JSON, 128KB payload (211ms)
+PASS  P3-14. MCPHub flushes trailing JSON frame without newline on EOF
+PASS  P3-15. MCPHub redacts credential field in audit log
+PASS  P3-16. MCPHub strict tools/call timeout kills hanging child process (1519ms)
+PASS  P3-17. MCPHub handles 4 concurrent read_resource calls cleanly
+PASS  P3-18. nextgen_cli.py mcp-seed honors AI_STUDIO_DB (temp DB seeded, canonical untouched) (iso_seeded=True canon_before=(16, 41) canon_after=(16, 41))
+PASS  P3-19. Security boundaries (0600 perms, absolute paths, -I isolated mode, anti-spoof)
+PASS  P3-20. Performance P50/P95 measured across 10x repeated cycles (studio_p50=108.0ms, shuttrr_p50=149.0ms)
+
+PHASE 3 MCP VERIFICATION: 19/20 checks passed
+  FAIL  P3-5. colab-mcp honestly classified (VERIFIED or BLOCKED on sandbox socket) (FAILED)
+=== 3. test_qa_remediation.py ===
+PASS  BUG-0001 Eval Lab UI does not overstate Inspect/Promptfoo direct binding
+PASS  BUG-0002 EvalRunner writes isolated artifact with timestamps and is_mock
+PASS  BUG-0007 StudioPortConfig matches ai-studio-candidate defaults (17802/17817/17809/17810)
+PASS  BUG-0010 Primary & local overlay registries load with explicit mergeRegistries precedence (main=16, local_overlay=8)
+PASS  BUG-0014 training_runs preserves distinct started_at and ended_at from manifest
+PASS  BUG-0011 MLflow fallback bundle isolated and prominently marked
+PASS  BUG-0012 Canonical SQL reproduces full schema and sets PRAGMA user_version > 0 (tables=40, user_version=16)
+PASS  BUG-0013 Overview uses dynamic Workspace.allCases.count instead of stale '24 Workspaces'
+PASS  BUG-0015 acceptance_artifacts.sh does not hardcode ~/AI-Studio
+FAIL  MCPHub.sync_server discovers tools, resources, and prompts (kinds=[])
+Traceback (most recent call last):
+  File "/Users/abhijeetmiskin/AppData/Ai studio/tests/test_qa_remediation.py", line 245, in <module>
+    raise SystemExit(main())
+  File "/Users/abhijeetmiskin/AppData/Ai studio/tests/test_qa_remediation.py", line 206, in main
+    check(
+  File "/Users/abhijeetmiskin/AppData/Ai studio/tests/test_qa_remediation.py", line 35, in check
+    raise AssertionError(f"Failed check: {name} {detail}")
+AssertionError: Failed check: MCPHub.sync_server discovers tools, resources, and prompts kinds=[]

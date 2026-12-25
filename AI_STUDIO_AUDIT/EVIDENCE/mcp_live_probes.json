@@ -1,0 +1,130 @@
+{
+  "mcp_servers_config": [
+    {
+      "name": "local-ai-studio",
+      "command": "/usr/bin/python3",
+      "args": [
+        "-I",
+        "/Users/abhijeetmiskin/AppData/Ai studio/integrations/mcp/candidate/studio_mcp.py"
+      ],
+      "enabled": true,
+      "id": "mcp-local-studio",
+      "approved": true
+    },
+    {
+      "name": "shuttrr",
+      "command": "/usr/bin/python3",
+      "args": [
+        "-I",
+        "/Users/abhijeetmiskin/AppData/Ai studio/integrations/mcp/shuttrr_mcp.py"
+      ],
+      "enabled": true,
+      "id": "mcp-shuttrr",
+      "approved": true
+    },
+    {
+      "name": "colab-mcp",
+      "command": "/Users/abhijeetmiskin/AppData/Ai studio/candidate/environments/mcp/colab-mcp/bin/colab-mcp",
+      "args": [
+        "-l",
+        "/Users/abhijeetmiskin/AppData/Ai studio/candidate/logs/colab-mcp"
+      ],
+      "enabled": true,
+      "id": "mcp-colab",
+      "approved": true
+    },
+    {
+      "name": "duckduckgo-mcp",
+      "command": "/opt/homebrew/bin/uvx",
+      "args": [
+        "duckduckgo-mcp-server"
+      ],
+      "enabled": true,
+      "id": "mcp-duckduckgo",
+      "approved": true
+    }
+  ],
+  "mcp_remote_config": [
+    {
+      "id": "mcp-parallel-search",
+      "name": "parallel-search",
+      "transport": "streamable_http",
+      "command": "",
+      "args": [],
+      "endpointURL": "https://search.parallel.ai/mcp",
+      "enabled": true,
+      "approved": true
+    }
+  ],
+  "probes": [
+    {
+      "server": "studio_mcp",
+      "rc": 0,
+      "responses": 2,
+      "tool_count": 31,
+      "tools": [
+        "list_capabilities",
+        "get_model_status",
+        "get_resource_status",
+        "list_unified_models",
+        "list_providers",
+        "model_detail",
+        "route_model",
+        "switch_model",
+        "list_assets",
+        "verify_asset",
+        "list_requests",
+        "list_devices",
+        "local_chat",
+        "calculate",
+        "search_knowledge",
+        "analyze_image",
+        "generate_image",
+        "edit_image",
+        "generate_music",
+        "generate_speech",
+        "transcribe_audio",
+        "process_audio",
+        "verify_code",
+        "get_job",
+        "wait_job",
+        "cancel_job",
+        "list_jobs",
+        "get_artifact",
+        "export_artifact",
+        "load_model",
+        "unload_model"
+      ],
+      "stderr": "[ai-studio-mcp] starting ai-studio v1.5.35 on 127.0.0.1:17802\n"
+    },
+    {
+      "server": "shuttrr_mcp",
+      "rc": 0,
+      "responses": 2,
+      "tool_count": 20,
+      "tools": [
+        "shuttrr_status",
+        "list_models",
+        "get_model_options",
+        "estimate_request",
+        "load_model",
+        "unload_model",
+        "submit_request",
+        "wait_for_request",
+        "list_requests",
+        "cancel_request",
+        "retry_request",
+        "set_request_priority",
+        "get_request_log",
+        "queue",
+        "get_memory",
+        "release_memory",
+        "get_settings",
+        "set_settings",
+        "list_catalog",
+        "download_model"
+      ],
+      "stderr": ""
+    }
+  ]
+}

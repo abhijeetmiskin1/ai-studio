@@ -1,0 +1,19 @@
+case_id,query,expected_needs_tools,actual_needs_tools,actual_categories,selected_tools,status
+ORIG-NEG-01,Explain what a binary search tree is.,False,False,general_chat,,VERIFIED
+ORIG-NEG-02,Explain browser rendering pipelines.,False,False,general_chat,,VERIFIED
+ORIG-NEG-03,Explain database indexing with B-trees.,False,False,general_chat,,VERIFIED
+ORIG-NEG-04,Explain how search algorithms work.,False,False,general_chat,,VERIFIED
+ORIG-NEG-05,What is a hash table?,False,False,general_chat,,VERIFIED
+ORIG-NEG-06,Explain the difference between BFS and DFS.,False,False,general_chat,,VERIFIED
+ORIG-NEG-07,How does a browser render HTML?,False,False,general_chat,,VERIFIED
+ORIG-NEG-08,What is a database query planner?,False,False,general_chat,,VERIFIED
+EXP-NEG-01,Explain binary search.,False,False,general_chat,,VERIFIED
+EXP-NEG-02,What is a search tree?,False,False,general_chat,,VERIFIED
+EXP-NEG-03,Explain a research paper abstract.,False,False,general_chat,,VERIFIED
+EXP-NEG-04,How does a browser engine work?,False,False,general_chat,,VERIFIED
+EXP-NEG-05,Explain workspace scheduling in operating systems.,False,False,general_chat,,VERIFIED
+EXP-NEG-06,What is a file system?,False,False,general_chat,,VERIFIED
+EXP-NEG-07,Explain the history of computer networks.,False,False,general_chat,,VERIFIED
+EXP-NEG-08,Good morning! How is your day going?,False,False,general_chat,,VERIFIED
+EXP-NEG-09,Write a Python function to reverse a linked list.,False,False,general_chat,,VERIFIED
+EXP-NEG-10,Tell me a short haiku about mountains.,False,False,general_chat,,VERIFIED

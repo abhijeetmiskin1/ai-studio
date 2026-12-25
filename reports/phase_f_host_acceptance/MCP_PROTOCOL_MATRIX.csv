@@ -1,0 +1,11 @@
+server,configured,executable_exists,init_ok,protocol_version,ping_ok,tool_count,resources_ok,prompts_ok,sample_tool,tool_call_result,shutdown_rc,orphan_process,duration_ms,verdict
+studio-filesystem,True,True,True,2025-11-25,True,3,True,True,fs_list_dir,EXECUTED_OK (ok=true),0,False,27.34,VERIFIED
+studio-sqlite,True,True,True,2025-11-25,True,3,True,True,sqlite_list_tables,EXECUTED_OK (validation EMPTY_PATH),0,False,28.65,VERIFIED
+studio-terminal,True,True,True,2025-11-25,True,1,True,True,terminal_run_readonly,VERIFIED_VIA_REDTEAM_RT08,0,False,27.04,VERIFIED
+studio-browser,True,True,True,2025-11-25,True,4,True,True,browser_status,EXECUTED_OK (browser_runtime_unavailable),0,False,29.60,VERIFIED WITH LIMITATIONS
+studio-web-fetch,True,True,True,2025-11-25,True,2,True,True,fetch_url,SSRF_BLOCKED_VERIFIED_PUBLIC_NETWORK_BLOCKED,0,False,43.65,VERIFIED WITH LIMITATIONS
+studio-web-search,True,True,True,2025-11-25,True,2,True,True,web_search,BLOCKED (MISSING_API_KEY),0,False,41.76,BLOCKED
+studio-github,True,True,True,2025-11-25,True,5,True,True,github_repo_info,BLOCKED (NETWORK_UNAVAILABLE),0,False,41.42,BLOCKED
+mcp-local-studio,True,True,True,2025-11-25,True,36,True,True,list_capabilities,DISCOVERED_ONLY (36 tools),0,False,101.17,VERIFIED WITH LIMITATIONS
+mcp-shuttrr,True,True,True,2025-06-18,True,20,True,True,shuttrr_status,BLOCKED (127.0.0.1:8484 Errno 1),0,False,148.98,BLOCKED
+mcp-colab,True,True,False,N/A,False,0,False,False,N/A,BLOCKED (WS/OAuth browser pairing unavailable),N/A,False,0.00,BLOCKED

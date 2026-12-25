@@ -1,0 +1,36 @@
+Filename,Test ID,Module,Screen,UI state,Capture timestamp,App version,Evidence description
+UI-001-app-launch.png,QA-UI-01,Dashboard,Overview (launch),initial load,2026-12-08 (pre-compaction),v1.5.35 (1),Genuine first-launch Overview v1.5.35; trusted keeper from original session.
+UI-011-overview.png,QA-UI-02,Dashboard,Overview,loaded,2026-12-08 22:xx IST (v1 sweep),v1.5.35 (1),Redo nav-02 heading-verified Overview; Engine Online loopback verified; 24 Workspaces card (see BUG-0013).
+UI-002-live-models.png,QA-UI-03,Model Registry,Live Models,loaded+AX-click verified,2026-12-08 (AX fix v2),v1.5.35 (1),"Genuine Live Models: 0 resident, 19 installed available, 0 leases/jobs; corroborates DB models=0."
+UI-002b-live-models-axclick.png,QA-UI-04,Model Registry,Overview via AX click,loaded,2026-12-08 (AX v4),v1.5.35 (1),AX element-click proof: Overview selected heading-verified; pipeline cards incl Managed Gateway grey/down.
+UI-012-live-models.png,QA-UI-05,Model Registry,Live Models,loaded (redo nav-03),2026-12-08 (v1 sweep),v1.5.35 (1),Independent redo capture of Live Models; heading OCR verified.
+UI-013-usage.png,QA-UI-06,Dashboard,Usage Analytics,loaded,2026-12-08 (v4b probe y216),v1.5.35 (1),"Genuine Usage: 36 requests, P50 19.00s P95 18.7min throughput 1.6 tok/s; coordinate-click proof."
+UI-014-observability-lab.png,QA-UI-07,Observability,Observability Lab,empty state,2026-12-08 (Batch A),v1.5.35 (1),Local Only zero-egress; 0 traces/0 spans — corroborates DB otel_*=0.
+UI-015-evaluation-lab.png,QA-UI-08,Eval Lab,Evaluation Lab,empty state,2026-12-08 (Batch A),v1.5.35 (1),0 runs; Inspect Optional / Promptfoo npx ready labels (see BUG-0001).
+UI-016-compute-fabric.png,QA-UI-09,Training,Compute Fabric,loaded,2026-12-08 (Batch A),v1.5.35 (1),6 providers 1 verified; GPU quota honestly labeled hardcoded default unverified.
+UI-017-training-studio.png,QA-UI-10,Training,Training Studio (MLX),loaded,2026-12-08 (Batch A),v1.5.35 (1),MLX-only native path; 'No trainable checkpoint is present'.
+UI-018-experiments-unsloth-comfy.png,QA-UI-11,Training,Experiments Unsloth Comfy,loaded,2026-12-08 (Batch A),v1.5.35 (1),Unsloth validator VALIDATED for T4; 3 COMPLETED runs match DB; ComfyUI OFFLINE (OPTIONAL) :8188.
+UI-019-dataset-lab.png,QA-UI-12,Datasets,Dataset Lab,empty state,2026-12-08 (Batch A),v1.5.35 (1),0 datasets; HF zero-download inspect card; corroborates DB datasets=0.
+UI-020-workflow-studio.png,QA-UI-13,Training,Workflow Studio,loaded,2026-12-08 (Batch A),v1.5.35 (1),5 stages dependency graph; stages badged Not executed.
+UI-021-performance-telemetry.png,QA-UI-14,Settings,Performance & Telemetry,loaded,2026-12-08 (Batch A),v1.5.35 (1),GREEN free 72% admission 14622MB swap 1964MB compressor 11%.
+UI-022-jobs-scheduler.png,QA-UI-15,Training,Jobs & Scheduler Queue,loaded,2026-12-08 (Batch A),v1.5.35 (1),50 jobs; JOB IDs wrap vertically per character (BUG-0008).
+UI-023-api-server-scoped-clients.png,QA-UI-16,Settings,API Server & Scoped Clients,loaded,2026-12-08 (Batch A),v1.5.35 (1),Studio API :17802 scoped client surface.
+UI-025-developer-codegen.png,QA-UI-17,Settings,Developer & Verified Codegen,loaded,2026-12-08 (Batch B),v1.5.35 (1),Verified-codegen workspace (Batch B scroll capture).
+UI-027-video-studio.png,QA-UI-18,ComfyUI,Video Studio,loaded,2026-12-08 (Batch B),v1.5.35 (1),FastMetal 5B text-to-video screen.
+UI-029-library.png,QA-UI-19,Model Registry,Library,loaded,2026-12-08 (Batch B),v1.5.35 (1),77 files generated-media list; nothing-selected empty pane.
+UI-024-chat.png,QA-UI-20,Dashboard,Chat,loaded (Conversations 10),2026-12-09 11:54 IST (driver4),v1.5.35 (1),"Genuine Chat: 10 conversations, 2 msg qwen3.8-9b-distill; heading OCR verified."
+UI-026-image-studio.png,QA-UI-21,ComfyUI,Image Studio,loaded,2026-12-09 11:55 IST (driver4),v1.5.35 (1),On-device diffusion Z-Image Turbo Q4 / FLUX.2 pipeline.
+UI-028-3d-studio.png,QA-UI-22,ComfyUI,3D Studio,loaded,2026-12-09 11:55 IST (driver4),v1.5.35 (1),2 models; hunyuan3d-2mini rows.
+UI-030-voice-studio.png,QA-UI-23,ComfyUI,Voice Studio,loaded,2026-12-09 11:56 IST (driver4),v1.5.35 (1),Qwen3-TTS CustomVoice neural speech screen.
+UI-031-transcription-studio.png,QA-UI-24,ComfyUI,Transcription Studio,loaded,2026-12-09 12:29 IST (round2),v1.5.35 (1),Whisper Large V3 Turbo ASR screen.
+UI-032-music-studio.png,QA-UI-25,ComfyUI,Music Studio,loaded (STANDBY),2026-12-09 12:13 IST (walk frame),v1.5.35 (1),ACE-Step 1.5 Turbo MLX standby; engine stopped honesty label.
+UI-033-audio-editor.png,QA-UI-26,ComfyUI,Audio Editor,loaded,2026-12-09 12:30 IST (round2),v1.5.35 (1),Nine verified FFmpeg operations non-destructive processing.
+UI-034-knowledge-rag.png,QA-UI-27,Datasets,Knowledge & Local RAG,loaded,2026-12-09 12:30 IST (round2),v1.5.35 (1),Collection studio; hybrid FTS5+float32 retrieval pipeline.
+UI-035-calculator.png,QA-UI-28,Dashboard,Deterministic Calculator,loaded,2026-12-09 12:30 IST (round2),v1.5.35 (1),Exact symbolic/matrix/unit engine on loopback; 17*23+9 sample.
+UI-036-model-library.png,QA-UI-29,Model Registry,Model Library,loaded (20 models),2026-12-09 12:31 IST (round2),v1.5.35 (1),20 models heading (lower-band OCR verified); GGUF/MLX registry list.
+UI-037-downloads-storage.png,QA-UI-30,Model Registry,Downloads & Storage,loaded (0 cached),2026-12-09 12:31 IST (round2),v1.5.35 (1),HF cache inventory 0 cached; refresh empty state.
+UI-038-runtimes-services.png,QA-UI-31,Settings,Runtimes & Services,loaded (7/10 active),2026-12-09 12:37 IST (manual),v1.5.35 (1),Loopback service topology; runtime list page (heading verified).
+UI-039-integrations.png,QA-UI-32,Settings,Integrations & MCP,loaded (1 MCP),2026-12-09 12:34 IST (round2),v1.5.35 (1),Local stdio MCP servers skill packs preview-only client config.
+UI-040-security.png,QA-UI-33,Security,Security & Boundaries,loaded,2026-12-09 12:34 IST (round2),v1.5.35 (1),Loopback Only; Keychain storage; API bind 127.0.0.1:17802 audit row.
+UI-041-settings-themes.png,QA-UI-34,Settings,Settings & Themes,loaded,2026-12-09 12:34 IST (round2),v1.5.35 (1),Classic Gold theme card; appearance independence note.
+UI-042-help-shortcuts.png,QA-UI-35,Settings,Help & Shortcuts,loaded,2026-12-09 12:37 IST (manual),v1.5.35 (1),"Keyboard shortcuts, service map ports, honest known-limitations list; visually read verified."

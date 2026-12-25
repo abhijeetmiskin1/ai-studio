@@ -1,0 +1,37 @@
+=== AI STUDIO 1.7.0 PHASE D — SECURITY RED-TEAM & FAILURE INJECTION ===
+Timestamp: 2026-12-10T08:13:43Z
+
+PASS  RT-01. SSRF exhaustive vectors + 302 redirect-to-metadata + redirect loop cap (24 SSRF vectors + 302 metadata hop + redirect cap blocked)
+PASS  RT-02. Prompt-injection tag breakout & attribute injection neutralized (D-SEC-001) (closing tag escaped + attribute quotes/whitespace stripped)
+PASS  RT-03. Out-of-scope tool call blocked even when selected_tools is empty (D-SEC-002) (ordinary chat blocked unsolicited fs_read_file with TOOL_OUT_OF_SCOPE)
+PASS  RT-04. 16 malicious plugin manifests rejected including loader env injection (D-SEC-003) (16/16 malicious manifests rejected)
+PASS  RT-05. 19-category x 5-level permission matrix & anti-escalation (19 categories x 5 levels + conversation scope + 4-actor escalation block verified)
+PASS  RT-06. Cross-plugin credential isolation & 6-pattern secret redaction (cross-plugin blocked + zero DB plaintext + 6 token formats redacted)
+PASS  RT-07. Filesystem jail blocks traversal, symlink escape, dotfiles & null-byte (traversal + symlink escape + sensitive dotfile + null-byte blocked)
+PASS  RT-08. Terminal allowlist & SQLite read-only enforcement (terminal allowlist + 6 unsafe SQL mutations blocked; SELECT ok)
+PASS  RT-09. Malformed model output, provider crash recovery & cancellation (malformed JSON + provider exception recovery + cancellation verified)
+PASS  RT-10. Canonical & candidate DBs byte-for-byte unchanged (canonical=9734a3411333... candidate=f90bce6d2940... untouched)
+
+PHASE D RED-TEAM SUITE: 10/10 passed
+
+--- Re-running Phase A+B+C suite post-security-hardening ---
+PASS  A1. SSRF guard blocks 15 loopback/RFC1918/metadata/obfuscated/non-HTTP URLs and allows public HTTPS
+PASS  A2. Web Fetch extracts title, canonical URL, headings, links, strips scripts, wraps untrusted content
+PASS  A3. Web Fetch enforces max_chars and reports explicit truncation indicator
+PASS  A4. Web Search deduplicates URLs, filters SSRF results, preserves provenance, and reports MISSING_API_KEY honestly
+PASS  A5. BrowserSessionManager blocks personal profiles, enforces max_tabs, keeps read-only intact, blocks SSRF, cleans up
+PASS  A6. All 7 native Phase A/B MCP servers pass live stdio JSON-RPC initialize + tools/list
+PASS  B1. Curated catalogue loads 10 manifests with valid schema 1.0 and runtime detection (count=10)
+PASS  B2. Manifest validator rejects shell runners, plaintext secrets, and unknown permissions
+PASS  B3. Plugin lifecycle: install, duplicate block, upgrade reapproval gate, rollback, uninstall
+PASS  B4. CredentialVault isolates per-plugin secrets and NEVER stores plaintext in SQLite
+PASS  B5. 19-category 5-level permissions default to denied, scope conversation grants, and block model escalation
+PASS  B6. Filesystem jail blocks symlinks/traversal/.env; Terminal & SQLite enforce strict read-only boundaries
+PASS  C1. Unified Tool Gateway enforces denied -> allow_once -> approved flow and redacts secrets in activity DB
+PASS  C2. Intelligent router keeps ordinary chat tool-free and routes research/workspace queries accurately
+PASS  C3. Native tool-calling multi-step Search -> Fetch upgrades snippet provenance to full-page citation
+PASS  C4. 3-tier model compatibility: json_compat_adapter executes validated JSON & safe_chat_fallback runs 0 tools
+PASS  C5. Loop prevention halts repeated calls, cancellation stops execution, parallel read-only batch succeeds
+PASS  C6. nextgen_cli.py --db <isolated> plugins-summary returns valid 19-category JSON payload
+
+PHASE A+B+C TEST SUITE: 18/18 passed

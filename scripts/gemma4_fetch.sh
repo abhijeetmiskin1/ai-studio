@@ -2,7 +2,7 @@
 # Resumable, size/SHA-verified fetch for jorch/gemma-4-e4b-it-lm-4bit (MLX 4-bit).
 set -uo pipefail
 
-STUDIO="/Users/abhijeetmiskin/AppData/Ai studio"
+STUDIO="${AI_STUDIO_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 DEST="$STUDIO/ExternalModels/LLM/Gemma-4-E4B-IT-MLX-4bit"
 COMMIT="04f8ca5e4d547d045149c0b381bd95f00a090111"
 BASE="https://huggingface.co/jorch/gemma-4-e4b-it-lm-4bit/resolve/$COMMIT"

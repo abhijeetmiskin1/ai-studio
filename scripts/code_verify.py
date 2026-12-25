@@ -22,14 +22,20 @@ _DEFAULT_ROOT = os.path.realpath(os.path.dirname(os.path.dirname(os.path.abspath
 STUDIO_ROOT = os.path.realpath(os.environ.get("AI_STUDIO_ROOT", _DEFAULT_ROOT))
 
 HOST, PORT = "127.0.0.1", 1234
+MAGNITUDE_PORT = int(os.environ.get("AI_STUDIO_MAGNITUDE_PORT", "10100"))
 BANNED_IMPORTS = {"subprocess", "socket", "shutil", "ctypes", "multiprocessing"}
 
 
 def chat(messages, model, max_tokens=1400):
     payload = {"model": model, "messages": messages, "max_tokens": max_tokens,
-               "temperature": 0, "reasoning_effort": "none"}
-    conn = http.client.HTTPConnection(HOST, PORT, timeout=300)
-    conn.request("POST", "/v1/chat/completions", body=json.dumps(payload),
+               "temperature": 0}
+    if model.startswith("local:"):
+        port, path = MAGNITUDE_PORT, "/inference/v1/chat/completions"
+    else:
+        port, path = PORT, "/v1/chat/completions"
+        payload["reasoning_effort"] = "none"
+    conn = http.client.HTTPConnection(HOST, port, timeout=300)
+    conn.request("POST", path, body=json.dumps(payload),
                  headers={"Content-Type": "application/json"})
     raw = conn.getresponse().read()
     conn.close()
@@ -40,7 +46,8 @@ def chat(messages, model, max_tokens=1400):
     if "choices" not in data:
         msg = data.get("error") if isinstance(data, dict) else data
         raise RuntimeError("model error: %s" % str(msg)[:200])
-    return data["choices"][0]["message"]["content"]
+    msg = data["choices"][0]["message"]
+    return msg.get("content") or msg.get("reasoning_content") or ""
 
 
 def strip_fences(text):

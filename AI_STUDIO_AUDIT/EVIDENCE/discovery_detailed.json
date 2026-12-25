@@ -1,0 +1,1195 @@
+{
+  "summary": {
+    "nav_cases": [],
+    "nav_count": 99,
+    "feature_files": 29,
+    "total_buttons": 233,
+    "total_toggles": 11,
+    "total_pickers": 66,
+    "api_routes": 55,
+    "gw_routes": 5,
+    "cf_routes": 21
+  },
+  "nav_cases": [
+    "overview",
+    "liveModels",
+    "usage",
+    "observability",
+    "evalLab",
+    "compute",
+    "training",
+    "experiments",
+    "datasets",
+    "workflows",
+    "chat",
+    "developer",
+    "magnitude",
+    "images",
+    "video",
+    "threeD",
+    "library",
+    "voice",
+    "transcription",
+    "music",
+    "audio",
+    "knowledge",
+    "calculator",
+    "models",
+    "downloads",
+    "runtimes",
+    "performance",
+    "jobs",
+    "apiServer",
+    "integrations",
+    "security",
+    "settings",
+    "help",
+    ".overview: return \"Overview\"",
+    ".liveModels: return \"Live Models\"",
+    ".usage: return \"Usage\"",
+    ".observability: return \"Observability Lab\"",
+    ".evalLab: return \"Evaluation Lab\"",
+    ".compute: return \"Compute\"",
+    ".training: return \"Training\"",
+    ".experiments: return \"Experiments & Comfy\"",
+    ".datasets: return \"Dataset Lab\"",
+    ".workflows: return \"Workflows\"",
+    ".chat: return \"Chat\"",
+    ".developer: return \"Developer\"",
+    ".magnitude: return \"Model Optimization\"",
+    ".images: return \"Image Studio\"",
+    ".video: return \"Video Studio\"",
+    ".threeD: return \"3D Studio\"",
+    ".library: return \"Library\"",
+    ".voice: return \"Voice Studio\"",
+    ".transcription: return \"Transcription\"",
+    ".music: return \"Music Studio\"",
+    ".audio: return \"Audio Editor\"",
+    ".knowledge: return \"Knowledge\"",
+    ".calculator: return \"Calculator\"",
+    ".models: return \"Model Library\"",
+    ".downloads: return \"Downloads\"",
+    ".runtimes: return \"Runtimes\"",
+    ".performance: return \"Performance\"",
+    ".jobs: return \"Jobs\"",
+    ".apiServer: return \"API Server\"",
+    ".integrations: return \"Integrations\"",
+    ".security: return \"Security\"",
+    ".settings: return \"Settings\"",
+    ".help: return \"Help\"",
+    ".overview: return \"square.grid.2x2\"",
+    ".liveModels: return \"bolt.horizontal.circle\"",
+    ".usage: return \"chart.bar.xaxis\"",
+    ".observability: return \"waveform.path.ecg\"",
+    ".evalLab: return \"checkmark.seal\"",
+    ".compute: return \"cloud.fill\"",
+    ".training: return \"cpu\"",
+    ".experiments: return \"flask\"",
+    ".datasets: return \"cylinder.split.1x2\"",
+    ".workflows: return \"point.3.connected.trianglepath.dotted\"",
+    ".chat: return \"bubble.left.and.bubble.right\"",
+    ".developer: return \"chevron.left.forwardslash.chevron.right\"",
+    ".magnitude: return \"square.stack.3d.up.fill\"",
+    ".images: return \"photo\"",
+    ".video: return \"film\"",
+    ".threeD: return \"cube.transparent\"",
+    ".library: return \"books.vertical.fill\"",
+    ".voice: return \"waveform\"",
+    ".transcription: return \"text.bubble\"",
+    ".music: return \"music.note\"",
+    ".audio: return \"slider.horizontal.3\"",
+    ".knowledge: return \"books.vertical\"",
+    ".calculator: return \"function\"",
+    ".models: return \"cube.box\"",
+    ".downloads: return \"arrow.down.circle\"",
+    ".runtimes: return \"cpu\"",
+    ".performance: return \"chart.xyaxis.line\"",
+    ".jobs: return \"list.bullet.rectangle\"",
+    ".apiServer: return \"network\"",
+    ".integrations: return \"puzzlepiece.extension\"",
+    ".security: return \"lock.shield\"",
+    ".settings: return \"gearshape\"",
+    ".help: return \"questionmark.circle\""
+  ],
+  "feature_controls": {
+    "APIServerView.swift": {
+      "buttons": [
+        "Cancel",
+        "Copy",
+        "Copy Anthropic Base URL",
+        "Copy Base URL",
+        "Copy Env Export",
+        "Copy Launch Command",
+        "Copy Model ID (local)",
+        "Copy OpenAI Base URL",
+        "Copy code",
+        "Copy curl",
+        "Copy settings.json",
+        "Copy token",
+        "Create client",
+        "Dismiss",
+        "Generate code",
+        "Open usage",
+        "Revoke",
+        "Revoke token",
+        "Rotate",
+        "Start Gateway",
+        "Test",
+        "Test connection",
+        "Usage"
+      ],
+      "toggles": [],
+      "pickers": [
+        "Agent",
+        "Platform",
+        "Status"
+      ],
+      "lines": 796
+    },
+    "AddProviderView.swift": {
+      "buttons": [
+        "Close"
+      ],
+      "toggles": [],
+      "pickers": [
+        "Connection type"
+      ],
+      "lines": 75
+    },
+    "ChatView.swift": {
+      "buttons": [
+        "Advanced inference settings\u2026",
+        "Cancel",
+        "Copy error",
+        "Copy transcript",
+        "Delete",
+        "Delete conversation",
+        "Hosted ModelScope chat\u2026",
+        "Model Optimization\u2026",
+        "Model settings",
+        "Model settings\u2026",
+        "New chat",
+        "Open",
+        "Open Live Models",
+        "Open model settings",
+        "Regenerate",
+        "Rename\u2026",
+        "Retry",
+        "Reveal conversation storage",
+        "Save as defaults",
+        "Stop",
+        "Unload",
+        "View job"
+      ],
+      "toggles": [
+        "Adaptive output budget",
+        "Auto-route each message",
+        "Conversation sidebar",
+        "Model inspector",
+        "Return sends the message"
+      ],
+      "pickers": [
+        "Profile",
+        "Reasoning effort",
+        "Vision model"
+      ],
+      "lines": 2818
+    },
+    "ColabComputeView.swift": {
+      "buttons": [
+        "Authorize and Run",
+        "Cancel",
+        "Check Credentials",
+        "Close",
+        "Connect in Terminal",
+        "Disconnect",
+        "Discover Tools",
+        "List Sessions",
+        "Pair Existing Notebook",
+        "Refresh Status",
+        "Release Session",
+        "Run CPU Check",
+        "Test T4 GPU",
+        "Usage & Balance"
+      ],
+      "toggles": [],
+      "pickers": [
+        "Accelerator"
+      ],
+      "lines": 281
+    },
+    "ComputeConnectionWizard.swift": {
+      "buttons": [
+        "Back",
+        "Continue",
+        "Dismiss",
+        "Open modelscope.ai",
+        "Remove saved token",
+        "Save to Keychain"
+      ],
+      "toggles": [],
+      "pickers": [],
+      "lines": 560
+    },
+    "ComputeFabricView.swift": {
+      "buttons": [
+        "Add Provider",
+        "Advanced Submit",
+        "Cancel",
+        "Colab",
+        "Configure",
+        "Connect",
+        "Copy example",
+        "Disconnect",
+        "Dismiss",
+        "Hosted Chat",
+        "Import",
+        "Kaggle",
+        "Open Provider",
+        "Package",
+        "Provider Dashboard",
+        "Show all",
+        "View Jobs"
+      ],
+      "toggles": [],
+      "pickers": [
+        "Capability",
+        "Execution policy",
+        "Node",
+        "Operation",
+        "Privacy",
+        "Provider",
+        "State"
+      ],
+      "lines": 953
+    },
+    "HostedChatView.swift": {
+      "buttons": [
+        "Clear",
+        "Close"
+      ],
+      "toggles": [
+        "Enter a model id manually",
+        "Stream"
+      ],
+      "pickers": [
+        "Model",
+        "Transport"
+      ],
+      "lines": 499
+    },
+    "ImageStudioView.swift": {
+      "buttons": [
+        "Choose image\u2026",
+        "Close",
+        "Edit",
+        "Generate",
+        "Reveal",
+        "Use as edit source"
+      ],
+      "toggles": [],
+      "pickers": [
+        "",
+        "Size"
+      ],
+      "lines": 201
+    },
+    "JobsView.swift": {
+      "buttons": [
+        "Cancel Job",
+        "Cancel job",
+        "Copy Diagnostics",
+        "Keep running",
+        "Reveal Output"
+      ],
+      "toggles": [],
+      "pickers": [
+        ""
+      ],
+      "lines": 232
+    },
+    "KaggleComputeView.swift": {
+      "buttons": [
+        "Authorize and Submit",
+        "Cancel",
+        "Check Credentials",
+        "Close",
+        "Connect Kaggle",
+        "Disconnect",
+        "Download & Import Telemetry",
+        "GPU T4 x2 Smoke",
+        "Logs",
+        "Refresh Status",
+        "Unsloth T4 Train (\\(maxSteps) steps)"
+      ],
+      "toggles": [],
+      "pickers": [
+        "Accelerator",
+        "Training Dataset (Dataset Lab SHA-256 Verified)",
+        "Unsloth Base Model (4-bit QLoRA)"
+      ],
+      "lines": 323
+    },
+    "KnowledgeAndToolsViews.swift": {
+      "buttons": [
+        "Ask",
+        "Choose file\u2026",
+        "Choose tests\u2026",
+        "Compute",
+        "Copy code",
+        "Export\u2026",
+        "Index",
+        "Run"
+      ],
+      "toggles": [],
+      "pickers": [
+        "",
+        "Model"
+      ],
+      "lines": 409
+    },
+    "LibraryView.swift": {
+      "buttons": [
+        "Copy Path",
+        "Open in Player",
+        "Open video",
+        "Refresh",
+        "Reveal in Finder",
+        "Save to Downloads"
+      ],
+      "toggles": [],
+      "pickers": [
+        "Filter",
+        "View"
+      ],
+      "lines": 321
+    },
+    "LiveModelsView.swift": {
+      "buttons": [
+        "Cancel",
+        "Chat",
+        "Connect API",
+        "Details",
+        "Force",
+        "Force Unload",
+        "Model Optimization",
+        "Settings",
+        "Stop",
+        "Switch",
+        "Unload",
+        "Users"
+      ],
+      "toggles": [
+        "On-demand"
+      ],
+      "pickers": [],
+      "lines": 592
+    },
+    "MagnitudeView.swift": {
+      "buttons": [
+        "Apply Drafter",
+        "Benchmark",
+        "Cancel Pull",
+        "Chat",
+        "Connect",
+        "Copy",
+        "Copy ID",
+        "Copy Log Tail",
+        "Disable",
+        "Enable",
+        "Inspect",
+        "Inspect Placement",
+        "Load",
+        "Load Optimized",
+        "Pull Model",
+        "Remove",
+        "Search HF",
+        "Unload",
+        "Unload Standard Models"
+      ],
+      "toggles": [],
+      "pickers": [
+        "Drafter",
+        "Section"
+      ],
+      "lines": 1167
+    },
+    "ManagementViews.swift": {
+      "buttons": [
+        "Add",
+        "Cancel",
+        "Copy Claude Code command",
+        "Copy Claude Desktop JSON",
+        "Open configuration",
+        "Open reports",
+        "Refresh",
+        "Remove",
+        "Remove Server",
+        "Restart",
+        "Test LM Studio",
+        "Test Studio API",
+        "Test credential"
+      ],
+      "toggles": [],
+      "pickers": [
+        "",
+        "Appearance",
+        "Section"
+      ],
+      "lines": 1174
+    },
+    "MediaSupport.swift": {
+      "buttons": [],
+      "toggles": [],
+      "pickers": [],
+      "lines": 162
+    },
+    "ModelDetailView.swift": {
+      "buttons": [
+        "Cancel request",
+        "Chat",
+        "Close",
+        "Copy identifier",
+        "Open models folder",
+        "Open upstream",
+        "Unload",
+        "Unload Optimized"
+      ],
+      "toggles": [],
+      "pickers": [
+        "",
+        "Page"
+      ],
+      "lines": 474
+    },
+    "ModelFacts.swift": {
+      "buttons": [],
+      "toggles": [],
+      "pickers": [],
+      "lines": 149
+    },
+    "ModelLibraryView.swift": {
+      "buttons": [
+        "Cancel",
+        "Chat",
+        "Copy identifier",
+        "Open model folder",
+        "Open upstream source",
+        "Unload",
+        "Unload Optimized"
+      ],
+      "toggles": [],
+      "pickers": [
+        "Context length",
+        "Filter",
+        "Sort"
+      ],
+      "lines": 505
+    },
+    "NextGenLabsViews.swift": {
+      "buttons": [
+        "Free MPS Memory",
+        "Import Local\u2026",
+        "Inspect",
+        "Reveal Report JSON",
+        "Reveal in Finder",
+        "Validate",
+        "Verify SHA-256"
+      ],
+      "toggles": [
+        "4-bit QLoRA",
+        "BF16"
+      ],
+      "pickers": [
+        "Model",
+        "Model Size",
+        "Suite",
+        "Target"
+      ],
+      "lines": 715
+    },
+    "OverviewView.swift": {
+      "buttons": [
+        "Chat",
+        "Model Optimization",
+        "Open Jobs",
+        "Open Models",
+        "Unload Studio Models"
+      ],
+      "toggles": [],
+      "pickers": [],
+      "lines": 282
+    },
+    "PerformanceView.swift": {
+      "buttons": [
+        "Check Health",
+        "Stop Studio Services"
+      ],
+      "toggles": [],
+      "pickers": [],
+      "lines": 298
+    },
+    "PluginMarketplaceView.swift": {
+      "buttons": [
+        "Install",
+        "Remove",
+        "Save to Keychain",
+        "Uninstall",
+        "Validate Manifest"
+      ],
+      "toggles": [],
+      "pickers": [
+        "",
+        "Plugin"
+      ],
+      "lines": 338
+    },
+    "RemoteConnectionWizard.swift": {
+      "buttons": [
+        "Close",
+        "Copy Job Cell",
+        "Copy Setup Cell",
+        "Open Notebook"
+      ],
+      "toggles": [],
+      "pickers": [
+        "Capability",
+        "Operation",
+        "Resource"
+      ],
+      "lines": 226
+    },
+    "TrainingStudioView.swift": {
+      "buttons": [
+        "Build Manifest",
+        "Choose\u2026",
+        "Copy",
+        "Copy JSON",
+        "Open Colab Compute\u2026",
+        "Open Kaggle Compute\u2026",
+        "Paste from clipboard",
+        "Start Training"
+      ],
+      "toggles": [],
+      "pickers": [
+        "Goal",
+        "Preset",
+        "Resource"
+      ],
+      "lines": 790
+    },
+    "UsageView.swift": {
+      "buttons": [
+        "Clear filters",
+        "Export CSV\u2026",
+        "Export JSON\u2026",
+        "Show 50 more (\\(events.count - visibleEvents.count) remaining)",
+        "\\(row.requests ?? 0)"
+      ],
+      "toggles": [],
+      "pickers": [
+        "",
+        "Bucket",
+        "Capability",
+        "Chart",
+        "Client",
+        "Model",
+        "Range"
+      ],
+      "lines": 650
+    },
+    "VideoStudioView.swift": {
+      "buttons": [
+        "Draft",
+        "High",
+        "Open",
+        "Open Compute Fabric",
+        "Reveal",
+        "Standard",
+        "Stop"
+      ],
+      "toggles": [
+        "Fast mode (RIFE interpolation)"
+      ],
+      "pickers": [
+        "Engine"
+      ],
+      "lines": 295
+    },
+    "VoiceAndAudioViews.swift": {
+      "buttons": [
+        "Copy",
+        "Export\u2026",
+        "Generate",
+        "High",
+        "Import\u2026",
+        "Play",
+        "Run",
+        "Short",
+        "Standard",
+        "Transcribe"
+      ],
+      "toggles": [],
+      "pickers": [
+        "Audio",
+        "Engine",
+        "Format",
+        "Input",
+        "Language",
+        "Operation",
+        "Rate",
+        "Second file",
+        "Voice"
+      ],
+      "lines": 418
+    },
+    "WorkflowStudioView.swift": {
+      "buttons": [],
+      "toggles": [],
+      "pickers": [],
+      "lines": 292
+    }
+  },
+  "api_routes": [
+    [
+      "GET",
+      "db:*",
+      "scripts/studio_api.py:292"
+    ],
+    [
+      "GET",
+      "db:*",
+      "scripts/studio_api.py:310"
+    ],
+    [
+      "GET",
+      "db:*",
+      "scripts/studio_api.py:312"
+    ],
+    [
+      "GET",
+      "db:*",
+      "scripts/studio_api.py:320"
+    ],
+    [
+      "GET",
+      "db:*",
+      "scripts/studio_api.py:321"
+    ],
+    [
+      "GET",
+      "/healthz",
+      "scripts/studio_api.py:1214"
+    ],
+    [
+      "GET",
+      "/api/v1/*",
+      "scripts/studio_api.py:1247"
+    ],
+    [
+      "GET",
+      "/api/whoami",
+      "scripts/studio_api.py:1262"
+    ],
+    [
+      "GET",
+      "/api/status",
+      "scripts/studio_api.py:1268"
+    ],
+    [
+      "GET",
+      "/api/models",
+      "scripts/studio_api.py:1272"
+    ],
+    [
+      "GET",
+      "/api/usage/*",
+      "scripts/studio_api.py:1276"
+    ],
+    [
+      "GET",
+      "/api/clients",
+      "scripts/studio_api.py:1280"
+    ],
+    [
+      "GET",
+      "/api/leases",
+      "scripts/studio_api.py:1289"
+    ],
+    [
+      "GET",
+      "/api/usage",
+      "scripts/studio_api.py:1298"
+    ],
+    [
+      "GET",
+      "/api/route",
+      "scripts/studio_api.py:1306"
+    ],
+    [
+      "GET",
+      "/api/memory",
+      "scripts/studio_api.py:1316"
+    ],
+    [
+      "GET",
+      "/api/capabilities",
+      "scripts/studio_api.py:1332"
+    ],
+    [
+      "GET",
+      "/api/jobs",
+      "scripts/studio_api.py:1342"
+    ],
+    [
+      "GET",
+      "/api/jobs/*",
+      "scripts/studio_api.py:1355"
+    ],
+    [
+      "GET",
+      "/api/jobs/*",
+      "scripts/studio_api.py:1377"
+    ],
+    [
+      "GET",
+      "/api/approvals",
+      "scripts/studio_api.py:1394"
+    ],
+    [
+      "GET",
+      "/api/downloads",
+      "scripts/studio_api.py:1402"
+    ],
+    [
+      "GET",
+      "/api/benchmarks",
+      "scripts/studio_api.py:1407"
+    ],
+    [
+      "GET",
+      "/api/artifacts",
+      "scripts/studio_api.py:1419"
+    ],
+    [
+      "GET",
+      "/api/artifacts/*",
+      "scripts/studio_api.py:1433"
+    ],
+    [
+      "GET",
+      "/api/artifacts/*",
+      "scripts/studio_api.py:1446"
+    ],
+    [
+      "GET",
+      "/api/outputs",
+      "scripts/studio_api.py:1458"
+    ],
+    [
+      "GET",
+      "/api/security",
+      "scripts/studio_api.py:1476"
+    ],
+    [
+      "GET",
+      "/api/magnitude/status",
+      "scripts/studio_api.py:1481"
+    ],
+    [
+      "GET",
+      "/api/storage",
+      "scripts/studio_api.py:1485"
+    ],
+    [
+      "GET",
+      "/api/job-output/*",
+      "scripts/studio_api.py:1491"
+    ],
+    [
+      "GET",
+      "/api/outputs/*",
+      "scripts/studio_api.py:1503"
+    ],
+    [
+      "GET",
+      "db:gw_output/*",
+      "scripts/studio_api.py:1511"
+    ],
+    [
+      "GET",
+      "/api/v1/*",
+      "scripts/studio_api.py:1635"
+    ],
+    [
+      "DELETE",
+      "/api/v1/*",
+      "scripts/studio_api.py:1662"
+    ],
+    [
+      "POST",
+      "/api/login",
+      "scripts/studio_api.py:1683"
+    ],
+    [
+      "POST",
+      "/api/v1/pairing/claim",
+      "scripts/studio_api.py:1708"
+    ],
+    [
+      "POST",
+      "/api/v1/*",
+      "scripts/studio_api.py:1738"
+    ],
+    [
+      "POST",
+      "/api/clients",
+      "scripts/studio_api.py:1753"
+    ],
+    [
+      "POST",
+      "/api/clients/*",
+      "scripts/studio_api.py:1782"
+    ],
+    [
+      "POST",
+      "/api/magnitude/action",
+      "scripts/studio_api.py:1795"
+    ],
+    [
+      "POST",
+      "/api/calc",
+      "scripts/studio_api.py:1814"
+    ],
+    [
+      "POST",
+      "/api/jobs",
+      "scripts/studio_api.py:1831"
+    ],
+    [
+      "POST",
+      "/api/training",
+      "scripts/studio_api.py:1833"
+    ],
+    [
+      "POST",
+      "/api/artifacts/*",
+      "scripts/studio_api.py:1836"
+    ],
+    [
+      "POST",
+      "/api/jobs/*",
+      "scripts/studio_api.py:1854"
+    ],
+    [
+      "POST",
+      "/api/models/*",
+      "scripts/studio_api.py:1874"
+    ],
+    [
+      "POST",
+      "/api/approvals/*",
+      "scripts/studio_api.py:1878"
+    ],
+    [
+      "POST",
+      "/api/mode",
+      "scripts/studio_api.py:1890"
+    ],
+    [
+      "POST",
+      "/api/usage/summary",
+      "scripts/studio_api.py:1922"
+    ],
+    [
+      "POST",
+      "/api/usage/series",
+      "scripts/studio_api.py:1965"
+    ],
+    [
+      "POST",
+      "/api/usage/models",
+      "scripts/studio_api.py:1985"
+    ],
+    [
+      "POST",
+      "/api/usage/capabilities",
+      "scripts/studio_api.py:2007"
+    ],
+    [
+      "POST",
+      "/api/usage/events",
+      "scripts/studio_api.py:2022"
+    ],
+    [
+      "POST",
+      "/api/usage/coverage",
+      "scripts/studio_api.py:2033"
+    ]
+  ],
+  "gw_routes": [
+    [
+      "GET",
+      "/healthz",
+      "scripts/gateway.py:1338"
+    ],
+    [
+      "GET",
+      "/v1/models",
+      "scripts/gateway.py:1356"
+    ],
+    [
+      "POST",
+      "/v1/embeddings",
+      "scripts/gateway.py:1564"
+    ],
+    [
+      "POST",
+      "/v1/messages/count_tokens",
+      "scripts/gateway.py:1566"
+    ],
+    [
+      "POST",
+      "/v1/messages",
+      "scripts/gateway.py:1568"
+    ]
+  ],
+  "cf_routes": [
+    [
+      "GET",
+      "resource_discovery",
+      "scripts/compute_fabric.py:82"
+    ],
+    [
+      "GET",
+      "dataset",
+      "scripts/compute_fabric.py:84"
+    ],
+    [
+      "GET",
+      "upper",
+      "scripts/compute_fabric.py:86"
+    ],
+    [
+      "GET",
+      "reverse",
+      "scripts/compute_fabric.py:87"
+    ],
+    [
+      "GET",
+      "evaluation",
+      "scripts/compute_fabric.py:90"
+    ],
+    [
+      "GET",
+      "/api/compute/providers",
+      "scripts/compute_fabric.py:122"
+    ],
+    [
+      "GET",
+      "/api/compute/nodes",
+      "scripts/compute_fabric.py:123"
+    ],
+    [
+      "GET",
+      "/api/compute/models",
+      "scripts/compute_fabric.py:124"
+    ],
+    [
+      "GET",
+      "/api/compute/jobs",
+      "scripts/compute_fabric.py:129"
+    ],
+    [
+      "GET",
+      "/api/compute/quota",
+      "scripts/compute_fabric.py:131"
+    ],
+    [
+      "GET",
+      "/api/compute/usage",
+      "scripts/compute_fabric.py:133"
+    ],
+    [
+      "GET",
+      "/api/compute/jobs/*",
+      "scripts/compute_fabric.py:135"
+    ],
+    [
+      "GET",
+      "/api/compute/jobs/*",
+      "scripts/compute_fabric.py:140"
+    ],
+    [
+      "POST",
+      "/api/compute/providers/test",
+      "scripts/compute_fabric.py:151"
+    ],
+    [
+      "POST",
+      "/api/compute/jobs",
+      "scripts/compute_fabric.py:152"
+    ],
+    [
+      "POST",
+      "/api/compute/dry-run",
+      "scripts/compute_fabric.py:153"
+    ],
+    [
+      "POST",
+      "/api/compute/nodes/register",
+      "scripts/compute_fabric.py:154"
+    ],
+    [
+      "POST",
+      "/api/compute/providers",
+      "scripts/compute_fabric.py:155"
+    ],
+    [
+      "POST",
+      "/api/compute/jobs/*",
+      "scripts/compute_fabric.py:156"
+    ],
+    [
+      "POST",
+      "/api/compute/jobs/*",
+      "scripts/compute_fabric.py:157"
+    ],
+    [
+      "POST",
+      "/api/compute/quota",
+      "scripts/compute_fabric.py:158"
+    ]
+  ],
+  "disc": {
+    "swift_sections": [],
+    "studio_api_routes": [
+      "/api/approvals/*",
+      "/api/artifacts/*",
+      "/api/clients/*",
+      "/api/job-output/*",
+      "/api/jobs/*",
+      "/api/models/*",
+      "/api/outputs/*",
+      "/api/usage/*",
+      "/api/v1/*",
+      "db:*",
+      "db:gw_output/*",
+      "/api/approvals",
+      "/api/artifacts",
+      "/api/benchmarks",
+      "/api/calc",
+      "/api/capabilities",
+      "/api/clients",
+      "/api/downloads",
+      "/api/jobs",
+      "/api/leases",
+      "/api/login",
+      "/api/magnitude/action",
+      "/api/magnitude/status",
+      "/api/memory",
+      "/api/mode",
+      "/api/models",
+      "/api/outputs",
+      "/api/route",
+      "/api/security",
+      "/api/status",
+      "/api/storage",
+      "/api/training",
+      "/api/usage",
+      "/api/usage/capabilities",
+      "/api/usage/coverage",
+      "/api/usage/events",
+      "/api/usage/models",
+      "/api/usage/series",
+      "/api/usage/summary",
+      "/api/v1/pairing/claim",
+      "/api/whoami",
+      "/healthz"
+    ],
+    "gateway_routes": [
+      "/healthz",
+      "/v1/embeddings",
+      "/v1/messages",
+      "/v1/messages/count_tokens",
+      "/v1/models"
+    ],
+    "compute_fabric_routes": [],
+    "mcp_servers": [
+      "local-ai-studio",
+      "shuttrr",
+      "colab-mcp",
+      "duckduckgo-mcp"
+    ],
+    "model_count": 8,
+    "models": [
+      "gemma-4-e4b-it-mlx-4bit",
+      "inkling-2-mini-uncensored",
+      "ternary-bonsai-25-27b-ptq1-0",
+      "wan21-t2v-13b-mlx-lowmem",
+      "ltx-video-095",
+      "hunyuan3d-2mini-turbo",
+      "trellis-image-large",
+      "fastmetal-5b-mlx"
+    ],
+    "candidate/registry/studio.db": [
+      "agent_tool_executions",
+      "api_clients",
+      "approvals",
+      "chunks",
+      "chunks_fts",
+      "chunks_fts_config",
+      "chunks_fts_content",
+      "chunks_fts_data",
+      "chunks_fts_docsize",
+      "chunks_fts_idx",
+      "client_devices",
+      "comfy_engines",
+      "comfy_jobs",
+      "comfy_templates",
+      "dataset_splits",
+      "datasets",
+      "device_pairings",
+      "documents",
+      "eval_results",
+      "eval_runs",
+      "events",
+      "experiments",
+      "gw_lock",
+      "gw_output",
+      "jobs",
+      "mcp_audit_log",
+      "mcp_capabilities",
+      "mcp_policies",
+      "mcp_servers",
+      "media_assets",
+      "model_leases",
+      "model_usage",
+      "models",
+      "otel_export_queue",
+      "otel_spans",
+      "otel_traces",
+      "request_logs",
+      "sqlite_sequence",
+      "sqlite_stat1",
+      "studio_plugin_credentials",
+      "studio_plugin_install_history",
+      "studio_plugin_permissions",
+      "studio_plugins",
+      "training_artifacts",
+      "training_metrics",
+      "training_runs",
+      "usage_events"
+    ],
+    "candidate/registry/compute.db": [
+      "compute_jobs",
+      "compute_nodes_custom",
+      "compute_nodes_registered",
+      "compute_providers_custom",
+      "compute_quota",
+      "compute_reservations",
+      "compute_usage"
+    ],
+    "keyboard_shortcuts": []
+  }
+}

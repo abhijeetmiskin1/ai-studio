@@ -29,11 +29,23 @@ def pid_alive(pid):
         return False
 
 
+class _ClosingConnection(sqlite3.Connection):
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        try:
+            return super().__exit__(exc_type, exc_val, exc_tb)
+        finally:
+            try:
+                self.close()
+            except Exception:
+                pass
+
+
 def conn():
-    c = sqlite3.connect(DB, timeout=15)
+    c = sqlite3.connect(DB, timeout=15, factory=_ClosingConnection)
     c.row_factory = sqlite3.Row
     c.execute("PRAGMA busy_timeout=15000")
     c.execute("PRAGMA journal_mode=WAL")
+    c.execute("PRAGMA synchronous=NORMAL")
     return c
 
 
@@ -111,11 +123,15 @@ def main():
     elif cmd == "job-next":
         caps_i = [x.strip() for x in os.environ.get("AI_STUDIO_CAP_FILTER", "").split(",") if x.strip()]
         caps_e = [x.strip() for x in os.environ.get("AI_STUDIO_CAP_EXCLUDE", "").split(",") if x.strip()]
+        claim = "--claim" in sys.argv
+        if claim:
+            c.execute("BEGIN IMMEDIATE")
+        t = now()
         sql = (
             "SELECT * FROM jobs WHERE state IN ('QUEUED','WAITING_FOR_MEMORY','WAITING_FOR_LEASE') "
             "AND (next_attempt_at IS NULL OR next_attempt_at<=?) "
         )
-        params = [now()]
+        params = [t]
         if caps_i:
             sql += "AND capability IN (" + ",".join("?" for _ in caps_i) + ") "
             params.extend(caps_i)
@@ -124,7 +140,18 @@ def main():
             params.extend(caps_e)
         sql += "ORDER BY created_at ASC LIMIT 1"
         row = c.execute(sql, params).fetchone()
-        print(row["id"] if row else "")
+        if row and claim:
+            cur = c.execute(
+                "UPDATE jobs SET state='CLAIMING', updated_at=? WHERE id=? "
+                "AND state IN ('QUEUED','WAITING_FOR_MEMORY','WAITING_FOR_LEASE')",
+                (t, row["id"]),
+            )
+            c.commit()
+            print(row["id"] if cur.rowcount == 1 else "")
+        else:
+            if claim:
+                c.rollback()
+            print(row["id"] if row else "")
 
     elif cmd == "lock-acquire":
         gid = arg("--gid", required=True)

@@ -1,0 +1,8 @@
+49962d37cd79128f8e418e01b7e79be16b1a4bc242ca6d4fa83dd544dc9ccb84  regression_and_perf.txt
+24aa59f4695971b5db5b98375dcde07fcf9493b98bc522dd06d9a755d9167ecc  performance.txt
+ce0cd6397fcddab1452387184ddaf35b41a5db91a116a5b86aac22a183668ba9  preservation_and_db.txt
+9b704958ca3d3048c410060ec99cc669e6594834921497f43d80d265c523d7f5  ../../integrations/plugins/catalogue.json
+81bc8495f7bfdfce4759fb13a6ce74e2f0a81d7bce888ba074c3e0a9fc2790a7  ../../docs/integrations/AI_STUDIO_ABC_ARCHITECTURE.md
+1ef81f7b2d968fb741d8c26db2ae848de9a5c36227ea84b8e5c945054e5c96ac  ../../docs/integrations/AI_STUDIO_ABC_SECURITY_MODEL.md
+e587f2934ccf5c49788de11d7b1d01ecbe307960ca97a865d0a18f65de500b62  ../../docs/integrations/AI_STUDIO_ABC_TEST_MATRIX.csv
+ae4e52de3c87c78ff35e65657a13c62b8b804b23bcbb39a65102f075e6d30d5c  ../../docs/integrations/AI_STUDIO_ABC_CLAUDE_HANDOFF.md

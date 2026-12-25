@@ -2,7 +2,7 @@
 # Fetch one FastMetal file with HTTP-range resume and SHA-256 verification.
 # Usage: fastmetal_fetch_one.sh <relative-path> <size-bytes> <sha256>
 set -uo pipefail
-STUDIO="/Users/abhijeetmiskin/AppData/Ai studio"
+STUDIO="${AI_STUDIO_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 DEST="$STUDIO/ExternalModels/Video/FastMetal-5B-QAD"
 COMMIT="5e4819ec9c8dd062443cf015bd9022c700eca458"
 BASE="https://huggingface.co/FastVideo/FastMetal-5B-QAD/resolve/$COMMIT"

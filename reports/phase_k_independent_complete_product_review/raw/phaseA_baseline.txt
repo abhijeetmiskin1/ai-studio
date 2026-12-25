@@ -1,0 +1,48 @@
+== date host ==
+Fri Dec 11 13:28:10 IST 2026
+Abhijeets-MacBook-Pro.local
+ProductName:		macOS
+ProductVersion:		26.3
+BuildVersion:		25D2125
+== git ==
+/Users/abhijeetmiskin/AppData/Ai studio
+main
+df112617da5d16e1fc96e7cad2eceb5709fe63aa
+     109
+ tests/test_qa_remediation.py                       |  66 +-
+ 41 files changed, 4893 insertions(+), 716 deletions(-)
+== ps AIStudio ==
+  PID STARTED                       ELAPSED  %CPU %MEM COMMAND
+14997 Fri Dec 11 11:37:39 2026     01:50:31  19.7  0.8 /Users/abhijeetmiskin/AppData/Ai studio/native/AIStudio/build/AI Studio 1.7.0.app/Contents/MacOS/AIStudio
+abhijeetmiskin   14997  19.7  0.8 436243456 195104   ??  S    11:37AM  16:12.86 /Users/abhijeetmiskin/AppData/Ai studio/native/AIStudio/build/AI Studio 1.7.0.app/Contents/MacOS/AIStudio
+abhijeetmiskin   14998   0.0  0.0 435269968   4768   ??  S    11:37AM   0:00.10 /Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python -I /
+abhijeetmiskin   30547   0.0  0.0 435282496   8752   ??  S    Thu12PM   0:06.15 /opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python -I /Users/abhij
+abhijeetmiskin    1166   0.0  0.1 435288208  13968   ??  S    Tue10PM   2:16.76 /Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python -I /Users/a
+== exe/bundle ==
+AIStudio 14997 abhijeetmiskin  txt       REG               1,15  21242816           214995420 /Users/abhijeetmiskin/AppData/Ai studio/native/AIStudio/build/AI Studio 1.7.0.app/Contents/MacOS/AIStudio
+AIStudio 14997 abhijeetmiskin  txt       REG               1,14       104               14525 /System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app/Contents/Resources/en.lproj/ServicesMenu.strings
+drwxr-xr-x  3 abhijeetmiskin  staff  96 Dec 11 11:37 native/AIStudio/build/AI Studio 1.7.0.app
+com.abhijeet.aistudio.native
+1.7.0
+2
+AIStudio
+native/AIStudio/build/AI Studio 1.7.0.app/Contents/MacOS/AIStudio: Mach-O 64-bit executable arm64
+codesign_rc=0
+710f2322f3522d7ef7d92b0c8a70a28d5011e4814a083aea504ce3d9a71e68a4  native/AIStudio/build/AI Studio 1.7.0.app/Contents/MacOS/AIStudio
+915087ead1baae23a9753df952635802ef03cc5f0a2301a85d0d004fc7940109  native/AIStudio/build/AI Studio 1.7.0-phaseF2-subprocess-hardened.app/Contents/MacOS/AIStudio
+== env names PID14997 ==
+AI_STUDIO_DB
+STUDIO_REGISTRY_DB
+== ports ==
+COMMAND PID NAME
+Python 1102 127.0.0.1:17809
+Python 1166 127.0.0.1:17802
+Python 1239 127.0.0.1:17810
+== lock ==
+Traceback (most recent call last):
+== LM ==
+[lm_rc=0]
+== canonical hash ==
+9734a3411333a6cffc9038c19bc55c8ec8df7cd1836f9954a086c1330a3b6dca  registry/studio.db
+-rw-r--r--@ 1 abhijeetmiskin  staff   360448 Dec 11 13:28 candidate/registry/studio.db
+-rw-r--r--@ 1 abhijeetmiskin  staff  1409024 Dec 10 12:33 registry/studio.db

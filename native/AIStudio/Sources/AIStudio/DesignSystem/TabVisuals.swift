@@ -36,18 +36,9 @@ struct WorkspaceHeroHeader<Trailing: View>: View {
         HStack(alignment: .center, spacing: 14) {
             ZStack {
                 RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: colors,
-                            startPoint: .topLeading, endPoint: .bottomTrailing
-                        )
-                    )
+                    .fill(colors.first ?? Theme.accent)
                     .frame(width: 44, height: 44)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 13, style: .continuous)
-                            .strokeBorder(.white.opacity(0.35), lineWidth: 0.9)
-                    )
-                    .shadow(color: (colors.first ?? Theme.accent).opacity(0.42), radius: 10, y: 3)
+
 
                 Image(systemName: symbol)
                     .font(.system(size: 19, weight: .semibold))
@@ -74,62 +65,13 @@ struct WorkspaceHeroHeader<Trailing: View>: View {
 
             trailing
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 15)
-        .background {
-            if reduceMotion {
-                waveCanvas(time: 0)
-            } else {
-                TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: !appearsActive)) { tl in
-                    waveCanvas(time: tl.date.timeIntervalSinceReferenceDate)
-                }
-                .drawingGroup()
-            }
-        }
-        .background(
-            LinearGradient(
-                colors: [
-                    Theme.surfaceRaised,
-                    Theme.surface.opacity(0.94),
-                    (colors.first ?? Theme.accent).opacity(Theme.isDark ? 0.14 : 0.09)
-                ],
-                startPoint: .topLeading, endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-        )
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(
-                    LinearGradient(
-                        colors: colors.map { $0.opacity(0.42) },
-                        startPoint: .topLeading, endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1.0
-                )
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Theme.separator, lineWidth: 0.8)
         )
-        .shadow(color: Theme.cardShadow, radius: 12, y: 4)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-    }
-
-    private func waveCanvas(time: TimeInterval) -> some View {
-        Canvas { ctx, size in
-            let primary = (colors.first ?? Theme.accent).opacity(Theme.isDark ? 0.16 : 0.11)
-            let secondary = (colors.last ?? Theme.vizCyan).opacity(Theme.isDark ? 0.14 : 0.09)
-            for (idx, color) in [primary, secondary].enumerated() {
-                var p = Path()
-                let baseY = size.height * (idx == 0 ? 0.72 : 0.82)
-                let speed = idx == 0 ? 0.7 : -0.55
-                let amp: CGFloat = idx == 0 ? 9 : 6
-                p.move(to: CGPoint(x: 0, y: baseY))
-                var x: CGFloat = 0
-                while x <= size.width {
-                    let y = baseY + sin(x * 0.016 + CGFloat(time * speed)) * amp
-                    p.addLine(to: CGPoint(x: x, y: y))
-                    x += 10
-                }
-                ctx.stroke(p, with: .color(color), lineWidth: 1.5)
-            }
-        }
     }
 }
 
@@ -150,7 +92,7 @@ extension WorkspaceHeroHeader where Trailing == EmptyView {
 // MARK: - Animated Visual Pipeline Strip Diagram
 
 struct PipelineNodeItem: Identifiable {
-    let id = UUID()
+    var id: String { title }
     let title: String
     let subtitle: String
     let symbol: String
@@ -183,26 +125,19 @@ struct VisualPipelineStrip: View {
                 }
             }
         }
-        .padding(13)
-        .background(
-            LinearGradient(
-                colors: [Theme.surfaceRaised.opacity(0.9), Theme.surface.opacity(0.95)],
-                startPoint: .topLeading, endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-        )
+        .padding(12)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(Theme.cardHighlight, lineWidth: 0.75)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Theme.separator, lineWidth: 0.8)
         )
-        .shadow(color: Theme.cardShadow, radius: 8, y: 3)
     }
 
     private func stageBox(_ item: PipelineNodeItem) -> some View {
         HStack(spacing: 8) {
             ZStack {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(item.color.opacity(item.active ? 0.18 : 0.08))
+                    .fill(item.color.opacity(item.active ? 0.14 : 0.07))
                     .frame(width: 28, height: 28)
                 Image(systemName: item.symbol)
                     .font(.system(size: 12.5, weight: .semibold))
@@ -225,28 +160,17 @@ struct VisualPipelineStrip: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(Theme.surfaceRaised, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(item.active ? item.color.opacity(0.32) : Theme.separator, lineWidth: 0.8)
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .strokeBorder(item.active ? item.color.opacity(0.28) : Theme.separator, lineWidth: 0.75)
         )
     }
 
     private func animatedArrow(color: Color, active: Bool) -> some View {
-        Group {
-            if reduceMotion || !active {
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(active ? color.opacity(0.7) : Theme.textTertiary.opacity(0.5))
-            } else {
-                TimelineView(.animation(minimumInterval: 1.0 / 16.0, paused: !appearsActive)) { tl in
-                    let phase = 0.45 + 0.55 * abs(sin(tl.date.timeIntervalSinceReferenceDate * 2.2))
-                    Image(systemName: "chevron.right.2")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(color.opacity(phase))
-                }
-            }
-        }
+        Image(systemName: "chevron.right")
+            .font(.system(size: 10, weight: .bold))
+            .foregroundStyle(active ? color.opacity(0.75) : Theme.textTertiary.opacity(0.5))
     }
 }
 
@@ -262,17 +186,8 @@ struct AnimatedWaveformStrip: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Group {
-                if reduceMotion {
-                    barsCanvas(time: 0)
-                } else {
-                    TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: !appearsActive)) { tl in
-                        barsCanvas(time: tl.date.timeIntervalSinceReferenceDate)
-                    }
-                    .drawingGroup()
-                }
-            }
-            .frame(height: 28)
+            barsCanvas(time: 0)
+                .frame(height: 28)
 
             Text(label)
                 .font(.system(size: 10, weight: .semibold, design: .monospaced))
@@ -333,10 +248,10 @@ struct MemoryAllocationBar: View {
             GeometryReader { geo in
                 HStack(spacing: 3) {
                     RoundedRectangle(cornerRadius: 5, style: .continuous)
-                        .fill(LinearGradient(colors: [Theme.vizPurple, Theme.vizBlue], startPoint: .leading, endPoint: .trailing))
+                        .fill(Theme.vizPurple)
                         .frame(width: max(12, geo.size.width * usedFrac))
                     RoundedRectangle(cornerRadius: 5, style: .continuous)
-                        .fill(LinearGradient(colors: [Theme.vizCyan, Theme.success], startPoint: .leading, endPoint: .trailing))
+                        .fill(Theme.success)
                         .frame(width: max(12, geo.size.width * freeFrac))
                 }
             }

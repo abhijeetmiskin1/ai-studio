@@ -210,8 +210,7 @@ actor ComputeClient {
 
     private let base = URL(string: "http://127.0.0.1:17810")!
     private let session: URLSession
-    private let tokenFile = URL(fileURLWithPath: NSHomeDirectory())
-        .appendingPathComponent("AppData/Ai studio/candidate/config/compute_token")
+    private let tokenFile = StudioPaths.computeTokenURL
 
     init() {
         let cfg = URLSessionConfiguration.ephemeral
@@ -390,8 +389,7 @@ actor ComputeClient {
         guard let token = ComputeCredentials.read(), !token.isEmpty else {
             throw ComputeClientError.notConfigured
         }
-        let root = URL(fileURLWithPath: NSHomeDirectory())
-            .appendingPathComponent("AppData/Ai studio")
+        let root = StudioPaths.dataRoot
         let tokenFile = root.appendingPathComponent("candidate/config/modelscope-token-\(UUID().uuidString).tmp")
         FileManager.default.createFile(atPath: tokenFile.path, contents: nil,
                                        attributes: [.posixPermissions: 0o600])

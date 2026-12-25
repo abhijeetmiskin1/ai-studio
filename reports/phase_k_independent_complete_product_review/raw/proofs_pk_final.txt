@@ -1,0 +1,239 @@
+Phase K final proofs — generated 2026-12-11T14:13:06.101434
+
+canonical sha256 = 9734a3411333a6cffc9038c19bc55c8ec8df7cd1836f9954a086c1330a3b6dca (size 1409024)
+candidate api_token len = 43 (value never printed)
+
+GET /healthz -> 200
+{"ok": true, "worker": true, "lock": "free"}
+
+GET /api/usage/summary?from=2026-12-05&to=2026-12-12 -> 200
+{"ok": true, "summary": {"requests": 43, "completed": 25, "failed": 10, "cancelled": 8, "input_tokens": 4934, "output_tokens": 616, "reasoning_tokens": 1592, "total_tokens": 7142, "infer_ms": 4333000, "queue_ms": 3529000, "load_ms": 0, "avg_tps": 13.71, "p50_ms": 6000, "p95_ms": 507000, "active_days": 7, "top_model": "lfm3-1.7b", "top_client": "local"}}
+
+GET /api/usage/coverage -> 200
+{"ok": true, "coverage": {"events": 56, "first_at": "2026-12-02T16:11:26Z", "last_at": "2026-12-11T07:58:04Z"}}
+
+GET /api/jobs -> 200
+{"ok": true, "jobs": [{"id": "59e591590c8b", "created_at": "2026-12-11T07:58:38Z", "updated_at": "2026-12-11T07:58:40Z", "capability": "model_load", "state": "COMPLETED", "model": "lfm3-1.7b", "owner": "studio", "payload_b64": "eyJjb250ZXh0IjogODE5MiwgInBhcmFsbGVsIjogMiwgInR0bCI6IDYwMH0=", "output_path": null, "est_memory_mb": 1574, "peak_memory_mb": null, "error": null, "receipt_file": "/Users/abhijeetmiskin/AppData/Ai studio/candidate/outputs/receipts/59e591590c8b.json", "pid": null, "cancel_requested": 0, "attempts": 0, "next_attempt_at": null, "wait_reason": null, "lease_id": null, "client": "AI Studio 1.7.0", "idempotency_key": null}, {"id": "e8ffe703f8d3", "created_at": "2026-12-11T07:58:13Z", "updated_at": "2026-12-11T07:58:18Z", "capability": "model_load", "state": "COMPLETED", "model": "lfm3-1.7b", "owner": "studio", "payload_b64": "eyJjb250ZXh0IjogODE5MiwgInBhcmFsbGVsIjogMiwgIn
+
+GET /api/v1/models -> 404
+{"ok": false, "error": "unknown path"}
+
+GET /api/v1/providers -> 404
+{"ok": false, "error": "unknown path"}
+
+GET /api/v1/models/providers -> 404
+{"ok": false, "error": "unknown path"}
+
+== canonical (/Users/abhijeetmiskin/AppData/Ai studio/registry/studio.db) ==
+tables(46): ['agent_tool_executions', 'api_clients', 'approvals', 'chunks', 'chunks_fts', 'chunks_fts_config', 'chunks_fts_content', 'chunks_fts_data', 'chunks_fts_docsize', 'chunks_fts_idx', 'client_devices', 'comfy_engines', 'comfy_jobs', 'comfy_templates', 'dataset_splits', 'datasets', 'device_pairings', 'documents', 'eval_results', 'eval_runs', 'events', 'experiments', 'gw_lock', 'gw_output', 'jobs', 'mcp_audit_log', 'mcp_capabilities', 'mcp_policies', 'mcp_servers', 'media_assets', 'model_leases', 'model_usage', 'models', 'otel_export_queue', 'otel_spans', 'otel_traces', 'request_logs', 'sqlite_sequence', 'studio_plugin_credentials', 'studio_plugin_install_history', 'studio_plugin_permissions', 'studio_plugins', 'training_artifacts', 'training_metrics', 'training_runs', 'usage_events']
+  usage_events = 198
+  jobs = 337
+  mcp_servers = 14
+  studio_plugins = 11
+  otel_traces = 0
+  otel_spans = 0
+  agent_tool_executions = 0
+  mcp_audit_log = 0
+  credentials: ABSENT
+  permissions: ABSENT
+  documents = 1
+  chunks = 6
+  models = 0
+  usage_events Dec5-11 by status: [('COMPLETED', 10)]
+  mcp_servers rows: [('brave-search-official', 0, 0), ('local-ai-studio', 1, 1), ('mcp-colab', 1, 1), ('mcp-fetch-reference', 0, 0), ('mcp-local-studio', 1, 1), ('mcp-shuttrr', 1, 1), ('playwright-browser-official', 0, 0), ('studio-browser', 1, 1), ('studio-filesystem', 1, 1), ('studio-github', 1, 1), ('studio-sqlite', 1, 1), ('studio-terminal', 1, 1), ('studio-web-fetch', 1, 1), ('studio-web-search', 1, 1)]
+  studio_plugins rows: [('brave-search-official', 1, 1), ('local-ai-studio', 1, 1), ('mcp-fetch-reference', 1, 1), ('playwright-browser-official', 1, 1), ('studio-browser', 1, 1), ('studio-filesystem', 1, 1), ('studio-github', 1, 1), ('studio-sqlite', 1, 1), ('studio-terminal', 1, 1), ('studio-web-fetch', 1, 1), ('studio-web-search', 1, 1)]
+
+== candidate (/Users/abhijeetmiskin/AppData/Ai studio/candidate/registry/studio.db) ==
+tables(19): ['api_clients', 'approvals', 'chunks', 'chunks_fts', 'chunks_fts_config', 'chunks_fts_content', 'chunks_fts_data', 'chunks_fts_docsize', 'chunks_fts_idx', 'documents', 'events', 'gw_lock', 'gw_output', 'jobs', 'model_leases', 'model_usage', 'models', 'sqlite_sequence', 'usage_events']
+  usage_events = 56
+  jobs = 112
+  mcp_servers: ABSENT
+  studio_plugins: ABSENT
+  otel_traces: ABSENT
+  otel_spans: ABSENT
+  agent_tool_executions: ABSENT
+  mcp_audit_log: ABSENT
+  credentials: ABSENT
+  permissions: ABSENT
+  documents = 0
+  chunks = 0
+  models = 0
+  usage_events Dec5-11 by status: [('CANCELLED', 8), ('COMPLETED', 25), ('FAILED', 10)]
+
+== scratch (/tmp/aistudio_live_scratch.db) ==
+tables(27): ['agent_tool_executions', 'client_devices', 'comfy_engines', 'comfy_jobs', 'comfy_templates', 'dataset_splits', 'datasets', 'device_pairings', 'eval_results', 'eval_runs', 'experiments', 'mcp_audit_log', 'mcp_capabilities', 'mcp_policies', 'mcp_servers', 'media_assets', 'otel_export_queue', 'otel_spans', 'otel_traces', 'request_logs', 'studio_plugin_credentials', 'studio_plugin_install_history', 'studio_plugin_permissions', 'studio_plugins', 'training_artifacts', 'training_metrics', 'training_runs']
+  usage_events: ABSENT
+  jobs: ABSENT
+  mcp_servers = 12
+  studio_plugins = 12
+  otel_traces = 0
+  otel_spans = 0
+  agent_tool_executions = 0
+  mcp_audit_log = 0
+  credentials: ABSENT
+  permissions: ABSENT
+  documents: ABSENT
+  chunks: ABSENT
+  models: ABSENT
+  mcp_servers rows: [('brave-search-official', 0, 0), ('duckduckgo-mcp', 0, 0), ('local-ai-studio', 1, 1), ('parallel-search', 0, 0), ('playwright-browser-official', 0, 0), ('studio-browser', 1, 1), ('studio-filesystem', 1, 1), ('studio-github', 1, 1), ('studio-sqlite', 1, 1), ('studio-terminal', 1, 1), ('studio-web-fetch', 1, 1), ('studio-web-search', 1, 1)]
+  studio_plugins rows: [('brave-search-official', 1, 1), ('duckduckgo-mcp', 1, 1), ('local-ai-studio', 1, 1), ('parallel-search', 1, 1), ('playwright-browser-official', 1, 1), ('studio-browser', 1, 1), ('studio-filesystem', 1, 1), ('studio-github', 1, 1), ('studio-sqlite', 1, 1), ('studio-terminal', 1, 1), ('studio-web-fetch', 1, 1), ('studio-web-search', 1, 1)]
+
+== studio_api DB resolution: scripts/studio_api.py ==
+  42: STUDIO = os.environ.get("AI_STUDIO_ROOT", _DEFAULT_STUDIO)
+  44: TOKEN_FILE = STUDIO + "/config/api_token"
+  143: with open(TOKEN_FILE, "r", encoding="utf-8") as f:
+  160: conn = http.client.HTTPConnection(HOST, 1234, timeout=6)
+  668: "SELECT * FROM jobs ORDER BY created_at DESC LIMIT 50")]
+  671: "SELECT * FROM jobs WHERE client=? ORDER BY created_at DESC LIMIT 50",
+  676: if path.startswith("/api/jobs/") and path.endswith("/wait"):
+  698: if path.startswith("/api/jobs/"):
+  712: "poll": "/api/jobs/%s" % jid,
+  713: "wait": "/api/jobs/%s/wait?timeout=20" % jid})
+  1129: if path.startswith("/api/jobs/") and path.endswith("/cancel"):
+  1193: def usage_read(self, path):
+  1443: "poll": "/api/jobs/" + existing["id"]})
+  1499: "poll": "/api/jobs/" + existing["id"]})
+  1507: "poll": "/api/jobs/" + jid,
+  1508: "wait": "/api/jobs/" + jid + "/wait?timeout=20"})
+
+== UsageModels endpoints: native/AIStudio/Sources/AIStudio/Core/API/UsageModels.swift ==
+  213: private func usageURL(_ path: String, _ query: [String: String]) -> URL {
+  219: func usageSummary(_ query: [String: String]) async throws -> UsageSummary {
+  221: send(usageURL("api/usage/summary", query)))
+  225: func usageSeries(_ query: [String: String]) async throws -> [UsagePoint] {
+  227: send(usageURL("api/usage/series", query)))
+  231: func usageModels(_ query: [String: String]) async throws -> [UsageModelRow] {
+  233: send(usageURL("api/usage/models", query)))
+  237: func usageCapabilities(_ query: [String: String]) async throws -> [UsageCapabilityRow] {
+  239: send(usageURL("api/usage/capabilities", query)))
+  243: func usageEvents(_ query: [String: String]) async throws -> [UsageEventRow] {
+  245: send(usageURL("api/usage/events", query)))
+  249: func usageCoverage() async throws -> UsageCoverage {
+  251: send(base.appendingPathComponent("api/usage/coverage")))
+  257: send(base.appendingPathComponent("api/clients")))
+  265: send(base.appendingPathComponent("api/clients"), method: "POST", body: data))
+  285: _ = try await send(base.appendingPathComponent("api/clients/\(id)/revoke"),
+
+== NextGenClient process env: native/AIStudio/Sources/AIStudio/Core/NextGenClient.swift ==
+  147: executableURL: URL,
+  167: let proc = Process()
+  168: proc.executableURL = executableURL
+  352: executableURL: URL(fileURLWithPath: "/usr/bin/python3"),
+
+== Observability hardcoded label: native/AIStudio/Sources/AIStudio/Features/NextGenLabsViews.swift ==
+  228: Metric(label: "Traces Stored", value: "\(st.traceCount)", detail: "canonical studio.db")
+  298: summary = try await NextGenClient.shared.decode(ObsSummaryEnvelope.self, command: "obs-summary")
+
+== resolve_db_path: integrations/core/schema.py ==
+  17: def resolve_db_path(db_path: Path | str | None = None) -> Path:
+  18: """Explicit path wins; else STUDIO_REGISTRY_DB, else AI_STUDIO_DB, else canonical.
+  25: env_path = os.environ.get("STUDIO_REGISTRY_DB") or os.environ.get("AI_STUDIO_DB")
+
+== JobsView badge/list: native/AIStudio/Sources/AIStudio/Features/JobsView.swift ==
+  22: badge: "\(filtered.count) jobs"
+  46: .searchable(text: $search, placement: .toolbar, prompt: "Search jobs")
+  47: .onChange(of: selected) { _, _ in Task { await loadDetail() } }
+  63: List(selection: $selected) {
+  166: EmptyState(symbol: "list.bullet.rectangle", title: "Select a job",
+  209: private func loadDetail() async {
+
+== APIClient jobs: native/AIStudio/Sources/AIStudio/Core/API/APIClient.swift ==
+  119: func jobs(limit: Int = 80) async throws -> [Job] {
+  124: func job(_ id: String) async throws -> JobDetailEnvelope {
+
+== v1 providers route: integrations/platform/v1_routes.py ==
+  26: def _extract_model_id_and_action(path: str, prefix: str = "/api/v1/models/") -> tuple[str | None, str | None]:
+  87: if path == "/api/v1/models":
+  100: if path == "/api/v1/models/providers":
+  108: if path.startswith("/api/v1/models/"):
+  284: if path == "/api/v1/models/route":
+  310: if path.startswith("/api/v1/models/"):
+
+== candidate providers calls: integrations/mcp/candidate/studio_mcp.py ==
+  392: data = call("GET", "/api/v1/models")
+  395: data = call("GET", "/api/v1/providers")
+  455: return text_result(call("GET", "/api/v1/models" + ("?" + qs if qs else "")))
+  457: return text_result(call("GET", "/api/v1/providers"))
+  460: return text_result(call("GET", "/api/v1/models/" + mid))
+  462: return text_result(call("POST", "/api/v1/models/route", args))
+  464: return text_result(call("POST", "/api/v1/models/switch", args))
+  555: return text_result(call("POST", f"/api/v1/models/{mid}/unload", {"force": bool(args.get("force", False))}))
+
+== bridge gates: native/AIStudio/Sources/AIStudio/Core/MCPToolBridge.swift ==
+  59: private let requestTimeout: TimeInterval
+  61: init(_ server: MCPServer, requestTimeout: TimeInterval = 60) {
+  63: self.requestTimeout = requestTimeout
+  227: if sem.wait(timeout: .now() + requestTimeout) == .timedOut {
+  300: private let requestTimeout: TimeInterval
+  302: init(_ server: MCPServer, requestTimeout: TimeInterval = 30) {
+  304: self.requestTimeout = requestTimeout
+  384: var req = URLRequest(url: url, timeoutInterval: requestTimeout)
+  394: _ = sem.wait(timeout: .now() + min(requestTimeout, 10))
+  404: var req = URLRequest(url: url, timeoutInterval: requestTimeout)
+  429: if sem.wait(timeout: .now() + requestTimeout) == .timedOut {
+  430: task.cancel()
+  474: private(set) var auditLog: [MCPAuditEntry] = []
+  613: auditLog.append(MCPAuditEntry(timestamp: now, serverID: "unknown", serverName: serverName, toolName: tool, argsRedacted: redacted, approved: false, status: "den
+  617: auditLog.append(MCPAuditEntry(timestamp: now, serverID: server.id, serverName: serverName, toolName: tool, argsRedacted: redacted, approved: false, status: "den
+  621: auditLog.append(MCPAuditEntry(timestamp: now, serverID: server.id, serverName: serverName, toolName: tool, argsRedacted: redacted, approved: true, status: "erro
+  626: auditLog.append(MCPAuditEntry(timestamp: now, serverID: server.id, serverName: serverName, toolName: tool, argsRedacted: redacted, approved: true, status: "ok",
+  629: auditLog.append(MCPAuditEntry(timestamp: now, serverID: server.id, serverName: serverName, toolName: tool, argsRedacted: redacted, approved: true, status: "erro
+
+== processes ==
+$ ps -o pid,etime,%cpu,rss,comm -p 14997
+PID  ELAPSED  %CPU    RSS COMM
+14997 02:35:27  18.4 180688 /Users/abhijeetmiskin/AppData/Ai studio/native/AIStudio/build/AI Studio 1.7.0.app/Contents/MacOS/AIStudio
+$ lsof -nP -iTCP:1234 -sTCP:LISTEN
+(empty)
+$ lsof -nP -iTCP:17802 -sTCP:LISTEN
+COMMAND  PID           USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+Python  1166 abhijeetmiskin    4u  IPv4 0x537ffc83660bb2e3      0t0  TCP 127.0.0.1:17802 (LISTEN)
+$ lms status
+Server:  OFF 
+
+(i) To start the server, run the following command:
+
+    lms server start
+
+== screenshots manifest ==
+pk_00_current.png	2544927	2026-12-11T13:29:36.424757
+pk_01_scrolled.png	2546350	2026-12-11T13:32:49.670819
+pk_02_integrations.png	3195628	2026-12-11T13:35:09.382499
+pk_03_model_library.png	1355507	2026-12-11T13:35:15.571634
+pk_04_chat.png	650954	2026-12-11T13:34:13.878321
+pk_05_evaluation.png	2304154	2026-12-11T13:34:19.996484
+pk_06_sidebar_scrolled.png	2303659	2026-12-11T13:34:32.326533
+pk_07_collapsed_control.png	2323024	2026-12-11T13:34:45.042199
+pk_08_restored.png	1346711	2026-12-11T13:35:20.478618
+pk_09_jobs.png	1388098	2026-12-11T13:42:47.893914
+pk_10_jobs_rowclick.png	1358115	2026-12-11T13:43:08.735814
+pk_11_current.png	1400291	2026-12-11T13:45:58.214905
+pk_12_overview.png	3296002	2026-12-11T13:48:15.776700
+pk_13_compute.png	2545095	2026-12-11T13:46:08.062292
+pk_14_api_server.png	3341905	2026-12-11T13:48:20.779501
+pk_15_usage.png	2334303	2026-12-11T13:48:25.760614
+pk_16_usage.png	2267026	2026-12-11T13:51:30.729412
+pk_17_observability.png	1851564	2026-12-11T13:51:37.014689
+pk_18_training.png	3167608	2026-12-11T13:51:43.249898
+pk_19_experiments.png	3323077	2026-12-11T13:51:49.450183
+pk_20_dataset.png	2225871	2026-12-11T13:51:55.563446
+pk_21_workflows.png	2381694	2026-12-11T13:52:01.720150
+pk_22_performance.png	2896862	2026-12-11T13:52:07.923679
+pk_23_developer.png	2279090	2026-12-11T13:52:14.147860
+pk_24_library.png	1401233	2026-12-11T13:52:20.321350
+pk_25_voice.png	2288140	2026-12-11T13:52:26.614019
+pk_26_collapsed.png	2298082	2026-12-11T13:52:31.623500
+pk_27_transcription.png	1892195	2026-12-11T13:52:40.362074
+pk_28_music.png	2891154	2026-12-11T13:55:48.396171
+pk_29_audio.png	1938236	2026-12-11T13:53:24.933562
+pk_30_knowledge.png	2717389	2026-12-11T13:53:31.135533
+pk_31_calculator.png	1777450	2026-12-11T13:53:37.308747
+pk_32_downloads.png	3387039	2026-12-11T13:54:34.599288
+pk_33_runtimes.png	3318260	2026-12-11T13:54:40.844636
+pk_34_security.png	3295171	2026-12-11T13:54:47.046733
+pk_35_settings.png	3122891	2026-12-11T13:56:11.959151
+pk_36_image.png	2881430	2026-12-11T13:55:53.334740
+pk_37_video.png	3120819	2026-12-11T13:54:22.091363
+pk_38_threed.png	2572205	2026-12-11T13:54:28.369823
+pk_39_reexpanded.png	3261514	2026-12-11T13:54:51.984394
+pk_41_scrollup.png	2887859	2026-12-11T13:56:04.142673

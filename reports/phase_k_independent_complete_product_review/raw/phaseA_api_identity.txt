@@ -1,0 +1,65 @@
+== API PIDs full argv ==
+-- PID 1166 --
+  PID STARTED                      COMMAND
+ 1166 Tue Dec  8 22:08:49 2026     /Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python -I /Users/abhijeetmiskin/AppData/Ai studio/candidate/scripts/studio_api.py
+Python  1166 abhijeetmiskin    1w   REG               1,15        0            36193438 /Users/abhijeetmiskin/AppData/Ai studio/candidate/logs/api.log
+Python  1166 abhijeetmiskin    2w   REG               1,15        0            36193438 /Users/abhijeetmiskin/AppData/Ai studio/candidate/logs/api.log
+Python  1166 abhijeetmiskin    4u  IPv4 0x537ffc83660bb2e3      0t0                 TCP localhost:17802 (LISTEN)
+-- PID 1102 --
+  PID STARTED                      COMMAND
+ 1102 Tue Dec  8 22:08:48 2026     /opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python -I /Users/abhijeetmiskin/AppData/Ai studio/candidate/scripts/calc_service.py
+Python  1102 abhijeetmiskin    1w   REG               1,15        0            36205981 /Users/abhijeetmiskin/AppData/Ai studio/candidate/logs/calc.log
+Python  1102 abhijeetmiskin    2w   REG               1,15        0            36205981 /Users/abhijeetmiskin/AppData/Ai studio/candidate/logs/calc.log
+Python  1102 abhijeetmiskin    3u  IPv4 0x7ecf61d4994b0475      0t0                 TCP localhost:17809 (LISTEN)
+-- PID 1239 --
+  PID STARTED                      COMMAND
+ 1239 Tue Dec  8 22:08:53 2026     /Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python /Users/abhijeetmiskin/AppData/Ai studio/candidate/scripts/compute_fabric.py
+Python  1239 abhijeetmiskin    1w   REG               1,15       31            37859280 /Users/abhijeetmiskin/AppData/Ai studio/candidate/logs/compute.log
+Python  1239 abhijeetmiskin    2w   REG               1,15       31            37859280 /Users/abhijeetmiskin/AppData/Ai studio/candidate/logs/compute.log
+Python  1239 abhijeetmiskin    4u  IPv4 0x11b9d41e041e7baa      0t0                 TCP localhost:17810 (LISTEN)
+-- PID 91964 --
+  PID STARTED                      COMMAND
+91964 Wed Dec  9 16:16:11 2026     /opt/homebrew/Cellar/python@3.11/3.11.18/Frameworks/Python.framework/Versions/3.11/Resources/Python.app/Contents/MacOS/Python -m uvicorn jarvis.companion.gateway:build_companion_app --factory --host 127.0.0.1 --port 8766 --ssl-keyfile /Users/abhijeetmiskin/.jarvis-forge-integration/companion/companion.key --ssl-certfile /Users/abhijeetmiskin/.jarvis-forge-integration/companion/companion.crt --log-level info
+Python  91964 abhijeetmiskin   11u    IPv4  0xaf034c20b4fb9ef      0t0                 TCP localhost:8766 (LISTEN)
+-- PID 30547 --
+  PID STARTED                      COMMAND
+30547 Thu Dec 10 12:32:39 2026     /opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python -I /Users/abhijeetmiskin/AppData/Ai studio/scripts/studio_api.py
+Python  30547 abhijeetmiskin  cwd    DIR               1,15     1056            19220444 /Users/abhijeetmiskin/AppData/Ai studio
+Python  30547 abhijeetmiskin  txt    REG               1,15    32768           192025925 /Users/abhijeetmiskin/AppData/Ai studio/registry/studio.db-shm
+Python  30547 abhijeetmiskin    1w   REG               1,15        0            20646250 /Users/abhijeetmiskin/AppData/Ai studio/logs/api.log
+Python  30547 abhijeetmiskin    2w   REG               1,15        0            20646250 /Users/abhijeetmiskin/AppData/Ai studio/logs/api.log
+Python  30547 abhijeetmiskin    3u  IPv4 0x24487845118f7222      0t0                 TCP localhost:17801 (LISTEN)
+Python  30547 abhijeetmiskin    4u   REG               1,15  1409024            20623779 /Users/abhijeetmiskin/AppData/Ai studio/registry/studio.db
+Python  30547 abhijeetmiskin    5u   REG               1,15  1409024            20623779 /Users/abhijeetmiskin/AppData/Ai studio/registry/studio.db
+Python  30547 abhijeetmiskin    6u   REG               1,15  3650352           192025924 /Users/abhijeetmiskin/AppData/Ai studio/registry/studio.db-wal
+== API source routes ==
+358:        if path in ("/healthz", "/api/v1/requests", "/api/v1/activity/stream"):
+568:            if path.startswith("/api/v1/"):
+940:            if path.startswith("/api/v1/") and _get_v1().handle_patch(self, path):
+961:            if path.startswith("/api/v1/") and _get_v1().handle_delete(self, path):
+1002:        if path == "/api/v1/pairing/claim":
+1032:            if path.startswith("/api/v1/"):
+== running API probes (no auth leak, status only) ==
+/api/health -> (eval):8: command not found: curl
+(eval):8: command not found: head
+
+/health -> (eval):8: command not found: curl
+(eval):8: command not found: head
+
+/api/v1/health -> (eval):8: command not found: curl
+(eval):8: command not found: head
+
+/api/v1/models -> (eval):8: command not found: curl
+(eval):8: command not found: head
+
+/api/v1/providers -> (eval):8: command not found: curl
+(eval):8: command not found: head
+
+/api/providers -> (eval):8: command not found: curl
+(eval):8: command not found: head
+
+== candidate mcp local-studio paths ==
+(eval):10: command not found: head
+(eval):11: command not found: head
+== hub protocol ==
+(eval):13: command not found: head

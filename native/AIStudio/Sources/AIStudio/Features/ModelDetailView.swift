@@ -20,6 +20,11 @@ struct ModelDetailView: View {
     @State private var matchedUsageModel: String?
     @State private var usageError: String?
     @State private var loadingUsage = false
+    @State private var diskLocation: LocalModelManager.DiskLocation?
+    @State private var loadingDiskLocation = false
+    @State private var confirmDelete = false
+    @State private var exportingModel = false
+    @State private var storageMessage: String?
 
     enum Tab: String, CaseIterable, Identifiable {
         case overview = "Overview"
@@ -79,6 +84,19 @@ struct ModelDetailView: View {
             }
         }
         .task { await loadUsage() }
+        .task(id: model.id) { await loadDiskLocation() }
+        .confirmationDialog(
+            "Move model to Trash?",
+            isPresented: $confirmDelete,
+            presenting: diskLocation
+        ) { loc in
+            Button("Move to Trash (\(loc.formattedSize))", role: .destructive) {
+                deleteModel(loc)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { loc in
+            Text("This moves \(loc.folderURL.path) to macOS Trash (reversible). Freeing \(loc.formattedSize).")
+        }
     }
 
     private var heading: some View {
@@ -95,8 +113,12 @@ struct ModelDetailView: View {
                     .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
             }
             Spacer()
-            StatusPill(text: model.isLoaded ? "LOADED" : "IDLE",
-                       color: model.isLoaded ? Theme.success : Theme.textSecondary)
+            if state.isModelOptimized(model.id) {
+                StatusPill(text: "OPTIMIZED", color: Theme.vizAmber)
+            } else {
+                StatusPill(text: model.isLoaded ? "LOADED" : "IDLE",
+                           color: model.isLoaded ? Theme.success : Theme.textSecondary)
+            }
             if !leases.isEmpty { StatusPill(text: "LEASED", color: Theme.gold) }
             if reg?.verified == true { StatusPill(text: "VERIFIED", color: Theme.success) }
         }
@@ -118,6 +140,72 @@ struct ModelDetailView: View {
     private var overviewTab: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
+                SectionCard(title: "Storage & Location", subtitle: "Exact path on disk · reveal in Finder or move to Trash") {
+                    if loadingDiskLocation {
+                        HStack(spacing: 8) {
+                            ProgressView().controlSize(.small)
+                            Text("Locating weights on disk…").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                        }
+                    } else if let loc = diskLocation {
+                        field("Store", loc.storeName)
+                        field("Disk path", loc.displayPath)
+                        field("Folder", loc.folderURL.path)
+                        field("Measured size", "\(loc.formattedSize) (\(loc.fileCount) files)")
+                        field("Detected format", loc.format)
+                        HStack(spacing: 8) {
+                            Button {
+                                LocalModelManager.revealInFinder(loc)
+                            } label: {
+                                Label("Show in Finder", systemImage: "folder")
+                            }
+                            .buttonStyle(GoldButtonStyle())
+
+                            Button {
+                                exportModel(loc)
+                            } label: {
+                                Label(exportingModel ? "Copying…" : "Copy / Export…", systemImage: "square.and.arrow.up")
+                            }
+                            .buttonStyle(QuietButtonStyle())
+                            .disabled(exportingModel)
+                            .help("Copy this model folder to /Users/Shared or another folder for use in another macOS user account")
+
+                            Button("Copy Path") {
+                                NSPasteboard.general.clearContents()
+                                NSPasteboard.general.setString(loc.displayPath, forType: .string)
+                                storageMessage = "Copied path to clipboard"
+                            }
+                            .buttonStyle(QuietButtonStyle())
+
+                            Spacer()
+
+                            Button(role: .destructive) {
+                                confirmDelete = true
+                            } label: {
+                                Label("Move to Trash", systemImage: "trash")
+                            }
+                            .buttonStyle(QuietButtonStyle())
+                            .disabled(model.isLoaded || state.isModelOptimized(model.id) || !leases.isEmpty)
+                            .help(model.isLoaded || state.isModelOptimized(model.id)
+                                  ? "Unload this model first before moving it to Trash"
+                                  : "Safely move model folder to macOS Trash")
+                        }
+                        .padding(.top, 4)
+                    } else {
+                        Text("Model folder not matched automatically in ~/.lmstudio/models or ExternalModels.")
+                            .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                        HStack(spacing: 8) {
+                            Button("Open ~/.lmstudio/models") { LocalModelManager.openModelsRoot() }
+                                .buttonStyle(QuietButtonStyle())
+                            Button("Open ExternalModels") {
+                                NSWorkspace.shared.open(LocalModelManager.externalModelsRoot)
+                            }
+                            .buttonStyle(QuietButtonStyle())
+                        }
+                    }
+                    if let storageMessage {
+                        Text(storageMessage).font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                    }
+                }
                 SectionCard(title: "Identity") {
                     field("Model ID", model.id)
                     field("Publisher", reg?.publisher ?? model.publisher ?? "Unknown")
@@ -132,9 +220,9 @@ struct ModelDetailView: View {
                     field("Type", model.type ?? "Unknown")
                     field("Quantization", model.quantization ?? reg?.quant ?? "Unknown")
                     field("Context", model.maxContext.map(String.init) ?? "Unknown")
-                    field("Size on disk", sizeText)
+                    field("Size on disk", diskLocation?.formattedSize ?? sizeText)
                     field("Runtime", ModelFacts.runtimeLabel(model, registry: registry))
-                    field("Format", reg?.format ?? "Unknown")
+                    field("Format", diskLocation?.format ?? reg?.format ?? "Unknown")
                 }
                 SectionCard(title: "Verified evidence") {
                     field("Capabilities verified", (reg?.capabilitiesVerified ?? []).isEmpty
@@ -153,12 +241,16 @@ struct ModelDetailView: View {
     private var liveTab: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
+                let isOpt = state.isModelOptimized(model.id)
                 SectionCard(title: "Resident state") {
                     HStack(spacing: 20) {
-                        Metric(label: "State", value: model.isLoaded ? "Loaded" : "Idle",
-                               detail: ModelFacts.isResidentRuntime(model, registry: registry)
-                                 ? "LM Studio runtime" : "on-demand runtime",
-                               tint: model.isLoaded ? Theme.success : Theme.textSecondary)
+                        Metric(label: "State",
+                               value: isOpt ? "Optimized" : (model.isLoaded ? "Loaded" : "Idle"),
+                               detail: isOpt
+                                 ? "VRAM / RAM / NVMe engine"
+                                 : (ModelFacts.isResidentRuntime(model, registry: registry)
+                                    ? "LM Studio runtime" : "on-demand runtime"),
+                               tint: isOpt ? Theme.vizAmber : (model.isLoaded ? Theme.success : Theme.textSecondary))
                         Metric(label: "Leases", value: "\(leases.count)",
                                detail: leases.first.map { "job \($0.jobId ?? "—")" } ?? "none")
                         Metric(label: "Active job", value: activeJob?.state ?? "None",
@@ -180,7 +272,15 @@ struct ModelDetailView: View {
                     }
                 }
                 HStack(spacing: 8) {
-                    if ModelFacts.isResidentRuntime(model, registry: registry) {
+                    if isOpt {
+                        Button("Chat") { state.openInChat(model.id); dismiss() }
+                            .buttonStyle(GoldButtonStyle())
+                        Button("Unload Optimized") { Task { await state.unloadOptimizedModel(model.id) } }
+                            .buttonStyle(QuietButtonStyle())
+                            .disabled(state.busyLabels.contains("magnitude:unload") || state.busyLabels.contains("magnitude:unload:\(model.id)"))
+                        Text("Running in AI Studio's tiered VRAM / RAM / NVMe engine.")
+                            .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                    } else if ModelFacts.isResidentRuntime(model, registry: registry) {
                         if model.isLoaded {
                             Button("Unload") { Task { await state.unload(model.id) } }
                                 .buttonStyle(QuietButtonStyle())
@@ -189,9 +289,13 @@ struct ModelDetailView: View {
                                  : "A lease is active; unload is blocked by design.")
                                 .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
                         } else {
-                            Button("Load") { Task { await state.quickLoad(model.id, context: context) } }
-                                .buttonStyle(GoldButtonStyle())
-                            Text("Queued through the scheduler; admission is enforced.")
+                            Button(state.optimizationEnabled ? "Load Optimized" : "Load") {
+                                Task { await state.quickLoad(model.id, context: context) }
+                            }
+                            .buttonStyle(GoldButtonStyle())
+                            Text(state.optimizationEnabled
+                                 ? "Launches with tiered VRAM / RAM / NVMe offloading."
+                                 : "Queued through the scheduler; admission is enforced.")
                                 .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
                         }
                     } else {
@@ -387,12 +491,23 @@ struct ModelDetailView: View {
                         Text("\(state.status?.memory?.admissionMb ?? 0) MB")
                             .font(.system(size: 11, weight: .medium)).monospacedDigit()
                     }
+                    HStack {
+                        Text("Optimized Mode").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                        Spacer()
+                        Toggle("", isOn: Binding(
+                            get: { state.optimizationEnabled },
+                            set: { enabled in Task { await state.setOptimizationEnabled(enabled) } }
+                        ))
+                        .toggleStyle(.switch)
+                        .controlSize(.small)
+                        .labelsHidden()
+                    }
                     HStack(spacing: 8) {
-                        Button("Load with this configuration") {
-                            Task { await state.loadModel(model.id, context: context) }
+                        Button(state.optimizationEnabled ? "Load Optimized" : "Load with this configuration") {
+                            Task { await state.quickLoad(model.id, context: context) }
                         }
                         .buttonStyle(GoldButtonStyle())
-                        .disabled(model.isLoaded || !ModelFacts.isResidentRuntime(model, registry: registry))
+                        .disabled(state.isModelOptimized(model.id) || (model.isLoaded && !state.optimizationEnabled) || !ModelFacts.isResidentRuntime(model, registry: registry))
                         Button(prefs.prefs.favorites.contains(model.id) ? "Remove favorite" : "Add favorite") {
                             prefs.toggleFavorite(model.id)
                         }
@@ -439,5 +554,59 @@ struct ModelDetailView: View {
     private var sizeText: String {
         guard let gb = reg?.sizeGB else { return "Unknown" }
         return String(format: "%.1f GB", gb)
+    }
+
+    private func loadDiskLocation() async {
+        loadingDiskLocation = true
+        let id = model.id
+        let found = await Task.detached(priority: .userInitiated) {
+            LocalModelManager.locate(modelID: id)
+        }.value
+        diskLocation = found
+        loadingDiskLocation = false
+    }
+
+    @MainActor
+    private func exportModel(_ loc: LocalModelManager.DiskLocation) {
+        let panel = NSOpenPanel()
+        panel.title = "Choose destination folder to copy \(loc.folderURL.lastPathComponent)"
+        panel.prompt = "Copy Model Here"
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        let sharedDir = URL(fileURLWithPath: "/Users/Shared")
+        if FileManager.default.fileExists(atPath: sharedDir.path) {
+            panel.directoryURL = sharedDir
+        }
+        guard panel.runModal() == .OK, let destDir = panel.url else { return }
+        exportingModel = true
+        storageMessage = "Copying \(loc.formattedSize) to \(destDir.path)…"
+        Task {
+            do {
+                let copied = try await Task.detached(priority: .userInitiated) {
+                    try LocalModelManager.exportModel(loc, toDirectory: destDir)
+                }.value
+                storageMessage = "Copied to \(copied.path) (readable by all users)"
+                state.toast = "Copied \(loc.folderURL.lastPathComponent) to \(destDir.lastPathComponent)"
+                NSWorkspace.shared.open(copied)
+            } catch {
+                storageMessage = "Copy failed: \(error.localizedDescription)"
+            }
+            exportingModel = false
+        }
+    }
+
+    private func deleteModel(_ loc: LocalModelManager.DiskLocation) {
+        do {
+            try LocalModelManager.trashModel(loc)
+            diskLocation = nil
+            storageMessage = "Moved \(loc.folderURL.lastPathComponent) to Trash"
+            state.toast = "Moved \(model.id) to Trash"
+            Task { await state.refresh(full: true) }
+            dismiss()
+        } catch {
+            storageMessage = "Delete failed: \(error.localizedDescription)"
+        }
     }
 }

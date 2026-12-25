@@ -1,0 +1,7 @@
+# Independent Discrepancies vs. Gemini Phase F Report
+
+1. **Evidence Directory Path Typo in Prompt**: The Phase F.1 prompt referenced `reports/phase_e_host_acceptance/` (does not exist). Gemini's actual Phase F evidence directory is `reports/phase_f_host_acceptance/` (`17/17 OK` verified).
+2. **`NextGenClient.swift` Pipe-Deadlock Severity & Missing Timeout (`QA-F1-001`)**: Gemini mentioned sequential stdout/stderr reading in `NextGenClient.swift` lines 31–33 as a brief low-severity note without reproducing the deadlock or noting the complete absence of a subprocess timeout. Independent testing safely reproduced the `128 KB` stderr sequential-read deadlock (`> 1003.5 ms` hang vs. `15.9 ms` concurrent drain) and mapped all 18 UI call sites across `KaggleComputeView.swift` and `NextGenLabsViews.swift`.
+3. **`studio-terminal` Classification in Phase F `MCP_PROTOCOL_MATRIX.csv`**: Gemini labeled `studio-terminal` as `VERIFIED` based on `VERIFIED_VIA_REDTEAM_RT08` (indirect suite coverage) rather than a standalone stdio `tools/call` execution. Phase F.1 reclassifies the standalone stdio row as `VERIFIED WITH LIMITATIONS` while confirming `RT-08` passes.
+4. **`mcp-local-studio` Execution Depth**: Confirmed `DISCOVERED_ONLY` (`36` tools listed via `tools/list`, no live `tools/call` executed in Phase F) — appropriately classified `VERIFIED WITH LIMITATIONS`.
+5. **Agreement on Verdict**: Independent review fully concurs with Gemini's honest `PARTIAL — NOT READY FOR RELEASE` verdict and exact preservation checksums.

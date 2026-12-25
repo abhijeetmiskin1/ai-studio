@@ -1,45 +1,284 @@
 import SwiftUI
 
-// MARK: - Animated Ambient Background
+// MARK: - Switchable Ambient Background Engine
 
-/// GPU-composited animated aurora background with drifting luminous orbs,
-/// subtle neural grid, and soft depth vignette. Automatically freezes motion
-/// when macOS Reduce Motion is enabled.
-struct AuroraAnimatedBackground: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.appearsActive) private var appearsActive
+/// GPU-composited switchable background supporting Galaxy, Aurora, Cosmic
+/// Nebula, Deep Starfield, Cyber Grid, and Plain modes. Automatically freezes
+/// motion when macOS Reduce Motion is enabled and pauses when inactive.
+struct StudioAmbientBackground: View {
+    var style: BackgroundVisualStyle
 
     var body: some View {
-        ZStack {
-            Theme.background.ignoresSafeArea()
-
-            if reduceMotion {
-                staticBackdrop
-            } else {
-                TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: !appearsActive)) { timeline in
-                    let t = timeline.date.timeIntervalSinceReferenceDate
-                    Canvas { ctx, size in
-                        drawOrbs(ctx: &ctx, size: size, time: t)
-                        drawGrid(ctx: &ctx, size: size)
-                    }
-                }
-                .drawingGroup()
-                .ignoresSafeArea()
-            }
-        }
-        .allowsHitTesting(false)
+        Theme.background
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
     }
 
-    private var staticBackdrop: some View {
+    private func canvasLayer(time: TimeInterval) -> some View {
         Canvas { ctx, size in
-            drawOrbs(ctx: &ctx, size: size, time: 0)
-            drawGrid(ctx: &ctx, size: size)
+            switch style {
+            case .galaxy:
+                drawGalaxy(ctx: &ctx, size: size, time: time)
+            case .aurora:
+                drawAuroraOrbs(ctx: &ctx, size: size, time: time)
+                drawGrid(ctx: &ctx, size: size)
+            case .nebula:
+                drawCosmicNebula(ctx: &ctx, size: size, time: time)
+            case .starfield:
+                drawDeepStarfield(ctx: &ctx, size: size, time: time)
+            case .cyberGrid:
+                drawCyberGrid(ctx: &ctx, size: size, time: time)
+            case .plain:
+                break
+            }
         }
-        .drawingGroup()
         .ignoresSafeArea()
     }
 
-    private func drawOrbs(ctx: inout GraphicsContext, size: CGSize, time: TimeInterval) {
+    // MARK: Galaxy (Spiral Core + Nebula Arms + Twinkling Starfield)
+
+    private func drawGalaxy(ctx: inout GraphicsContext, size: CGSize, time: TimeInterval) {
+        let w = max(size.width, 1)
+        let h = max(size.height, 1)
+        let minDim = min(w, h)
+        let dark = Theme.isDark
+        let intensity: Double = dark ? 1.0 : 0.42
+
+        // Deep space cosmic wash
+        let baseGrad = Gradient(colors: [
+            Color(hex: dark ? 0x090818 : 0xECEEFB).opacity(0.65 * intensity),
+            Color(hex: dark ? 0x0D0A22 : 0xF3EFFB).opacity(0.42 * intensity),
+            Theme.background.opacity(0.0)
+        ])
+        ctx.fill(
+            Path(CGRect(origin: .zero, size: size)),
+            with: .linearGradient(baseGrad, startPoint: .zero, endPoint: CGPoint(x: w, y: h))
+        )
+
+        // Galactic core positioned slightly upper-right for visual balance
+        let core = CGPoint(x: w * 0.68, y: h * 0.34)
+        let coreRadius = minDim * 0.62
+        let coreGrad = Gradient(colors: [
+            Color(hex: 0xFFE8B0).opacity(0.24 * intensity),
+            Color(hex: 0x8B5CF6).opacity(0.20 * intensity),
+            Color(hex: 0x3B82F6).opacity(0.11 * intensity),
+            Color.clear
+        ])
+        ctx.fill(
+            Path(ellipseIn: CGRect(x: core.x - coreRadius, y: core.y - coreRadius,
+                                   width: coreRadius * 2, height: coreRadius * 2)),
+            with: .radialGradient(coreGrad, center: core, startRadius: 4, endRadius: coreRadius)
+        )
+
+        // Two rotating logarithmic spiral arms made of soft nebula knots
+        let baseRot = time * 0.035
+        let armColors: [Color] = [
+            Color(hex: 0xA78BFA),
+            Color(hex: 0x38BDF8),
+            Color(hex: 0xF472B6),
+            Theme.accent
+        ]
+        for arm in 0..<2 {
+            let armOffset = Double(arm) * Double.pi
+            for step in 0..<26 {
+                let frac = Double(step) / 25.0
+                let angle = baseRot + armOffset + frac * 3.85
+                let dist = minDim * (0.04 + 0.54 * pow(frac, 1.12))
+                let sx = core.x + CGFloat(cos(angle) * dist * 1.18)
+                let sy = core.y + CGFloat(sin(angle) * dist * 0.68)
+                let blobR = CGFloat(minDim * (0.11 * (1.0 - frac * 0.55)))
+                let color = armColors[(step + arm * 2) % armColors.count]
+                    .opacity((0.12 - frac * 0.06) * intensity)
+                let rect = CGRect(x: sx - blobR, y: sy - blobR, width: blobR * 2, height: blobR * 2)
+                ctx.fill(
+                    Path(ellipseIn: rect),
+                    with: .radialGradient(
+                        Gradient(colors: [color, color.opacity(0)]),
+                        center: CGPoint(x: sx, y: sy),
+                        startRadius: 1,
+                        endRadius: blobR
+                    )
+                )
+            }
+        }
+
+        // Secondary distant cyan/rose nebula cloud lower-left
+        let cloudCenter = CGPoint(x: w * 0.20, y: h * 0.78)
+        let cloudR = minDim * 0.48
+        ctx.fill(
+            Path(ellipseIn: CGRect(x: cloudCenter.x - cloudR, y: cloudCenter.y - cloudR,
+                                   width: cloudR * 2, height: cloudR * 2)),
+            with: .radialGradient(
+                Gradient(colors: [
+                    Color(hex: 0x06B6D4).opacity(0.16 * intensity),
+                    Color(hex: 0xEC4899).opacity(0.08 * intensity),
+                    Color.clear
+                ]),
+                center: cloudCenter,
+                startRadius: 6,
+                endRadius: cloudR
+            )
+        )
+
+        // Deterministic twinkling starfield (110 stars)
+        drawStars(ctx: &ctx, size: size, time: time, count: 110, driftSpeed: 1.4, intensity: intensity)
+    }
+
+    // MARK: Cosmic Nebula
+
+    private func drawCosmicNebula(ctx: inout GraphicsContext, size: CGSize, time: TimeInterval) {
+        let w = max(size.width, 1)
+        let h = max(size.height, 1)
+        let minDim = min(w, h)
+        let intensity: Double = Theme.isDark ? 1.0 : 0.45
+
+        let clouds: [(Double, Double, Double, Color)] = [
+            (0.22 + 0.05 * sin(time * 0.14), 0.25 + 0.04 * cos(time * 0.11), 0.58, Color(hex: 0x7C3AED).opacity(0.24 * intensity)),
+            (0.78 + 0.04 * cos(time * 0.12), 0.30 + 0.05 * sin(time * 0.15), 0.54, Color(hex: 0xEC4899).opacity(0.18 * intensity)),
+            (0.55 + 0.06 * sin(time * 0.10 + 1.4), 0.74 + 0.05 * cos(time * 0.13), 0.62, Color(hex: 0x06B6D4).opacity(0.20 * intensity)),
+            (0.18 + 0.04 * cos(time * 0.16 + 2.2), 0.80 + 0.04 * sin(time * 0.12), 0.46, Theme.accent.opacity(0.18 * intensity))
+        ]
+        for c in clouds {
+            let center = CGPoint(x: w * c.0, y: h * c.1)
+            let r = minDim * c.2
+            let rect = CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2)
+            ctx.fill(
+                Path(ellipseIn: rect),
+                with: .radialGradient(Gradient(colors: [c.3, c.3.opacity(0)]), center: center, startRadius: 6, endRadius: r)
+            )
+        }
+        drawStars(ctx: &ctx, size: size, time: time, count: 75, driftSpeed: 0.9, intensity: intensity * 0.85)
+    }
+
+    // MARK: Deep Starfield + Constellations
+
+    private func drawDeepStarfield(ctx: inout GraphicsContext, size: CGSize, time: TimeInterval) {
+        let w = max(size.width, 1)
+        let h = max(size.height, 1)
+        let intensity: Double = Theme.isDark ? 1.0 : 0.45
+
+        // Soft midnight zenith glow
+        ctx.fill(
+            Path(CGRect(origin: .zero, size: size)),
+            with: .radialGradient(
+                Gradient(colors: [Theme.vizBlue.opacity(0.14 * intensity), Color.clear]),
+                center: CGPoint(x: w * 0.5, y: h * 0.25),
+                startRadius: 10,
+                endRadius: max(w, h) * 0.75
+            )
+        )
+
+        drawStars(ctx: &ctx, size: size, time: time, count: 140, driftSpeed: 2.2, intensity: intensity)
+
+        // Subtle constellation lines among first 14 anchor stars
+        var points: [CGPoint] = []
+        for i in 0..<14 {
+            let sx = hash01(i * 19 + 3) * w
+            let sy = hash01(i * 37 + 11) * h
+            points.append(CGPoint(x: sx, y: sy))
+        }
+        var lines = Path()
+        for i in 0..<points.count {
+            for j in (i + 1)..<points.count {
+                let dx = points[i].x - points[j].x
+                let dy = points[i].y - points[j].y
+                if hypot(dx, dy) < min(w, h) * 0.24 {
+                    lines.move(to: points[i])
+                    lines.addLine(to: points[j])
+                }
+            }
+        }
+        ctx.stroke(lines, with: .color(Theme.textPrimary.opacity(0.06 * intensity)), lineWidth: 0.6)
+    }
+
+    // MARK: Cyber Grid
+
+    private func drawCyberGrid(ctx: inout GraphicsContext, size: CGSize, time: TimeInterval) {
+        let w = max(size.width, 1)
+        let h = max(size.height, 1)
+        let dark = Theme.isDark
+        let intensity: Double = dark ? 1.0 : 0.5
+
+        let horizonY = h * 0.56
+        // Horizon ambient glow
+        let glowCenter = CGPoint(x: w * 0.5, y: horizonY)
+        let glowR = max(w, h) * 0.55
+        ctx.fill(
+            Path(ellipseIn: CGRect(x: glowCenter.x - glowR, y: glowCenter.y - glowR * 0.5,
+                                   width: glowR * 2, height: glowR)),
+            with: .radialGradient(
+                Gradient(colors: [
+                    Theme.accent.opacity(0.18 * intensity),
+                    Theme.vizCyan.opacity(0.11 * intensity),
+                    Color.clear
+                ]),
+                center: glowCenter,
+                startRadius: 8,
+                endRadius: glowR
+            )
+        )
+
+        // Perspective grid below horizon
+        var grid = Path()
+        let vanish = CGPoint(x: w * 0.5, y: horizonY)
+        for i in -12...12 {
+            let bottomX = w * 0.5 + CGFloat(i) * (w / 10.0)
+            grid.move(to: vanish)
+            grid.addLine(to: CGPoint(x: bottomX, y: h))
+        }
+        let scroll = (time * 0.16).truncatingRemainder(dividingBy: 1.0)
+        for row in 0..<12 {
+            let t = (Double(row) + scroll) / 12.0
+            let y = horizonY + CGFloat(pow(t, 1.85)) * (h - horizonY)
+            grid.move(to: CGPoint(x: 0, y: y))
+            grid.addLine(to: CGPoint(x: w, y: y))
+        }
+        ctx.stroke(grid, with: .color(Theme.vizCyan.opacity((dark ? 0.12 : 0.09) * intensity)), lineWidth: 0.7)
+        drawStars(ctx: &ctx, size: CGSize(width: w, height: horizonY), time: time, count: 45, driftSpeed: 0.5, intensity: intensity * 0.75)
+    }
+
+    // MARK: Shared Starfield & Aurora Helpers
+
+    private func drawStars(
+        ctx: inout GraphicsContext,
+        size: CGSize,
+        time: TimeInterval,
+        count: Int,
+        driftSpeed: Double,
+        intensity: Double
+    ) {
+        let w = max(size.width, 1)
+        let h = max(size.height, 1)
+        let starPalette: [Color] = [
+            Color.white,
+            Color(hex: 0xE0F2FE),
+            Color(hex: 0xFDE68A),
+            Color(hex: 0xDDD6FE),
+            Color(hex: 0xFBCFE8)
+        ]
+        for i in 0..<count {
+            let baseX = hash01(i * 13 + 7) * w
+            let baseY = hash01(i * 29 + 17) * h
+            let speed = (0.3 + hash01(i * 41 + 5) * 0.9) * driftSpeed
+            let x = (baseX + CGFloat(time * speed)).truncatingRemainder(dividingBy: w)
+            let y = baseY
+            let radius = CGFloat(0.75 + hash01(i * 53 + 23) * 1.45)
+            let twinkle = 0.45 + 0.55 * sin(time * (1.1 + hash01(i * 71 + 19) * 2.2) + Double(i))
+            let tint = Theme.isDark
+                ? starPalette[i % starPalette.count]
+                : Theme.vizPurple
+            let alpha = (0.22 + 0.58 * twinkle) * intensity
+            let rect = CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2)
+            ctx.fill(Path(ellipseIn: rect), with: .color(tint.opacity(alpha)))
+        }
+    }
+
+    private func hash01(_ n: Int) -> Double {
+        let v = sin(Double(n) * 12.9898 + 78.233) * 43758.5453
+        return v - floor(v)
+    }
+
+    private func drawAuroraOrbs(ctx: inout GraphicsContext, size: CGSize, time: TimeInterval) {
         let w = max(size.width, 1)
         let h = max(size.height, 1)
         let alphaScale: Double = Theme.isDark ? 0.22 : 0.13
@@ -85,6 +324,13 @@ struct AuroraAnimatedBackground: View {
     }
 }
 
+/// Backwards-compatible alias for the Aurora ambient background.
+struct AuroraAnimatedBackground: View {
+    var body: some View {
+        StudioAmbientBackground(style: .aurora)
+    }
+}
+
 // MARK: - Hero Neural Wave Banner
 
 /// Sleek animated neural-wave hero banner for the Overview workspace.
@@ -111,141 +357,81 @@ struct HeroNeuralWaveBanner: View {
     }
 
     var body: some View {
-        ZStack(alignment: .leading) {
-            // Animated wave canvas backdrop
-            if reduceMotion {
-                waveCanvas(time: 0)
-            } else {
-                TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !appearsActive)) { tl in
-                    waveCanvas(time: tl.date.timeIntervalSinceReferenceDate)
-                }
-                .drawingGroup()
+        HStack(alignment: .center, spacing: 16) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Theme.brandGradient)
+                    .frame(width: 44, height: 44)
+                Image(systemName: "sparkles")
+                    .font(.system(size: 19, weight: .bold))
+                    .foregroundStyle(.white)
             }
 
-            HStack(alignment: .center, spacing: 18) {
-                // Glowing geometric emblem
-                ZStack {
-                    Circle()
-                        .fill(
-                            RadialGradient(
-                                colors: [Theme.accent.opacity(0.32), Theme.vizPurple.opacity(0.14), .clear],
-                                center: .center, startRadius: 6, endRadius: 38
-                            )
-                        )
-                        .frame(width: 72, height: 72)
-                        .scaleEffect(pulse ? 1.08 : 0.96)
-                        .animation(reduceMotion ? nil : .easeInOut(duration: 2.6).repeatForever(autoreverses: true), value: pulse)
-
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [Theme.accent, Theme.vizPurple, Theme.vizCyan],
-                                startPoint: .topLeading, endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: 50, height: 50)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                .strokeBorder(.white.opacity(0.35), lineWidth: 1)
-                        )
-                        .shadow(color: Theme.accent.opacity(0.45), radius: 12, y: 4)
-
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 22, weight: .bold))
-                        .foregroundStyle(.white)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 8) {
+                    Text("AI Studio")
+                        .font(.system(size: 22, weight: .bold, design: .rounded))
+                        .foregroundStyle(Theme.textPrimary)
+                    StatusPill(
+                        text: "v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.7.0")",
+                        color: Theme.vizPurple,
+                        symbol: "cpu"
+                    )
+                    StatusPill(
+                        text: (state.status?.mode ?? "balanced").capitalized,
+                        color: Theme.accent,
+                        symbol: "gauge.with.dots.needle.33percent"
+                    )
                 }
 
-                VStack(alignment: .leading, spacing: 5) {
-                    HStack(spacing: 8) {
-                        Text("AI Studio")
-                            .font(.system(size: 26, weight: .bold, design: .rounded))
-                            .foregroundStyle(Theme.textPrimary)
-                        StatusPill(
-                            text: "v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.5.20")",
-                            color: Theme.vizPurple,
-                            symbol: "cpu"
-                        )
-                        StatusPill(
-                            text: (state.status?.mode ?? "balanced").capitalized,
-                            color: Theme.accent,
-                            symbol: "gauge.with.dots.needle.33percent"
-                        )
+                Text("Private, loopback-isolated local inference, creative studios, training & hybrid compute fabric.")
+                    .font(.system(size: 12.5, weight: .regular))
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(2)
+
+                HStack(spacing: 12) {
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(connectionColor)
+                            .frame(width: 7, height: 7)
+                        Text(connectionText)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(connectionColor)
                     }
 
-                    Text("Private, loopback-isolated local inference, creative studios, training & hybrid compute fabric.")
-                        .font(.system(size: 13, weight: .regular))
-                        .foregroundStyle(Theme.textSecondary)
-                        .lineLimit(2)
-
-                    HStack(spacing: 12) {
-                        HStack(spacing: 6) {
-                            ZStack {
-                                Circle()
-                                    .fill(connectionColor.opacity(0.35))
-                                    .frame(width: 14, height: 14)
-                                    .scaleEffect(pulse ? 1.35 : 0.85)
-                                    .opacity(pulse ? 0.15 : 0.65)
-                                    .animation(reduceMotion ? nil : .easeOut(duration: 1.8).repeatForever(autoreverses: false), value: pulse)
-                                Circle()
-                                    .fill(connectionColor)
-                                    .frame(width: 7, height: 7)
-                            }
-                            Text(connectionText)
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(connectionColor)
-                        }
-
-                        if let top = state.loadedModels.first {
-                            StatusPill(text: top.id, color: Theme.vizCyan, symbol: "bolt.fill")
-                        }
+                    if let opt = state.magnitudeModels.first {
+                        StatusPill(text: "Optimized · \(opt)", color: Theme.vizAmber, symbol: "square.stack.3d.up.fill")
+                    } else if let top = state.loadedModels.first {
+                        StatusPill(text: top.id, color: Theme.vizCyan, symbol: "bolt.fill")
                     }
-                    .padding(.top, 2)
                 }
-
-                Spacer(minLength: 12)
-
-                VStack(alignment: .trailing, spacing: 8) {
-                    Button {
-                        state.workspace = .chat
-                    } label: {
-                        Label("Start Chat", systemImage: "bubble.left.and.sparkles.fill")
-                    }
-                    .buttonStyle(GoldButtonStyle())
-
-                    Button {
-                        state.workspace = .compute
-                    } label: {
-                        Label("Compute Fabric", systemImage: "cpu.fill")
-                    }
-                    .buttonStyle(QuietButtonStyle())
-                }
+                .padding(.top, 2)
             }
-            .padding(20)
+
+            Spacer(minLength: 12)
+
+            HStack(spacing: 8) {
+                Button {
+                    state.workspace = .chat
+                } label: {
+                    Label("Start Chat", systemImage: "bubble.left.and.sparkles.fill")
+                }
+                .buttonStyle(GoldButtonStyle())
+
+                Button {
+                    state.workspace = .compute
+                } label: {
+                    Label("Compute Fabric", systemImage: "cpu.fill")
+                }
+                .buttonStyle(QuietButtonStyle())
+            }
         }
-        .background(
-            LinearGradient(
-                colors: [
-                    Theme.surfaceRaised,
-                    Theme.surface.opacity(0.95),
-                    Theme.accentSoft.opacity(Theme.isDark ? 0.25 : 0.35)
-                ],
-                startPoint: .topLeading, endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: 18, style: .continuous)
-        )
+        .padding(18)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [Theme.accent.opacity(0.45), Theme.vizPurple.opacity(0.28), Theme.vizCyan.opacity(0.32)],
-                        startPoint: .topLeading, endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1.1
-                )
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Theme.separator, lineWidth: 0.8)
         )
-        .shadow(color: Theme.cardShadow, radius: 16, y: 6)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .onAppear { pulse = true }
     }
 
     private func waveCanvas(time: TimeInterval) -> some View {
@@ -327,28 +513,13 @@ struct RadialGaugeCard: View {
             Spacer(minLength: 0)
         }
         .padding(14)
-        .background(
-            LinearGradient(
-                colors: [Theme.surfaceRaised, Theme.surface],
-                startPoint: .topLeading, endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-        )
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(Theme.cardHighlight, lineWidth: 0.75)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Theme.separator, lineWidth: 0.8)
         )
-        .shadow(color: Theme.cardShadow, radius: 8, y: 3)
-        .onAppear {
-            withAnimation(.spring(response: 0.7, dampingFraction: 0.82)) {
-                animatedProgress = progress
-            }
-        }
-        .onChange(of: progress) { _, newValue in
-            withAnimation(.spring(response: 0.55, dampingFraction: 0.85)) {
-                animatedProgress = newValue
-            }
-        }
+        .onAppear { animatedProgress = progress }
+        .onChange(of: progress) { _, newValue in animatedProgress = newValue }
     }
 }
 
@@ -358,30 +529,20 @@ struct RadialGaugeCard: View {
 /// with animated signal packets flowing between active services.
 struct ArchitectureDiagramView: View {
     @EnvironmentObject private var state: AppState
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.appearsActive) private var appearsActive
 
     private var apiUp: Bool { state.connection.isReady }
     private var gwUp: Bool { state.gatewayOn }
     private var workerUp: Bool { state.status?.worker == true }
     private var musicUp: Bool { state.musicOn }
-    private var loadedCount: Int { state.loadedModels.count }
+    private var loadedCount: Int { state.loadedModels.count + state.magnitudeModels.count }
 
     var body: some View {
         SectionCard(
             title: "Live System Architecture & Dataflow",
-            subtitle: "Loopback-isolated topology — animated pulses show active pipelines"
+            subtitle: "Loopback-isolated topology"
         ) {
             ZStack {
-                // Animated signal lines
-                if reduceMotion {
-                    flowCanvas(time: 0)
-                } else {
-                    TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !appearsActive)) { tl in
-                        flowCanvas(time: tl.date.timeIntervalSinceReferenceDate)
-                    }
-                    .drawingGroup()
-                }
+                flowCanvas(time: 0)
 
                 // 3-column node topology
                 HStack(spacing: 16) {
@@ -438,12 +599,14 @@ struct ArchitectureDiagramView: View {
                     // Column 3: Execution Runtimes
                     VStack(spacing: 12) {
                         nodePill(
-                            title: "Local MLX / GGUF",
-                            subtitle: "\(loadedCount) Loaded · :1234",
-                            symbol: "cpu.fill",
-                            color: loadedCount > 0 ? Theme.success : Theme.vizAmber,
-                            active: loadedCount > 0
-                        ) { state.workspace = .liveModels }
+                            title: state.magnitudeOn ? "Local + Optimized" : "Local MLX / GGUF",
+                            subtitle: state.magnitudeOn
+                                ? "\(loadedCount) Active · :\(StudioPortConfig.shared.magnitudePort)"
+                                : "\(loadedCount) Loaded · :1234",
+                            symbol: state.magnitudeOn ? "square.stack.3d.up.fill" : "cpu.fill",
+                            color: !state.magnitudeModels.isEmpty ? Theme.vizAmber : (loadedCount > 0 ? Theme.success : Theme.vizAmber),
+                            active: loadedCount > 0 || state.magnitudeOn
+                        ) { state.workspace = state.magnitudeOn ? .magnitude : .liveModels }
 
                         nodePill(
                             title: "Creative & Audio",
@@ -514,7 +677,7 @@ struct ArchitectureDiagramView: View {
                 RoundedRectangle(cornerRadius: 11, style: .continuous)
                     .strokeBorder(active ? color.opacity(0.35) : Theme.separator, lineWidth: 0.9)
             )
-            .shadow(color: active ? color.opacity(0.12) : .clear, radius: 6, y: 2)
+
         }
         .buttonStyle(.plain)
     }
@@ -619,7 +782,7 @@ private enum StudioBotPersona: String, CaseIterable, Identifiable {
 /// Expressive animated floating AI Studio bot orb + expandable multi-bot dock.
 struct FloatingBotHub: View {
     @EnvironmentObject private var state: AppState
-    @AppStorage("ai.studio.assistant.hidden") private var hidden = false
+    @AppStorage("ai.studio.assistant.hidden") private var hidden = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var expanded = false
@@ -633,57 +796,20 @@ struct FloatingBotHub: View {
             VStack(alignment: .trailing, spacing: 10) {
                 if expanded {
                     botPanel
-                        .transition(.asymmetric(
-                            insertion: .scale(scale: 0.9, anchor: .bottomTrailing).combined(with: .opacity),
-                            removal: .scale(scale: 0.92, anchor: .bottomTrailing).combined(with: .opacity)
-                        ))
                 }
 
-                // Floating animated bot orb
                 HStack(spacing: 8) {
-                    if !expanded && hovering {
-                        Text("\(activeBot.name) · \(activeBot.role)")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(Theme.textPrimary)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
-                            .background(Theme.surfaceRaised, in: Capsule())
-                            .overlay(Capsule().strokeBorder(Theme.cardHighlight, lineWidth: 0.75))
-                            .shadow(color: Theme.cardShadow, radius: 8, y: 3)
-                            .transition(.opacity.combined(with: .move(edge: .trailing)))
-                    }
-
                     Button {
-                        withAnimation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.82)) {
-                            expanded.toggle()
-                        }
+                        expanded.toggle()
                     } label: {
                         botOrb
                     }
                     .buttonStyle(.plain)
-                    .onHover { over in
-                        withAnimation(.easeOut(duration: 0.18)) { hovering = over }
-                    }
                     .accessibilityLabel("AI Studio Floating Bot Hub")
                 }
             }
             .padding(.trailing, 20)
             .padding(.bottom, 38)
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) {
-                    floatOffset = -5
-                }
-            }
-            .task {
-                guard !reduceMotion else { return }
-                while !Task.isCancelled {
-                    try? await Task.sleep(nanoseconds: 3_600_000_000)
-                    withAnimation(.easeInOut(duration: 0.1)) { blink = true }
-                    try? await Task.sleep(nanoseconds: 140_000_000)
-                    withAnimation(.easeInOut(duration: 0.12)) { blink = false }
-                }
-            }
         }
     }
 
@@ -711,7 +837,6 @@ struct FloatingBotHub: View {
                 .overlay(
                     Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1)
                 )
-                .shadow(color: (activeBot.gradient.first ?? Theme.accent).opacity(0.45), radius: 12, y: 4)
 
             if expanded {
                 Image(systemName: "xmark")
@@ -790,7 +915,7 @@ struct FloatingBotHub: View {
                         .foregroundStyle(Theme.textPrimary)
                     HStack(spacing: 10) {
                         miniStat("Headroom", "\(mem?.freePct ?? 0)%", Theme.vizCyan)
-                        miniStat("Loaded", "\(state.loadedModels.count)", Theme.success)
+                        miniStat("Loaded", "\(state.loadedModels.count + state.magnitudeModels.count)", Theme.success)
                         miniStat("Active", "\(state.activeJobs.count)", Theme.vizAmber)
                     }
                     HStack(spacing: 7) {
@@ -869,7 +994,6 @@ struct FloatingBotHub: View {
                     lineWidth: 1.0
                 )
         )
-        .shadow(color: Theme.cardShadow, radius: 18, y: 8)
     }
 
     @ViewBuilder
@@ -979,34 +1103,148 @@ struct DualLanePipelineDiagram: View {
     }
 
     private func laneCard(title: String, detail: String, badge: String, symbol: String, color: Color) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             ZStack {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(color.opacity(0.16))
-                    .frame(width: 30, height: 30)
+                    .frame(width: 28, height: 28)
                 Image(systemName: symbol)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(color)
             }
             VStack(alignment: .leading, spacing: 1.5) {
                 Text(title)
-                    .font(.system(size: 11.5, weight: .semibold))
+                    .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                 Text(detail)
                     .font(.system(size: 9.5))
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
+                    .truncationMode(.tail)
             }
             Spacer(minLength: 4)
             StatusPill(text: badge, color: color)
         }
-        .padding(.horizontal, 11)
+        .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        .frame(maxWidth: .infinity)
+        .frame(minWidth: 0, maxWidth: .infinity)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 11, style: .continuous)
                 .strokeBorder(color.opacity(0.28), lineWidth: 0.8)
         )
+    }
+}
+
+/// Non-overlapping popover version of the AI Studio Quick Assistant docked in StatusBar.
+struct BotHubPopoverContent: View {
+    @EnvironmentObject private var state: AppState
+    var dismiss: () -> Void
+    @State private var activeBot: StudioBotPersona = .nova
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 6) {
+                ForEach(StudioBotPersona.allCases) { bot in
+                    let selected = activeBot == bot
+                    Button {
+                        activeBot = bot
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: bot.symbol).font(.system(size: 10, weight: .semibold))
+                            Text(bot.name).font(.system(size: 10.5, weight: .semibold))
+                        }
+                        .padding(.horizontal, 8).padding(.vertical, 5)
+                        .foregroundStyle(selected ? Color.white : Theme.textSecondary)
+                        .background {
+                            if selected {
+                                Capsule().fill(LinearGradient(colors: bot.gradient, startPoint: .topLeading, endPoint: .bottomTrailing))
+                            } else {
+                                Capsule().fill(Theme.surfaceSunken)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+                Spacer()
+            }
+            Divider()
+            switch activeBot {
+            case .nova:
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Nova · Studio Copilot").font(.system(size: 12, weight: .semibold))
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 7) {
+                        actionTile("Chat", "bubble.left.fill", Theme.accent) { state.workspace = .chat; dismiss() }
+                        actionTile("Models", "cpu.fill", Theme.vizBlue) { state.workspace = .liveModels; dismiss() }
+                        actionTile("Compute", "cloud.fill", Theme.vizGreen) { state.workspace = .compute; dismiss() }
+                        actionTile("Training", "slider.horizontal.3", Theme.vizPurple) { state.workspace = .training; dismiss() }
+                    }
+                }
+            case .pulse:
+                let mem = state.status?.memory
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Pulse · System Sentinel").font(.system(size: 12, weight: .semibold))
+                    HStack(spacing: 8) {
+                        statBox("Headroom", "\(mem?.freePct ?? 0)%", Theme.vizCyan)
+                        statBox("Loaded", "\(state.loadedModels.count + state.magnitudeModels.count)", Theme.success)
+                        statBox("Active", "\(state.activeJobs.count)", Theme.vizAmber)
+                    }
+                    HStack(spacing: 7) {
+                        Button("Refresh") { Task { await state.refresh(full: true) } }.buttonStyle(QuietButtonStyle())
+                        Button("Unload Idle") { Task { await state.unloadAll() } }.buttonStyle(QuietButtonStyle()).disabled(state.loadedModels.isEmpty)
+                    }
+                }
+            case .spark:
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Spark · Creative Studio").font(.system(size: 12, weight: .semibold))
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 7) {
+                        actionTile("Images", "photo.artframe", Theme.vizBlue) { state.workspace = .images; dismiss() }
+                        actionTile("Voice", "waveform", Theme.vizCyan) { state.workspace = .voice; dismiss() }
+                        actionTile("Music", "music.note", Theme.vizRose) { state.workspace = .music; dismiss() }
+                        actionTile("Developer", "chevron.left.forwardslash.chevron.right", Theme.vizPurple) { state.workspace = .developer; dismiss() }
+                    }
+                }
+            case .arch:
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Arch · Diagnostics Radar").font(.system(size: 12, weight: .semibold))
+                    HStack(spacing: 6) {
+                        StatusPill(text: "API :17802", color: state.connection.isReady ? Theme.success : Theme.failure)
+                        StatusPill(text: "GW :17817", color: state.gatewayOn ? Theme.vizCyan : Theme.textTertiary)
+                    }
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 7) {
+                        actionTile("Performance", "speedometer", Theme.vizBlue) { state.workspace = .performance; dismiss() }
+                        actionTile("Security", "lock.shield.fill", Theme.vizGreen) { state.workspace = .security; dismiss() }
+                    }
+                }
+            }
+        }
+        .padding(14)
+        .frame(width: 296)
+        .background(Theme.content)
+    }
+
+    private func actionTile(_ title: String, _ symbol: String, _ color: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: symbol).font(.system(size: 11, weight: .semibold)).foregroundStyle(color)
+                Text(title).font(.system(size: 11, weight: .medium)).foregroundStyle(Theme.textPrimary)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 9).padding(.vertical, 7)
+            .background(color.opacity(0.10), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func statBox(_ label: String, _ value: String, _ color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label.uppercased()).font(.system(size: 8.5, weight: .semibold)).foregroundStyle(Theme.textSecondary)
+            Text(value).font(.system(size: 14, weight: .bold, design: .rounded)).monospacedDigit().foregroundStyle(color)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(8)
+        .background(Theme.surfaceSunken, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }

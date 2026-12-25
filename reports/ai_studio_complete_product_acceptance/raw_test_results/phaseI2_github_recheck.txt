@@ -1,0 +1,3 @@
+DISCOVERY total=78 dupes=0 by={"native": 20, "mcp-colab": 1, "mcp-local-studio": 17, "mcp-shuttrr": 20, "studio-browser": 4, "studio-filesystem": 3, "studio-github": 5, "studio-sqlite": 3, "studio-terminal": 1, "studio-web-fetch": 2, "studio-web-search": 2}
+github_repo_info ok=True code=None res={"ok": true, "full_name": "octocat/Hello-World", "description": "My first repository on GitHub!", "html_url": "https://github.com/octocat/Hello-World", "default_branch": "master", "language": null, "stargazers_count": 4064, "forks_count": 7
+github_list_releases ok=True code=None res={"ok": true, "count": 0, "releases": [], "retrieved_at": "2026-12-11T06:02:03.235799+00:00"}

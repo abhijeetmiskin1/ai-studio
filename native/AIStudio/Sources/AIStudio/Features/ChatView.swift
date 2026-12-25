@@ -36,24 +36,24 @@ enum ChatProfile: String, CaseIterable, Identifiable {
 
     var baseTokens: Int {
         switch self {
-        case .fast: return 512
-        case .freedom: return 768
-        case .expert: return 1024
+        case .fast: return 16_384
+        case .freedom: return 24_576
+        case .expert: return 32_768
         }
     }
 
     var maxBudget: Int {
         switch self {
-        case .fast: return 2048
-        case .freedom: return 4096
-        case .expert: return 4096
+        case .fast: return 65_536
+        case .freedom: return 98_304
+        case .expert: return 131_072
         }
     }
 
     var contextLimit: Int {
         switch self {
-        case .fast, .freedom: return 8192
-        case .expert: return 4096
+        case .fast, .freedom: return 262_144
+        case .expert: return 262_144
         }
     }
 
@@ -68,22 +68,24 @@ enum ChatProfile: String, CaseIterable, Identifiable {
     func outputBudget(text: String, planTokens: Int, toolSchemaTokens: Int,
                       modelContext: Int) -> Int {
         let effectiveContext = min(contextLimit, modelContext)
-        let available = max(256, effectiveContext - planTokens - toolSchemaTokens - 384)
+        let available = max(512, effectiveContext - planTokens - toolSchemaTokens - 384)
         let upper = min(maxBudget, available)
-        let lower = baseTokens
+        let lower = min(baseTokens, upper)
         let lowerText = text.lowercased()
-        let complex = text.count > 500 || ["write", "explain", "analy", "detail", "essay",
-                                           "refactor", "debug", "step-by-step", "compare"]
+        let complex = text.count > 300 || ["write", "explain", "analy", "detail", "essay",
+                                           "refactor", "debug", "step-by-step", "compare",
+                                           "design", "architect", "plan", "list", "guide",
+                                           "implement", "code", "complete", "full"]
             .contains(where: { lowerText.contains($0) })
         let desired: Int
         if complex {
             desired = maxBudget
-        } else if text.count > 180 {
+        } else if text.count > 120 {
             desired = (baseTokens + maxBudget) / 2
         } else {
             desired = baseTokens
         }
-        return max(128, min(upper, max(lower, desired)))
+        return max(256, min(upper, max(lower, desired)))
     }
 }
 
@@ -284,6 +286,26 @@ final class ChatStore: ObservableObject {
         return changed
     }
 
+    /// Updates a user message in place and removes all subsequent messages so
+    /// the conversation cleanly branches from the edited prompt.
+    func editUserMessage(conversationID: UUID, messageID: UUID, newContent: String) {
+        guard let cIdx = conversations.firstIndex(where: { $0.id == conversationID }),
+              let mIdx = conversations[cIdx].messages.firstIndex(where: { $0.id == messageID }),
+              conversations[cIdx].messages[mIdx].role == "user"
+        else { return }
+        var conversation = conversations[cIdx]
+        conversation.messages[mIdx].content = newContent
+        conversation.messages[mIdx].updatedAt = Date()
+        conversation.messages = Array(conversation.messages.prefix(mIdx + 1))
+        if mIdx == 0 {
+            let title = String(newContent.prefix(42))
+            if !title.isEmpty { conversation.title = title }
+        }
+        conversation.updatedAt = Date()
+        conversations[cIdx] = conversation
+        save()
+    }
+
     func hasAssistant(jobID: String, in conversationID: UUID) -> Bool {
         guard let conversation = conversations.first(where: { $0.id == conversationID }) else { return false }
         return conversation.messages.contains { $0.role == "assistant" && $0.jobID == jobID }
@@ -306,13 +328,14 @@ struct ChatView: View {
     @AppStorage("ai.studio.chat.sidebar") private var showSidebar = true
     @AppStorage("ai.studio.chat.sidebarWidth") private var sidebarWidth = 236.0
     @AppStorage("ai.studio.chat.inspector") private var showInspector = false
-    @AppStorage("ai.studio.chat.sendOnEnter") private var sendOnEnter = false
+    @AppStorage("ai.studio.chat.sendOnEnter") private var sendOnEnter = true
+    @AppStorage("ai.studio.chat.forceWebSearch") private var forceWebSearch = false
 
     @AppStorage("ai.studio.chat.profile") private var profileRaw = ChatProfile.fast.rawValue
     @State private var draft = ""
     @State private var model = "qwen3.8-9b-distill"
     @State private var reasoning = "none"
-    @State private var maxTokens = 512
+    @State private var maxTokens = 32_768
     @State private var adaptiveBudget = true
     @State private var autoRoute = false
     @State private var attachedImage: URL?
@@ -322,11 +345,12 @@ struct ChatView: View {
     @State private var showHostedChat = false
     @State private var deleting: Conversation?
     @State private var composerWidth: CGFloat = 640
-    @State private var viewportHeight: CGFloat = 0
-    @State private var contentBottom: CGFloat = 0
+    @State private var scrollMetrics = ChatScrollMetrics()
+    @State private var showScrollToBottom = false
     @State private var dragStartWidth: Double?
     @State private var acceptanceStarted = false
     @FocusState private var composerFocused: Bool
+    @FocusState private var searchFocused: Bool
 
     private let bottomAnchor = "chat-bottom-anchor"
 
@@ -358,29 +382,43 @@ struct ChatView: View {
     }
 
     private func adaptiveOutputBudget(text: String, plan: ChatContextPlan,
-                                      toolSchemaTokens: Int) -> Int {
-        let modelContext = state.models.first(where: { $0.id == model })?.maxContext ?? 8192
+                                      toolSchemaTokens: Int, forModel targetModel: String? = nil) -> Int {
+        let activeModel = targetModel ?? model
+        let modelContext = chatModels.first(where: { $0.id == activeModel })?.maxContext
+            ?? (state.isModelOptimized(activeModel) ? 262_144 : 131_072)
         return profile.outputBudget(text: text, planTokens: plan.estimatedTokens,
                                     toolSchemaTokens: toolSchemaTokens,
                                     modelContext: modelContext)
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            if showSidebar {
-                conversationSidebar
-                    .frame(width: CGFloat(min(340, max(190, sidebarWidth))))
-                sidebarDivider
+        GeometryReader { geo in
+            let maxAllowedSidebar = max(168.0, Double(geo.size.width) * 0.30)
+            let effectiveSidebarWidth = min(maxAllowedSidebar, min(340.0, max(168.0, sidebarWidth)))
+            let inspectorW: CGFloat = showInspector ? min(252, max(190, geo.size.width * 0.28)) : 0
+            let chatWidth = max(240, geo.size.width - (showSidebar ? CGFloat(effectiveSidebarWidth) + 5 : 0) - (showInspector ? inspectorW + 1 : 0))
+            HStack(spacing: 0) {
+                if showSidebar {
+                    conversationSidebar
+                        .frame(width: CGFloat(effectiveSidebarWidth))
+                        .clipped()
+                    sidebarDivider
+                }
+                chatColumn(availableWidth: chatWidth)
+                    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
+                if showInspector {
+                    inspectorDivider
+                    modelInspector
+                        .frame(width: inspectorW)
+                        .clipped()
+                }
             }
-            chatColumn
-            if showInspector {
-                inspectorDivider
-                modelInspector
-                    .frame(width: 252)
-            }
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.background)
+        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+        .clipped()
+        .background(Color.clear)
         .onAppear(perform: prepare)
         .onChange(of: state.pendingChatModel) { _, requested in
             guard let requested else { return }
@@ -418,7 +456,15 @@ struct ChatView: View {
     }
 
     private func prepare() {
-        if let conversation = store.selected, !conversation.model.isEmpty {
+        if let requested = state.pendingChatModel {
+            model = requested
+            let selected = ChatProfile.forModel(requested)
+            profileRaw = selected.rawValue
+            reasoning = selected.reasoning
+            maxTokens = selected.maxTokens
+            _ = store.newConversation(model: requested)
+            state.pendingChatModel = nil
+        } else if let conversation = store.selected, !conversation.model.isEmpty {
             model = conversation.model
             let selected = ChatProfile.forModel(model)
             profileRaw = selected.rawValue
@@ -483,25 +529,33 @@ struct ChatView: View {
                 .padding(.bottom, 6)
             }
 
-            Divider()
+            Divider().opacity(0.6)
 
             ScrollView {
-                LazyVStack(spacing: 3) {
-                    ForEach(filteredConversations) { conversation in
-                        conversationRow(conversation)
+                LazyVStack(alignment: .leading, spacing: 2) {
+                    ForEach(groupedConversations, id: \.title) { section in
+                        Text(section.title)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(Theme.textSecondary.opacity(0.8))
+                            .padding(.horizontal, 10)
+                            .padding(.top, 10)
+                            .padding(.bottom, 3)
+                        ForEach(section.items) { conversation in
+                            conversationRow(conversation)
+                        }
                     }
                 }
                 .padding(.horizontal, 7)
-                .padding(.vertical, 7)
+                .padding(.bottom, 10)
             }
 
-            Divider()
+            Divider().opacity(0.6)
             HStack(spacing: 6) {
                 Button {
                     newChat()
                 } label: {
-                    Label("New chat", systemImage: "plus")
-                        .font(.system(size: 11))
+                    Label("New chat", systemImage: "square.and.pencil")
+                        .font(.system(size: 11.5, weight: .medium))
                 }
                 .buttonStyle(.borderless)
                 Spacer()
@@ -519,47 +573,54 @@ struct ChatView: View {
         .background(Theme.sidebar)
     }
 
+    private var groupedConversations: [(title: String, items: [Conversation])] {
+        let calendar = Calendar.current
+        let now = Date()
+        let weekAgo = calendar.date(byAdding: .day, value: -7, to: now) ?? now
+        var today: [Conversation] = []
+        var yesterday: [Conversation] = []
+        var week: [Conversation] = []
+        var older: [Conversation] = []
+        for conversation in filteredConversations {
+            if calendar.isDateInToday(conversation.updatedAt) {
+                today.append(conversation)
+            } else if calendar.isDateInYesterday(conversation.updatedAt) {
+                yesterday.append(conversation)
+            } else if conversation.updatedAt >= weekAgo {
+                week.append(conversation)
+            } else {
+                older.append(conversation)
+            }
+        }
+        return [
+            ("Today", today),
+            ("Yesterday", yesterday),
+            ("Previous 7 Days", week),
+            ("Older", older),
+        ].filter { !$0.items.isEmpty }
+    }
+
     private func conversationRow(_ conversation: Conversation) -> some View {
         let selected = store.selectedID == conversation.id
         let active = runtime.hasActiveRun(in: conversation.id)
-        return HStack(alignment: .top, spacing: 8) {
-            RoundedRectangle(cornerRadius: 1)
-                .fill(selected ? Theme.gold : Color.clear)
-                .frame(width: 2)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 5) {
-                    Text(conversation.title)
-                        .font(.system(size: 12, weight: selected ? .semibold : .medium))
-                        .foregroundStyle(Theme.textPrimary)
-                        .lineLimit(1)
-                    if active {
-                        Circle().fill(Theme.gold).frame(width: 5, height: 5)
-                            .help("A reply is in progress")
-                    }
-                    Spacer(minLength: 2)
-                    Text(conversation.updatedAt, style: .relative)
-                        .font(.system(size: 9.5))
-                        .foregroundStyle(Theme.textSecondary)
-                }
-                Text(previewText(conversation))
-                    .font(.system(size: 11))
-                    .foregroundStyle(Theme.textSecondary)
-                    .lineLimit(1)
-                HStack(spacing: 5) {
-                    Text("\(conversation.messages.count) msg")
-                    Text("·")
-                    Text(conversation.model.isEmpty ? "no model" : conversation.model)
-                        .lineLimit(1)
-                }
-                .font(.system(size: 9.5))
-                .foregroundStyle(Theme.textSecondary)
+        return HStack(spacing: 7) {
+            Text(conversation.title)
+                .font(.system(size: 12.5, weight: selected ? .medium : .regular))
+                .foregroundStyle(selected ? Theme.textPrimary : Theme.textPrimary.opacity(0.88))
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: 4)
+            if active {
+                Circle().fill(Theme.gold).frame(width: 6, height: 6)
+                    .help("A reply is in progress")
             }
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, 10)
         .padding(.vertical, 7)
         .background(selected ? Theme.sidebarSelection : Color.clear,
-                    in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         .contentShape(Rectangle())
+        .help("\(conversation.messages.count) messages · \(conversation.model.isEmpty ? "no model" : conversation.model)")
         .onTapGesture { store.selectedID = conversation.id }
         .contextMenu {
             Button("Rename…") { rename(conversation) }
@@ -595,14 +656,15 @@ struct ChatView: View {
 
     // MARK: Central column
 
-    private var chatColumn: some View {
+    private func chatColumn(availableWidth: CGFloat) -> some View {
         VStack(spacing: 0) {
             if let conversation = store.selected {
-                header(conversation)
-                Divider()
+                header(conversation, availableWidth: availableWidth)
+                    .frame(height: 38)
+                Divider().opacity(0.5)
                 conversationScroll(conversation)
-                Divider()
-                composer(conversation)
+                    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+                composer(conversation, availableWidth: availableWidth)
             } else {
                 VStack(spacing: 16) {
                     EmptyState(symbol: "bubble.left.and.bubble.right",
@@ -610,61 +672,56 @@ struct ChatView: View {
                                message: "Create a chat to begin. Transcripts stay on this Mac.")
                     Button("New chat") { newChat() }.buttonStyle(GoldButtonStyle())
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.background)
+        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.clear)
     }
 
-    private func header(_ conversation: Conversation) -> some View {
+    private func header(_ conversation: Conversation, availableWidth: CGFloat) -> some View {
         let readiness = readiness(for: model)
-        return HStack(spacing: 10) {
+        let compactHeader = availableWidth < 620
+        let veryCompactHeader = availableWidth < 460
+        return HStack(spacing: compactHeader ? 6 : 10) {
             Button {
                 withAnimation(.easeInOut(duration: 0.16)) { showSidebar.toggle() }
             } label: {
                 Image(systemName: showSidebar ? "sidebar.left" : "sidebar.right")
                     .font(.system(size: 12))
+                    .foregroundStyle(Theme.textSecondary)
             }
             .buttonStyle(.borderless)
+            .fixedSize()
             .help(showSidebar ? "Hide conversation sidebar" : "Show conversation sidebar")
 
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 5) {
-                    Text(conversation.title)
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Theme.textPrimary)
-                        .lineLimit(1)
-                }
-                HStack(spacing: 7) {
-                    modelMenu
-                    Picker("Profile", selection: profileBinding) {
-                        ForEach(ChatProfile.allCases) { item in
-                            Text(item.title).tag(item.rawValue)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(width: 166)
-                    .help("Fast is the default; Freedom uses the reduced-refusal 9B; Expert uses the 27B model with 4096 context.")
-                    StatusPill(text: readiness.text, color: readiness.tone)
-                        .help(readiness.detail)
-                    if state.gatewayOn {
-                        Image(systemName: "bolt.fill")
-                            .font(.system(size: 8.5))
-                            .foregroundStyle(Theme.gold)
-                            .help("Streaming through the managed gateway")
-                    } else {
-                        Image(systemName: "tray.full")
-                            .font(.system(size: 8.5))
-                            .foregroundStyle(Theme.textSecondary)
-                            .help("Queued job mode")
+            modelMenu(maxLabelWidth: veryCompactHeader ? 120 : (compactHeader ? 180 : 280))
+                .layoutPriority(0)
+
+            if !veryCompactHeader {
+                Picker("Profile", selection: profileBinding) {
+                    ForEach(ChatProfile.allCases) { item in
+                        Text(item.title).tag(item.rawValue)
                     }
                 }
+                .pickerStyle(.segmented)
+                .controlSize(.small)
+                .frame(width: compactHeader ? 142 : 158)
+                .fixedSize()
+                .layoutPriority(1)
+                .help("Fast (up to 65536 tok) · Freedom (up to 98304 tok) · Expert (up to 131072 tok)")
             }
 
-            Spacer(minLength: 8)
+            Spacer(minLength: 4)
 
-            HStack(spacing: 7) {
+            HStack(spacing: compactHeader ? 6 : 8) {
+                if !compactHeader {
+                    StatusPill(text: readiness.text, color: readiness.tone)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .help(readiness.detail)
+                }
+
                 if showSearch {
                     HStack(spacing: 4) {
                         Image(systemName: "magnifyingglass")
@@ -672,82 +729,121 @@ struct ChatView: View {
                         TextField("Search", text: $search)
                             .textFieldStyle(.plain)
                             .font(.system(size: 11))
-                            .frame(width: 120)
-                        if !search.isEmpty {
-                            Button { search = "" } label: {
-                                Image(systemName: "xmark.circle.fill").font(.system(size: 9.5))
+                            .focused($searchFocused)
+                            .frame(width: compactHeader ? 84 : 118)
+                        Button {
+                            if search.isEmpty {
+                                withAnimation(.easeInOut(duration: 0.14)) { showSearch = false }
+                                searchFocused = false
+                            } else {
+                                search = ""
                             }
-                            .buttonStyle(.borderless)
-                            .foregroundStyle(Theme.textSecondary)
+                        } label: {
+                            Image(systemName: "xmark.circle.fill").font(.system(size: 9.5))
                         }
+                        .buttonStyle(.borderless)
+                        .foregroundStyle(Theme.textSecondary)
                     }
-                    .padding(.horizontal, 7).padding(.vertical, 4)
-                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: 6))
-                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.separator, lineWidth: 0.8))
+                    .padding(.horizontal, 7).padding(.vertical, 3.5)
+                    .background(Theme.surfaceRaised, in: Capsule())
+                    .overlay(Capsule().strokeBorder(Theme.separator, lineWidth: 0.8))
                 } else {
                     Button {
                         withAnimation(.easeInOut(duration: 0.14)) {
                             showSearch = true
                             showSidebar = true
                         }
+                        searchFocused = true
                     } label: {
-                        Image(systemName: "magnifyingglass").font(.system(size: 11))
+                        Image(systemName: "magnifyingglass")
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(Theme.textSecondary)
                     }
                     .buttonStyle(.borderless)
-                    .help("Search conversations")
+                    .keyboardShortcut("f", modifiers: .command)
+                    .help("Search conversations (⌘F)")
                 }
 
                 Button { newChat() } label: {
-                    Image(systemName: "square.and.pencil").font(.system(size: 11))
+                    Image(systemName: "square.and.pencil")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Theme.textSecondary)
                 }
                 .buttonStyle(.borderless)
+                .keyboardShortcut("n", modifiers: .command)
                 .help("New chat (⌘N)")
 
                 optionsMenu(conversation)
             }
+            .fixedSize(horizontal: true, vertical: false)
+            .layoutPriority(2)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 9)
-        .background(Theme.background)
+        .padding(.horizontal, compactHeader ? 10 : 14)
+        .padding(.vertical, 4)
+        .frame(minWidth: 0, maxWidth: .infinity)
+        .background(Color.clear)
+        .clipped()
     }
 
-    private var modelMenu: some View {
-        Menu {
-            if chatModels.isEmpty {
+    private func modelMenu(maxLabelWidth: CGFloat) -> some View {
+        let sortedModels = chatModels.sorted { lhs, rhs in
+            let lOpt = state.isModelOptimized(lhs.id)
+            let rOpt = state.isModelOptimized(rhs.id)
+            if lOpt != rOpt { return lOpt }
+            if lhs.isLoaded != rhs.isLoaded { return lhs.isLoaded }
+            return lhs.id < rhs.id
+        }
+        return Menu {
+            if sortedModels.isEmpty {
                 Text("No chat models reported")
             } else {
-                ForEach(chatModels) { candidate in
+                ForEach(sortedModels) { candidate in
                     Button {
                         model = candidate.id
-                        profileRaw = ChatProfile.forModel(candidate.id).rawValue
+                        let next = ChatProfile.forModel(candidate.id)
+                        profileRaw = next.rawValue
+                        reasoning = next.reasoning
+                        maxTokens = next.maxTokens
                     } label: {
+                        let isOpt = state.isModelOptimized(candidate.id)
+                        let title = isOpt
+                            ? "\(candidate.id) · optimized"
+                            : (candidate.isLoaded ? "\(candidate.id) · loaded" : candidate.id)
                         if candidate.id == model {
-                            Label(candidate.id, systemImage: "checkmark")
+                            Label(title, systemImage: "checkmark")
+                        } else if isOpt {
+                            Label(title, systemImage: "square.stack.3d.up.fill")
+                        } else if candidate.isLoaded {
+                            Label(title, systemImage: "bolt.fill")
                         } else {
-                            Text(candidate.id)
+                            Text(title)
                         }
                     }
                 }
             }
             Divider()
+            Button("Model Optimization…") { state.workspace = .magnitude }
             Button("Model settings…") { state.workspace = .settings }
         } label: {
-            HStack(spacing: 4) {
-                Image(systemName: "cpu").font(.system(size: 9.5))
+            HStack(spacing: 5) {
                 Text(model)
-                    .font(.system(size: 11))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
-                Image(systemName: "chevron.down").font(.system(size: 7.5, weight: .bold))
+                    .truncationMode(.middle)
+                    .frame(minWidth: 48, maxWidth: maxLabelWidth, alignment: .leading)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(Theme.textSecondary)
             }
-            .foregroundStyle(Theme.textPrimary)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 3.5)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 6))
-            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.separator, lineWidth: 0.8))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
         }
         .menuStyle(.borderlessButton)
-        .fixedSize()
-        .help("Model for this conversation")
+        .menuIndicator(.hidden)
+        .frame(minWidth: 64, maxWidth: maxLabelWidth + 24, alignment: .leading)
+        .help("Model: \(model)")
     }
 
     private func optionsMenu(_ conversation: Conversation) -> some View {
@@ -755,6 +851,7 @@ struct ChatView: View {
             Button("New chat") { newChat() }
             Button("Rename…") { rename(conversation) }
             Button("Copy transcript") { copyTranscript(conversation) }
+            Button("Export Markdown…") { exportMarkdown(conversation) }
             Divider()
             Toggle("Conversation sidebar", isOn: $showSidebar)
             Toggle("Model inspector", isOn: $showInspector)
@@ -768,7 +865,9 @@ struct ChatView: View {
             Divider()
             Button("Delete conversation", role: .destructive) { deleting = conversation }
         } label: {
-            Image(systemName: "slider.horizontal.3").font(.system(size: 11.5))
+            Image(systemName: "ellipsis")
+                .font(.system(size: 12.5, weight: .medium))
+                .foregroundStyle(Theme.textSecondary)
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
@@ -801,8 +900,9 @@ struct ChatView: View {
                         )
                 }
                 .padding(.horizontal, 24)
-                .padding(.vertical, 20)
-                .frame(maxWidth: 920, alignment: .leading)
+                .padding(.top, 16)
+                .padding(.bottom, 20)
+                .frame(maxWidth: 880, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .center)
             }
             .coordinateSpace(name: "chatScroll")
@@ -811,28 +911,40 @@ struct ChatView: View {
                     Color.clear.preference(key: ChatViewportKey.self, value: geometry.size.height)
                 }
             )
-            .onPreferenceChange(ChatBottomKey.self) { value in contentBottom = value }
-            .onPreferenceChange(ChatViewportKey.self) { value in viewportHeight = value }
-            .onChange(of: conversation.messages.count) { _, _ in scrollIfNearBottom(proxy) }
+            .onPreferenceChange(ChatBottomKey.self) { value in
+                scrollMetrics.contentBottom = value
+                updateScrollToBottomVisibility()
+            }
+            .onPreferenceChange(ChatViewportKey.self) { value in
+                scrollMetrics.viewportHeight = value
+                updateScrollToBottomVisibility()
+            }
+            .onChange(of: conversation.messages.count) { _, _ in
+                showScrollToBottom = false
+                DispatchQueue.main.async {
+                    withAnimation(.easeOut(duration: 0.18)) {
+                        proxy.scrollTo(bottomAnchor, anchor: .bottom)
+                    }
+                }
+            }
             .onChange(of: conversation.messages.last?.content.count ?? 0) { _, _ in scrollIfNearBottom(proxy) }
-            .overlay(alignment: .bottomTrailing) {
-                if !isNearBottom {
+            .overlay(alignment: .bottom) {
+                if showScrollToBottom {
                     Button {
+                        showScrollToBottom = false
                         withAnimation(.easeOut(duration: 0.18)) {
                             proxy.scrollTo(bottomAnchor, anchor: .bottom)
                         }
                     } label: {
                         Image(systemName: "arrow.down")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.system(size: 11.5, weight: .semibold))
                             .foregroundStyle(Theme.textPrimary)
-                            .padding(8)
-                            .background(Theme.surface, in: Circle())
-                            .overlay(Circle().strokeBorder(Theme.separator, lineWidth: 0.8))
-                            .shadow(color: Color.black.opacity(0.12), radius: 4, y: 2)
+                            .frame(width: 30, height: 30)
+                            .background(Theme.surfaceRaised, in: Circle())
+                            .overlay(Circle().strokeBorder(Theme.separator, lineWidth: 0.9))
                     }
                     .buttonStyle(.plain)
-                    .padding(.trailing, 18)
-                    .padding(.bottom, 12)
+                    .padding(.bottom, 10)
                     .help("Scroll to the latest message")
                 }
             }
@@ -844,13 +956,18 @@ struct ChatView: View {
         }
     }
 
-    private var isNearBottom: Bool {
-        guard viewportHeight > 0 else { return true }
-        return contentBottom - viewportHeight < 120
+    private func updateScrollToBottomVisibility() {
+        guard scrollMetrics.viewportHeight > 0 else { return }
+        let distance = scrollMetrics.contentBottom - scrollMetrics.viewportHeight
+        if !showScrollToBottom && distance > 160 {
+            showScrollToBottom = true
+        } else if showScrollToBottom && distance < 80 {
+            showScrollToBottom = false
+        }
     }
 
     private func scrollIfNearBottom(_ proxy: ScrollViewProxy) {
-        guard isNearBottom else { return }
+        guard !showScrollToBottom else { return }
         withAnimation(.easeOut(duration: 0.18)) {
             proxy.scrollTo(bottomAnchor, anchor: .bottom)
         }
@@ -859,86 +976,90 @@ struct ChatView: View {
     @ViewBuilder
     private func messageView(_ message: StoredMessage, conversation: Conversation) -> some View {
         if message.role == "user" {
-            userMessageView(message)
+            ChatUserMessageView(
+                message: message,
+                isBusy: runtime.isBusy(conversationID: conversation.id),
+                onEdit: { newText in editAndResend(message, newContent: newText, conversation: conversation) }
+            )
         } else {
             ChatAssistantMessageView(
                 message: message,
                 activity: runtime.activity(for: message.id),
                 fallbackModel: model,
+                isBusy: runtime.isBusy(conversationID: conversation.id),
                 onStop: { stop(message, conversation: conversation) },
                 onRetry: { retry(message, conversation: conversation) },
+                onContinue: { continueGenerating(conversation) },
                 onViewJob: { viewJob($0) },
                 onOpenSettings: { state.workspace = .settings }
             )
         }
     }
 
-    private func userMessageView(_ message: StoredMessage) -> some View {
-        HStack(alignment: .top, spacing: 0) {
-            Spacer(minLength: 70)
-            VStack(alignment: .trailing, spacing: 5) {
-                if let path = message.imagePath, let image = NSImage(contentsOfFile: path) {
-                    Image(nsImage: image)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: 260, maxHeight: 180)
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.separator))
-                }
-                Text(message.content)
-                    .font(.system(size: 13.5))
-                    .foregroundStyle(Theme.textPrimary)
-                    .textSelection(.enabled)
-                    .multilineTextAlignment(.leading)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .background(Theme.goldSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                HStack(spacing: 5) {
-                    Text("You")
-                    Text("·")
-                    Text(message.createdAt, style: .time)
-                }
-                .font(.system(size: 10))
-                .foregroundStyle(Theme.textSecondary)
-            }
-        }
-    }
-
     private var welcome: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
+        VStack(spacing: 22) {
+            VStack(spacing: 10) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    Circle()
                         .fill(Theme.brandGradient)
-                        .frame(width: 30, height: 30)
+                        .frame(width: 42, height: 42)
                     Image(systemName: "sparkles")
-                        .font(.system(size: 12, weight: .bold))
+                        .font(.system(size: 16, weight: .bold))
                         .foregroundStyle(.white)
                 }
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Start a conversation")
-                        .font(.system(size: 15, weight: .semibold))
-                    Text("Local inference through the studio scheduler")
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(Theme.textSecondary)
-                }
+                Text("What can I help with?")
+                    .font(.system(size: 24, weight: .semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                Text("Local models · live web search · URL & PDF reader · studio tools")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.textSecondary)
             }
-            Text("Queued jobs wait for memory and show the real wait reason. When the gateway is on, replies stream token by token. Every answer is validated before it is marked complete.")
-                .font(.system(size: 12))
-                .foregroundStyle(Theme.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 560, alignment: .leading)
+
+            HStack(spacing: 10) {
+                starterChip(icon: "globe", title: "Live Web", subtitle: "Summarize today's top tech news", prompt: "Check the latest tech news today and summarize the top 3 stories.")
+                starterChip(icon: "doc.text.magnifyingglass", title: "Read URL", subtitle: "Fetch and distill a web page or PDF", prompt: "Fetch and summarize https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf")
+                starterChip(icon: "wrench.and.screwdriver", title: "Studio Status", subtitle: "Inspect loaded models & capabilities", prompt: "Check my loaded models and available AI Studio capabilities.")
+            }
         }
-        .padding(.vertical, 26)
+        .frame(maxWidth: .infinity, alignment: .center)
+        .padding(.top, 72)
+        .padding(.bottom, 24)
+    }
+
+    private func starterChip(icon: String, title: String, subtitle: String, prompt: String) -> some View {
+        Button {
+            draft = prompt
+            composerFocused = true
+        } label: {
+            VStack(alignment: .leading, spacing: 5) {
+                Image(systemName: icon)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.gold)
+                Text(title)
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                Text(subtitle)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(2)
+            }
+            .frame(maxWidth: 210, alignment: .leading)
+            .padding(12)
+            .background(Theme.surfaceRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.separator, lineWidth: 0.8))
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: Composer
 
-    private func composer(_ conversation: Conversation) -> some View {
+    private func composer(_ conversation: Conversation, availableWidth: CGFloat) -> some View {
         let busy = runtime.isBusy(conversationID: conversation.id)
         let active = runtime.activeActivity(in: conversation.id)
+        let canSend = !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let compactComposer = availableWidth < 520
 
-        return VStack(spacing: 8) {
+        return VStack(spacing: 6) {
             if let active {
                 HStack(spacing: 7) {
                     ProgressView().controlSize(.small)
@@ -964,142 +1085,193 @@ struct ChatView: View {
                     .font(.system(size: 10.5, weight: .medium))
                     .keyboardShortcut(.escape, modifiers: [])
                 }
-                .padding(.horizontal, 3)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 5)
+                .background(Theme.surfaceRaised, in: Capsule())
+                .overlay(Capsule().strokeBorder(Theme.separator, lineWidth: 0.8))
             }
 
-            HStack(spacing: 7) {
-                Button {
-                    pickImage()
-                } label: {
-                    Image(systemName: "photo.badge.plus").font(.system(size: 12))
-                }
-                .buttonStyle(.borderless)
-                .help("Attach an image for a vision model")
-
-                if let image = attachedImage {
-                    HStack(spacing: 5) {
-                        Image(systemName: "photo").font(.system(size: 9))
-                        Text(image.lastPathComponent)
-                            .font(.system(size: 10))
-                            .lineLimit(1)
-                        Button { attachedImage = nil } label: {
-                            Image(systemName: "xmark.circle.fill").font(.system(size: 9.5))
+            VStack(spacing: 4) {
+                ZStack(alignment: .topLeading) {
+                    if draft.isEmpty {
+                        Text("Ask anything…")
+                            .font(.system(size: 14))
+                            .foregroundStyle(Theme.textSecondary)
+                            .padding(.horizontal, 14)
+                            .padding(.top, 9)
+                            .allowsHitTesting(false)
+                    }
+                    TextEditor(text: $draft)
+                        .font(.system(size: 14))
+                        .scrollContentBackground(.hidden)
+                        .focused($composerFocused)
+                        .frame(height: composerHeight)
+                        .padding(.horizontal, 9)
+                        .padding(.top, 9)
+                        .padding(.bottom, 2)
+                        .onKeyPress(.return, phases: .down) { press in
+                            guard !press.modifiers.contains(.shift), sendOnEnter else { return .ignored }
+                            send(conversation)
+                            return .handled
                         }
-                        .buttonStyle(.borderless)
+                }
+                .background(
+                    GeometryReader { geometry in
+                        Color.clear
+                            .onAppear { composerWidth = geometry.size.width }
+                            .onChange(of: geometry.size.width) { _, width in composerWidth = width }
                     }
-                    .padding(.horizontal, 7).padding(.vertical, 3)
-                    .background(Theme.goldSoft, in: Capsule())
-                    .foregroundStyle(Theme.textPrimary)
-                }
+                )
 
-                Spacer()
-
-                Text(adaptiveBudget ? "adaptive output" : "\(maxTokens) max tokens")
-                    .font(.system(size: 9.5)).monospacedDigit()
-                    .foregroundStyle(Theme.textSecondary)
-                Text(reasoning == "none" ? "reasoning off" : "reasoning \(reasoning)")
-                    .font(.system(size: 9.5))
-                    .foregroundStyle(Theme.textSecondary)
-
-                Button {
-                    showAdvanced.toggle()
-                } label: {
-                    Image(systemName: "slider.horizontal.3").font(.system(size: 11.5))
-                }
-                .buttonStyle(.borderless)
-                .help("Advanced inference settings")
-                .popover(isPresented: $showAdvanced, arrowEdge: .bottom) {
-                    advancedSettings
-                }
-            }
-
-            ZStack(alignment: .topLeading) {
-                if draft.isEmpty {
-                    Text("Message \(model)…")
-                        .font(.system(size: 13.5))
-                        .foregroundStyle(Theme.textSecondary)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 10)
-                        .allowsHitTesting(false)
-                }
-                TextEditor(text: $draft)
-                    .font(.system(size: 13.5))
-                    .scrollContentBackground(.hidden)
-                    .focused($composerFocused)
-                    .frame(height: composerHeight)
-                    .padding(6)
-                    .onKeyPress(.return, phases: .down) { press in
-                        guard !press.modifiers.contains(.shift), sendOnEnter else { return .ignored }
-                        send(conversation)
-                        return .handled
+                HStack(spacing: 8) {
+                    Button {
+                        pickImage()
+                    } label: {
+                        Image(systemName: "plus")
+                            .font(.system(size: 12.5, weight: .medium))
+                            .foregroundStyle(Theme.textSecondary)
+                            .frame(width: 26, height: 26)
+                            .background(Theme.surface, in: Circle())
+                            .overlay(Circle().strokeBorder(Theme.separator, lineWidth: 0.7))
                     }
+                    .buttonStyle(.plain)
+                    .help("Attach an image for a vision model")
+
+                    Button {
+                        forceWebSearch.toggle()
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "globe").font(.system(size: 10.5))
+                            Text(forceWebSearch ? "Web: On" : "Web")
+                                .font(.system(size: 10.5, weight: .medium))
+                        }
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4.5)
+                        .background(forceWebSearch ? Theme.goldSoft : Theme.surface, in: Capsule())
+                        .overlay(Capsule().strokeBorder(forceWebSearch ? Theme.gold.opacity(0.6) : Theme.separator, lineWidth: 0.8))
+                        .foregroundStyle(forceWebSearch ? Theme.textPrimary : Theme.textSecondary)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Toggle always-on live web search vs. automatic detection")
+
+                    if let image = attachedImage {
+                        HStack(spacing: 5) {
+                            Image(systemName: "photo").font(.system(size: 9.5))
+                            Text(image.lastPathComponent)
+                                .font(.system(size: 10.5))
+                                .lineLimit(1)
+                            Button { attachedImage = nil } label: {
+                                Image(systemName: "xmark.circle.fill").font(.system(size: 10))
+                            }
+                            .buttonStyle(.borderless)
+                        }
+                        .padding(.horizontal, 8).padding(.vertical, 4)
+                        .background(Theme.goldSoft, in: Capsule())
+                        .foregroundStyle(Theme.textPrimary)
+                    }
+
+                    Button {
+                        showAdvanced.toggle()
+                    } label: {
+                        Image(systemName: "slider.horizontal.3")
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(Theme.textSecondary)
+                            .frame(width: 26, height: 26)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Advanced inference settings")
+                    .popover(isPresented: $showAdvanced, arrowEdge: .top) {
+                        advancedSettings
+                    }
+
+                    Spacer(minLength: 4)
+
+                    if !compactComposer {
+                        Text(adaptiveBudget ? "adaptive" : "\(maxTokens) tok")
+                            .font(.system(size: 10)).monospacedDigit()
+                            .foregroundStyle(Theme.textSecondary)
+                            .lineLimit(1)
+                        if reasoning != "none" {
+                            Text("· \(reasoning)")
+                                .font(.system(size: 10))
+                                .foregroundStyle(Theme.textSecondary)
+                                .lineLimit(1)
+                        }
+                    }
+
+                    if busy || active != nil {
+                        Button {
+                            runtime.stopAll(in: conversation.id, store: store)
+                        } label: {
+                            Image(systemName: "stop.fill")
+                                .font(.system(size: 10.5, weight: .bold))
+                                .foregroundStyle(.white)
+                                .frame(width: 30, height: 30)
+                                .background(Theme.failure.opacity(0.9), in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .help("Stop generating (Esc)")
+                    } else {
+                        Button {
+                            send(conversation)
+                        } label: {
+                            Image(systemName: "arrow.up")
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundStyle(canSend ? Color.black : Theme.textSecondary)
+                                .frame(width: 30, height: 30)
+                                .background(canSend ? Theme.gold : Theme.separator.opacity(0.65), in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!canSend)
+                        .keyboardShortcut(.return, modifiers: .command)
+                        .help("Send message")
+                    }
+                }
+                .padding(.horizontal, 10)
+                .padding(.bottom, 8)
+                .padding(.top, 2)
             }
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(Theme.surfaceRaised, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(composerFocused ? Theme.gold.opacity(0.55) : Theme.separator,
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .strokeBorder(composerFocused ? Theme.gold.opacity(0.6) : Theme.separator,
                                   lineWidth: 1)
             )
-            .background(
-                GeometryReader { geometry in
-                    Color.clear
-                        .onAppear { composerWidth = geometry.size.width }
-                        .onChange(of: geometry.size.width) { _, width in composerWidth = width }
-                }
-            )
 
-            HStack(spacing: 8) {
-                Text(sendOnEnter ? "↩ send · ⇧↩ newline · ⌘↩ send · esc stop" : "⌘↩ send · ⇧↩ newline · esc stop")
-                    .font(.system(size: 9.5))
-                    .foregroundStyle(Theme.textSecondary)
-                Spacer()
-                if busy || active != nil {
-                    Button("Stop") {
-                        runtime.stopAll(in: conversation.id, store: store)
-                    }
-                    .buttonStyle(QuietButtonStyle())
-                } else {
-                    Button {
-                        send(conversation)
-                    } label: {
-                        Label("Send", systemImage: "arrow.up")
-                    }
-                    .buttonStyle(GoldButtonStyle())
-                    .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    .keyboardShortcut(.return, modifiers: .command)
+            HStack(spacing: 6) {
+                Text(state.isModelOptimized(model)
+                     ? "Optimized streaming"
+                     : (state.gatewayOn ? "Gateway streaming" : "Queued mode"))
+                Text("·")
+                Text(sendOnEnter ? "↩ send · ⇧↩ newline" : "⌘↩ send · ⇧↩ newline")
+                if !compactComposer, let status = state.status, let free = status.memory?.freePct {
+                    Text("·")
+                    Text("\(free)% free").monospacedDigit()
                 }
             }
-
-            HStack(spacing: 5) {
-                Image(systemName: state.gatewayOn ? "bolt.horizontal.fill" : "tray.full")
-                    .font(.system(size: 8.5))
-                Text(state.gatewayOn
-                     ? "Gateway streaming — scheduler-aware, model lease held."
-                     : "Gateway off — replies run as queued jobs with visible wait reasons.")
-                Spacer()
-                if let status = state.status, let free = status.memory?.freePct {
-                    Text("\(free)% memory free").monospacedDigit()
-                }
-            }
-            .font(.system(size: 9))
-            .foregroundStyle(Theme.textSecondary)
+            .font(.system(size: 9.5))
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .foregroundStyle(Theme.textSecondary.opacity(0.85))
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 9)
-        .padding(.bottom, 11)
-        .background(Theme.background)
+        .frame(minWidth: 0, maxWidth: 880)
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .center)
+        .padding(.horizontal, compactComposer ? 12 : 20)
+        .padding(.top, 4)
+        .padding(.bottom, 10)
+        .background(Color.clear)
     }
 
     private var composerHeight: CGFloat {
-        let font = NSFont.systemFont(ofSize: 13.5)
-        let usable = max(90, composerWidth - 34)
+        let font = NSFont.systemFont(ofSize: 14)
+        let usable = max(90, composerWidth - 36)
         let text = draft.isEmpty ? " " : draft
         let rect = (text as NSString).boundingRect(
             with: NSSize(width: usable, height: .greatestFiniteMagnitude),
             options: [.usesLineFragmentOrigin, .usesFontLeading],
             attributes: [.font: font]
         )
-        return min(180, max(52, ceil(rect.height) + 26))
+        return min(160, max(38, ceil(rect.height) + 18))
     }
 
     private var advancedSettings: some View {
@@ -1122,11 +1294,11 @@ struct ChatView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Max output tokens").font(.system(size: 11.5))
-                    Text("Queued jobs clamp this at 4096.")
+                    Text("Streaming up to 131072 (+ auto-continue); queued up to 65536.")
                         .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
                 }
                 Spacer()
-                Stepper("\(maxTokens)", value: $maxTokens, in: 64...4096, step: 64)
+                Stepper("\(maxTokens)", value: $maxTokens, in: 64...131072, step: 2048)
                     .font(.system(size: 11.5)).monospacedDigit()
                     .disabled(adaptiveBudget)
             }
@@ -1153,9 +1325,13 @@ struct ChatView: View {
             .font(.system(size: 11))
 
             HStack(spacing: 6) {
-                Image(systemName: state.gatewayOn ? "bolt.fill" : "tray.full")
-                    .foregroundStyle(Theme.gold)
-                Text(state.gatewayOn ? "Streaming through the gateway" : "Queued job mode")
+                Image(systemName: state.isModelOptimized(model)
+                      ? "square.stack.3d.up.fill"
+                      : (state.gatewayOn ? "bolt.fill" : "tray.full"))
+                    .foregroundStyle(state.isModelOptimized(model) ? Theme.vizAmber : Theme.gold)
+                Text(state.isModelOptimized(model)
+                     ? "Streaming through the Model Optimization engine"
+                     : (state.gatewayOn ? "Streaming through the gateway" : "Queued job mode"))
                     .font(.system(size: 10.5))
                 Spacer()
             }
@@ -1196,18 +1372,25 @@ struct ChatView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(model).font(.system(size: 12.5, weight: .semibold))
                         .lineLimit(1)
-                    Text(state.gatewayOn ? "Gateway streaming" : "Queued job mode")
+                    Text(state.isModelOptimized(model)
+                         ? "Optimized Engine streaming"
+                         : (state.gatewayOn ? "Gateway streaming" : "Queued job mode"))
                         .font(.system(size: 9.5))
-                        .foregroundStyle(Theme.textSecondary)
+                        .foregroundStyle(state.isModelOptimized(model) ? Theme.vizAmber : Theme.textSecondary)
                 }
 
                 if let info = state.models.first(where: { $0.id == model }) {
                     VStack(alignment: .leading, spacing: 5) {
-                        inspectorRow("State", info.state ?? "unknown")
+                        inspectorRow("State", state.isModelOptimized(model) ? "optimized" : (info.state ?? "unknown"))
                         inspectorRow("Type", info.type ?? "—")
                         inspectorRow("Arch", info.arch ?? "—")
                         inspectorRow("Quant", info.quantization ?? "—")
                         inspectorRow("Context", info.maxContext.map { "\($0)" } ?? "—")
+                    }
+                } else if state.isModelOptimized(model) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        inspectorRow("State", "optimized (active)")
+                        inspectorRow("Engine", "Tiered VRAM / RAM / NVMe")
                     }
                 } else {
                     Text("This model is not in the current catalog.")
@@ -1252,12 +1435,23 @@ struct ChatView: View {
                 }
 
                 HStack(spacing: 7) {
-                    Button("Load") { Task { await state.quickLoad(model) } }
+                    Button(state.optimizationEnabled ? "Load Optimized" : "Load") { Task { await state.quickLoad(model) } }
                         .buttonStyle(QuietButtonStyle())
                         .controlSize(.small)
-                    Button("Unload") { Task { await state.unload(model) } }
+                    Button("Unload") {
+                        Task {
+                            if state.isModelOptimized(model) {
+                                await state.unloadOptimizedModel(model)
+                            } else {
+                                await state.unload(model)
+                            }
+                        }
+                    }
                         .buttonStyle(QuietButtonStyle())
                         .controlSize(.small)
+                        .disabled(state.isModelOptimized(model)
+                                  && (state.busyLabels.contains("magnitude:unload")
+                                      || state.busyLabels.contains("magnitude:unload:\(model)")))
                 }
 
                 Button("Open Live Models") { state.workspace = .liveModels }
@@ -1626,13 +1820,14 @@ struct ChatView: View {
         }
 
         let calcExpression = Self.arithmeticExpression(in: text)
-        let toolSelection = ChatToolRegistry.select(for: text)
+        let toolSelection = ChatToolRegistry.select(for: text, forceWebSearch: forceWebSearch)
         let useTools = !toolSelection.specs.isEmpty
         // Explicit tool requests must reach the tool loop; ordinary arithmetic
         // still uses the deterministic pre-computation path with no extra round.
         let deterministicCalc = useTools ? nil : calcExpression
-        let modelContext = min(profile.contextLimit,
-                               state.models.first(where: { $0.id == chosen })?.maxContext ?? 8192)
+        let reportedContext = chatModels.first(where: { $0.id == chosen })?.maxContext
+            ?? (state.isModelOptimized(chosen) ? 262_144 : 131_072)
+        let modelContext = min(262_144, max(32_768, reportedContext))
         let conversation = store.conversations.first(where: { $0.id == conversationID })
         let basePlan = ChatContextAssembler.plan(
             conversation: conversation ?? Conversation(title: "", model: chosen),
@@ -1642,7 +1837,8 @@ struct ChatView: View {
             toolSchemaTokens: toolSelection.schemaTokenEstimate)
         let effectiveMaxTokens = adaptiveBudget
             ? adaptiveOutputBudget(text: text, plan: basePlan,
-                                   toolSchemaTokens: toolSelection.schemaTokenEstimate)
+                                   toolSchemaTokens: toolSelection.schemaTokenEstimate,
+                                   forModel: chosen)
             : maxTokens
         let plan = effectiveMaxTokens == maxTokens ? basePlan : ChatContextAssembler.plan(
             conversation: conversation ?? Conversation(title: "", model: chosen),
@@ -1657,7 +1853,19 @@ struct ChatView: View {
             message.detail = "Output budget \(effectiveMaxTokens) tokens"
         }
 
-        if state.gatewayOn, !useTools {
+        if let optimizedID = state.resolvedOptimizedModelID(for: chosen), !useTools {
+            runtime.startStream(
+                store: store,
+                conversationID: conversationID,
+                assistantMessageID: assistantMessageID,
+                text: text,
+                messages: plan.messages,
+                model: optimizedID,
+                maxTokens: effectiveMaxTokens,
+                reasoning: reasoning,
+                useOptimizedEngine: true
+            )
+        } else if state.gatewayOn, !useTools {
             runtime.startStream(
                 store: store,
                 conversationID: conversationID,
@@ -1727,6 +1935,25 @@ struct ChatView: View {
         }
     }
 
+    private func editAndResend(_ message: StoredMessage, newContent: String, conversation: Conversation) {
+        let trimmed = newContent.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !runtime.isBusy(conversationID: conversation.id) else { return }
+        store.editUserMessage(conversationID: conversation.id, messageID: message.id, newContent: trimmed)
+        guard let assistantID = store.beginAssistant(conversationID: conversation.id, model: model) else { return }
+        runtime.reserve(conversationID: conversation.id, assistantMessageID: assistantID,
+                        userMessageID: message.id, model: model)
+        Task {
+            await dispatch(
+                text: trimmed,
+                imagePath: message.imagePath,
+                initialModel: model,
+                conversationID: conversation.id,
+                assistantMessageID: assistantID,
+                userMessageID: message.id
+            )
+        }
+    }
+
     private func stop(_ message: StoredMessage, conversation: Conversation) {
         runtime.stop(assistantMessageID: message.id, store: store, conversationID: conversation.id)
     }
@@ -1750,6 +1977,12 @@ struct ChatView: View {
         store.delete(conversation.id)
     }
 
+    private func continueGenerating(_ conversation: Conversation) {
+        guard !runtime.isBusy(conversationID: conversation.id) else { return }
+        draft = "Continue from where you stopped in full detail without repeating earlier text."
+        send(conversation)
+    }
+
     private func copyTranscript(_ conversation: Conversation) {
         let transcript = conversation.messages.map { message in
             let role = message.role == "user" ? "You" : "Assistant"
@@ -1758,6 +1991,24 @@ struct ChatView: View {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(transcript, forType: .string)
         state.toast = "Transcript copied"
+    }
+
+    private func exportMarkdown(_ conversation: Conversation) {
+        let markdown = "# \(conversation.title)\n\n" + conversation.messages.map { message in
+            let role = message.role == "user" ? "## You" : "## Assistant (\(message.model ?? conversation.model))"
+            return "\(role)\n\n\(message.content)"
+        }.joined(separator: "\n\n---\n\n")
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.plainText]
+        let safeName = conversation.title
+            .replacingOccurrences(of: "/", with: "-")
+            .replacingOccurrences(of: ":", with: "-")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        panel.nameFieldStringValue = (safeName.isEmpty ? "chat-transcript" : String(safeName.prefix(48))) + ".md"
+        if panel.runModal() == .OK, let url = panel.url {
+            try? markdown.write(to: url, atomically: true, encoding: .utf8)
+            state.toast = "Exported \(url.lastPathComponent)"
+        }
     }
 
     private func rename(_ conversation: Conversation) {
@@ -1802,7 +2053,16 @@ struct ChatView: View {
     // MARK: Derived data
 
     private var chatModels: [StudioModel] {
-        state.models.filter { $0.type == nil || $0.type == "llm" || $0.type == "vlm" }
+        let standard = state.models.filter { $0.type == nil || $0.type == "llm" || $0.type == "vlm" }
+        let optimizedOnly = state.magnitudeModels
+            .filter { optID in
+                !standard.contains(where: { ServiceManager.matchedOptimizedModelID($0.id, available: [optID]) != nil })
+            }
+            .map {
+                StudioModel(id: $0, state: "loaded", type: "llm", arch: "MoE / GGUF",
+                            quantization: "Optimized", maxContext: 262_144, publisher: "AI Studio Optimized")
+            }
+        return optimizedOnly + standard
     }
 
     private var visionModels: [StudioModel] {
@@ -1850,6 +2110,9 @@ struct ChatView: View {
             let suffix = (reason?.isEmpty == false) ? " · \(reason!)" : ""
             return (phase.label + suffix, Theme.stateColor(job.state), reason ?? "Job \(job.id)")
         }
+        if state.isModelOptimized(modelID) {
+            return ("Optimized · Active", Theme.vizAmber, "Running on AI Studio's tiered VRAM / RAM / NVMe optimization engine")
+        }
         if let loaded = state.status?.modelsLoaded?.first(where: { $0.id == modelID }) {
             return ("Model loaded", Theme.success, loaded.state ?? "Resident in memory")
         }
@@ -1869,12 +2132,15 @@ struct ChatAssistantMessageView: View {
     let message: StoredMessage
     let activity: ChatActivity?
     let fallbackModel: String
+    var isBusy: Bool = false
     var onStop: () -> Void
     var onRetry: () -> Void
+    var onContinue: () -> Void = {}
     var onViewJob: (String) -> Void
     var onOpenSettings: () -> Void
 
     @State private var showDetails = false
+    @State private var showReasoning = false
     @State private var copied = false
 
     private var phase: ChatPhase? {
@@ -1935,43 +2201,30 @@ struct ChatAssistantMessageView: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .top, spacing: 12) {
             ZStack {
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                Circle()
                     .fill(Theme.brandGradient)
                     .frame(width: 26, height: 26)
                 Image(systemName: "sparkles")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.system(size: 10.5, weight: .bold))
                     .foregroundStyle(.white)
             }
+            .padding(.top, 1)
 
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 7) {
-                    Text("Assistant")
-                        .font(.system(size: 11.5, weight: .semibold))
-                        .foregroundStyle(Theme.textPrimary)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 6) {
                     Text(message.model ?? fallbackModel)
-                        .font(.system(size: 9.5))
-                        .foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
                         .lineLimit(1)
                     if phase == .completed && hasText && message.finishReason?.lowercased() != "length" {
                         Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 9.5))
+                            .font(.system(size: 10))
                             .foregroundStyle(Theme.success)
                             .help("Validated assistant text received")
                     }
                     Spacer(minLength: 4)
-                    if hasText {
-                        Button {
-                            copyToPasteboard(message.content)
-                        } label: {
-                            Image(systemName: copied ? "checkmark" : "doc.on.doc")
-                                .font(.system(size: 9.5))
-                        }
-                        .buttonStyle(.borderless)
-                        .foregroundStyle(copied ? Theme.success : Theme.textSecondary)
-                        .help("Copy the reply")
-                    }
                 }
 
                 if let tool = message.toolName, !tool.isEmpty {
@@ -1985,48 +2238,68 @@ struct ChatAssistantMessageView: View {
                             Text("· \(count) citation\(count == 1 ? "" : "s")")
                         }
                     }
-                    .font(.system(size: 9.5, weight: .medium))
+                    .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(message.toolStatus == "completed" ? Theme.success : Theme.textSecondary)
                 }
 
                 if let route = message.routeNote, !route.isEmpty {
                     Label(route, systemImage: "arrow.triangle.branch")
-                        .font(.system(size: 9.5))
+                        .font(.system(size: 10))
                         .foregroundStyle(Theme.textSecondary)
                         .lineLimit(2)
                 }
 
-                if isActive {
+                if let reasoning = message.reasoning, !reasoning.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.14)) { showReasoning.toggle() }
+                        } label: {
+                            HStack(spacing: 5) {
+                                Image(systemName: "brain")
+                                    .font(.system(size: 10))
+                                Text(showReasoning ? "Hide thought process" : "Thought process")
+                                    .font(.system(size: 11, weight: .medium))
+                                Image(systemName: showReasoning ? "chevron.up" : "chevron.down")
+                                    .font(.system(size: 8.5, weight: .semibold))
+                            }
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 4)
+                            .background(Theme.surfaceRaised, in: Capsule())
+                            .overlay(Capsule().strokeBorder(Theme.separator.opacity(0.75), lineWidth: 0.7))
+                            .foregroundStyle(Theme.textSecondary)
+                        }
+                        .buttonStyle(.plain)
+
+                        if showReasoning {
+                            Text(reasoning)
+                                .font(.system(size: 12))
+                                .lineSpacing(4)
+                                .foregroundStyle(Theme.textSecondary)
+                                .textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(10)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.separator.opacity(0.75), lineWidth: 0.7))
+                        }
+                    }
+                }
+
+                if isActive && !hasText {
                     activeStatusRow
                 }
 
                 if hasText {
-                    if isActive {
-                        Text(message.content)
-                            .font(.system(size: 13))
-                            .lineSpacing(3)
-                            .foregroundStyle(Theme.textPrimary)
-                            .textSelection(.enabled)
-                            .fixedSize(horizontal: false, vertical: true)
-                    } else {
-                        ChatMarkdownView(text: message.content)
-                    }
+                    ChatMarkdownView(text: message.content)
                 }
 
-                if let reasoning = message.reasoning, !reasoning.isEmpty {
-                    DisclosureGroup {
-                        Text(reasoning)
-                            .font(.system(size: 11))
-                            .foregroundStyle(Theme.textSecondary)
-                            .textSelection(.enabled)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 4)
-                    } label: {
-                        Label("Reasoning", systemImage: "brain")
-                            .font(.system(size: 10))
+                if isActive && hasText {
+                    HStack(spacing: 6) {
+                        ProgressView().controlSize(.mini)
+                        Text(phase?.label ?? "Streaming…")
+                            .font(.system(size: 10.5))
                             .foregroundStyle(Theme.textSecondary)
                     }
-                    .disclosureGroupStyle(.automatic)
                 }
 
                 if isFailurePhase, let phase {
@@ -2036,20 +2309,21 @@ struct ChatAssistantMessageView: View {
                 }
 
                 if !isActive && hasText {
+                    webSourceChips
                     footer
                 }
 
                 if let path = message.artifactPath, !path.isEmpty {
                     if message.artifactType?.hasPrefix("image/") == true {
                         AsyncImageFile(url: URL(fileURLWithPath: path), maxHeight: 260)
-                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     } else if message.artifactType?.hasPrefix("audio/") == true {
                         AudioPlayerView(url: URL(fileURLWithPath: path))
                     }
                     HStack(spacing: 7) {
                         Image(systemName: "doc.text.fill")
                             .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
-                        Text(path).font(.system(size: 9.5))
+                        Text(path).font(.system(size: 10))
                             .foregroundStyle(Theme.textSecondary).lineLimit(1)
                         Spacer(minLength: 6)
                         Button("Open") {
@@ -2058,12 +2332,8 @@ struct ChatAssistantMessageView: View {
                     }
                 }
 
-                if hasDetails {
-                    detailsDisclosure
-                }
             }
-
-            Spacer(minLength: 26)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -2166,28 +2436,151 @@ struct ChatAssistantMessageView: View {
         .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Theme.warning.opacity(0.26), lineWidth: 0.8))
     }
 
-    private var footer: some View {
-        HStack(spacing: 8) {
-            if let model = message.model, !model.isEmpty {
-                Text(model)
-            }
-            if let completion = message.completionTokens {
-                Text("\(completion) out").monospacedDigit()
-            } else if hasText {
-                Text("\(message.content.count) chars").monospacedDigit()
-            }
-            if let duration = message.durationMs {
-                Text(durationLabel(duration)).monospacedDigit()
-            }
-            if let finish = message.finishReason, !finish.isEmpty {
-                Text(finish)
-            }
-            Spacer(minLength: 4)
-            Button("Regenerate", action: onRetry)
-                .buttonStyle(.borderless)
+    @ViewBuilder
+    private var webSourceChips: some View {
+        let links: [(title: String, url: URL)] = (message.toolCitations ?? []).compactMap { raw in
+            let parts = raw.split(separator: "|", maxSplits: 1).map(String.init)
+            guard parts.count == 2, let url = URL(string: parts[1]),
+                  url.scheme == "http" || url.scheme == "https" else { return nil }
+            let title = parts[0].isEmpty ? (url.host ?? parts[1]) : parts[0]
+            return (title, url)
         }
-        .font(.system(size: 11))
-        .foregroundStyle(Theme.textSecondary)
+        if !links.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(Array(links.prefix(5).enumerated()), id: \.offset) { _, item in
+                        Button {
+                            NSWorkspace.shared.open(item.url)
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: "link").font(.system(size: 8.5))
+                                    .foregroundStyle(Theme.gold)
+                                Text(item.title)
+                                    .font(.system(size: 10, weight: .medium))
+                                    .foregroundStyle(Theme.textPrimary)
+                                    .lineLimit(1)
+                                if let host = item.url.host {
+                                    Text(host.replacingOccurrences(of: "www.", with: ""))
+                                        .font(.system(size: 9))
+                                        .foregroundStyle(Theme.textSecondary)
+                                        .lineLimit(1)
+                                }
+                            }
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(Theme.surface.opacity(0.85), in: Capsule())
+                            .overlay(Capsule().strokeBorder(Theme.separator, lineWidth: 0.7))
+                        }
+                        .buttonStyle(.plain)
+                        .help(item.url.absoluteString)
+                    }
+                }
+            }
+        }
+    }
+
+    private var footer: some View {
+        HStack(spacing: 10) {
+            Button {
+                copyToPasteboard(message.content)
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: copied ? "checkmark" : "doc.on.doc")
+                        .font(.system(size: 11))
+                    Text(copied ? "Copied" : "Copy")
+                        .font(.system(size: 11.5, weight: .medium))
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(copied ? Theme.success.opacity(0.14) : Theme.surfaceRaised, in: Capsule())
+                .overlay(Capsule().strokeBorder(copied ? Theme.success.opacity(0.45) : Theme.separator.opacity(0.75), lineWidth: 0.7))
+                .foregroundStyle(copied ? Theme.success : Theme.textPrimary)
+            }
+            .buttonStyle(.plain)
+            .fixedSize()
+            .help("Copy the full result")
+
+            Button(action: onRetry) {
+                HStack(spacing: 4) {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 10.5))
+                    Text("Regenerate")
+                        .font(.system(size: 11.5))
+                }
+                .foregroundStyle(Theme.textSecondary)
+            }
+            .buttonStyle(.borderless)
+            .fixedSize()
+            .disabled(isBusy)
+            .help("Regenerate this reply")
+
+            if !isBusy {
+                let hitLimit = message.finishReason?.lowercased() == "length"
+                Button(action: onContinue) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "arrow.forward.circle")
+                            .font(.system(size: 10.5))
+                        Text(hitLimit ? "Continue generating" : "Continue")
+                            .font(.system(size: 11.5, weight: hitLimit ? .semibold : .regular))
+                    }
+                    .foregroundStyle(hitLimit ? Theme.gold : Theme.textSecondary)
+                }
+                .buttonStyle(.borderless)
+                .fixedSize()
+                .help("Continue generating more detail from where this reply stopped")
+            }
+
+            if hasDetails {
+                Button {
+                    showDetails.toggle()
+                } label: {
+                    HStack(spacing: 3.5) {
+                        Image(systemName: "info.circle")
+                            .font(.system(size: 10.5))
+                        Text("Details")
+                            .font(.system(size: 11.5))
+                    }
+                    .foregroundStyle(showDetails ? Theme.gold : Theme.textSecondary)
+                }
+                .buttonStyle(.borderless)
+                .fixedSize()
+                .help("Inspect token usage, timing, and diagnostics")
+                .popover(isPresented: $showDetails, arrowEdge: .top) {
+                    ScrollView {
+                        detailsPanel
+                    }
+                    .frame(width: 360)
+                    .frame(maxHeight: 320)
+                    .padding(10)
+                }
+            }
+
+            Spacer(minLength: 8)
+
+            HStack(spacing: 6) {
+                if hasText {
+                    let words = message.content.split(whereSeparator: { $0.isWhitespace || $0.isNewline }).count
+                    Text("\(words) words").monospacedDigit()
+                    Text("·")
+                }
+                if let completion = message.completionTokens {
+                    Text("\(completion) tok").monospacedDigit()
+                } else if hasText {
+                    Text("\(message.content.count) chars").monospacedDigit()
+                }
+                if let duration = message.durationMs {
+                    Text("·")
+                    Text(durationLabel(duration)).monospacedDigit()
+                }
+                if let finish = message.finishReason, !finish.isEmpty {
+                    Text("·")
+                    Text(finish)
+                }
+            }
+            .font(.system(size: 10.5))
+            .foregroundStyle(Theme.textSecondary.opacity(0.85))
+        }
+        .padding(.top, 4)
     }
 
     private var hasDetails: Bool {
@@ -2207,70 +2600,66 @@ struct ChatAssistantMessageView: View {
             || message.toolResult != nil
     }
 
-    private var detailsDisclosure: some View {
-        DisclosureGroup(isExpanded: $showDetails) {
-            VStack(alignment: .leading, spacing: 4) {
-                if let jobID = message.jobID, !jobID.isEmpty {
-                    detailRow("Job", jobID)
-                }
-                if let phase {
-                    detailRow("Phase", phase.label)
-                }
-                detailRow("Model", message.model ?? fallbackModel)
-                if let finish = message.finishReason, !finish.isEmpty {
-                    detailRow("Finish", finish)
-                }
-                if let prompt = message.promptTokens {
-                    let usage = ["\(prompt) prompt",
-                                 message.completionTokens.map { "\($0) completion" },
-                                 (message.reasoningTokens ?? 0) > 0 ? "\(message.reasoningTokens ?? 0) reasoning" : nil]
-                        .compactMap { $0 }.joined(separator: " · ")
-                    detailRow("Tokens", usage)
-                }
-                if let duration = message.durationMs {
-                    detailRow("Duration", durationLabel(duration))
-                }
-                if let tokens = message.contextTokens {
-                    let dropped = message.contextDropped ?? 0
-                    detailRow("Context", "\(tokens) estimated tokens" + (dropped > 0 ? " · \(dropped) older messages omitted" : ""))
-                }
-                if let calls = message.inferenceCalls {
-                    detailRow("Inference calls", "\(calls)")
-                }
-                if let rounds = message.toolRounds, rounds > 0 {
-                    detailRow("Tool rounds", "\(rounds)")
-                }
-                if let tool = message.toolName, !tool.isEmpty {
-                    detailRow("Tool", tool)
-                }
-                if let status = message.toolStatus, !status.isEmpty {
-                    detailRow("Tool status", status)
-                }
-                if let toolMs = message.toolDurationMs {
-                    detailRow("Tool time", durationLabel(toolMs))
-                }
-                if let result = message.toolResult, !result.isEmpty {
-                    detailRow("Tool result", String(result.prefix(700)))
-                }
-                if let cites = message.toolCitations, !cites.isEmpty {
-                    detailRow("Citations", cites.joined(separator: "\n"))
-                }
-                if let detail = message.detail, !detail.isEmpty {
-                    detailRow("Detail", detail)
-                }
-                if let calls = message.toolCalls, !calls.isEmpty {
-                    detailRow("Tool calls", calls.joined(separator: "\n"))
-                }
-                detailRow("Chars", "\(message.content.count)")
-                detailRow("Message", message.id.uuidString)
+    private var detailsPanel: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let jobID = message.jobID, !jobID.isEmpty {
+                detailRow("Job", jobID)
             }
-            .padding(.top, 5)
-        } label: {
-            Text("Details")
-                .font(.system(size: 10.5))
-                .foregroundStyle(Theme.textPrimary.opacity(0.78))
+            if let phase {
+                detailRow("Phase", phase.label)
+            }
+            detailRow("Model", message.model ?? fallbackModel)
+            if let finish = message.finishReason, !finish.isEmpty {
+                detailRow("Finish", finish)
+            }
+            if let prompt = message.promptTokens {
+                let usage = ["\(prompt) prompt",
+                             message.completionTokens.map { "\($0) completion" },
+                             (message.reasoningTokens ?? 0) > 0 ? "\(message.reasoningTokens ?? 0) reasoning" : nil]
+                    .compactMap { $0 }.joined(separator: " · ")
+                detailRow("Tokens", usage)
+            }
+            if let duration = message.durationMs {
+                detailRow("Duration", durationLabel(duration))
+            }
+            if let tokens = message.contextTokens {
+                let dropped = message.contextDropped ?? 0
+                detailRow("Context", "\(tokens) estimated tokens" + (dropped > 0 ? " · \(dropped) older messages omitted" : ""))
+            }
+            if let calls = message.inferenceCalls {
+                detailRow("Inference calls", "\(calls)")
+            }
+            if let rounds = message.toolRounds, rounds > 0 {
+                detailRow("Tool rounds", "\(rounds)")
+            }
+            if let tool = message.toolName, !tool.isEmpty {
+                detailRow("Tool", tool)
+            }
+            if let status = message.toolStatus, !status.isEmpty {
+                detailRow("Tool status", status)
+            }
+            if let toolMs = message.toolDurationMs {
+                detailRow("Tool time", durationLabel(toolMs))
+            }
+            if let result = message.toolResult, !result.isEmpty {
+                detailRow("Tool result", String(result.prefix(700)))
+            }
+            if let cites = message.toolCitations, !cites.isEmpty {
+                detailRow("Citations", cites.joined(separator: "\n"))
+            }
+            if let detail = message.detail, !detail.isEmpty {
+                detailRow("Detail", detail)
+            }
+            if let calls = message.toolCalls, !calls.isEmpty {
+                detailRow("Tool calls", calls.joined(separator: "\n"))
+            }
+            detailRow("Chars", "\(message.content.count)")
+            detailRow("Message", message.id.uuidString)
         }
-        .disclosureGroupStyle(.automatic)
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.separator.opacity(0.75), lineWidth: 0.7))
     }
 
     private func detailRow(_ label: String, _ value: String) -> some View {
@@ -2311,15 +2700,16 @@ struct ChatMarkdownView: View {
     private enum Block {
         case heading(level: Int, text: String)
         case paragraph(String)
-        case bullet(String)
-        case ordered(Int, String)
+        case bullet(indent: Int, text: String)
+        case ordered(indent: Int, number: Int, text: String)
         case code(language: String?, code: String)
         case quote(String)
+        case table(headers: [String], rows: [[String]])
         case rule
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             ForEach(Array(Self.parse(text).enumerated()), id: \.offset) { _, block in
                 blockView(block)
             }
@@ -2332,51 +2722,59 @@ struct ChatMarkdownView: View {
         switch block {
         case .heading(let level, let content):
             inline(content)
-                .font(.system(size: level <= 2 ? 17 : 15, weight: .semibold))
+                .font(.system(size: level == 1 ? 19 : (level == 2 ? 17 : 15), weight: .semibold))
                 .foregroundStyle(Theme.textPrimary)
-                .padding(.top, 2)
+                .padding(.top, 6)
                 .fixedSize(horizontal: false, vertical: true)
         case .paragraph(let content):
             inline(content)
-                .font(.system(size: 14))
-                .lineSpacing(4)
+                .font(.system(size: 14.5))
+                .lineSpacing(5)
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
-        case .bullet(let content):
-            HStack(alignment: .firstTextBaseline, spacing: 7) {
-                Text("•").font(.system(size: 14)).foregroundStyle(Theme.gold)
+        case .bullet(let indent, let content):
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(indent > 0 ? "◦" : "•")
+                    .font(.system(size: 14.5, weight: .semibold))
+                    .foregroundStyle(indent > 0 ? Theme.textSecondary : Theme.gold)
                 inline(content)
-                    .font(.system(size: 14))
-                    .lineSpacing(2)
+                    .font(.system(size: 14.5))
+                    .lineSpacing(4)
                     .foregroundStyle(Theme.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.leading, 2)
-        case .ordered(let number, let content):
-            HStack(alignment: .firstTextBaseline, spacing: 7) {
+            .padding(.leading, CGFloat(4 + min(indent, 3) * 18))
+        case .ordered(let indent, let number, let content):
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("\(number).")
-                    .font(.system(size: 12, weight: .medium)).monospacedDigit()
+                    .font(.system(size: 13.5, weight: .semibold)).monospacedDigit()
                     .foregroundStyle(Theme.gold)
                 inline(content)
-                    .font(.system(size: 14))
-                    .lineSpacing(2)
+                    .font(.system(size: 14.5))
+                    .lineSpacing(4)
                     .foregroundStyle(Theme.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.leading, 2)
+            .padding(.leading, CGFloat(4 + min(indent, 3) * 18))
         case .code(let language, let code):
             ChatCodeBlockView(language: language, code: code)
         case .quote(let content):
-            HStack(alignment: .top, spacing: 8) {
-                Rectangle().fill(Theme.gold.opacity(0.55)).frame(width: 2)
-                inline(content)
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(Theme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.vertical, 1)
+            inline(content)
+                .font(.system(size: 13.5))
+                .lineSpacing(4)
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, 12)
+                .padding(.vertical, 2)
+                .overlay(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: 1.5)
+                        .fill(Theme.gold.opacity(0.6))
+                        .frame(width: 2.5)
+                }
+        case .table(let headers, let rows):
+            ChatMarkdownTableView(headers: headers, rows: rows)
         case .rule:
-            Divider()
+            Divider().padding(.vertical, 2)
         }
     }
 
@@ -2459,16 +2857,37 @@ struct ChatMarkdownView: View {
 
             if let bullet = bulletContent(line) {
                 flushParagraph()
-                blocks.append(.bullet(bullet))
+                let leadingSpaces = rawLine.prefix { $0 == " " || $0 == "\t" }.reduce(0) { $0 + ($1 == "\t" ? 4 : 1) }
+                blocks.append(.bullet(indent: leadingSpaces / 2, text: bullet))
                 index += 1
                 continue
             }
 
             if let ordered = orderedContent(line) {
                 flushParagraph()
-                blocks.append(.ordered(ordered.number, ordered.text))
+                let leadingSpaces = rawLine.prefix { $0 == " " || $0 == "\t" }.reduce(0) { $0 + ($1 == "\t" ? 4 : 1) }
+                blocks.append(.ordered(indent: leadingSpaces / 2, number: ordered.number, text: ordered.text))
                 index += 1
                 continue
+            }
+
+            if index + 1 < lines.count,
+               line.contains("|"),
+               isTableSeparator(lines[index + 1].trimmingCharacters(in: .whitespaces)) {
+                flushParagraph()
+                let headers = splitTableRow(line)
+                index += 2
+                var rows: [[String]] = []
+                while index < lines.count {
+                    let rowLine = lines[index].trimmingCharacters(in: .whitespaces)
+                    if rowLine.isEmpty || !rowLine.contains("|") { break }
+                    rows.append(splitTableRow(rowLine))
+                    index += 1
+                }
+                if !headers.isEmpty {
+                    blocks.append(.table(headers: headers, rows: rows))
+                    continue
+                }
             }
 
             paragraph.append(rawLine)
@@ -2476,6 +2895,20 @@ struct ChatMarkdownView: View {
         }
         flushParagraph()
         return blocks
+    }
+
+    private static func isTableSeparator(_ line: String) -> Bool {
+        guard line.contains("-") else { return false }
+        let stripped = line.replacingOccurrences(of: " ", with: "")
+        guard stripped.contains("|") || stripped.allSatisfy({ $0 == "-" || $0 == ":" }) else { return false }
+        return stripped.allSatisfy { $0 == "|" || $0 == "-" || $0 == ":" }
+    }
+
+    private static func splitTableRow(_ line: String) -> [String] {
+        var trimmed = line.trimmingCharacters(in: .whitespaces)
+        if trimmed.hasPrefix("|") { trimmed.removeFirst() }
+        if trimmed.hasSuffix("|") { trimmed.removeLast() }
+        return trimmed.components(separatedBy: "|").map { $0.trimmingCharacters(in: .whitespaces) }
     }
 
     private static func headingParts(_ line: String) -> (level: Int, text: String)? {
@@ -2515,20 +2948,233 @@ struct ChatMarkdownView: View {
     }
 }
 
+struct ChatUserMessageView: View {
+    let message: StoredMessage
+    let isBusy: Bool
+    var onEdit: (String) -> Void
+
+    @State private var editing = false
+    @State private var editDraft = ""
+    @State private var copied = false
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            Spacer(minLength: 88)
+            VStack(alignment: .trailing, spacing: 6) {
+                if let path = message.imagePath, let image = NSImage(contentsOfFile: path) {
+                    Image(nsImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: 260, maxHeight: 180)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.separator))
+                }
+                if editing {
+                    VStack(alignment: .trailing, spacing: 8) {
+                        TextEditor(text: $editDraft)
+                            .font(.system(size: 14))
+                            .scrollContentBackground(.hidden)
+                            .frame(minWidth: 320, maxWidth: 620, minHeight: 54, maxHeight: 160)
+                            .padding(10)
+                            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.gold.opacity(0.6), lineWidth: 1))
+                        HStack(spacing: 8) {
+                            Button("Cancel") { editing = false }
+                                .buttonStyle(QuietButtonStyle())
+                                .controlSize(.small)
+                            Button("Save & Send") {
+                                let text = editDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+                                editing = false
+                                if !text.isEmpty { onEdit(text) }
+                            }
+                            .buttonStyle(GoldButtonStyle())
+                            .controlSize(.small)
+                            .disabled(isBusy || editDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        }
+                    }
+                } else {
+                    Text(message.content)
+                        .font(.system(size: 14))
+                        .lineSpacing(3.5)
+                        .foregroundStyle(Theme.textPrimary)
+                        .textSelection(.enabled)
+                        .multilineTextAlignment(.leading)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        .background(Theme.surfaceRaised, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                .strokeBorder(Theme.separator.opacity(0.65), lineWidth: 0.8)
+                        )
+                    HStack(spacing: 10) {
+                        Button {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(message.content, forType: .string)
+                            copied = true
+                            Task { @MainActor in
+                                try? await Task.sleep(nanoseconds: 1_400_000_000)
+                                copied = false
+                            }
+                        } label: {
+                            Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
+                                .font(.system(size: 10.5))
+                        }
+                        .buttonStyle(.borderless)
+                        .foregroundStyle(copied ? Theme.success : Theme.textSecondary.opacity(0.8))
+
+                        if !isBusy {
+                            Button {
+                                editDraft = message.content
+                                editing = true
+                            } label: {
+                                Label("Edit", systemImage: "pencil")
+                                    .font(.system(size: 10.5))
+                            }
+                            .buttonStyle(.borderless)
+                            .foregroundStyle(Theme.textSecondary.opacity(0.8))
+                        }
+                    }
+                    .padding(.trailing, 4)
+                }
+            }
+        }
+    }
+}
+
+struct ChatMarkdownTableView: View {
+    let headers: [String]
+    let rows: [[String]]
+
+    @State private var copied = false
+
+    private var markdownTable: String {
+        let headerLine = "| " + headers.joined(separator: " | ") + " |"
+        let sepLine = "| " + headers.map { _ in "---" }.joined(separator: " | ") + " |"
+        let bodyLines = rows.map { row in
+            let padded = (0..<headers.count).map { $0 < row.count ? row[$0] : "" }
+            return "| " + padded.joined(separator: " | ") + " |"
+        }
+        return ([headerLine, sepLine] + bodyLines).joined(separator: "\n")
+    }
+
+    private func inline(_ string: String) -> Text {
+        if let attributed = try? AttributedString(
+            markdown: string,
+            options: AttributedString.MarkdownParsingOptions(
+                interpretedSyntax: .inlineOnlyPreservingWhitespace
+            )
+        ) {
+            return Text(attributed)
+        }
+        return Text(string)
+    }
+
+    @ViewBuilder
+    private var tableGrid: some View {
+        Grid(alignment: .topLeading, horizontalSpacing: 0, verticalSpacing: 0) {
+            GridRow {
+                ForEach(Array(headers.enumerated()), id: \.offset) { _, header in
+                    inline(header)
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                        .lineLimit(nil)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                }
+            }
+            .background(Theme.surfaceRaised)
+            ForEach(Array(rows.enumerated()), id: \.offset) { rowIdx, row in
+                Divider()
+                GridRow {
+                    ForEach(0..<headers.count, id: \.self) { col in
+                        let cell = col < row.count ? row[col] : ""
+                        inline(cell)
+                            .font(.system(size: 13))
+                            .lineSpacing(3)
+                            .foregroundStyle(Theme.textPrimary)
+                            .lineLimit(nil)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .frame(maxWidth: .infinity, alignment: .topLeading)
+                    }
+                }
+                .background(rowIdx.isMultiple(of: 2) ? Theme.surface : Theme.surfaceRaised.opacity(0.45))
+            }
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 6) {
+                Text("Table · \(rows.count) \(rows.count == 1 ? "row" : "rows")")
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(Theme.textSecondary)
+                Spacer()
+                Button {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(markdownTable, forType: .string)
+                    copied = true
+                    Task { @MainActor in
+                        try? await Task.sleep(nanoseconds: 1_500_000_000)
+                        copied = false
+                    }
+                } label: {
+                    Label(copied ? "Copied" : "Copy table",
+                          systemImage: copied ? "checkmark" : "doc.on.doc")
+                        .font(.system(size: 10.5, weight: .medium))
+                }
+                .buttonStyle(.borderless)
+                .foregroundStyle(copied ? Theme.success : Theme.textSecondary)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(Theme.surfaceRaised.opacity(0.85))
+
+            Divider()
+
+            if headers.count <= 5 {
+                tableGrid
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                ScrollView(.horizontal, showsIndicators: true) {
+                    tableGrid
+                }
+            }
+        }
+        .background(Theme.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.separator, lineWidth: 0.8))
+    }
+}
+
 struct ChatCodeBlockView: View {
     let language: String?
     let code: String
 
     @State private var copied = false
+    @State private var wrapLines = false
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 6) {
-                Text(language?.uppercased() ?? "CODE")
-                    .font(.system(size: 8.5, weight: .semibold))
-                    .tracking(0.5)
+            HStack(spacing: 10) {
+                Text((language ?? "code").lowercased())
+                    .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(Theme.textSecondary)
                 Spacer()
+                Button {
+                    wrapLines.toggle()
+                } label: {
+                    Label(wrapLines ? "Scroll" : "Wrap",
+                          systemImage: wrapLines ? "arrow.left.and.right" : "text.word.spacing")
+                        .font(.system(size: 10.5, weight: .medium))
+                }
+                .buttonStyle(.borderless)
+                .foregroundStyle(wrapLines ? Theme.gold : Theme.textSecondary)
+                .help(wrapLines ? "Switch to horizontal scrolling" : "Wrap long code lines")
+
                 Button {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(code, forType: .string)
@@ -2538,29 +3184,96 @@ struct ChatCodeBlockView: View {
                         copied = false
                     }
                 } label: {
-                    Label(copied ? "Copied" : "Copy",
+                    Label(copied ? "Copied" : "Copy code",
                           systemImage: copied ? "checkmark" : "doc.on.doc")
-                        .font(.system(size: 9))
+                        .font(.system(size: 10.5, weight: .medium))
                 }
                 .buttonStyle(.borderless)
                 .foregroundStyle(copied ? Theme.success : Theme.textSecondary)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Theme.surfaceRaised)
 
             Divider()
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                Text(code.isEmpty ? " " : code)
-                    .font(.system(size: 11.5, design: .monospaced))
-                    .foregroundStyle(Theme.textPrimary)
+            if wrapLines {
+                Text(ChatSyntaxHighlighter.highlight(code.isEmpty ? " " : code, language: language))
+                    .font(.system(size: 12.5, design: .monospaced))
+                    .lineSpacing(3)
+                    .lineLimit(nil)
+                    .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
-                    .padding(10)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Theme.surface)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    Text(ChatSyntaxHighlighter.highlight(code.isEmpty ? " " : code, language: language))
+                        .font(.system(size: 12.5, design: .monospaced))
+                        .lineSpacing(3)
+                        .textSelection(.enabled)
+                        .padding(12)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.surface)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(Theme.surfaceRaised, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Theme.separator, lineWidth: 0.8))
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.separator, lineWidth: 0.8))
+    }
+}
+
+private enum ChatSyntaxHighlighter {
+    private static let keywordColor = Color(red: 0.78, green: 0.56, blue: 0.96)
+    private static let stringColor = Color(red: 0.56, green: 0.82, blue: 0.52)
+    private static let commentColor = Color.secondary.opacity(0.75)
+    private static let numberColor = Color(red: 0.88, green: 0.70, blue: 0.42)
+    private static let typeColor = Color(red: 0.46, green: 0.78, blue: 0.94)
+
+    private static let keywordsPattern: String = {
+        let words = [
+            "func", "let", "var", "struct", "class", "enum", "protocol", "extension",
+            "return", "if", "else", "guard", "switch", "case", "default", "for", "while",
+            "in", "break", "continue", "import", "private", "public", "internal", "static",
+            "async", "await", "try", "catch", "throw", "throws", "nil", "true", "false",
+            "self", "super", "init", "def", "from", "as", "with", "yield", "lambda",
+            "pass", "raise", "except", "finally", "None", "True", "False", "and", "or", "not",
+            "const", "function", "export", "new", "this", "typeof", "interface", "type",
+            "fn", "pub", "mut", "impl", "match", "use", "mod", "SELECT", "FROM", "WHERE",
+            "JOIN", "GROUP", "ORDER", "BY", "INSERT", "INTO", "UPDATE", "DELETE", "CREATE",
+            "TABLE", "LIMIT", "AND", "OR", "NOT", "NULL", "AS"
+        ]
+        return "\\b(?:" + words.joined(separator: "|") + ")\\b"
+    }()
+
+    private static let rules: [(NSRegularExpression, Color)] = {
+        let specs: [(String, Color)] = [
+            ("\\b\\d+(?:\\.\\d+)?\\b", numberColor),
+            ("\\b[A-Z][A-Za-z0-9_]*\\b|@[A-Za-z_][A-Za-z0-9_]*", typeColor),
+            (keywordsPattern, keywordColor),
+            ("\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\\\n])*'", stringColor),
+            ("//[^\\n]*|#[^\\n]*|--[^\\n]*", commentColor),
+        ]
+        return specs.compactMap { pattern, color in
+            guard let regex = try? NSRegularExpression(pattern: pattern, options: []) else { return nil }
+            return (regex, color)
+        }
+    }()
+
+    static func highlight(_ code: String, language: String?) -> AttributedString {
+        var attributed = AttributedString(code)
+        attributed.foregroundColor = Theme.textPrimary
+        guard code.count <= 40_000 else { return attributed }
+        let nsRange = NSRange(code.startIndex..<code.endIndex, in: code)
+        for (regex, color) in rules {
+            for match in regex.matches(in: code, options: [], range: nsRange) {
+                guard let swiftRange = Range(match.range, in: code),
+                      let attrRange = Range(swiftRange, in: attributed) else { continue }
+                attributed[attrRange].foregroundColor = color
+            }
+        }
+        return attributed
     }
 }
 
@@ -2578,4 +3291,9 @@ private struct ChatViewportKey: PreferenceKey {
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
         value = nextValue()
     }
+}
+
+private final class ChatScrollMetrics {
+    var viewportHeight: CGFloat = 0
+    var contentBottom: CGFloat = 0
 }

@@ -1,0 +1,9 @@
+# Proposed PLI Update (Read-Only Draft — Do Not Auto-Apply During Phase G)
+**Target Document:** `docs/learning/AI_STUDIO_ABC_PLUGIN_AGENT_PLI.md` (append as Section 5 after approval)
+
+## Section 5 — Phase G Independent MCP Ecosystem Audit Learnings
+- **Architectural Lesson — Discovery Without Execution Creates Silent Dead Ends:** `ToolGateway.discover_tools()` merges 14 hardcoded `BUILTIN_TOOL_DEFS` with dynamically synced `MCPHub` tools (`mcp__<server_id>__<tool_name>`), yet `ToolGateway.execute_tool()` only checks `BUILTIN_TOOL_DEFS` and rejects every `mcp__*` tool with `UNKNOWN_TOOL`. Always test discovery-to-execution round-trips for every tool class, not just unit tests of the two registries in isolation.
+- **Single Source of Truth for Native Tools:** Defining tools in two places (`integrations/mcp/servers/*.py` and `BUILTIN_TOOL_DEFS`) caused 6 of 20 implemented native tools (`sqlite_describe_table`, `extract_links`, `browser_open_session`, `browser_close_session`, `github_list_issues`, `github_list_commits`) to silently vanish from `ToolGateway`.
+- **Regex Guardrails vs. Engine Enforcement:** In `studio-sqlite`, pairing SQLite's native `mode=ro` + `PRAGMA query_only = ON` with an overly broad regex (`\bREPLACE\b`) falsely blocked benign `SELECT REPLACE(...)` queries. Keep database-engine read-only enforcement as the hard boundary and scope regex checks to statement-level DDL/DML forms (`REPLACE INTO`).
+- **Avoid Duplicate Server Entrypoints:** Maintaining both `integrations/mcp/studio_mcp.py` (31 tools) and `integrations/mcp/candidate/studio_mcp.py` (36 tools) led to tool drift, stale `1.5.35` version strings, and mismatched `catalogue.json` permissions.
+- **Test-Suite DB Isolation:** Always isolate every regression suite (including legacy Phase 2–4 suites) to temporary SQLite databases so running automated QA never mutates `candidate/registry/studio.db`.

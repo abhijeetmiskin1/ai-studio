@@ -1,0 +1,89 @@
+server_id,tool_name,kind,read_only_hint,in_tool_gateway_builtin,requires_external_daemon_or_network,required_args,notes
+studio-filesystem,fs_list_dir,tool,true,true,false,path,Jailed directory listing; supports limit
+studio-filesystem,fs_read_file,tool,true,true,false,path,Jailed file read up to 256KB; untrusted_external_content wrapped; lacks line-range
+studio-filesystem,fs_search_files,tool,true,true,false,root,Glob filename search; skips dotfiles/node_modules; lacks content grep
+studio-sqlite,sqlite_list_tables,tool,true,true,false,db_path,Opens mode=ro + PRAGMA query_only=ON
+studio-sqlite,sqlite_describe_table,tool,true,false,false,"db_path;table",OMITTED FROM ToolGateway; returns ok=true empty columns for nonexistent table
+studio-sqlite,sqlite_query_readonly,tool,true,true,false,"db_path;sql",Regex FORBIDDEN_SQL_RE falsely blocks benign scalar REPLACE() in SELECT
+studio-terminal,terminal_run_readonly,tool,true,true,false,command_key,5 fixed keys only (git_status/git_branch/git_log_recent/python_version/list_dir)
+studio-browser,browser_status,tool,true,true,false,(none),Honest runtime detection (node/npx/python playwright)
+studio-browser,browser_open_session,tool,false,false,false,(none),OMITTED FROM ToolGateway; creates in-memory ephemeral session only
+studio-browser,browser_navigate,tool,false,true,true,"session_id;url",Always returns BROWSER_RUNTIME_BLOCKED or BROWSER_ENGINE_NOT_WIRED; unusable via Gateway without open_session
+studio-browser,browser_close_session,tool,false,false,false,session_id,OMITTED FROM ToolGateway; cleans up in-memory session dict
+studio-web-fetch,fetch_url,tool,true,true,true,url,Per-hop SSRF validation + HTML-to-Markdown + untrusted wrapper; blocked by offline sandbox
+studio-web-fetch,extract_links,tool,true,false,true,url,OMITTED FROM ToolGateway; blocked by offline sandbox
+studio-web-search,web_search,tool,true,true,true,query,Brave Search API; blocked by missing BRAVE_API_KEY + offline sandbox
+studio-web-search,news_search,tool,true,true,true,query,Brave News API; blocked by missing BRAVE_API_KEY + offline sandbox
+studio-github,github_repo_info,tool,true,true,true,"owner;repo",GitHub REST API; validates owner/repo regex; blocked by offline sandbox
+studio-github,github_read_file,tool,true,true,true,"owner;repo;path",GitHub contents API + untrusted wrapper; rejects .. traversal; blocked offline
+studio-github,github_list_issues,tool,true,false,true,"owner;repo",OMITTED FROM ToolGateway; blocked offline
+studio-github,github_list_commits,tool,true,false,true,"owner;repo",OMITTED FROM ToolGateway; blocked offline
+studio-github,github_list_releases,tool,true,true,true,"owner;repo",GitHub releases API; blocked offline
+mcp-local-studio,list_capabilities,tool,true,false,true,(none),HTTP GET 127.0.0.1:17802/api/capabilities; Gateway rejects mcp__ dispatch with UNKNOWN_TOOL
+mcp-local-studio,get_model_status,tool,true,false,true,(none),HTTP GET /api/models; blocked by sandbox loopback EPERM
+mcp-local-studio,get_resource_status,tool,true,false,true,(none),HTTP GET /api/status; blocked by sandbox loopback EPERM
+mcp-local-studio,list_unified_models,tool,true,false,true,(none),HTTP GET /api/v1/models; blocked by sandbox loopback EPERM
+mcp-local-studio,list_providers,tool,true,false,true,(none),HTTP GET /api/v1/providers; blocked by sandbox loopback EPERM
+mcp-local-studio,model_detail,tool,true,false,true,model_id,HTTP GET /api/v1/models/{id}; blocked by sandbox loopback EPERM
+mcp-local-studio,route_model,tool,true,false,true,task,HTTP POST /api/v1/models/route; blocked by sandbox loopback EPERM
+mcp-local-studio,switch_model,tool,false,false,true,target_model,HTTP POST /api/v1/models/switch; state-changing
+mcp-local-studio,list_assets,tool,true,false,true,(none),HTTP GET /api/v1/assets
+mcp-local-studio,verify_asset,tool,true,false,true,asset_id,HTTP POST /api/v1/assets/{id}/verify
+mcp-local-studio,list_requests,tool,true,false,true,(none),HTTP GET /api/v1/requests
+mcp-local-studio,list_devices,tool,true,false,true,(none),HTTP GET /api/v1/devices
+mcp-local-studio,local_chat,tool,false,false,true,prompt,Queues chat job via /api/jobs
+mcp-local-studio,calculate,tool,true,false,true,op,HTTP POST /api/calc (deterministic SymPy/math)
+mcp-local-studio,search_knowledge,tool,true,false,true,query,Queues rag_query job via /api/jobs
+mcp-local-studio,analyze_image,tool,true,false,true,prompt,Queues vision job via /api/jobs
+mcp-local-studio,generate_image,tool,false,false,true,prompt,Queues Z-Image Turbo job
+mcp-local-studio,edit_image,tool,false,false,true,prompt,Queues FLUX.2 Klein edit job
+mcp-local-studio,generate_music,tool,false,false,true,caption,Queues ACE-Step music job
+mcp-local-studio,generate_speech,tool,false,false,true,text,Queues Qwen3-TTS/Kokoro job
+mcp-local-studio,transcribe_audio,tool,true,false,true,(none),Queues Whisper STT job
+mcp-local-studio,process_audio,tool,false,false,true,op,Queues FFmpeg audio_op job
+mcp-local-studio,verify_code,tool,false,false,true,task,Queues codegen verification job
+mcp-local-studio,get_job,tool,true,false,true,id,HTTP GET /api/jobs/{id}
+mcp-local-studio,wait_job,tool,true,false,true,id,HTTP GET /api/jobs/{id}/wait
+mcp-local-studio,cancel_job,tool,false,false,true,id,HTTP POST /api/jobs/{id}/cancel
+mcp-local-studio,list_jobs,tool,true,false,true,(none),HTTP GET /api/jobs
+mcp-local-studio,get_artifact,tool,true,false,true,id,HTTP GET /api/artifacts/{id}
+mcp-local-studio,export_artifact,tool,false,false,true,"id;destination",HTTP POST /api/artifacts/{id}/export
+mcp-local-studio,load_model,tool,false,false,true,model,HTTP POST /api/models/{model}/load
+mcp-local-studio,unload_model,tool,false,false,true,model,HTTP POST /api/v1/models/{model}/unload
+mcp-local-studio,compute_providers,tool,true,false,true,(none),HTTP GET 127.0.0.1:17810/api/compute/providers (missing in root studio_mcp.py)
+mcp-local-studio,compute_submit,tool,false,false,true,"provider_id;node_id;capability;payload",HTTP POST /api/compute/jobs (missing in root studio_mcp.py)
+mcp-local-studio,compute_jobs,tool,true,false,true,(none),HTTP GET /api/compute/jobs (missing in root studio_mcp.py)
+mcp-local-studio,compute_quota,tool,true,false,true,(none),HTTP GET /api/compute/quota (missing in root studio_mcp.py)
+mcp-local-studio,compute_cancel,tool,false,false,true,id,HTTP POST /api/compute/jobs/{id}/cancel (missing in root studio_mcp.py)
+mcp-local-studio,studio://status,resource,true,false,true,(uri),HTTP GET /api/status
+mcp-local-studio,studio://models,resource,true,false,true,(uri),HTTP GET /api/v1/models
+mcp-local-studio,studio://providers,resource,true,false,true,(uri),HTTP GET /api/v1/providers
+mcp-local-studio,studio://openapi,resource,true,false,false,(uri),Local file read of docs/api/AI_STUDIO_OPENAPI.yaml (8727 bytes) - VERIFIED offline
+mcp-local-studio,diagnose_studio,prompt,true,false,false,(none),Prompt template - VERIFIED offline
+mcp-local-studio,route_task,prompt,true,false,false,task,Prompt template - VERIFIED offline
+mcp-local-studio,audit_requests,prompt,true,false,false,(none),Prompt template - VERIFIED offline
+local-ai-studio,(31 duplicated tools + 4 resources + 3 prompts),duplicate_server,mixed,false,true,various,Drifted duplicate of mcp-local-studio missing 5 compute_* tools; catalogue.json lists only 2 capabilities
+mcp-shuttrr,shuttrr_status,tool,true,false,true,(none),HTTP GET 127.0.0.1:8484/v1/health+memory+settings
+mcp-shuttrr,list_models,tool,true,false,true,(none),HTTP GET /v1/models
+mcp-shuttrr,get_model_options,tool,true,false,true,model,HTTP GET /v1/models/{m}/request-options
+mcp-shuttrr,estimate_request,tool,true,false,true,model,HTTP POST /v1/models/{m}/estimate
+mcp-shuttrr,load_model,tool,false,false,true,model,HTTP POST /v1/models/{m}/load
+mcp-shuttrr,unload_model,tool,false,false,true,model,HTTP POST /v1/models/{m}/unload
+mcp-shuttrr,submit_request,tool,false,false,true,model,HTTP POST /v1/jobs
+mcp-shuttrr,wait_for_request,tool,true,false,true,id,HTTP GET /v1/jobs/{id}?wait=
+mcp-shuttrr,list_requests,tool,true,false,true,(none),HTTP GET /v1/jobs
+mcp-shuttrr,cancel_request,tool,false,false,true,id,HTTP DELETE /v1/jobs/{id}
+mcp-shuttrr,retry_request,tool,false,false,true,id,HTTP POST /v1/jobs/{id}/retry
+mcp-shuttrr,set_request_priority,tool,false,false,true,"id;priority",HTTP PATCH /v1/jobs/{id}
+mcp-shuttrr,get_request_log,tool,true,false,true,id,HTTP GET /v1/jobs/{id}/log
+mcp-shuttrr,queue,tool,false,false,true,(none),Show/pause/resume/clear Shuttrr queue
+mcp-shuttrr,get_memory,tool,true,false,true,(none),HTTP GET /v1/memory
+mcp-shuttrr,release_memory,tool,false,false,true,(none),HTTP POST /v1/pool/release
+mcp-shuttrr,get_settings,tool,true,false,true,(none),HTTP GET /v1/settings
+mcp-shuttrr,set_settings,tool,false,false,true,(none),HTTP POST /v1/settings
+mcp-shuttrr,list_catalog,tool,true,false,true,(none),HTTP GET /v1/catalog
+mcp-shuttrr,download_model,tool,false,false,true,"model;confirm",HTTP POST /v1/catalog/{m}/download (requires confirm=true)
+brave-search-official,"brave_web_search;brave_news_search;brave_local_search",catalogue_only,true,false,true,query,Blocked: node/npx missing + BRAVE_API_KEY unset
+playwright-browser-official,"browser_navigate;browser_snapshot;browser_click;browser_type",catalogue_only,false,false,true,url/selector,Blocked: node/npx missing
+mcp-fetch-reference,fetch,catalogue_only,true,false,true,url,Blocked: uvx missing; trust_tier=reference_unhardened
+mcp-colab,(remote Colab runtime tools),binary_only,false,false,true,OAuth/WS,Blocked: headless OAuth & outbound network unavailable

@@ -1,0 +1,12 @@
+{
+  "mcp_servers_json_mode": "0o600",
+  "all_executables_absolute": true,
+  "python_servers_isolated_mode": true,
+  "studio_api_anti_spoof_header_guard": true,
+  "colab_ws_origin_allowlist": [
+    "https://colab.research.google.com",
+    "https://colab.google.com"
+  ],
+  "colab_ws_single_client_lock": true,
+  "colab_ws_per_session_token": true
+}

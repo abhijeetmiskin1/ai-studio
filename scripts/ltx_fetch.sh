@@ -2,7 +2,7 @@
 # Resumable, checksum-verified fetch for the two missing LTX-Video weights.
 set -uo pipefail
 
-STUDIO="/Users/abhijeetmiskin/AppData/Ai studio"
+STUDIO="${AI_STUDIO_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 DEST="$STUDIO/ExternalModels/Video/LTX-Video-0.9.5"
 COMMIT="e58e28c39631af4d1468ee57a853764e11c1d37e"
 BASE="https://huggingface.co/Lightricks/LTX-Video-0.9.5/resolve/$COMMIT"

@@ -13,29 +13,29 @@
   "bind": "127.0.0.1",
   "modes": {
     "eco": {
-      "max_context": 4096,
+      "max_context": 32768,
       "parallel": 1,
       "reasoning_effort": "none",
-      "max_output_tokens": 1024,
+      "max_output_tokens": 16384,
       "heavy_jobs": 0,
       "preferred_model": "qwen3.8-9b-distill",
       "note": "responsiveness first; small workloads only"
     },
     "balanced": {
-      "max_context": 8192,
+      "max_context": 65536,
       "parallel": 1,
       "reasoning_effort": "none",
-      "max_output_tokens": 2048,
+      "max_output_tokens": 32768,
       "heavy_jobs": 1,
       "preferred_model": "qwen3.8-9b-distill",
       "incremental_memory_target_gib": 10,
       "note": "default; one significant GPU workload at a time"
     },
     "power": {
-      "max_context": 4096,
+      "max_context": 131072,
       "parallel": 1,
       "reasoning_effort": "low",
-      "max_output_tokens": 2048,
+      "max_output_tokens": 65536,
       "heavy_jobs": 1,
       "preferred_model": "qwen3.8-27b-mlx",
       "note": "explicit selection; unload idle competitors; refuse if headroom insufficient"

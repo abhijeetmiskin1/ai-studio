@@ -13,10 +13,7 @@ enum TokenStore {
     private nonisolated(unsafe) static var lastSavedKeychainToken: String?
 
     private static var tokenFile: URL {
-        let home = URL(fileURLWithPath: NSHomeDirectory())
-        let primary = home.appendingPathComponent("AppData/Ai studio/candidate/config/api_token")
-        if FileManager.default.fileExists(atPath: primary.path) { return primary }
-        return home.appendingPathComponent("AI-Studio/config/api_token")
+        StudioPaths.apiTokenURL
     }
 
     static func token() -> String? {

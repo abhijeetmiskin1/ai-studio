@@ -1,0 +1,34 @@
+exec_request sig: (req)
+calc '2+3*4' -> 'EXC CalcError unsupported op'
+calc 'sqrt(16)' -> 'EXC CalcError unsupported op'
+calc '1/0' -> 'EXC CalcError unsupported op'
+calc '2**10000' -> 'EXC CalcError unsupported op'
+RAG| """Local RAG: ingestion, chunking, embeddings, hybrid retrieval.
+RAG| DB = os.environ.get("AI_STUDIO_DB", os.path.join(STUDIO_ROOT, "registry", "studio.db"))
+RAG| EMBED_MODEL = "text-embedding-nomic-embed-text-v1.5"
+RAG| def conn():
+RAG| def init_db(c):
+RAG| def embed(texts):
+RAG| payload = json.dumps({"model": EMBED_MODEL, "input": texts})
+RAG| conn_http = http.client.HTTPConnection("127.0.0.1", 1234, timeout=120)
+RAG| conn_http.request("POST", "/v1/embeddings", body=payload,
+RAG| conn_http = http.client.HTTPConnection("127.0.0.1", 1234, timeout=300)
+jobs ro EXC OperationalError no such column: status
+env acestep: files=36811
+env colab: files=4019
+env kaggle: files=1809
+env math: files=2462
+env mcp: files=14449
+env nextgen: files=18250
+env prism: files=90
+env rag: files=83
+env shuttrr: files=805
+env training: files=6429
+weights ~z-image: none
+weights ~flux2: none
+weights ~whisper: none
+weights ~qwen3-tts: none
+weights ~tts: none
+weights ~ace-step: none
+weights ~comfyui: none
+capabilities: [('jobs', False)]

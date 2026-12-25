@@ -1,0 +1,12 @@
+[
+  {
+    "id": "mcp-parallel-search",
+    "name": "parallel-search",
+    "transport": "streamable_http",
+    "command": "",
+    "args": [],
+    "endpointURL": "https://search.parallel.ai/mcp",
+    "enabled": true,
+    "approved": true
+  }
+]

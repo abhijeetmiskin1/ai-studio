@@ -1,0 +1,11 @@
+metric,phase_e1_baseline_ms,phase_f_p50_ms,phase_f_p95_or_max_ms,threshold_ms,status
+intent_routing_100x_suite,0.012,0.010,0.011,5.0,VERIFIED
+intent_routing_200x_stability,0.012,0.0114,0.0137,5.0,VERIFIED
+tool_discovery_50x,8.482,8.003,8.495,25.0,VERIFIED
+gateway_execute_audit_30x,3.805,3.283,5.442,50.0,VERIFIED
+mcp_stdio_sync_5x_max,33.847,33.804,34.339,2000.0,VERIFIED
+backend_cli_plugins_summary,N/A,90.10,90.10,2000.0,VERIFIED
+native_swift_unit_tests_24,N/A,284.0,284.0,5000.0,VERIFIED
+interactive_app_startup,N/A,N/A,N/A,N/A,BLOCKED
+lm_studio_model_latency,N/A,N/A,N/A,N/A,BLOCKED
+playwright_browser_launch,N/A,N/A,N/A,N/A,BLOCKED

@@ -1,0 +1,76 @@
+{
+  "benchmark_group": "Group 2 \u2014 Actual Localhost TCP Socket (127.0.0.1 Ephemeral Port)",
+  "measured_at": "2026-12-09T14:48:55Z",
+  "tcp_port": 64678,
+  "live_services_probe": {
+    "lmstudio": {
+      "up": true,
+      "status": 200,
+      "snippet": "{\n  \"data\": [\n    {\n      \"id\": \"mist-8b\",\n      \"object\": \"model\",\n      \"type\": \"llm\",\n      \"publisher\": \"mradermacher\",\n      \"arch\": \"qwen3\",\n      \"compat"
+    },
+    "studio_api_17802": {
+      "up": true,
+      "status": 200,
+      "snippet": "{\"ok\": true, \"worker\": true, \"lock\": \"free\"}"
+    },
+    "studio_api_17801": {
+      "up": false,
+      "error": "[Errno 61] Connection refused"
+    },
+    "gateway_17817": {
+      "up": false,
+      "error": "[Errno 61] Connection refused"
+    },
+    "acestep_8001": {
+      "up": false,
+      "error": "[Errno 61] Connection refused"
+    },
+    "comfyui_8188": {
+      "up": false,
+      "error": "[Errno 61] Connection refused"
+    }
+  },
+  "tcp_verification": {
+    "upload_2mb_mp4_ms": 49.094,
+    "http_206_range_64kb_exact_match": true,
+    "live_sse_stream_received_event": true
+  },
+  "metrics": {
+    "tcp_healthz": {
+      "samples": 30,
+      "p50_ms": 0.812,
+      "p95_ms": 1.059,
+      "max_ms": 2.708
+    },
+    "tcp_v1_models": {
+      "samples": 30,
+      "p50_ms": 2.02,
+      "p95_ms": 2.312,
+      "max_ms": 3.196
+    },
+    "tcp_v1_models_route": {
+      "samples": 30,
+      "p50_ms": 1.992,
+      "p95_ms": 2.898,
+      "max_ms": 2.93
+    },
+    "tcp_v1_asset_range_64kb_from_2mb": {
+      "samples": 30,
+      "p50_ms": 1.888,
+      "p95_ms": 2.405,
+      "max_ms": 2.808
+    },
+    "tcp_v1_asset_verify_2mb": {
+      "samples": 15,
+      "p50_ms": 2.338,
+      "p95_ms": 2.597,
+      "max_ms": 2.659
+    },
+    "tcp_v1_requests": {
+      "samples": 30,
+      "p50_ms": 1.054,
+      "p95_ms": 1.159,
+      "max_ms": 2.026
+    }
+  }
+}

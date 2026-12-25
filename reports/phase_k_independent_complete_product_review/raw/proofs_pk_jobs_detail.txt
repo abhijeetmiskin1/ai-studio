@@ -1,0 +1,35 @@
+GET /api/jobs -> 200 count: 50
+first job id: 59e591590c8b capability: model_load state: COMPLETED
+GET /api/jobs/59e591590c8b -> 200
+job.id: 59e591590c8b | state: COMPLETED | capability: model_load | model: lfm3-1.7b
+events count: 2
+first event keys: ['at', 'detail', 'id', 'job_id', 'kind']
+
+canonical:
+  studio_plugin_credentials = 0 rows (presence only, values not read)
+  studio_plugin_permissions = 13 rows (presence only, values not read)
+  studio_plugin_install_history = 15 rows (presence only, values not read)
+  approvals = 0 rows (presence only, values not read)
+  api_clients = 8 rows (presence only, values not read)
+  mcp_capabilities = 0 rows (presence only, values not read)
+  mcp_policies = 0 rows (presence only, values not read)
+
+candidate:
+  studio_plugin_credentials: ABSENT
+  studio_plugin_permissions: ABSENT
+  studio_plugin_install_history: ABSENT
+  approvals = 0 rows (presence only, values not read)
+  api_clients = 3 rows (presence only, values not read)
+  mcp_capabilities: ABSENT
+  mcp_policies: ABSENT
+
+scratch:
+  studio_plugin_credentials = 0 rows (presence only, values not read)
+  studio_plugin_permissions = 17 rows (presence only, values not read)
+  studio_plugin_install_history = 12 rows (presence only, values not read)
+  approvals: ABSENT
+  api_clients: ABSENT
+  mcp_capabilities = 0 rows (presence only, values not read)
+  mcp_policies = 0 rows (presence only, values not read)
+
+done

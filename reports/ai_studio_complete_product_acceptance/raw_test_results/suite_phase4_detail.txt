@@ -1,0 +1,15 @@
+=== AI STUDIO MCP ECOSYSTEM PHASE 4 VERIFICATION ===
+PASS  P4-1. nextgen_cli.py --db <tmp> mcp-seed isolates to temporary DB (seeded=3)
+PASS  P4-2. nextgen_cli.py with AI_STUDIO_DB=<tmp> isolates cleanly
+PASS  P4-3. nextgen_cli.py schema-init with STUDIO_REGISTRY_DB=<tmp> isolates cleanly
+PASS  P4-4. MCPHub(db_path=<tmp>) seed + sync operates strictly on temp DB
+PASS  P4-5. Shuttrr download_model(confirm=false) executes safely without daemon
+PASS  P4-6. Shuttrr missing required argument propagates clean tool_error
+PASS  P4-7. Shuttrr invalid queue action propagates clean ValueError
+PASS  P4-8. Shuttrr shuttrr_status cleanly propagates offline :8484 error
+PASS  P4-9. Shuttrr 3x disconnect/reconnect/resync cycles succeed cleanly (383.8ms)
+FAIL  P4-10. colab-mcp honestly classified BLOCKED in sandbox (never equated to browser pairing)
+PASS  P4-11. Canonical registry/studio.db & candidate DB byte-for-byte unchanged after all isolated runs (canonical_sha256=9734a3411333...)
+PASS  P4-12. tests/calc_cases.py passes 41/41 under project environments/math/bin/python (41/41)
+
+PHASE 4 MCP VERIFICATION: 11/12 checks passed

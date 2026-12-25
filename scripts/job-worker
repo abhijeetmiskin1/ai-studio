@@ -4,9 +4,12 @@
 # Fixed executables, allowlisted capabilities, validated arguments, no eval.
 set -uo pipefail
 
-. "${AI_STUDIO_ROOT:-${HOME}/AI-Studio}/scripts/studio-lib.sh"
-
-STUDIO="${AI_STUDIO_ROOT:-${HOME}/AI-Studio}"
+_WORKER_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_DEFAULT_STUDIO="$(cd "${_WORKER_DIR}/.." && pwd)"
+SCRIPTS_DIR="${AI_STUDIO_SCRIPTS_DIR:-${_WORKER_DIR}}"
+export AI_STUDIO_SCRIPTS_DIR="${SCRIPTS_DIR}"
+STUDIO="${AI_STUDIO_ROOT:-${_DEFAULT_STUDIO}}"
+. "${SCRIPTS_DIR}/studio-lib.sh"
 OUTROOT="${STUDIO}/outputs"
 LOGDIR="${STUDIO}/logs/jobs"
 RECEIPTS="${OUTROOT}/receipts"
@@ -14,6 +17,25 @@ MFLUX="${HOME}/.local/bin/mflux-generate-z-image-turbo"
 MFLUX_EDIT="${HOME}/.local/bin/mflux-generate-flux2-edit"
 MLXAUDIO="${HOME}/.local/share/uv/tools/mlx-audio/bin/python"
 RAGPY="${STUDIO}/environments/rag/bin/python"
+# LM Studio's CLI may live in ~/.lmstudio/bin or inside LM Studio.app.
+# Resolve it explicitly so GUI-launched apps and fresh macOS users find lms.
+export PATH="/opt/homebrew/bin:/usr/local/bin:${HOME}/.lmstudio/bin:${HOME}/.local/bin:${PATH}"
+LMSTUDIO_LMS=""
+for _lms_cand in \
+  "${HOME}/.lmstudio/bin/lms" \
+  "/Users/$(id -un)/.lmstudio/bin/lms" \
+  "/Applications/LM Studio.app/Contents/Resources/app/.webpack/lms" \
+  "${HOME}/Applications/LM Studio.app/Contents/Resources/app/.webpack/lms" \
+  "/opt/homebrew/bin/lms" \
+  "/usr/local/bin/lms"; do
+  if [ -x "$_lms_cand" ]; then
+    LMSTUDIO_LMS="$_lms_cand"
+    break
+  fi
+done
+if [ -n "$LMSTUDIO_LMS" ]; then
+  lms() { "$LMSTUDIO_LMS" "$@"; }
+fi
 mkdir -p "$LOGDIR" "$RECEIPTS"
 
 log() { printf '%s worker %s\n' "$(now_iso)" "$*" >> "${STUDIO}/logs/worker.log"; }
@@ -29,7 +51,7 @@ confine() {
   real=$(cd "$d" 2>/dev/null && pwd)/$b
   case "$real" in "$base"/*) return 0 ;; *) return 1 ;; esac
 }
-valid_model() { [[ "${1:-}" =~ ^[A-Za-z0-9._/-]+$ ]] && [[ "${1:-}" != *..* ]]; }
+valid_model() { [[ "${1:-}" =~ ^[A-Za-z0-9._:/-]+$ ]] && [[ "${1:-}" != *..* ]]; }
 valid_voice() { [[ "${1:-}" =~ ^(serena|vivian|uncle_fu|ryan|aiden|ono_anna|sohee|eric|dylan|af_heart|af_bella|af_alloy|af_aoede|am_adam)$ ]]; }
 valid_lang() { [[ "${1:-}" =~ ^[a-z]{2}$ ]]; }
 
@@ -38,7 +60,7 @@ recover_stale() {
   local rows
   rows=$(db_json job-active 2>/dev/null)
   [ -z "$rows" ] && return
-  echo "$rows" | jq -r '.[] | select(.state=="LOADING" or .state=="RUNNING" or .state=="VALIDATING" or .state=="CANCELLING") | .id' 2>/dev/null |
+  echo "$rows" | jq -r '.[] | select(.state=="CLAIMING" or .state=="LOADING" or .state=="RUNNING" or .state=="VALIDATING" or .state=="CANCELLING") | .id' 2>/dev/null |
   while IFS= read -r id; do
     [ -z "$id" ] && continue
     local row pid
@@ -64,12 +86,13 @@ build_command() {
 
   case "$cap" in
     model_load)
-      local ctx par ttl mpath mrt
-      ctx=$(jq -r '.context // 8192' <<<"$payload")
+      local ctx par ttl mpath mrt default_ctx=32768
+      case "$model" in *muse-glimmer*) default_ctx=131072 ;; esac
+      ctx=$(jq -r --argjson d "$default_ctx" '.context // $d' <<<"$payload")
       par=$(jq -r '.parallel // 1' <<<"$payload")
       ttl=$(jq -r '.ttl // 600' <<<"$payload")
       is_int "$ctx" && is_int "$par" && is_int "$ttl" || return 20
-      [ "$ctx" -lt 512 ] || [ "$ctx" -gt 131072 ] && return 20
+      [ "$ctx" -lt 512 ] || [ "$ctx" -gt 262144 ] && return 20
       valid_model "$model" || return 21
       # PrismML PTQ1_0 is not an LM Studio model. "Load" verifies it by
       # running one tiny Metal generation; the process exits afterwards, so
@@ -81,28 +104,57 @@ build_command() {
       if [ "$mrt" = "prism-llama.cpp-metal" ] && [ -n "$mpath" ]; then
         confine "${STUDIO}/${mpath}" "${STUDIO}/ExternalModels" || return 22
         [ -f "${STUDIO}/${mpath}" ] || return 26
-        CMD=(bash "${STUDIO}/scripts/prism-run.sh" "${STUDIO}/${mpath}" "Reply with exactly: OK" 8)
+        CMD=(bash "${SCRIPTS_DIR}/prism-run.sh" "${STUDIO}/${mpath}" "Reply with exactly: OK" 8)
       else
-        CMD=(lms load "$model" -c "$ctx" --parallel "$par" --gpu max --ttl "$ttl" -y)
+        local _lms_exec="${LMSTUDIO_LMS:-$(command -v lms 2>/dev/null || true)}"
+        if [ -z "$_lms_exec" ] || [ ! -x "$_lms_exec" ]; then
+          return 27
+        fi
+        local resolved_model="$model"
+        local lms_list_json
+        lms_list_json=$("$_lms_exec" ls --json 2>/dev/null || true)
+        if [ -n "$lms_list_json" ] && jq -e 'type == "array"' >/dev/null 2>&1 <<<"$lms_list_json"; then
+          local exact_match
+          exact_match=$(jq -r --arg m "$model" '
+            (.[] | select((.modelKey // .path // .id // "") == $m) | (.modelKey // .path // .id)) //
+            (.[] | select(((.modelKey // .path // .id // "") | ascii_downcase) == ($m | ascii_downcase)) | (.modelKey // .path // .id)) //
+            (.[] | select((.modelKey // .path // .id // "") == ("local-imports/" + $m)) | (.modelKey // .path // .id)) //
+            (.[] | select(((.modelKey // .path // .id // "") | split("/") | last | ascii_downcase) == ($m | split("/") | last | ascii_downcase)) | (.modelKey // .path // .id)) //
+            empty
+          ' <<<"$lms_list_json" 2>/dev/null | head -1)
+          [ -n "$exact_match" ] && resolved_model="$exact_match"
+        fi
+        CMD=("$_lms_exec" load "$resolved_model" -c "$ctx" --parallel "$par" --gpu max --ttl "$ttl" -y)
       fi
       RESULT_KIND="model"
       ;;
     model_unload)
-      CMD=(lms unload --all)
+      local _lms_exec="${LMSTUDIO_LMS:-$(command -v lms 2>/dev/null || true)}"
+      CMD=("${_lms_exec:-lms}" unload --all)
       RESULT_KIND="model"
       ;;
     vision)
-      local vimg vprompt vb64 vreq
-      vimg=$(jq -r '.image // empty' <<<"$payload")
+      local vimg vprompt vb64 vb64_in vmime vreq vmax
+      vb64_in=$(jq -r '.image_b64 // empty' <<<"$payload")
+      vmime=$(jq -r '.mime_type // "image/png"' <<<"$payload")
+      vimg=$(jq -r '.image // .image_path // empty' <<<"$payload")
       vprompt=$(jq -r '.prompt // "Describe this image in one sentence."' <<<"$payload")
-      confine "$vimg" "$OUTROOT" || return 22
-      [ -f "$vimg" ] || return 22
+      vmax=$(jq -r '.max_tokens // 12288' <<<"$payload")
+      is_int "$vmax" || vmax=12288
       valid_model "$model" || return 21
-      vb64=$(base64 -i "$vimg" | tr -d '\n')
+      case "$vmime" in image/png|image/jpeg|image/webp|image/gif) ;; *) return 23 ;; esac
+      if [ -n "$vb64_in" ]; then
+        vb64=$(printf '%s' "$vb64_in" | tr -d '\r\n ')
+      else
+        confine "$vimg" "$OUTROOT" || return 22
+        [ -f "$vimg" ] || return 22
+        vb64=$(base64 -i "$vimg" | tr -d '\n')
+      fi
       OUTPATH="${OUTROOT}/chat/${id}.json"
+      mkdir -p "${OUTROOT}/chat"
       vreq="${LOGDIR}/${id}.request.json"
-      jq -n --arg m "$model" --arg p "$vprompt" --arg b "$vb64" \
-        '{model:$m,max_tokens:220,temperature:0,reasoning_effort:"none",messages:[{role:"user",content:[{type:"text",text:$p},{type:"image_url",image_url:{url:("data:image/png;base64,"+$b)}}]}]}' > "$vreq"
+      jq -n --arg m "$model" --arg p "$vprompt" --arg b "$vb64" --arg mt "$vmime" --argjson mt_max "$vmax" \
+        '{model:$m,max_tokens:$mt_max,temperature:0,reasoning_effort:"none",messages:[{role:"user",content:[{type:"text",text:$p},{type:"image_url",image_url:{url:("data:"+$mt+";base64,"+$b)}}]}]}' > "$vreq"
       CMD=(curl -sS -m 300 -H "Content-Type: application/json" -d @"$vreq" "http://127.0.0.1:1234/v1/chat/completions")
       RESULT_KIND="chat"
       ;;
@@ -111,7 +163,7 @@ build_command() {
       OUTPATH="${OUTROOT}/chat/${id}.json"
       mkdir -p "${OUTROOT}/chat"
       local req="${LOGDIR}/${id}.request.json"
-      jq -c --arg m "$model" '{model:$m, messages:.messages, max_tokens:(.max_tokens//512), temperature:(.temperature//0.2), reasoning_effort:(.reasoning_effort//"none"), tools:(.tools//null), tool_choice:(.tool_choice//null)} | with_entries(select(.value != null))' <<<"$payload" > "$req"
+      jq -c --arg m "$model" '{model:$m, messages:.messages, max_tokens:(.max_tokens//24576), temperature:(.temperature//0.2), reasoning_effort:(.reasoning_effort//"none"), tools:(.tools//null), tool_choice:(.tool_choice//null)} | with_entries(select(.value != null))' <<<"$payload" > "$req"
       # Deterministic tool: if a calc expression is supplied, compute it exactly
       # and inject the verified value as a system constraint.
       local calc_expr calc_res
@@ -129,7 +181,35 @@ build_command() {
           db event --job "$id" --kind calc_verified --detail "$calc_expr=$calc_res" >/dev/null
         fi
       fi
-      CMD=(curl -sS -m 300 -H "Content-Type: application/json" -d @"$req" "http://127.0.0.1:1234/v1/chat/completions")
+      # Coalesce all system messages into a single leading system message so strict
+      # Jinja chat templates (Qwen, Llama, DeepSeek) never reject mid-conversation system roles.
+      if jq -c '
+        ((.messages // []) | map(if .role == "developer" then .role = "system" else . end)) as $msgs |
+        ([$msgs[] | select(.role == "system") | (.content // "") | tostring | select(length > 0)]) as $sys |
+        ([$msgs[] | select(.role != "system")]) as $rest |
+        .messages = (if ($sys | length) > 0 then [{role: "system", content: ($sys | join("\n\n"))}] + $rest else $rest end)
+      ' "$req" > "${req}.tmp" 2>/dev/null && [ -s "${req}.tmp" ]; then
+        mv "${req}.tmp" "$req"
+      else
+        rm -f "${req}.tmp"
+      fi
+      # Sanitize MCP/tool JSON schemas ($defs/$ref inlining + non-negative int coercion)
+      # so llama.cpp / LM Studio never fails with 500 JSON schema errors (BUG-010).
+      if jq -e '(.tools // []) | length > 0' "$req" >/dev/null 2>&1; then
+        python3 -I - "$req" "${SCRIPTS_DIR}" << 'PYEOF' 2>/dev/null || true
+import json, sys
+req_path, sdir = sys.argv[1], sys.argv[2]
+sys.path.insert(0, sdir)
+from gateway import sanitize_openai_request_schemas
+with open(req_path, "r", encoding="utf-8") as f:
+    obj = json.load(f)
+sanitize_openai_request_schemas(obj)
+with open(req_path + ".san", "w", encoding="utf-8") as f:
+    json.dump(obj, f, separators=(",", ":"))
+PYEOF
+        [ -s "${req}.san" ] && mv "${req}.san" "$req"
+      fi
+      CMD=(curl -sS -m 900 -H "Content-Type: application/json" -d @"$req" "http://127.0.0.1:1234/v1/chat/completions")
       RESULT_KIND="chat"
       ;;
     image)
@@ -185,12 +265,12 @@ build_command() {
     benchmark)
       valid_model "$model" || return 21
       OUTPATH="${STUDIO}/benchmarks/${id}.json"
-      CMD=(python3 -I "${STUDIO}/scripts/bench_llm.py" "$model" none)
+      CMD=(python3 -I "${SCRIPTS_DIR}/bench_llm.py" "$model" none)
       RESULT_KIND="stdout"
       ;;
     rag_ingest)
       OUTPATH="${OUTROOT}/documents/${id}.json"
-      CMD=("$RAGPY" -I "${STUDIO}/scripts/rag.py" ingest --path "$(jq -r '.path' <<<"$payload")" --collection "$(jq -r '.collection // "default"' <<<"$payload")")
+      CMD=("$RAGPY" -I "${SCRIPTS_DIR}/rag.py" ingest --path "$(jq -r '.path' <<<"$payload")" --collection "$(jq -r '.collection // "default"' <<<"$payload")")
       RESULT_KIND="stdout"
       ;;
     codegen)
@@ -202,24 +282,25 @@ build_command() {
       is_int "$rounds" || return 20
       [ "$rounds" -lt 1 ] || [ "$rounds" -gt 3 ] && return 20
       if [ -n "$tests" ]; then
-        confine "$tests" "${STUDIO}/documents" || return 22
+        local _repo_root="$(dirname "${STUDIO}")"
+        confine "$tests" "${STUDIO}/documents" || confine "$tests" "${STUDIO}/tests" || confine "$tests" "${_DEFAULT_STUDIO}/tests" || confine "$tests" "${_repo_root}/tests" || return 22
         [ -f "$tests" ] || return 22
       fi
       valid_model "$model" || return 21
       OUTPATH="${OUTROOT}/documents/${id}.json"
-      CMD=("${STUDIO}/scripts/codegen.sh" "$task" "$model" "$tests" "$rounds")
+      CMD=("${SCRIPTS_DIR}/codegen.sh" "$task" "$model" "$tests" "$rounds")
       RESULT_KIND="stdout"
       ;;
     rag_answer)
       local rmodel="${model:-$(jq -r '.model // "qwen3.8-9b-distill"' <<<"$payload")}"
       valid_model "$rmodel" || return 21
       OUTPATH="${OUTROOT}/documents/${id}.json"
-      CMD=("$RAGPY" -I "${STUDIO}/scripts/rag.py" answer --text "$(jq -r '.query' <<<"$payload")" --collection "$(jq -r '.collection // "default"' <<<"$payload")" --k "$(jq -r '.k // 5' <<<"$payload")" --model "$rmodel")
+      CMD=("$RAGPY" -I "${SCRIPTS_DIR}/rag.py" answer --text "$(jq -r '.query' <<<"$payload")" --collection "$(jq -r '.collection // "default"' <<<"$payload")" --k "$(jq -r '.k // 5' <<<"$payload")" --model "$rmodel")
       RESULT_KIND="stdout"
       ;;
     rag_query)
       OUTPATH="${OUTROOT}/documents/${id}.json"
-      CMD=("$RAGPY" -I "${STUDIO}/scripts/rag.py" query --text "$(jq -r '.query' <<<"$payload")" --collection "$(jq -r '.collection // "default"' <<<"$payload")" --k "$(jq -r '.k // 5' <<<"$payload")")
+      CMD=("$RAGPY" -I "${SCRIPTS_DIR}/rag.py" query --text "$(jq -r '.query' <<<"$payload")" --collection "$(jq -r '.collection // "default"' <<<"$payload")" --k "$(jq -r '.k // 5' <<<"$payload")")
       RESULT_KIND="stdout"
       ;;
     music)
@@ -232,7 +313,7 @@ build_command() {
       [ "$dur" -lt 3 ] || [ "$dur" -gt 60 ] && return 20
       [ "$msteps" -lt 1 ] || [ "$msteps" -gt 50 ] && return 20
       OUTPATH="${OUTROOT}/music/${id}.wav"
-      CMD=("${STUDIO}/scripts/music_gen.sh" "$caption" "$dur" "$msteps" "$OUTPATH")
+      CMD=("${SCRIPTS_DIR}/music_gen.sh" "$caption" "$dur" "$msteps" "$OUTPATH")
       RESULT_KIND="file"
       ;;
     audio_op)
@@ -253,7 +334,7 @@ build_command() {
         OUTPATH="${OUTROOT}/audio/${id}-merged.wav"
         local ins_arr
         mapfile -t ins_arr <<< "$ins"
-        CMD=(env "${STUDIO}/scripts/audio_tools.sh" merge "$OUTPATH" "${ins_arr[@]}")
+        CMD=(env "${SCRIPTS_DIR}/audio_tools.sh" merge "$OUTPATH" "${ins_arr[@]}")
         return 0
       fi
       input=$(jq -r '.input // empty' <<<"$payload")
@@ -281,7 +362,7 @@ build_command() {
           OUTPATH="${OUTROOT}/audio/${id}-${rate}.wav" ;;
         *) return 24 ;;
       esac
-      CMD=(env RATE="${rate:-44100}" AT="${at:-5}" "${STUDIO}/scripts/audio_tools.sh" "$op" "$OUTPATH" "$input")
+      CMD=(env RATE="${rate:-44100}" AT="${at:-5}" "${SCRIPTS_DIR}/audio_tools.sh" "$op" "$OUTPATH" "$input")
       ;;
     training)
       local tmodel tdata method iters bsize lr seq
@@ -375,9 +456,9 @@ build_command() {
       [ -n "$prompt" ] || return 20
       mkdir -p "${STUDIO}/Generated/Text/Ternary"
       OUTPATH="${STUDIO}/Generated/Text/Ternary/${id}.txt"
-      CMD=(bash "${STUDIO}/scripts/prism-run.sh"
+      CMD=(bash "${SCRIPTS_DIR}/prism-run.sh"
            "${STUDIO}/ExternalModels/LLM/Ternary-Bonsai-2.5-27B-PTQ1_0/Ternary-Bonsai-2.5-27B-PTQ1_0.gguf"
-           "$prompt" 64)
+           "$prompt" 12288)
       RESULT_KIND="stdout"
       ;;
     ltx_video)
@@ -386,7 +467,7 @@ build_command() {
       [ -n "$prompt" ] || return 20
       mkdir -p "${STUDIO}/Generated/Videos/LTX"
       OUTPATH="${STUDIO}/Generated/Videos/LTX/${id}.mp4"
-      CMD=("${STUDIO}/environments/acestep/bin/python" "${STUDIO}/scripts/video_runner.py"
+      CMD=("${STUDIO}/environments/acestep/bin/python" "${SCRIPTS_DIR}/video_runner.py"
            --prompt "$prompt" --output "$OUTPATH")
       RESULT_KIND="file"
       ;;
@@ -419,11 +500,11 @@ estimate_for() {
     *) fallback=1000 ;;
   esac
   if [ -n "$model" ] && { [ "$cap" = "chat" ] || [ "$cap" = "vision" ] || [ "$cap" = "benchmark" ] || [ "$cap" = "rag_answer" ] || [ "$cap" = "codegen" ] || [ "$cap" = "model_load" ]; }; then
-    ctx=$(printf '%s' "$payload" | jq -r '.context // 8192' 2>/dev/null)
+    ctx=$(printf '%s' "$payload" | jq -r '.context // 32768' 2>/dev/null)
     par=$(printf '%s' "$payload" | jq -r '.parallel // 1' 2>/dev/null)
-    is_int "$ctx" || ctx=8192
+    is_int "$ctx" || ctx=32768
     is_int "$par" || par=1
-    python3 -I "${STUDIO}/scripts/model_estimation.py" \
+    python3 -I "${SCRIPTS_DIR}/model_estimation.py" \
       --model="$model" --context "$ctx" --parallel "$par" 2>/dev/null || echo "$fallback"
   else
     echo "$fallback"
@@ -541,7 +622,7 @@ run_job() {
     owned=$(db_json usage-list 2>/dev/null | jq -r '.[].model' 2>/dev/null)
     for m in $(lms_loaded); do
       if [ -n "$only" ] && [ "$m" != "$only" ]; then continue; fi
-      if [ -z "$only" ]; then
+      if [ -z "$only" ] && [ "$force" != "true" ]; then
         echo "$owned" | grep -Fxq "$m" || continue
       fi
       if [ "$force" != "true" ] && ! can_unload_model "$m" "$([ -n "$only" ] && echo 1 || echo 0)"; then blocked="$m"; break; fi
@@ -575,16 +656,41 @@ run_job() {
     already_loaded=true
   fi
 
+  # Ensure the LM Studio HTTP server on :1234 is listening for any LM Studio
+  # job (including already-loaded model_load fast path and chat/vision).
+  case "$cap" in
+    model_load|chat|vision|benchmark|rag_answer|codegen)
+      local _mrt=""
+      [ -n "$model" ] && _mrt=$(jq -r --arg id "$model" '.models[]?|select(.id==$id)|.runtime // empty' \
+        "${STUDIO}/reports/MODEL_REGISTRY.local.json" 2>/dev/null)
+      if [ "$_mrt" != "prism-llama.cpp-metal" ] && [[ "${model:-}" != local:* ]]; then
+        if ! lms_server_up; then
+          if ensure_lms_server; then
+            db event --job "$id" --kind lms_server_started --detail "started LM Studio HTTP server on ${LMS_HOST}:${LMS_PORT}" >/dev/null
+          else
+            local smsg="LM Studio HTTP server on ${LMS_HOST}:${LMS_PORT} is not running and failed to start"
+            db job-set --id "$id" --state FAILED --error "$smsg" >/dev/null
+            db event --job "$id" --kind failed --detail "$smsg" >/dev/null
+            receipt "$id" "$cap" "$model" "" "FAILED" 0 "$smsg"
+            return
+          fi
+        fi
+      fi
+      ;;
+  esac
+
   # A repeated model_load must not create a duplicate instance or reconfigure
   # memory silently. Same configuration is a no-op; a different configuration
   # requires an explicit unload first.
   if [ "$cap" = "model_load" ] && [ "$already_loaded" = "true" ]; then
-    local req_ctx req_par cur_ctx cur_par cur
-    req_ctx=$(printf '%s' "$payload" | jq -r '.context // 8192' 2>/dev/null)
+    local req_ctx req_par cur_ctx cur_par cur def_ctx=32768
+    case "$model" in *muse-glimmer*) def_ctx=131072 ;; esac
+    req_ctx=$(printf '%s' "$payload" | jq -r --argjson d "$def_ctx" '.context // $d' 2>/dev/null)
     req_par=$(printf '%s' "$payload" | jq -r '.parallel // 1' 2>/dev/null)
     cur=$(lms_resident_json | jq -r --arg m "$model" \
-      '.[] | select(.modelKey==$m) | [.contextLength, .parallel] | @tsv' 2>/dev/null | head -1)
+      '.[] | select(.modelKey==$m or .identifier==$m) | [(.contextLength // ""), (.parallel // .maxParallel // 1)] | @tsv' 2>/dev/null | head -1)
     cur_ctx=${cur%%$'\t'*}; cur_par=${cur##*$'\t'}
+    [ -z "$cur_par" ] && cur_par=1
     if [ "$cur_ctx" = "$req_ctx" ] && [ "$cur_par" = "$req_par" ]; then
       db job-set --id "$id" --state COMPLETED --error "" --wait-reason "" >/dev/null
       db event --job "$id" --kind note --detail "already resident with requested context/parallel" >/dev/null
@@ -648,6 +754,7 @@ run_job() {
       22) bmsg="path outside studio outputs" ;;
       23) bmsg="unsupported option value" ;;
       26) bmsg="input file not found" ;;
+      27) bmsg="LM Studio CLI (lms) not found for this user. Install or open LM Studio, then enable the CLI (~/.lmstudio/bin/lms)." ;;
     esac
     db job-set --id "$id" --state FAILED --error "$bmsg" >/dev/null
     db event --job "$id" --kind failed --detail "$bmsg" >/dev/null
@@ -752,7 +859,7 @@ run_job() {
         db event --job "$id" --kind lease_reacquired --detail "renewal failed; re-acquired $lease" >/dev/null
       fi
     fi
-    sleep 1
+    if [ "$cap" = "chat" ] || [ "$cap" = "vision" ]; then sleep 0.5; else sleep 1; fi
   done
   wait "$child" 2>/dev/null; local rc=$?
   [ "$state2" = "TIMEOUT" ] && rc=124
@@ -816,41 +923,72 @@ run_job() {
       cp "$jlog" "$OUTPATH"
       # A message object alone is not success: require visible text, a tool call,
       # or reasoning. Empty completions must not be reported as COMPLETED.
-      if ! jq -e '(.choices[0].message != null) and (((.choices[0].message.content // "") | (type == "string" and length > 0)) or (((.choices[0].message.tool_calls // []) | length) > 0) or (((.choices[0].message.reasoning_content // "") | length) > 0))' "$OUTPATH" >/dev/null 2>&1; then
-        final="FAILED"; err="empty assistant response"
+      # Preserve underlying transport/curl errors when rc != 0 instead of masking them.
+      if [ "$final" = "COMPLETED" ]; then
+        local engine_err
+        engine_err=$(jq -r 'if .error != null then ((.error.message? // .error) | tostring | gsub("[\r\n]+"; " ") | .[0:280]) else empty end' "$OUTPATH" 2>/dev/null)
+        if [ -n "$engine_err" ]; then
+          final="FAILED"; err="engine error: $engine_err"
+        elif ! jq -e '(.choices[0].message != null) and (((.choices[0].message.content // "") | (type == "string" and length > 0)) or (((.choices[0].message.tool_calls // []) | length) > 0) or (((.choices[0].message.reasoning_content // "") | length) > 0) or (((.choices[0].message.reasoning // "") | length) > 0))' "$OUTPATH" >/dev/null 2>&1; then
+          final="FAILED"; err="empty assistant response"
+        else
+          # If a reasoning model returned only reasoning/reasoning_content with empty content and no tool_calls, promote it to content so Chat never shows an empty bubble.
+          jq 'if ((.choices[0].message.content // "") == "") and (((.choices[0].message.tool_calls // []) | length) == 0) and (((.choices[0].message.reasoning_content // .choices[0].message.reasoning // "") | length) > 0) then .choices[0].message.content = (.choices[0].message.reasoning_content // .choices[0].message.reasoning) else . end' "$OUTPATH" > "${OUTPATH}.reas" 2>/dev/null && mv "${OUTPATH}.reas" "$OUTPATH"
+        fi
       fi
-      # One bounded continuation for a visible answer stopped by the token limit.
-      local fr content tc req2 cont
+      # Up to 8 bounded continuations for a visible answer stopped by the token limit,
+      # using a sliding tail anchor so long replies never overflow an 8K/16K context window.
+      local fr content tc req2 cont cont_round=0
       fr=$(jq -r '.choices[0].finish_reason // empty' "$OUTPATH" 2>/dev/null)
       content=$(jq -r '.choices[0].message.content // empty' "$OUTPATH" 2>/dev/null)
       tc=$(jq -r '(.choices[0].message.tool_calls // []) | length' "$OUTPATH" 2>/dev/null)
-      if [ "$fr" = "length" ] && [ -n "$content" ] && [ "${tc:-0}" -eq 0 ]; then
+      while [ "$fr" = "length" ] && [ -n "$content" ] && [ "${tc:-0}" -eq 0 ] && [ "$cont_round" -lt 24 ]; do
+        cont_round=$(( cont_round + 1 ))
         req2="${LOGDIR}/${id}.continue.json"
         cont="${OUTPATH}.continue"
-        jq -c --arg c "$content" \
-          '.messages = (.messages + [{role:"assistant",content:$c},{role:"user",content:"Continue exactly where the answer stopped. Do not repeat any text. Output only the continuation."}])' \
-          "${LOGDIR}/${id}.request.json" > "$req2" 2>/dev/null || true
+        jq -c --arg c "$content" '
+          ($c | if length > 6400 then "...[earlier sections already written]...\n\n" + .[-4800:] else . end) as $anchor
+          | .messages = (.messages + [{role:"assistant",content:$anchor},{role:"user",content:"Continue the answer from the exact point where it stopped. Do not repeat any earlier text. Output only the continuation."}])
+          | .reasoning_effort = "none"
+          | .max_tokens = ((.max_tokens // 16384) | if . < 32768 then 32768 else . end)
+        ' "${LOGDIR}/${id}.request.json" > "$req2" 2>/dev/null || true
         if [ -s "$req2" ]; then
-          curl -sS -m 300 -H "Content-Type: application/json" -d @"$req2" \
+          curl -sS -m 900 -H "Content-Type: application/json" -d @"$req2" \
             "http://127.0.0.1:1234/v1/chat/completions" > "$cont" 2>/dev/null || true
           if jq -e '(.choices[0].message.content // "") | length > 0' "$cont" >/dev/null 2>&1; then
-            jq -s '.[0] as $a | .[1] as $b | $a
-              | .choices[0].message.content = (($a.choices[0].message.content // "") + ($b.choices[0].message.content // ""))
+            jq -s --argjson r "$cont_round" '.[0] as $a | .[1] as $b
+              | ($a.choices[0].message.content // "") as $prev
+              | ($b.choices[0].message.content // "") as $next
+              | ($prev | if length > 160 then .[-160:] else . end) as $tail
+              | ($next | if length > 160 then .[0:160] else . end) as $head
+              | ([($tail | length), ($head | length)] | min) as $maxov
+              | (first(range($maxov; 7; -1) | select(($tail[-.:]) == ($head[0:.]))) // 0) as $ov
+              | $a
+              | .choices[0].message.content = ($prev + $next[$ov:])
               | .choices[0].finish_reason = ($b.choices[0].finish_reason // $a.choices[0].finish_reason)
               | .usage.prompt_tokens = (($a.usage.prompt_tokens // 0) + ($b.usage.prompt_tokens // 0))
               | .usage.completion_tokens = (($a.usage.completion_tokens // 0) + ($b.usage.completion_tokens // 0))
               | .usage.total_tokens = (($a.usage.total_tokens // 0) + ($b.usage.total_tokens // 0))
               | .usage.completion_tokens_details.reasoning_tokens = ((($a.usage.completion_tokens_details // {}).reasoning_tokens // 0) + (($b.usage.completion_tokens_details // {}).reasoning_tokens // 0))
-              | .ai_studio_continuation = 1' \
+              | .ai_studio_continuation = $r' \
               "$OUTPATH" "$cont" > "${OUTPATH}.merged" 2>/dev/null && mv "${OUTPATH}.merged" "$OUTPATH"
             rm -f "$cont"
-            db event --job "$id" --kind continued --detail "one bounded continuation" >/dev/null
+            db event --job "$id" --kind continued --detail "bounded continuation $cont_round/24" >/dev/null
+            fr=$(jq -r '.choices[0].finish_reason // empty' "$OUTPATH" 2>/dev/null)
+            content=$(jq -r '.choices[0].message.content // empty' "$OUTPATH" 2>/dev/null)
           else
             rm -f "$cont"
-            db event --job "$id" --kind truncated --detail "finish_reason=length" >/dev/null
+            db event --job "$id" --kind truncated --detail "finish_reason=length after $cont_round continuations" >/dev/null
+            break
           fi
+        else
+          break
         fi
+      done
+      if [ "$final" = "COMPLETED" ] && [ -s "$OUTPATH" ]; then
+        jq '. + {ok: true}' "$OUTPATH" > "${OUTPATH}.ok" 2>/dev/null && mv "${OUTPATH}.ok" "$OUTPATH"
       fi
+      rm -f "${LOGDIR}/${id}.request.json" "${LOGDIR}/${id}.continue.json"
       ;;
     tts)
       local f; f=$(ls -1 "${OUTPATH}"*.wav "${OUTPATH}".wav 2>/dev/null | head -1)
@@ -1041,23 +1179,60 @@ echo $$ > "$SINGLETON/pid"
 recover_stale
 log "worker started pid=$$"
 
-SLEEP=2
+_db_sig() {
+  stat -f '%m:%z' "${STUDIO}/registry/studio.db" "${STUDIO}/registry/studio.db-wal" 2>/dev/null | tr '\n' '|'
+}
+
+IDLE_MIN=0.2
+SLEEP="$IDLE_MIN"
+LAST_EMPTY_SIG=""
+IDLE_SKIP=0
 while true; do
-  id=$(db job-next 2>/dev/null)
-  if [ -z "$id" ]; then
-    sleep "$SLEEP"
-    continue
-  fi
-  # only one heavy job at a time: skip if lock is held by a live owner
+  # only one heavy job at a time: skip claiming if lock is held by a live owner
   st=$(lock_state)
   if [[ "$st" == held* ]]; then
-    if [ "$(db_json job-get --id "$id" | jq -r '.cancel_requested // 0')" = "1" ]; then
+    id=$(db job-next 2>/dev/null)
+    if [ -n "$id" ] && [ "$(db_json job-get --id "$id" | jq -r '.cancel_requested // 0')" = "1" ]; then
       db job-set --id "$id" --state CANCELLED --error "cancelled while waiting for heavy reservation" >/dev/null
       db event --job "$id" --kind cancelled --detail "while waiting for reservation" >/dev/null
+      SLEEP="$IDLE_MIN"; LAST_EMPTY_SIG=""; IDLE_SKIP=0
       continue
     fi
-    sleep "$SLEEP"; continue
+    sleep 0.5
+    continue
   fi
+  # Zero-Python idle fast path: if studio.db and its WAL have not changed since
+  # the last empty poll, skip spawning python3 (safety-net recheck every 10 ticks
+  # so deferred next_attempt jobs still wake on time).
+  cur_sig=$(_db_sig)
+  if [ -n "$LAST_EMPTY_SIG" ] && [ "$cur_sig" = "$LAST_EMPTY_SIG" ] && [ "$IDLE_SKIP" -lt 10 ]; then
+    IDLE_SKIP=$(( IDLE_SKIP + 1 ))
+    sleep "$SLEEP"
+    case "$SLEEP" in
+      0.2) SLEEP=0.5 ;;
+      0.5) SLEEP=1 ;;
+      1)   SLEEP=2 ;;
+      2)   SLEEP=4 ;;
+      *)   SLEEP=4 ;;
+    esac
+    continue
+  fi
+  IDLE_SKIP=0
+  id=$(db job-next --claim 2>/dev/null)
+  if [ -z "$id" ]; then
+    LAST_EMPTY_SIG=$(_db_sig)
+    sleep "$SLEEP"
+    case "$SLEEP" in
+      0.2) SLEEP=0.5 ;;
+      0.5) SLEEP=1 ;;
+      1)   SLEEP=2 ;;
+      2)   SLEEP=4 ;;
+      *)   SLEEP=4 ;;
+    esac
+    continue
+  fi
+  SLEEP="$IDLE_MIN"
+  LAST_EMPTY_SIG=""
   run_job "$id"
   log_usage "$id"
 done

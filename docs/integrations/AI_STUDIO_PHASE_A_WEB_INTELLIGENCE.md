@@ -1,0 +1,10 @@
+# Phase A — Web Intelligence (Web Search, Playwright Browser & SSRF-Hardened Fetch)
+
+## 1. Provider & Implementation Comparison
+- **Web Search**: Selected Brave Search API (`studio-web-search` native zero-dep Python MCP + official `@brave/brave-search-mcp-server` manifest). Rejected deprecated reference `server-brave-search` and fragile HTML scraping. Preserves title, URL, snippet, provider, freshness, source domain, and retrieval timestamp. Reports `MISSING_API_KEY`, `INVALID_API_KEY`, `RATE_LIMITED`, `SEARCH_TIMEOUT`, and `NETWORK_UNAVAILABLE` honestly — never fabricates results.
+- **Browser Automation**: Selected official Microsoft `@playwright/mcp` (accessibility-tree snapshots, no vision model required) paired with native `studio-browser` (`integrations/mcp/servers/browser_mcp.py`) session manager enforcing ephemeral isolated profiles (personal profiles blocked), max tab limits (`6`), read-only vs interaction separation, SSRF URL checks, and crash/session cleanup. Honestly reports `BLOCKED` (`BROWSER_RUNTIME_BLOCKED`) when Node.js 20+ / Playwright is not installed on the host.
+- **Web Reader / Fetch**: Selected native SSRF-hardened `studio-web-fetch` (`integrations/mcp/servers/web_fetch_mcp.py`) over educational `mcp-server-fetch`. Validates initial URL AND every redirect hop (up to 5 hops) against SSRF rules, caps response body at 2 MB, extracts HTML-to-Markdown + title + canonical URL + headings + links + content SHA-256 + explicit truncation indicator, strips `<script>`/`<style>`, and wraps output in `<untrusted_external_content>` prompt-injection delimiters.
+
+## 2. Verification Status
+- **Offline / Security / Stdio Protocol / Parser / Session Manager Tests**: `VERIFIED` (18/18 in `tests/test_abc_plugin_agent_ecosystem.py`, 23/23 in `AIStudio --unit-tests`).
+- **Live Public Internet Search, Live Fetch, Live Playwright Browser Run**: `BLOCKED` in headless no-network sandbox (missing external network, `BRAVE_API_KEY`, and `node`/`npx` on PATH). Exact owner execution steps are in `AI_STUDIO_ABC_OWNER_GUIDE.md`.
