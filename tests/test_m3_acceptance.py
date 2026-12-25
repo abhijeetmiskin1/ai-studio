@@ -72,6 +72,65 @@ class TestM3Acceptance(unittest.TestCase):
             self.assertNotIn("shell=True", txt, f"shell=True found in {rel}")
             self.assertNotIn("/Users/abhijeetmiskin", txt, f"Personal path hardcoded in {rel}")
 
+    def test_apple_silicon_detection_and_gmlx_macos_26_compatibility(self):
+        hw = {
+            "os": "macOS 26.3",
+            "arch": "arm64",
+            "apple_silicon": True,
+            "ram_total_gb": 24.0,
+            "runtimes": {
+                "lmstudio": {"available": True},
+                "llama.cpp": {"available": True},
+                "mlx": {"available": False},
+            },
+        }
+        backends = {b["id"]: b for b in ai.get_backend_capability_matrix(hw)}
+        self.assertTrue(backends["gmlx"]["os_compatible_here"])
+        self.assertTrue(backends["lm_studio"]["installed"])
+        self.assertTrue(backends["llama_cpp"]["installed"])
+
+        opts = {o["id"]: o for o in ai.get_optimization_registry(hw)}
+        self.assertTrue(opts["mlx_convert_quantize"]["supported_on_this_device"])
+        self.assertTrue(opts["gmlx_lora_distill_rlvr"]["supported_on_this_device"])
+        self.assertFalse(opts["nvidia_model_optimizer"]["supported_on_this_device"])
+        self.assertFalse(opts["vllm_llm_compressor"]["supported_on_this_device"])
+        self.assertFalse(opts["intel_neural_compressor"]["supported_on_this_device"])
+
+    def test_recommend_backend_reads_real_size_and_moe_flags(self):
+        hw = {
+            "os": "macOS 26.3",
+            "arch": "arm64",
+            "apple_silicon": True,
+            "ram_total_gb": 24.0,
+            "runtimes": {"lmstudio": {"available": True}},
+        }
+        small = ai.recommend_backend_for_model("qwen3.5-4b-q4", hw=hw)
+        self.assertLess(small["model_size_gb"], 4.0)
+        self.assertFalse(small["is_moe"])
+        self.assertFalse(small["exceeds_comfortable_ram"])
+
+        big_moe = ai.recommend_backend_for_model("deepseek-v4.1-flash-ud-q2", hw=hw)
+        self.assertGreater(big_moe["model_size_gb"], 50.0)
+        self.assertTrue(big_moe["is_moe"])
+        self.assertTrue(big_moe["exceeds_comfortable_ram"])
+        self.assertIn(big_moe["recommended_backend"], ("magnitude", "gmlx"))
+
+    def test_benchmark_cli_accepts_port_arg_for_magnitude(self):
+        p = subprocess.run(
+            [sys.executable, str(REPO_ROOT / "scripts/advanced_inference.py"), "benchmark", "", "1", "10100"],
+            capture_output=True, text=True, check=True, timeout=15
+        )
+        res = json.loads(p.stdout)
+        self.assertIn(res["status"], ("BLOCKED", "PASS", "FAIL"))
+        if res["status"] == "BLOCKED":
+            self.assertIn("10100", res["reason"])
+
+    def test_top_hf_recommendations_wired_to_one_click_downloader(self):
+        src = (REPO_ROOT / "native/AIStudio/Sources/AIStudio/Features/TopHFRecommendationsSection.swift").read_text(encoding="utf-8")
+        self.assertIn("SectionModelDownloader.shared", src)
+        self.assertIn("downloader.download(", src)
+        self.assertIn("selectedCategory", src)
+
 
 if __name__ == "__main__":
     unittest.main()

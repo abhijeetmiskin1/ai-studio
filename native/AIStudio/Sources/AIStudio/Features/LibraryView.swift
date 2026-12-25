@@ -315,7 +315,6 @@ struct LibraryView: View {
 
     private nonisolated static func scanItems() -> [Item] {
         let fm = FileManager.default
-        let home = fm.homeDirectoryForCurrentUser
         let roots: [(URL, String)] = [
             (StudioPaths.generatedRoot, "generated"),
             (StudioPaths.outputsRoot, "outputs"),

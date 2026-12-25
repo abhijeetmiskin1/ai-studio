@@ -29,6 +29,41 @@ struct HFRecommendedModel: Decodable, Identifiable, Sendable {
         case provenanceType = "provenance_type"
         case performanceHint = "performance_hint"
     }
+
+    var sectionCategory: SectionModelCategory {
+        switch category.lowercased() {
+        case "coding": return .coding
+        case "image": return .image
+        case "video": return .video
+        case "voice": return .voice
+        case "transcription": return .transcription
+        case "music": return .music
+        case "3d": return .threeD
+        default: return .llm
+        }
+    }
+
+    func toDownloadableModel() -> DownloadableSectionModel {
+        let ramGB = runtimeRamGB ?? (sizeGB * 1.35)
+        let minRam = max(8, Int(ramGB.rounded(.up)))
+        let recRam = max(minRam, Int((ramGB * 1.25).rounded(.up)))
+        let quant = repo.lowercased().contains("mlx") ? "MLX" : (repo.lowercased().contains("nvfp4") ? "NVFP4" : "GGUF")
+        return DownloadableSectionModel(
+            name: name,
+            repoID: repo,
+            category: sectionCategory,
+            parameters: family,
+            sizeHint: String(format: "%.1f GB", sizeGB),
+            sizeGB: sizeGB,
+            quantization: quant,
+            minRamGB: minRam,
+            recommendedRamGB: recRam,
+            performanceHint: performanceHint ?? "Verified HF benchmark model",
+            bestLaptopHint: "\(recRam) GB+ Unified RAM",
+            tierBadge: (recommendationLabel ?? sizeBucket).uppercased(),
+            summary: compatibility?.explanation ?? repo
+        )
+    }
 }
 
 struct HFCompatibility: Decodable, Sendable {
@@ -46,8 +81,15 @@ final class TopHFRecommendationsStore: ObservableObject {
     @Published var hardware: DiscoveryHardware?
     @Published var models: [HFRecommendedModel] = []
     @Published var selectedBucket: String = "top"
+    @Published var selectedCategory: String = "all"
     @Published var isLoading = false
     @Published var statusNote: String?
+
+    let categories: [(id: String, label: String)] = [
+        ("all", "All"), ("text", "Text / LLM"), ("coding", "Coding"), ("reasoning", "Reasoning"),
+        ("image", "Image"), ("video", "Video"), ("voice", "Voice"), ("transcription", "Transcription"),
+        ("music", "Music"), ("embeddings", "Embeddings"), ("3d", "3D")
+    ]
 
     let buckets: [(id: String, label: String)] = [
         ("top", "Top Picks"), ("0-2", "0–2 GB"), ("2-5", "2–5 GB"), ("5-7", "5–7 GB"),
@@ -57,14 +99,23 @@ final class TopHFRecommendationsStore: ObservableObject {
     ]
 
     var filteredModels: [HFRecommendedModel] {
+        let catFiltered: [HFRecommendedModel]
+        if selectedCategory == "all" {
+            catFiltered = models
+        } else {
+            catFiltered = models.filter { $0.category.lowercased() == selectedCategory }
+        }
         if selectedBucket == "top" {
-            let picks = models.filter { m in
+            if selectedCategory != "all" {
+                return catFiltered
+            }
+            let picks = catFiltered.filter { m in
                 let label = (m.recommendationLabel ?? "").lowercased()
                 return !label.isEmpty && (m.sizeBucket == "0-2" || m.sizeBucket == "2-5" || m.sizeBucket == "5-7" || m.sizeBucket == "7-10" || m.sizeBucket == "14-20")
             }
             return Array(picks.prefix(12))
         }
-        return models.filter { $0.sizeBucket == selectedBucket }
+        return catFiltered.filter { $0.sizeBucket == selectedBucket }
     }
 
     func load() async {
@@ -106,33 +157,59 @@ final class TopHFRecommendationsStore: ObservableObject {
 struct TopHFRecommendationsSection: View {
     @EnvironmentObject private var state: AppState
     @StateObject private var store = TopHFRecommendationsStore()
+    @ObservedObject private var downloader = SectionModelDownloader.shared
 
     var body: some View {
         SectionCard(
             title: "Top Recommended Models (Hugging Face Research)",
             subtitle: hardwareSubtitle
         ) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(store.buckets, id: \.id) { bucket in
-                        let selected = store.selectedBucket == bucket.id
-                        Button(bucket.label) {
-                            store.selectedBucket = bucket.id
+            VStack(alignment: .leading, spacing: 6) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(store.categories, id: \.id) { cat in
+                            let selected = store.selectedCategory == cat.id
+                            Button(cat.label) {
+                                store.selectedCategory = cat.id
+                            }
+                            .font(.system(size: 10.5, weight: selected ? .semibold : .medium))
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 4)
+                            .background(
+                                Capsule().fill(selected ? Theme.vizCyan.opacity(0.22) : Theme.surfaceSunken)
+                            )
+                            .overlay(
+                                Capsule().strokeBorder(selected ? Theme.vizCyan : Theme.separator, lineWidth: 0.7)
+                            )
+                            .foregroundStyle(selected ? Theme.vizCyan : Theme.textSecondary)
+                            .buttonStyle(.plain)
                         }
-                        .font(.system(size: 10.5, weight: selected ? .semibold : .medium))
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 4)
-                        .background(
-                            Capsule().fill(selected ? Theme.accent.opacity(0.22) : Theme.surfaceSunken)
-                        )
-                        .overlay(
-                            Capsule().strokeBorder(selected ? Theme.accent : Theme.separator, lineWidth: 0.7)
-                        )
-                        .foregroundStyle(selected ? Theme.accent : Theme.textSecondary)
-                        .buttonStyle(.plain)
                     }
+                    .padding(.vertical, 1)
                 }
-                .padding(.vertical, 2)
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(store.buckets, id: \.id) { bucket in
+                            let selected = store.selectedBucket == bucket.id
+                            Button(bucket.label) {
+                                store.selectedBucket = bucket.id
+                            }
+                            .font(.system(size: 10.5, weight: selected ? .semibold : .medium))
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 4)
+                            .background(
+                                Capsule().fill(selected ? Theme.accent.opacity(0.22) : Theme.surfaceSunken)
+                            )
+                            .overlay(
+                                Capsule().strokeBorder(selected ? Theme.accent : Theme.separator, lineWidth: 0.7)
+                            )
+                            .foregroundStyle(selected ? Theme.accent : Theme.textSecondary)
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.vertical, 1)
+                }
             }
 
             if store.isLoading {
@@ -141,6 +218,11 @@ struct TopHFRecommendationsSection: View {
                     .padding(.vertical, 8)
             } else if let note = store.statusNote, store.models.isEmpty {
                 Text(note).font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+            } else if store.filteredModels.isEmpty {
+                Text("No models in this category & size range. Switch Size Bucket to Top Picks or another range.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.textSecondary)
+                    .padding(.vertical, 6)
             } else {
                 LazyVStack(spacing: 8) {
                     ForEach(store.filteredModels) { model in
@@ -160,6 +242,9 @@ struct TopHFRecommendationsSection: View {
     }
 
     private func modelRow(_ model: HFRecommendedModel) -> some View {
+        let downloadable = model.toDownloadableModel()
+        let taskState = downloader.states[downloadable.id] ?? SectionDownloadTaskState()
+        let installed = downloader.installedIDs.contains(downloadable.id) || downloader.isInstalledOnDisk(downloadable)
         let fitState = model.compatibility?.state ?? "Unknown"
         let fitLow = fitState.lowercased()
         let fitColor: Color = {
@@ -170,51 +255,130 @@ struct TopHFRecommendationsSection: View {
         }()
         let ramGB = model.runtimeRamGB ?? (model.sizeGB * 1.35)
 
-        return HStack(alignment: .center, spacing: 10) {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Text(model.name)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Theme.textPrimary)
-                    if let badge = model.recommendationLabel, !badge.isEmpty {
-                        Text(badge)
-                            .font(.system(size: 9.5, weight: .semibold))
-                            .foregroundStyle(Theme.accent)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Theme.accent.opacity(0.14), in: Capsule())
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .center, spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 6) {
+                        Text(model.name)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(Theme.textPrimary)
+                        if let badge = model.recommendationLabel, !badge.isEmpty {
+                            Text(badge)
+                                .font(.system(size: 9.5, weight: .semibold))
+                                .foregroundStyle(Theme.accent)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Theme.accent.opacity(0.14), in: Capsule())
+                        }
+                        Text(model.license)
+                            .font(.system(size: 9.5))
+                            .foregroundStyle(Theme.textSecondary)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1.5)
+                            .background(Theme.surfaceSunken, in: Capsule())
+                        if installed {
+                            StatusPill(text: "INSTALLED", color: Theme.success)
+                        }
                     }
-                    Text(model.license)
-                        .font(.system(size: 9.5))
+                    Text("\(model.repo) · File: \(String(format: "%.1f", model.sizeGB)) GB · Runtime RAM: ~\(String(format: "%.1f", ramGB)) GB · \(model.sizeBucket)")
+                        .font(.system(size: 10, design: .monospaced))
                         .foregroundStyle(Theme.textSecondary)
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 1.5)
-                        .background(Theme.surfaceSunken, in: Capsule())
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    if let hint = model.performanceHint ?? model.compatibility?.explanation, !hint.isEmpty {
+                        Text(hint)
+                            .font(.system(size: 10))
+                            .foregroundStyle(Theme.textSecondary)
+                            .lineLimit(2)
+                    }
                 }
-                Text("\(model.repo) · File: \(String(format: "%.1f", model.sizeGB)) GB · Runtime RAM: ~\(String(format: "%.1f", ramGB)) GB · \(model.sizeBucket)")
-                    .font(.system(size: 10, design: .monospaced))
-                    .foregroundStyle(Theme.textSecondary)
+                Spacer(minLength: 8)
+                StatusPill(text: fitState.uppercased(), color: fitColor)
+
+                HStack(spacing: 6) {
+                    Button {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(model.repo, forType: .string)
+                        state.toast = "Copied \(model.repo)"
+                    } label: {
+                        Image(systemName: "doc.on.doc")
+                    }
+                    .buttonStyle(QuietButtonStyle())
+                    .controlSize(.small)
+                    .help("Copy Hugging Face repo ID (\(model.repo))")
+
+                    switch taskState.phase {
+                    case .downloading:
+                        ProgressView().controlSize(.small)
+                        Button("Pause") { downloader.pause(downloadable) }
+                            .buttonStyle(QuietButtonStyle())
+                            .controlSize(.small)
+                        Button("Cancel") { downloader.cancel(downloadable) }
+                            .buttonStyle(QuietButtonStyle())
+                            .controlSize(.small)
+                    case .paused:
+                        Button("Resume") { downloader.resume(downloadable) }
+                            .buttonStyle(GoldButtonStyle())
+                            .controlSize(.small)
+                        Button("Cancel") { downloader.cancel(downloadable) }
+                            .buttonStyle(QuietButtonStyle())
+                            .controlSize(.small)
+                    case .failed:
+                        Button("Retry") {
+                            downloader.download(downloadable) {
+                                Task { await state.refresh() }
+                            }
+                        }
+                        .buttonStyle(GoldButtonStyle())
+                        .controlSize(.small)
+                    case .completed, .idle, .cancelled:
+                        if installed {
+                            Button("Verify") { downloader.verifyIntegrity(downloadable) }
+                                .buttonStyle(QuietButtonStyle())
+                                .controlSize(.small)
+                            Button("Remove") { downloader.removeInstalled(downloadable) }
+                                .buttonStyle(QuietButtonStyle())
+                                .controlSize(.small)
+                        } else {
+                            Button {
+                                downloader.download(downloadable) {
+                                    Task { await state.refresh() }
+                                }
+                            } label: {
+                                Label("Download", systemImage: "arrow.down.circle.fill")
+                            }
+                            .buttonStyle(GoldButtonStyle())
+                            .controlSize(.small)
+                        }
+                    }
+                }
+            }
+
+            if taskState.phase == .downloading {
+                ProgressView()
+                    .progressViewStyle(.linear)
+                    .controlSize(.small)
+                if !taskState.lastLine.isEmpty {
+                    Text(taskState.lastLine)
+                        .font(.system(size: 9.5, design: .monospaced))
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1)
+                }
+            } else if !taskState.lastLine.isEmpty && taskState.phase != .idle {
+                Text(taskState.lastLine)
+                    .font(.system(size: 9.5, design: .monospaced))
+                    .foregroundStyle({
+                        if case .failed = taskState.phase { return Theme.failure }
+                        return Theme.success
+                    }())
                     .lineLimit(1)
-                    .truncationMode(.middle)
-                if let hint = model.performanceHint ?? model.compatibility?.explanation, !hint.isEmpty {
-                    Text(hint)
-                        .font(.system(size: 10))
-                        .foregroundStyle(Theme.textSecondary)
-                        .lineLimit(2)
-                }
             }
-            Spacer(minLength: 8)
-            StatusPill(text: fitState.uppercased(), color: fitColor)
-            Button("Copy Repo") {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(model.repo, forType: .string)
-                state.toast = "Copied \(model.repo) — paste into Download Hub or LM Studio"
-            }
-            .buttonStyle(QuietButtonStyle())
-            .controlSize(.small)
         }
         .padding(10)
         .background(Theme.surfaceSunken, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.separator, lineWidth: 0.6))
+        .overlay(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(installed ? Theme.success.opacity(0.4) : Theme.separator, lineWidth: 0.6)
+        )
     }
 }

@@ -153,6 +153,31 @@ class MagnitudeAdapter:
 # 2. Apple Silicon & Local Inference Backend Capability Matrix
 # ---------------------------------------------------------------------------
 
+def _is_apple_silicon(hw: Dict[str, Any]) -> bool:
+    if "apple_silicon" in hw:
+        return bool(hw.get("apple_silicon"))
+    os_str = str(hw.get("os", "")).lower()
+    return hw.get("arch") == "arm64" and (os_str.startswith("macos") or os_str == "darwin")
+
+
+def _macos_version(hw: Dict[str, Any]) -> str:
+    ver = str(hw.get("macos_version", "")).strip()
+    if ver:
+        return ver
+    os_str = str(hw.get("os", "")).strip()
+    if os_str.lower().startswith("macos "):
+        return os_str.split(None, 1)[1].strip()
+    return platform.mac_ver()[0] or ""
+
+
+def _macos_ge(macos_ver: str, major: int, minor: int) -> bool:
+    try:
+        parts = [int(x) for x in str(macos_ver).split(".")[:2]]
+        return (parts[0], parts[1] if len(parts) > 1 else 0) >= (major, minor)
+    except Exception:
+        return False
+
+
 def get_backend_capability_matrix(hw: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
     """Declares honest capabilities, requirements, and live status for every candidate backend."""
     hw = hw or model_discovery.detect_hardware_profile()
@@ -165,15 +190,10 @@ def get_backend_capability_matrix(hw: Optional[Dict[str, Any]] = None) -> List[D
     lms_up = _tcp_open("127.0.0.1", 1234)
     ollama_up = _tcp_open("127.0.0.1", 11434)
 
-    macos_ver = hw.get("macos_version", "")
-    is_apple_silicon = hw.get("arch") == "arm64" and hw.get("os") == "Darwin"
-
-    def _macos_ge(major: int, minor: int) -> bool:
-        try:
-            parts = [int(x) for x in str(macos_ver).split(".")[:2]]
-            return (parts[0], parts[1] if len(parts) > 1 else 0) >= (major, minor)
-        except Exception:
-            return False
+    macos_ver = _macos_version(hw)
+    is_apple_silicon = _is_apple_silicon(hw)
+    lm_rt = runtimes.get("lmstudio") or runtimes.get("lm_studio") or {}
+    llama_rt = runtimes.get("llama.cpp") or runtimes.get("llama_cpp") or {}
 
     return [
         {
@@ -181,7 +201,7 @@ def get_backend_capability_matrix(hw: Optional[Dict[str, Any]] = None) -> List[D
             "name": "LM Studio",
             "repo": "lmstudio.ai",
             "license": "Proprietary (free desktop runtime)",
-            "installed": bool(runtimes.get("lm_studio", {}).get("available") or lms_up),
+            "installed": bool(lm_rt.get("available") or lms_up),
             "running": lms_up,
             "endpoint": "127.0.0.1:1234/v1",
             "supported_architectures": ["Llama", "Qwen2/3/3.5/3.6/4", "Gemma 2/3/4", "DeepSeek", "Mistral", "Phi", "Nemotron", "VLMs"],
@@ -233,7 +253,7 @@ def get_backend_capability_matrix(hw: Optional[Dict[str, Any]] = None) -> List[D
             "required_mlx_version": "Managed by gmlx",
             "required_macos_version": "26.2+",
             "supported_hardware": "Apple Silicon only (M1-M5; macOS 26.2+)",
-            "os_compatible_here": is_apple_silicon and _macos_ge(26, 2),
+            "os_compatible_here": is_apple_silicon and _macos_ge(macos_ver, 26, 2),
             "context_limitations": "Fused attention + quantized KV cache + prompt caching",
             "kv_cache_quant_support": True,
             "prompt_caching": True,
@@ -248,7 +268,7 @@ def get_backend_capability_matrix(hw: Optional[Dict[str, Any]] = None) -> List[D
             "name": "llama.cpp (Metal)",
             "repo": "ggml-org/llama.cpp",
             "license": "MIT",
-            "installed": bool(llama_bin or runtimes.get("llama_cpp", {}).get("available")),
+            "installed": bool(llama_bin or llama_rt.get("available")),
             "running": False,
             "endpoint": "llama-server (OpenAI-compatible)",
             "supported_architectures": ["Broadest GGUF coverage (100+ dense, MoE, hybrid, and multimodal architectures)"],
@@ -319,7 +339,8 @@ def get_backend_capability_matrix(hw: Optional[Dict[str, Any]] = None) -> List[D
 def get_optimization_registry(hw: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
     """Hardware-gated compression & optimization methods with clear operation types."""
     hw = hw or model_discovery.detect_hardware_profile()
-    is_apple_silicon = hw.get("arch") == "arm64" and hw.get("os") == "Darwin"
+    is_apple_silicon = _is_apple_silicon(hw)
+    macos_ver = _macos_version(hw)
     ram_gb = float(hw.get("ram_total_gb", 16.0))
 
     return [
@@ -358,7 +379,7 @@ def get_optimization_registry(hw: Optional[Dict[str, Any]] = None) -> List[Dict[
             "framework": "asher/gmlx + asher/mlx-kquant",
             "license": "Apache-2.0 / MIT",
             "methods": ["LoRA on quantized GGUF", "Offline Teacher->Student Distillation", "GRPO / Dr. GRPO / DAPO RLVR", "KL-divergence drift check"],
-            "supported_on_this_device": is_apple_silicon,
+            "supported_on_this_device": is_apple_silicon and _macos_ge(macos_ver, 26, 2),
             "hardware_requirement": "Apple Silicon + macOS 26.2+ (16 GB+ unified memory)",
             "storage_overhead": "Small GGUF LoRA adapters (20-300 MB) without duplicating base weights",
             "temp_memory_requirement": "Base quantized model + optimizer state (~2-4 GB extra)",
@@ -524,13 +545,23 @@ def recommend_backend_for_model(
     hw = hw or model_discovery.detect_hardware_profile()
     backends = get_backend_capability_matrix(hw)
     ram_gb = float(hw.get("ram_total_gb", 24.0))
-    is_apple_silicon = hw.get("arch") == "arm64" and hw.get("os") == "Darwin"
+    is_apple_silicon = _is_apple_silicon(hw)
 
     catalog = model_discovery.get_catalog_payload().get("models", [])
     model = next((m for m in catalog if m.get("id") == model_id), None)
-    size_gb = float(model.get("download_size_gb", 6.0)) if model else 6.0
-    is_moe = bool(model and str(model.get("architecture_type", "")).lower() == "moe")
-    quant_fmt = str(model.get("quant_format", "GGUF")).upper() if model else "GGUF"
+    moe_entry = next((m for m in MOE_CATALOG if m.get("id") == model_id), None) if model is None else None
+    if model is not None:
+        size_gb = float(model.get("size_gb", model.get("download_size_gb", 6.0)))
+        is_moe = bool(model.get("is_moe")) or str(model.get("architecture_type", "")).lower() == "moe"
+        quant_fmt = str(model.get("format", model.get("quant_format", "GGUF"))).upper()
+    elif moe_entry is not None:
+        size_gb = float(moe_entry.get("estimated_download_gb", 20.0))
+        is_moe = True
+        quant_fmt = str(moe_entry.get("quantization", "GGUF")).upper()
+    else:
+        size_gb = 6.0
+        is_moe = False
+        quant_fmt = "GGUF"
     exceeds_ram = size_gb > (ram_gb * 0.78)
 
     scored: List[Dict[str, Any]] = []
@@ -819,7 +850,8 @@ def run_live_local_benchmark(
             "trials": [],
         }
 
-    models_payload = _http_get_json(_local_url("127.0.0.1", port, "/v1/models"))
+    api_prefix = "/inference/v1" if port == MagnitudeAdapter.DEFAULT_PORT else "/v1"
+    models_payload = _http_get_json(_local_url("127.0.0.1", port, f"{api_prefix}/models"))
     available = [str(m.get("id")) for m in (models_payload or {}).get("data", []) if m.get("id")]
     chat_candidates = [m for m in available if "embed" not in m.lower()]
     chosen = model_id if (model_id and model_id in available) else (chat_candidates[0] if chat_candidates else (available[0] if available else None))
@@ -832,7 +864,7 @@ def run_live_local_benchmark(
 
     trials = max(1, min(5, int(trials)))
     results: List[Dict[str, Any]] = []
-    endpoint = _local_url("127.0.0.1", port, "/v1/chat/completions")
+    endpoint = _local_url("127.0.0.1", port, f"{api_prefix}/chat/completions")
 
     for i in range(trials):
         body = json.dumps({
@@ -951,7 +983,8 @@ if __name__ == "__main__":
     elif cmd == "benchmark":
         mid = _sys.argv[2] if len(_sys.argv) > 2 and _sys.argv[2] else None
         trials = int(_sys.argv[3]) if len(_sys.argv) > 3 else 3
-        print(json.dumps(run_live_local_benchmark(model_id=mid, trials=trials)))
+        port = int(_sys.argv[4]) if len(_sys.argv) > 4 else 1234
+        print(json.dumps(run_live_local_benchmark(model_id=mid, trials=trials, port=port)))
     elif cmd == "save_profile":
         raw = _sys.argv[2] if len(_sys.argv) > 2 else "{}"
         print(json.dumps(save_optimization_profile(json.loads(raw))))
