@@ -1,0 +1,732 @@
+import AppKit
+import Foundation
+import SwiftUI
+
+// MARK: - Decodable Models (scripts/advanced_inference.py)
+
+struct AdvancedSnapshot: Decodable, Sendable {
+    let hardware: DiscoveryHardware
+    let magnitude: MagnitudeDetection
+    let backends: [BackendCapability]
+    let optimizers: [OptimizationMethod]
+    let moeModels: [MoEArchitecture]
+    let trending: [TrendingRepoItem]
+    let lab: LabCandidatesPayload
+    let recommendation: BackendRecommendation
+
+    enum CodingKeys: String, CodingKey {
+        case hardware, magnitude, backends, optimizers, trending, lab, recommendation
+        case moeModels = "moe_models"
+    }
+}
+
+struct MagnitudeDetection: Decodable, Sendable {
+    let id: String
+    let name: String
+    let repo: String
+    let license: String
+    let installed: Bool
+    let cliPath: String?
+    let desktopAppInstalled: Bool
+    let apiRunning: Bool
+    let loadedModels: [String]
+    let osSupported: Bool
+    let hardwareSupported: Bool
+    let supportedArchitectures: [String]
+    let caveats: [String]
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, repo, license, installed, caveats
+        case cliPath = "cli_path"
+        case desktopAppInstalled = "desktop_app_installed"
+        case apiRunning = "api_running"
+        case loadedModels = "loaded_models"
+        case osSupported = "os_supported"
+        case hardwareSupported = "hardware_supported"
+        case supportedArchitectures = "supported_architectures"
+    }
+}
+
+struct BackendCapability: Decodable, Identifiable, Sendable {
+    let id: String
+    let name: String
+    let repo: String
+    let license: String
+    let installed: Bool
+    let running: Bool
+    let endpoint: String?
+    let supportedArchitectures: [String]
+    let supportedQuantizations: [String]
+    let requiredMlxVersion: String
+    let requiredMacosVersion: String
+    let supportedHardware: [String]
+    let contextLimitations: String
+    let kvCacheQuantSupport: String
+    let promptCaching: Bool
+    let speculativeDecoding: String
+    let moeDiskStreaming: Bool
+    let visionSupport: Bool
+    let performanceProfile: String
+    let knownLimitations: [String]
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, repo, license, installed, running, endpoint
+        case supportedArchitectures = "supported_architectures"
+        case supportedQuantizations = "supported_quantizations"
+        case requiredMlxVersion = "required_mlx_version"
+        case requiredMacosVersion = "required_macos_version"
+        case supportedHardware = "supported_hardware"
+        case contextLimitations = "context_limitations"
+        case kvCacheQuantSupport = "kv_cache_quant_support"
+        case promptCaching = "prompt_caching"
+        case speculativeDecoding = "speculative_decoding"
+        case moeDiskStreaming = "moe_disk_streaming"
+        case visionSupport = "vision_support"
+        case performanceProfile = "performance_profile"
+        case knownLimitations = "known_limitations"
+    }
+}
+
+struct OptimizationMethod: Decodable, Identifiable, Sendable {
+    let id: String
+    let name: String
+    let operationType: String
+    let framework: String
+    let license: String
+    let methods: [String]
+    let supportedOnThisDevice: Bool
+    let hardwareRequirement: String
+    let storageOverhead: String
+    let tempMemoryRequirement: String
+    let runtimeCompatibility: [String]
+    let expectedQualityImpact: String
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, framework, license, methods
+        case operationType = "operation_type"
+        case supportedOnThisDevice = "supported_on_this_device"
+        case hardwareRequirement = "hardware_requirement"
+        case storageOverhead = "storage_overhead"
+        case tempMemoryRequirement = "temp_memory_requirement"
+        case runtimeCompatibility = "runtime_compatibility"
+        case expectedQualityImpact = "expected_quality_impact"
+    }
+}
+
+struct MoEArchitecture: Decodable, Identifiable, Sendable {
+    let id: String
+    let name: String
+    let repo: String
+    let totalParamsB: Double
+    let activeParamsB: Double
+    let activeRatioPct: Double
+    let numExperts: Int
+    let activeExpertsPerToken: Int
+    let sharedExperts: Int
+    let routingArchitecture: String
+    let quantization: String
+    let estimatedDownloadGB: Double
+    let estimatedVramMinGB: Double
+    let estimatedRamFullGB: Double
+    let memoryPlacement24GB: String
+    let compatibleRuntimes: [String]
+    let provenance: String
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, repo, quantization, provenance
+        case totalParamsB = "total_params_b"
+        case activeParamsB = "active_params_b"
+        case activeRatioPct = "active_ratio_pct"
+        case numExperts = "num_experts"
+        case activeExpertsPerToken = "active_experts_per_token"
+        case sharedExperts = "shared_experts"
+        case routingArchitecture = "routing_architecture"
+        case estimatedDownloadGB = "estimated_download_gb"
+        case estimatedVramMinGB = "estimated_vram_min_gb"
+        case estimatedRamFullGB = "estimated_ram_full_gb"
+        case memoryPlacement24GB = "memory_placement_24gb_mac"
+        case compatibleRuntimes = "compatible_runtimes"
+    }
+}
+
+struct TrendingRepoItem: Decodable, Identifiable, Sendable {
+    var id: String { repo }
+    let repo: String
+    let category: String
+    let license: String
+    let approxStars: String
+    let platforms: [String]
+    let reviewStatus: String
+    let securityStatus: String
+    let autoInstall: Bool
+    let notes: String
+
+    enum CodingKeys: String, CodingKey {
+        case repo, category, license, platforms, notes
+        case approxStars = "approx_stars"
+        case reviewStatus = "review_status"
+        case securityStatus = "security_status"
+        case autoInstall = "auto_install"
+    }
+}
+
+struct LabCandidateItem: Decodable, Identifiable, Sendable {
+    let id: String
+    let label: String
+    let backend: String
+    let quantization: String
+    let contextLength: Int
+    let kvCache: String
+    let speculativeDecoding: String
+    let runnableNow: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case id, label, backend, quantization
+        case contextLength = "context_length"
+        case kvCache = "kv_cache"
+        case speculativeDecoding = "speculative_decoding"
+        case runnableNow = "runnable_now"
+    }
+}
+
+struct LabCandidatesPayload: Decodable, Sendable {
+    let modelID: String
+    let hardwareTier: String
+    let candidates: [LabCandidateItem]
+
+    enum CodingKeys: String, CodingKey {
+        case candidates
+        case modelID = "model_id"
+        case hardwareTier = "hardware_tier"
+    }
+}
+
+struct BackendRecommendation: Decodable, Sendable {
+    let modelID: String
+    let modelSizeGB: Double
+    let isMoE: Bool
+    let exceedsComfortableRAM: Bool
+    let recommendedBackend: String
+    let recommendedName: String
+    let selectedBackend: String
+    let selectionMode: String
+
+    enum CodingKeys: String, CodingKey {
+        case modelID = "model_id"
+        case modelSizeGB = "model_size_gb"
+        case isMoE = "is_moe"
+        case exceedsComfortableRAM = "exceeds_comfortable_ram"
+        case recommendedBackend = "recommended_backend"
+        case recommendedName = "recommended_name"
+        case selectedBackend = "selected_backend"
+        case selectionMode = "selection_mode"
+    }
+}
+
+struct BenchmarkRunResult: Decodable, Sendable {
+    let status: String
+    let modelID: String?
+    let endpoint: String?
+    let trialsSucceeded: Int?
+    let trialsRequested: Int?
+    let medianDecodeTokS: Double?
+    let medianTtftMs: Double?
+    let reason: String?
+
+    enum CodingKeys: String, CodingKey {
+        case status, endpoint, reason
+        case modelID = "model_id"
+        case trialsSucceeded = "trials_succeeded"
+        case trialsRequested = "trials_requested"
+        case medianDecodeTokS = "median_decode_tok_s"
+        case medianTtftMs = "median_ttft_ms"
+    }
+}
+
+// MARK: - ViewModel
+
+@MainActor
+final class OptimizationLabViewModel: ObservableObject {
+    enum Tab: String, CaseIterable, Identifiable {
+        case backends = "Backends"
+        case lab = "Optimization Lab"
+        case compression = "Compression"
+        case moe = "MoE Inspector"
+        case radar = "Repo Radar"
+        var id: String { rawValue }
+    }
+
+    @Published var tab: Tab = .backends
+    @Published var snapshot: AdvancedSnapshot?
+    @Published var selectedModelID: String = "gemma-4-12b-q4"
+    @Published var manualBackendOverride: String = ""
+    @Published var isLoading = false
+    @Published var isBenchmarking = false
+    @Published var benchmarkResult: BenchmarkRunResult?
+    @Published var statusBanner: String?
+    @Published var errorMessage: String?
+
+    let sampleModels = [
+        "gemma-4-12b-q4",
+        "qwen3.5-9b-q4",
+        "qwen4-35b-a3b-moe",
+        "qwen3-coder-next-80b-a3b",
+        "deepseek-r1-distill-14b-q4"
+    ]
+
+    func load() async {
+        guard !isLoading else { return }
+        isLoading = true
+        errorMessage = nil
+        defer { isLoading = false }
+        let scriptURL = StudioPaths.scriptsRoot.appendingPathComponent("advanced_inference.py")
+        guard FileManager.default.fileExists(atPath: scriptURL.path) else {
+            errorMessage = "advanced_inference.py not found in \(StudioPaths.scriptsRoot.path)"
+            return
+        }
+        var args = ["snapshot", selectedModelID]
+        if !manualBackendOverride.isEmpty { args.append(manualBackendOverride) }
+        let res = await runPython(script: scriptURL.path, args: args)
+        guard let data = res.data else {
+            errorMessage = res.error ?? "Failed to load advanced inference snapshot"
+            return
+        }
+        do {
+            snapshot = try JSONDecoder().decode(AdvancedSnapshot.self, from: data)
+        } catch {
+            errorMessage = "Decode error: \(error.localizedDescription)"
+        }
+    }
+
+    func runLiveBenchmark() async {
+        guard !isBenchmarking else { return }
+        isBenchmarking = true
+        statusBanner = nil
+        defer { isBenchmarking = false }
+        let scriptURL = StudioPaths.scriptsRoot.appendingPathComponent("advanced_inference.py")
+        let res = await runPython(script: scriptURL.path, args: ["benchmark", "", "3"])
+        guard let data = res.data else {
+            errorMessage = res.error ?? "Benchmark failed"
+            return
+        }
+        if let decoded = try? JSONDecoder().decode(BenchmarkRunResult.self, from: data) {
+            benchmarkResult = decoded
+            statusBanner = decoded.status == "PASS"
+                ? "Measured \(decoded.medianDecodeTokS ?? 0) tok/s (median TTFT \(decoded.medianTtftMs ?? 0) ms)"
+                : "Benchmark status: \(decoded.status) — \(decoded.reason ?? "No live local server")"
+        }
+    }
+
+    func saveProfile(candidate: LabCandidateItem) async {
+        let scriptURL = StudioPaths.scriptsRoot.appendingPathComponent("advanced_inference.py")
+        let payload: [String: Any] = [
+            "name": "\(selectedModelID)-\(candidate.id)",
+            "model_id": selectedModelID,
+            "backend": candidate.backend,
+            "quantization": candidate.quantization,
+            "context_length": candidate.contextLength,
+            "kv_cache": candidate.kvCache,
+            "speculative_decoding": candidate.speculativeDecoding,
+        ]
+        guard let jsonData = try? JSONSerialization.data(withJSONObject: payload),
+              let jsonStr = String(data: jsonData, encoding: .utf8) else { return }
+        let res = await runPython(script: scriptURL.path, args: ["save_profile", jsonStr])
+        if res.data != nil {
+            statusBanner = "Saved profile '\(candidate.label)' without modifying original weights."
+        } else {
+            errorMessage = res.error ?? "Could not save profile"
+        }
+    }
+
+    private nonisolated func runPython(script: String, args: [String]) async -> (data: Data?, error: String?) {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let proc = Process()
+                proc.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+                proc.arguments = ["python3", script] + args
+                let outPipe = Pipe()
+                let errPipe = Pipe()
+                proc.standardOutput = outPipe
+                proc.standardError = errPipe
+                do {
+                    try proc.run()
+                    let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
+                    let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
+                    proc.waitUntilExit()
+                    if proc.terminationStatus == 0 {
+                        continuation.resume(returning: (outData, nil))
+                    } else {
+                        let msg = String(data: errData, encoding: .utf8) ?? "Exit \(proc.terminationStatus)"
+                        continuation.resume(returning: (nil, msg))
+                    }
+                } catch {
+                    continuation.resume(returning: (nil, error.localizedDescription))
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Main View
+
+struct OptimizationLabView: View {
+    @StateObject private var vm = OptimizationLabViewModel()
+
+    var body: some View {
+        VStack(spacing: 0) {
+            headerBar
+            Divider().background(Theme.separator)
+
+            if let err = vm.errorMessage {
+                HStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warning)
+                    Text(err).font(.system(size: 11.5)).foregroundStyle(Theme.textPrimary)
+                    Spacer()
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(Theme.warning.opacity(0.12))
+            }
+
+            if let banner = vm.statusBanner {
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.success)
+                    Text(banner).font(.system(size: 11.5)).foregroundStyle(Theme.textPrimary)
+                    Spacer()
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(Theme.success.opacity(0.12))
+            }
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    if let snap = vm.snapshot {
+                        switch vm.tab {
+                        case .backends:
+                            backendsTab(snap)
+                        case .lab:
+                            labTab(snap)
+                        case .compression:
+                            compressionTab(snap)
+                        case .moe:
+                            moeTab(snap)
+                        case .radar:
+                            radarTab(snap)
+                        }
+                    } else if vm.isLoading {
+                        ProgressView("Inspecting local hardware, backends, and compression capabilities…")
+                            .padding(.top, 48)
+                            .frame(maxWidth: .infinity)
+                    } else {
+                        Text("Click Refresh to inspect local inference backends and optimization capabilities.")
+                            .foregroundStyle(Theme.textSecondary)
+                            .padding(.top, 32)
+                    }
+                }
+                .padding(16)
+            }
+        }
+        .task { await vm.load() }
+    }
+
+    private var headerBar: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Optimization Lab & Advanced Inference")
+                        .font(.system(size: 17, weight: .bold, design: .rounded))
+                        .foregroundStyle(Theme.textPrimary)
+                    if let hw = vm.snapshot?.hardware {
+                        Text("\(hw.cpuModel) · \(hw.physicalCores) cores · \(String(format: "%.0f", hw.ramTotalGB)) GB unified RAM · \(hw.tierLabel)")
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                }
+                Spacer()
+                Picker("Model", selection: $vm.selectedModelID) {
+                    ForEach(vm.sampleModels, id: \.self) { m in
+                        Text(m).tag(m)
+                    }
+                }
+                .frame(width: 210)
+                .onChange(of: vm.selectedModelID) { _, _ in Task { await vm.load() } }
+
+                Button {
+                    Task { await vm.load() }
+                } label: {
+                    Label("Refresh", systemImage: "arrow.clockwise")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+
+            Picker("Section", selection: $vm.tab) {
+                ForEach(OptimizationLabViewModel.Tab.allCases) { t in
+                    Text(t.rawValue).tag(t)
+                }
+            }
+            .pickerStyle(.segmented)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(Theme.surface)
+    }
+
+    private func backendsTab(_ snap: AdvancedSnapshot) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Label("Intelligent Backend Recommendation", systemImage: "wand.and.stars")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                    Spacer()
+                    Picker("Manual Override", selection: $vm.manualBackendOverride) {
+                        Text("Auto (Recommended)").tag("")
+                        ForEach(snap.backends) { b in
+                            Text(b.name).tag(b.id)
+                        }
+                    }
+                    .frame(width: 200)
+                    .onChange(of: vm.manualBackendOverride) { _, _ in Task { await vm.load() } }
+                }
+                HStack(spacing: 12) {
+                    pill("Selected: \(snap.recommendation.selectedBackend)", color: Theme.accent)
+                    pill("Mode: \(snap.recommendation.selectionMode)", color: Theme.vizCyan)
+                    pill("Size: \(String(format: "%.1f", snap.recommendation.modelSizeGB)) GB", color: Theme.vizAmber)
+                    if snap.recommendation.isMoE {
+                        pill("Sparse MoE", color: Theme.vizPurple)
+                    }
+                }
+            }
+            .padding(12)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.separator))
+
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("Magnitude Optional Adapter (\(snap.magnitude.license))")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                    Spacer()
+                    pill(snap.magnitude.installed ? "Installed" : "Not Installed (Optional)", color: snap.magnitude.installed ? Theme.success : Theme.textSecondary)
+                    pill(snap.magnitude.apiRunning ? "API Running" : "API Stopped", color: snap.magnitude.apiRunning ? Theme.success : Theme.warning)
+                }
+                Text("Repo: \(snap.magnitude.repo) · Hardware: \(snap.magnitude.hardwareSupported ? "Supported" : "Unsupported")")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.textSecondary)
+                ForEach(snap.magnitude.caveats, id: \.self) { c in
+                    Text("• \(c)")
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+            }
+            .padding(12)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.separator))
+
+            Text("Apple Silicon Backend Capability Matrix")
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+
+            ForEach(snap.backends) { b in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text(b.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.textPrimary)
+                        pill(b.license, color: Theme.vizBlue)
+                        Spacer()
+                        pill(b.running ? "Running" : (b.installed ? "Installed" : "Not Installed"),
+                             color: b.running ? Theme.success : (b.installed ? Theme.accent : Theme.textTertiary))
+                    }
+                    Text("\(b.performanceProfile) · macOS \(b.requiredMacosVersion) · KV: \(b.kvCacheQuantSupport) · Speculative: \(b.speculativeDecoding)")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.textSecondary)
+                    HStack(spacing: 8) {
+                        if b.promptCaching { pill("Prompt Cache", color: Theme.vizGreen) }
+                        if b.moeDiskStreaming { pill("MoE SSD Streaming", color: Theme.vizAmber) }
+                        if b.visionSupport { pill("Vision", color: Theme.vizPurple) }
+                    }
+                }
+                .padding(12)
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.separator))
+            }
+        }
+    }
+
+    private func labTab(_ snap: AdvancedSnapshot) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Hardware-Aware Optimization Lab — \(snap.lab.modelID)")
+                        .font(.system(size: 13.5, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text("Compare quantization, KV cache, and speculative decoding candidates; run multi-trial local benchmarks; save profiles without overwriting original weights.")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                Spacer()
+                Button {
+                    Task { await vm.runLiveBenchmark() }
+                } label: {
+                    Label(vm.isBenchmarking ? "Benchmarking…" : "Run 3-Trial Local Benchmark", systemImage: "speedometer")
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(vm.isBenchmarking)
+            }
+
+            if let br = vm.benchmarkResult {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Latest Local Benchmark (\(br.status))")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(br.status == "PASS" ? Theme.success : Theme.warning)
+                    if let tps = br.medianDecodeTokS, let ttft = br.medianTtftMs {
+                        Text("Model: \(br.modelID ?? "—") · Median Decode: \(String(format: "%.2f", tps)) tok/s · Median TTFT: \(String(format: "%.1f", ttft)) ms")
+                            .font(.system(size: 11, design: .monospaced))
+                    } else if let reason = br.reason {
+                        Text(reason).font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                    }
+                }
+                .padding(10)
+                .background(Theme.surfaceSunken, in: RoundedRectangle(cornerRadius: 8))
+            }
+
+            ForEach(snap.lab.candidates) { cand in
+                HStack(alignment: .center, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 8) {
+                            Text(cand.label).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.textPrimary)
+                            pill(cand.backend, color: Theme.accent)
+                            pill(cand.quantization, color: Theme.vizCyan)
+                        }
+                        Text("Context: \(cand.contextLength) · KV Cache: \(cand.kvCache) · Speculative: \(cand.speculativeDecoding)")
+                            .font(.system(size: 11))
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    Spacer()
+                    pill(cand.runnableNow ? "Runnable Now" : "Needs Backend", color: cand.runnableNow ? Theme.success : Theme.warning)
+                    Button("Save Profile") {
+                        Task { await vm.saveProfile(candidate: cand) }
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
+                .padding(12)
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.separator))
+            }
+        }
+    }
+
+    private func compressionTab(_ snap: AdvancedSnapshot) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Hardware-Gated Model Compression & Optimization Registry")
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+            Text("Distinguishes Download vs. Convert vs. Quantize vs. Fine-tune vs. Distill vs. Prune, and gates CUDA/XPU-only workflows on Apple Silicon.")
+                .font(.system(size: 11))
+                .foregroundStyle(Theme.textSecondary)
+
+            ForEach(snap.optimizers) { opt in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text(opt.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.textPrimary)
+                        pill(opt.operationType.uppercased(), color: Theme.vizPurple)
+                        pill(opt.license, color: Theme.vizBlue)
+                        Spacer()
+                        pill(opt.supportedOnThisDevice ? "Supported on This Mac" : "Requires External GPU",
+                             color: opt.supportedOnThisDevice ? Theme.success : Theme.warning)
+                    }
+                    Text("Framework: \(opt.framework) · Requirement: \(opt.hardwareRequirement)")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.textSecondary)
+                    Text("Methods: \(opt.methods.joined(separator: ", "))")
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text("Quality Impact: \(opt.expectedQualityImpact) · Temp RAM: \(opt.tempMemoryRequirement) · Disk: \(opt.storageOverhead)")
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .padding(12)
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.separator))
+            }
+        }
+    }
+
+    private func moeTab(_ snap: AdvancedSnapshot) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Sparse Mixture-of-Experts (MoE) Architecture Inspector")
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+            Text("Grounds total vs. active parameters, expert routing, and 24 GB Apple Silicon VRAM/RAM/SSD tier placement from model configs.")
+                .font(.system(size: 11))
+                .foregroundStyle(Theme.textSecondary)
+
+            ForEach(snap.moeModels) { moe in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text(moe.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.textPrimary)
+                        pill("\(String(format: "%.1f", moe.totalParamsB))B Total / \(String(format: "%.1f", moe.activeParamsB))B Active (\(String(format: "%.1f", moe.activeRatioPct))%)", color: Theme.vizAmber)
+                        Spacer()
+                        pill(moe.quantization, color: Theme.vizCyan)
+                    }
+                    Text("Experts: \(moe.numExperts) total · \(moe.activeExpertsPerToken) active/token · \(moe.sharedExperts) shared · Routing: \(moe.routingArchitecture)")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text("24 GB Mac Placement: \(moe.memoryPlacement24GB)")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.accent)
+                    Text("Download: ~\(String(format: "%.1f", moe.estimatedDownloadGB)) GB · Min VRAM/Tier: \(String(format: "%.1f", moe.estimatedVramMinGB)) GB · Full RAM: \(String(format: "%.1f", moe.estimatedRamFullGB)) GB · Runtimes: \(moe.compatibleRuntimes.joined(separator: ", "))")
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .padding(12)
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.separator))
+            }
+        }
+    }
+
+    private func radarTab(_ snap: AdvancedSnapshot) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Trending Open-Source AI Repository Radar")
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+            Text("Maintainable discovery feed with license & security review gates. Auto-install is strictly disabled.")
+                .font(.system(size: 11))
+                .foregroundStyle(Theme.textSecondary)
+
+            ForEach(snap.trending) { item in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text(item.repo).font(.system(size: 12.5, weight: .semibold, design: .monospaced)).foregroundStyle(Theme.textPrimary)
+                        pill(item.license, color: Theme.vizBlue)
+                        pill("★ \(item.approxStars)", color: Theme.vizAmber)
+                        Spacer()
+                        pill(item.securityStatus, color: Theme.success)
+                        pill("Auto-Install: OFF", color: Theme.textSecondary)
+                    }
+                    Text("\(item.category) · Platforms: \(item.platforms.joined(separator: ", ")) · Status: \(item.reviewStatus)")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.textSecondary)
+                    Text(item.notes)
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.textPrimary)
+                }
+                .padding(12)
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.separator))
+            }
+        }
+    }
+
+    private func pill(_ text: String, color: Color) -> some View {
+        Text(text)
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(color)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2.5)
+            .background(color.opacity(0.14), in: Capsule())
+    }
+}

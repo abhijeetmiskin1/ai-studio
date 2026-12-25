@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 
 enum Workspace: String, CaseIterable, Identifiable, Hashable {
-    case overview, liveModels, intelligence, usage, observability, evalLab, compute, training, experiments, datasets, workflows, chat, developer, magnitude, images, video, threeD, library, voice, transcription, music, audio, knowledge, calculator
+    case overview, liveModels, intelligence, optimizationLab, usage, observability, evalLab, compute, training, experiments, datasets, workflows, chat, developer, magnitude, images, video, threeD, library, voice, transcription, music, audio, knowledge, calculator
     case models, downloads, runtimes, performance, jobs, apiServer, integrations, security, settings, help
 
     var id: String { rawValue }
@@ -12,6 +12,7 @@ enum Workspace: String, CaseIterable, Identifiable, Hashable {
         case .overview: return "Overview"
         case .liveModels: return "Live Models"
         case .intelligence: return "Model Intelligence"
+        case .optimizationLab: return "Optimization Lab"
         case .usage: return "Usage"
         case .observability: return "Observability Lab"
         case .evalLab: return "Evaluation Lab"
@@ -51,6 +52,7 @@ enum Workspace: String, CaseIterable, Identifiable, Hashable {
         case .overview: return "square.grid.2x2"
         case .liveModels: return "bolt.horizontal.circle"
         case .intelligence: return "chart.xyaxis.line"
+        case .optimizationLab: return "cpu.fill"
         case .usage: return "chart.bar.xaxis"
         case .observability: return "waveform.path.ecg"
         case .evalLab: return "checkmark.seal"
@@ -85,7 +87,7 @@ enum Workspace: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
-    static let controlSection: [Workspace] = [.overview, .liveModels, .intelligence, .magnitude, .compute, .training, .datasets, .jobs, .apiServer]
+    static let controlSection: [Workspace] = [.overview, .liveModels, .intelligence, .optimizationLab, .magnitude, .compute, .training, .datasets, .jobs, .apiServer]
     static let workspaceSection: [Workspace] = [.chat, .developer, .images, .video, .threeD, .voice, .transcription, .music, .library, .knowledge]
     static let systemSection: [Workspace] = [.models, .downloads, .runtimes, .settings, .help]
 }
