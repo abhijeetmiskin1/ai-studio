@@ -130,6 +130,25 @@ class TestM3Acceptance(unittest.TestCase):
         self.assertIn("SectionModelDownloader.shared", src)
         self.assertIn("downloader.download(", src)
         self.assertIn("selectedCategory", src)
+        for key in ('"llm"', '"coding"', '"reasoning"', '"image"', '"video"', '"voice"', '"transcription"', '"music"', '"embedding"', '"threed"'):
+            self.assertIn(key, src, f"Missing exact category key {key} in TopHFRecommendationsSection.swift")
+
+    def test_dec_2026_champions_present_across_all_modalities(self):
+        payload = md.get_catalog_payload()
+        self.assertGreaterEqual(payload["count"], 60)
+        by_id = {m["id"]: m for m in payload["models"]}
+        for mid in (
+            "qwen3.5-4b-q4", "gemma-4-e4b-q4", "phi-4-mini-instruct-q4",
+            "qwen3.5-9b-q4", "deepseek-r1-0528-qwen3-8b-q4", "gemma-4-12b-unified-q4",
+            "muse-glimmer-1.5-30b-iq3-s-rco", "gpt-oss-20b-q4", "qwen4-35b-a3b-nvfp4",
+            "qwen-image-2512", "flux2-klein-4b-q4", "hidream-i1-full-q4", "glm-image-16b",
+            "ltx-2.5-22b", "hunyuanvideo-1.5",
+            "chatterbox-tts", "qwen3-tts-1.7b-4bit", "orpheus-tts-3b", "pocket-tts-100m",
+            "qwen3-asr-1.7b", "parakeet-tdt-0.6b-v2",
+            "acestep-v15-xl-turbo", "yue2-3b-gguf",
+            "trellis-2", "hunyuan3d-2.1", "step1x-3d",
+        ):
+            self.assertIn(mid, by_id, f"Missing Dec 2026 champion {mid} in model_discovery.py")
 
 
 if __name__ == "__main__":

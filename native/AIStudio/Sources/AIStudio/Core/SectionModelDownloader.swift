@@ -300,6 +300,127 @@ final class SectionModelDownloader: ObservableObject {
 
     static let catalog: [SectionModelCategory: [DownloadableSectionModel]] = [
         .llm: [
+            // 2026 Top Picks (Hugging Face & OpenEvals)
+            DownloadableSectionModel(
+                name: "Qwen 3.5 4B (Q4_K_M)",
+                repoID: "Qwen/Qwen3.5-4B",
+                category: .llm,
+                parameters: "4B params",
+                sizeHint: "2.8 GB",
+                sizeGB: 2.8,
+                quantization: "Q4_K_M",
+                minRamGB: 8,
+                recommendedRamGB: 8,
+                performanceHint: "~55–90 tok/s · 79.1 MMLU-Pro · ~4.2 GB RAM",
+                bestLaptopHint: "Any 8 GB+ Apple Silicon Mac",
+                tierBadge: "2026 · 2–5 GB #1",
+                summary: "Best intelligence-per-GB 2026 small multimodal model (Apache 2.0)."
+            ),
+            DownloadableSectionModel(
+                name: "Gemma 4 E4B (Multimodal)",
+                repoID: "google/gemma-4-E4B-it",
+                category: .llm,
+                parameters: "4.5B params",
+                sizeHint: "3.2 GB",
+                sizeGB: 3.2,
+                quantization: "4-bit",
+                minRamGB: 8,
+                recommendedRamGB: 16,
+                performanceHint: "~50–85 tok/s · Text + Vision + Audio · ~4.8 GB RAM",
+                bestLaptopHint: "8–16 GB+ MacBook Air / Pro",
+                tierBadge: "2026 · MULTIMODAL",
+                summary: "Google DeepMind Gemma 4 compact multimodal Apache 2.0 model."
+            ),
+            DownloadableSectionModel(
+                name: "DeepSeek R1-0528 Qwen3 8B",
+                repoID: "unsloth/DeepSeek-R1-0528-Qwen3-8B-GGUF",
+                category: .llm,
+                parameters: "8.2B params",
+                sizeHint: "5.2 GB",
+                sizeGB: 5.2,
+                quantization: "Q4_K_M",
+                minRamGB: 8,
+                recommendedRamGB: 16,
+                performanceHint: "~26–46 tok/s · 86.0 AIME / 84.0 MMLU-Pro",
+                bestLaptopHint: "16 GB+ MacBook Air / Pro",
+                tierBadge: "2026 · 5–7 GB REASONING",
+                summary: "Top 5–7 GB deep reasoning model (MIT license)."
+            ),
+            DownloadableSectionModel(
+                name: "Qwen 3.5 9B (Hybrid Reasoning)",
+                repoID: "unsloth/Qwen3.5-9B-GGUF",
+                category: .llm,
+                parameters: "9B params",
+                sizeHint: "6.0 GB",
+                sizeGB: 6.0,
+                quantization: "UD-Q4_K_XL",
+                minRamGB: 12,
+                recommendedRamGB: 16,
+                performanceHint: "~24–42 tok/s · 256K ctx · ~8.3 GB RAM",
+                bestLaptopHint: "16 GB+ MacBook Air / Pro",
+                tierBadge: "2026 · 5–7 GB #1",
+                summary: "Hybrid thinking toggle, vision-ready, 201 languages (Apache 2.0)."
+            ),
+            DownloadableSectionModel(
+                name: "Gemma 4 12B Unified",
+                repoID: "google/gemma-4-12B-it",
+                category: .llm,
+                parameters: "12B params",
+                sizeHint: "7.4 GB",
+                sizeGB: 7.4,
+                quantization: "4-bit",
+                minRamGB: 16,
+                recommendedRamGB: 16,
+                performanceHint: "~20–36 tok/s · 77.2 MMLU-Pro · Text+Img+Audio+Video",
+                bestLaptopHint: "16–24 GB MacBook Pro",
+                tierBadge: "2026 · 7–10 GB #1",
+                summary: "Encoder-free unified multimodal Gemma 4 (Apache 2.0)."
+            ),
+            DownloadableSectionModel(
+                name: "OpenAI gpt-oss-20b (MoE)",
+                repoID: "openai/gpt-oss-20b",
+                category: .llm,
+                parameters: "21B MoE (3.6B active)",
+                sizeHint: "12.5 GB",
+                sizeGB: 12.5,
+                quantization: "MXFP4 / Q4",
+                minRamGB: 16,
+                recommendedRamGB: 24,
+                performanceHint: "~45–75 tok/s · 128K ctx · ~16.4 GB RAM",
+                bestLaptopHint: "16–24 GB+ MacBook Pro",
+                tierBadge: "2026 · APACHE 2.0",
+                summary: "OpenAI open-weight reasoning MoE built for 16–24 GB local Macs."
+            ),
+            DownloadableSectionModel(
+                name: "Gemma 4 26B A4B (MoE 4-bit)",
+                repoID: "google/gemma-4-26B-A4B-it",
+                category: .llm,
+                parameters: "25.2B MoE (3.8B active)",
+                sizeHint: "15.5 GB",
+                sizeGB: 15.5,
+                quantization: "4-bit",
+                minRamGB: 24,
+                recommendedRamGB: 24,
+                performanceHint: "~45–75 tok/s · 82.6 MMLU-Pro · 256K ctx",
+                bestLaptopHint: "24 GB+ MacBook Pro",
+                tierBadge: "2026 · 24 GB SWEET SPOT",
+                summary: "Top capability-to-speed local MoE on 24 GB Apple Silicon (Apache 2.0)."
+            ),
+            DownloadableSectionModel(
+                name: "Qwen 3.6 27B (4-bit)",
+                repoID: "unsloth/Qwen3.6-27B-GGUF",
+                category: .llm,
+                parameters: "27B params",
+                sizeHint: "15.0 GB",
+                sizeGB: 15.0,
+                quantization: "Q4_K_M",
+                minRamGB: 24,
+                recommendedRamGB: 24,
+                performanceHint: "~14–24 tok/s · 86.2 MMLU-Pro / 94.1 AIME",
+                bestLaptopHint: "24 GB+ MacBook Pro",
+                tierBadge: "2026 · FLAGSHIP DENSE",
+                summary: "Dense 2026 Qwen 3.6 flagship for research, math, and coding (Apache 2.0)."
+            ),
             // < 2 GB
             DownloadableSectionModel(
                 name: "Qwen 2.5 1.5B Instruct",
@@ -519,6 +640,51 @@ final class SectionModelDownloader: ObservableObject {
 
         .coding: [
             DownloadableSectionModel(
+                name: "Muse Glimmer 1.5 30B (IQ3_S_RCO)",
+                repoID: "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+                category: .coding,
+                parameters: "30B params",
+                sizeHint: "10.7 GB",
+                sizeGB: 10.7,
+                quantization: "IQ3_S_RCO",
+                minRamGB: 16,
+                recommendedRamGB: 24,
+                performanceHint: "70.35 OpenEvals Index (TB 2.1: 78.2) · ~15.3 GB RAM",
+                bestLaptopHint: "16–24 GB+ MacBook Pro",
+                tierBadge: "2026 · OPENEVALS PARETO",
+                summary: "#1 local agentic coding & terminal model in 10–14 GB (Apache 2.0)."
+            ),
+            DownloadableSectionModel(
+                name: "Muse Glimmer 1.5 30B (MLX 4-bit)",
+                repoID: "mlx-community/Muse-Glimmer-1.5-30B-Uncensored-MLX-4bit",
+                category: .coding,
+                parameters: "30B params",
+                sizeHint: "18.0 GB",
+                sizeGB: 18.0,
+                quantization: "4-bit MLX",
+                minRamGB: 24,
+                recommendedRamGB: 32,
+                performanceHint: "~54 tok/s on Apple Silicon · 76.0 SWE-bench",
+                bestLaptopHint: "24–32 GB+ MacBook Pro",
+                tierBadge: "2026 · MLX CODING #1",
+                summary: "Native Apple Silicon MLX 4-bit build of Meta Muse Glimmer 1.5."
+            ),
+            DownloadableSectionModel(
+                name: "Qwen4-35B-A3B (Q8_0 Core + NVFP4)",
+                repoID: "magnitudedev/Qwen4-35B-A3B-GGUF",
+                category: .coding,
+                parameters: "35B MoE (3B active)",
+                sizeHint: "21.8 GB",
+                sizeGB: 21.8,
+                quantization: "Q8_0 + NVFP4",
+                minRamGB: 24,
+                recommendedRamGB: 32,
+                performanceHint: "OpenEvals 61.35 · Fast 3B active + Magnitude SSD streaming",
+                bestLaptopHint: "24–32 GB+ MacBook Pro",
+                tierBadge: "2026 · QWEN4 MOE",
+                summary: "Latest Qwen4 sparse MoE with DFlash2 drafter support (Apache 2.0)."
+            ),
+            DownloadableSectionModel(
                 name: "Qwen 2.5 Coder 1.5B",
                 repoID: "bartowski/Qwen2.5-Coder-1.5B-Instruct-GGUF",
                 category: .coding,
@@ -627,6 +793,51 @@ final class SectionModelDownloader: ObservableObject {
 
         .image: [
             DownloadableSectionModel(
+                name: "Qwen-Image-2512 (20B MMDiT)",
+                repoID: "Qwen/Qwen-Image-2512",
+                category: .image,
+                parameters: "20B MMDiT",
+                sizeHint: "14.5 GB",
+                sizeGB: 14.5,
+                quantization: "FP8 / 4-bit",
+                minRamGB: 24,
+                recommendedRamGB: 32,
+                performanceHint: "#1 open image model on AI Arena (2026) · 18–24 GB RAM",
+                bestLaptopHint: "24–32 GB+ MacBook Pro",
+                tierBadge: "2026 · #1 OPEN IMAGE",
+                summary: "Top all-round 2026 open-source image & text rendering model (Apache 2.0)."
+            ),
+            DownloadableSectionModel(
+                name: "HiDream-I1 Full (17B MIT)",
+                repoID: "HiDream-ai/HiDream-I1-Full",
+                category: .image,
+                parameters: "17B DiT",
+                sizeHint: "9.8 GB",
+                sizeGB: 9.8,
+                quantization: "Q4 / FP8",
+                minRamGB: 16,
+                recommendedRamGB: 24,
+                performanceHint: "17B photorealistic art · MIT commercial license",
+                bestLaptopHint: "16–24 GB+ MacBook Pro",
+                tierBadge: "2026 · MIT FLAGSHIP",
+                summary: "High-detail 2026 open image model under permissive MIT license."
+            ),
+            DownloadableSectionModel(
+                name: "GLM-Image (16B Typography)",
+                repoID: "zai-org/GLM-Image",
+                category: .image,
+                parameters: "16B AR+DiT",
+                sizeHint: "11.2 GB",
+                sizeGB: 11.2,
+                quantization: "FP8 / Q4",
+                minRamGB: 24,
+                recommendedRamGB: 32,
+                performanceHint: "#1 CVTG-2K text accuracy (0.9116) · Unified gen + edit",
+                bestLaptopHint: "24–32 GB+ MacBook Pro",
+                tierBadge: "2026 · #1 TEXT/POSTERS",
+                summary: "Unmatched typography, posters, menus, and UI mockups (MIT)."
+            ),
+            DownloadableSectionModel(
                 name: "FLUX.2 Klein 4B Q4",
                 repoID: "mflux-community/flux2-klein-4b-mflux-q4",
                 category: .image,
@@ -705,6 +916,36 @@ final class SectionModelDownloader: ObservableObject {
 
         .video: [
             DownloadableSectionModel(
+                name: "HunyuanVideo 1.5 (8.3B)",
+                repoID: "tencent/HunyuanVideo-1.5",
+                category: .video,
+                parameters: "8.3B DiT",
+                sizeHint: "9.2 GB",
+                sizeGB: 9.2,
+                quantization: "FP8 / bf16",
+                minRamGB: 16,
+                recommendedRamGB: 24,
+                performanceHint: "14 GB floor w/ offload · 5–10s 480p/720p T2V + I2V",
+                bestLaptopHint: "16–24 GB+ MacBook Pro",
+                tierBadge: "2026 · LIGHTWEIGHT #1",
+                summary: "2026 lightweight open video model with natural physics and motion."
+            ),
+            DownloadableSectionModel(
+                name: "LTX-2.5 (22B Audio+Video)",
+                repoID: "Lightricks/LTX-2.5",
+                category: .video,
+                parameters: "22B Dual-Stream",
+                sizeHint: "22.0 GB",
+                sizeGB: 22.0,
+                quantization: "FP8",
+                minRamGB: 24,
+                recommendedRamGB: 36,
+                performanceHint: "Single-pass synced audio + multi-shot video · Gemma 4 encoder",
+                bestLaptopHint: "24–36 GB+ MacBook Pro / GPU",
+                tierBadge: "2026 · AUDIO+VIDEO #1",
+                summary: "Production 2026 open audio-video model with multi-shot coherence."
+            ),
+            DownloadableSectionModel(
                 name: "Wan 2.1 T2V 1.3B (8-bit)",
                 repoID: "mlx-community/Wan2.1-T2V-1.3B-8bit",
                 category: .video,
@@ -772,6 +1013,36 @@ final class SectionModelDownloader: ObservableObject {
 
         .voice: [
             DownloadableSectionModel(
+                name: "Chatterbox TTS (23-Lang Cloning)",
+                repoID: "ResembleAI/chatterbox",
+                category: .voice,
+                parameters: "500M params",
+                sizeHint: "900 MB",
+                sizeGB: 0.9,
+                quantization: "fp16",
+                minRamGB: 8,
+                recommendedRamGB: 8,
+                performanceHint: "Zero-shot 23-language voice cloning · ~2 GB RAM",
+                bestLaptopHint: "Any 8 GB+ Apple Silicon Mac",
+                tierBadge: "2026 · MIT CLONING #1",
+                summary: "Top MIT-licensed multilingual voice cloning TTS of 2026."
+            ),
+            DownloadableSectionModel(
+                name: "Orpheus TTS 3B (Expressive)",
+                repoID: "canopylabs/orpheus-3b-0.1-ft",
+                category: .voice,
+                parameters: "3B params",
+                sizeHint: "2.2 GB",
+                sizeGB: 2.2,
+                quantization: "Q4 / fp16",
+                minRamGB: 8,
+                recommendedRamGB: 16,
+                performanceHint: "~200ms streaming · Laughs, sighs & human emotion",
+                bestLaptopHint: "16 GB+ MacBook Air / Pro",
+                tierBadge: "2026 · EXPRESSIVE #1",
+                summary: "Expressive LLM-backbone English speech synthesis (Apache 2.0)."
+            ),
+            DownloadableSectionModel(
                 name: "Kokoro 82M (bf16)",
                 repoID: "mlx-community/Kokoro-82M-bf16",
                 category: .voice,
@@ -834,6 +1105,21 @@ final class SectionModelDownloader: ObservableObject {
         ],
 
         .transcription: [
+            DownloadableSectionModel(
+                name: "Qwen3-ASR 1.7B (2026 Multilingual)",
+                repoID: "Qwen/Qwen3-ASR-1.7B-hf",
+                category: .transcription,
+                parameters: "1.7B params",
+                sizeHint: "1.8 GB",
+                sizeGB: 1.8,
+                quantization: "bf16 / 4-bit",
+                minRamGB: 8,
+                recommendedRamGB: 16,
+                performanceHint: "Top 2026 open multilingual ASR · Apache 2.0",
+                bestLaptopHint: "8–16 GB+ Apple Silicon Mac",
+                tierBadge: "2026 · MULTILINGUAL #1",
+                summary: "Latest 2026 Qwen3 audio-LLM speech recognition for accents & noisy rooms."
+            ),
             DownloadableSectionModel(
                 name: "Whisper Large V3 Turbo (4-bit)",
                 repoID: "mlx-community/whisper-large-v3-turbo-asr-4bit",
@@ -898,6 +1184,36 @@ final class SectionModelDownloader: ObservableObject {
 
         .music: [
             DownloadableSectionModel(
+                name: "YuE2 3B (Full Songs + Vocals GGUF)",
+                repoID: "audio-cpp/Yue2-3B-GGUF",
+                category: .music,
+                parameters: "3B params",
+                sizeHint: "2.6 GB",
+                sizeGB: 2.6,
+                quantization: "Q4_K_M GGUF",
+                minRamGB: 8,
+                recommendedRamGB: 16,
+                performanceHint: "Full vocal + instrumental tracks locally via GGUF",
+                bestLaptopHint: "16 GB+ MacBook Air / Pro",
+                tierBadge: "2026 · VOCAL SONGS #1",
+                summary: "2026 lyrics-to-song generator with full vocals (Apache 2.0)."
+            ),
+            DownloadableSectionModel(
+                name: "ACE-Step 1.5 XL Turbo (5B)",
+                repoID: "ACE-Step/acestep-v15-xl-turbo",
+                category: .music,
+                parameters: "5B params",
+                sizeHint: "5.4 GB",
+                sizeGB: 5.4,
+                quantization: "bf16 / 8-bit",
+                minRamGB: 16,
+                recommendedRamGB: 24,
+                performanceHint: "Flagship 5B 2026 studio music diffusion · 16–24 GB RAM",
+                bestLaptopHint: "16–24 GB+ MacBook Pro",
+                tierBadge: "2026 · STUDIO #1",
+                summary: "Latest 5B ACE-Step XL Turbo for studio-grade local music (Apache 2.0)."
+            ),
+            DownloadableSectionModel(
                 name: "MusicGen Small",
                 repoID: "facebook/musicgen-small",
                 category: .music,
@@ -945,6 +1261,51 @@ final class SectionModelDownloader: ObservableObject {
         ],
 
         .threeD: [
+            DownloadableSectionModel(
+                name: "Microsoft TRELLIS.2 (1536³ PBR)",
+                repoID: "microsoft/TRELLIS.2",
+                category: .threeD,
+                parameters: "4B sparse voxel",
+                sizeHint: "9.8 GB",
+                sizeGB: 9.8,
+                quantization: "fp16",
+                minRamGB: 24,
+                recommendedRamGB: 32,
+                performanceHint: "#1 MIT open 3D generator (2026) · PBR GLB export",
+                bestLaptopHint: "24–32 GB+ Mac / Remote NVIDIA GPU",
+                tierBadge: "2026 · MIT 3D #1",
+                summary: "High-detail 1536³ sparse-voxel meshes with PBR materials (MIT)."
+            ),
+            DownloadableSectionModel(
+                name: "Hunyuan3D 2.1 (PBR + macOS)",
+                repoID: "tencent/Hunyuan3D-2.1",
+                category: .threeD,
+                parameters: "3.3B params",
+                sizeHint: "10.2 GB",
+                sizeGB: 10.2,
+                quantization: "fp16",
+                minRamGB: 16,
+                recommendedRamGB: 32,
+                performanceHint: "10 GB shape / low-VRAM mode · macOS & Windows support",
+                bestLaptopHint: "16–32 GB+ MacBook Pro",
+                tierBadge: "2026 · MAC PBR 3D",
+                summary: "Latest Hunyuan3D 2.1 with full PBR texture synthesis."
+            ),
+            DownloadableSectionModel(
+                name: "Step1X-3D (Apache 2.0)",
+                repoID: "stepfun-ai/Step1X-3D",
+                category: .threeD,
+                parameters: "1.3B Geo + 3.5B Tex",
+                sizeHint: "5.6 GB",
+                sizeGB: 5.6,
+                quantization: "fp16",
+                minRamGB: 16,
+                recommendedRamGB: 24,
+                performanceHint: "Permissive Apache 2.0 textured 3D generation",
+                bestLaptopHint: "16–24 GB+ Mac / Remote GPU",
+                tierBadge: "2026 · APACHE 2.0",
+                summary: "Open Apache 2.0 geometry + texture 3D generation pipeline."
+            ),
             DownloadableSectionModel(
                 name: "TripoSR (Fast Image-to-3D)",
                 repoID: "stabilityai/TripoSR",

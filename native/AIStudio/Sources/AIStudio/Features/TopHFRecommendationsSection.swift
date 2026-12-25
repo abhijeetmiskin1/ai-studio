@@ -86,9 +86,9 @@ final class TopHFRecommendationsStore: ObservableObject {
     @Published var statusNote: String?
 
     let categories: [(id: String, label: String)] = [
-        ("all", "All"), ("text", "Text / LLM"), ("coding", "Coding"), ("reasoning", "Reasoning"),
+        ("all", "All"), ("llm", "Text / LLM"), ("coding", "Coding"), ("reasoning", "Reasoning"),
         ("image", "Image"), ("video", "Video"), ("voice", "Voice"), ("transcription", "Transcription"),
-        ("music", "Music"), ("embeddings", "Embeddings"), ("3d", "3D")
+        ("music", "Music"), ("embedding", "Embeddings"), ("threed", "3D")
     ]
 
     let buckets: [(id: String, label: String)] = [
@@ -109,11 +109,18 @@ final class TopHFRecommendationsStore: ObservableObject {
             if selectedCategory != "all" {
                 return catFiltered
             }
-            let picks = catFiltered.filter { m in
-                let label = (m.recommendationLabel ?? "").lowercased()
-                return !label.isEmpty && (m.sizeBucket == "0-2" || m.sizeBucket == "2-5" || m.sizeBucket == "5-7" || m.sizeBucket == "7-10" || m.sizeBucket == "14-20")
-            }
-            return Array(picks.prefix(12))
+            let topIDs: [String] = [
+                "qwen3.5-4b-q4", "gemma-4-e4b-q4", "phi-4-mini-instruct-q4",
+                "qwen3.5-9b-q4", "deepseek-r1-0528-qwen3-8b-q4", "gemma-4-12b-unified-q4",
+                "muse-glimmer-1.5-30b-iq3-s-rco", "gpt-oss-20b-q4", "gemma-4-26b-a4b-q4",
+                "qwen3.6-27b-q4", "qwen4-35b-a3b-nvfp4", "qwen-image-2512",
+                "flux2-klein-4b-q4", "ltx-2.5-22b", "hunyuanvideo-1.5",
+                "qwen3-tts-1.7b-4bit", "chatterbox-tts", "qwen3-asr-1.7b",
+                "acestep-v15-xl-turbo", "trellis-2"
+            ]
+            let byID = Dictionary(uniqueKeysWithValues: catFiltered.map { ($0.id, $0) })
+            let ordered = topIDs.compactMap { byID[$0] }
+            return ordered.isEmpty ? Array(catFiltered.prefix(16)) : ordered
         }
         return catFiltered.filter { $0.sizeBucket == selectedBucket }
     }
