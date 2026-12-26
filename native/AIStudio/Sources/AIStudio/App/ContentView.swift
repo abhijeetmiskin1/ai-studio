@@ -57,11 +57,10 @@ struct ContentView: View {
                 ZStack {
                     PremiumBackground()
                     detail
-                        .id(state.workspace)
                         .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
-                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 6)))
+                        .transition(.opacity)
                 }
-                .animation(reduceMotion ? nil : .spring(response: 0.26, dampingFraction: 0.88), value: state.workspace)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: state.workspace)
                 .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
                 .clipped()
                 Rectangle()
@@ -782,9 +781,9 @@ private struct SidebarRow: View {
                         .matchedGeometryEffect(id: "sidebarActiveBar", in: selectionNamespace)
                 }
             }
-            .animation(.spring(response: 0.22, dampingFraction: 0.8), value: hovering)
+            .animation(.easeOut(duration: 0.12), value: hovering)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(StudioPressButtonStyle(pressScale: 0.975, hoverScale: 1.0))
         .onHover { hovering = $0 }
         .help(workspace.title)
     }

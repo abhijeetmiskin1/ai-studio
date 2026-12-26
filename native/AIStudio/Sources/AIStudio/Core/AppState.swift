@@ -332,10 +332,11 @@ final class AppState: ObservableObject {
                 Task { await self.recoverWorkerAutomatically() }
             }
             if full && workspace == .overview {
-                if let mem = try? await api.memory() {
+                Task { [weak self] in
+                    guard let self, let mem = try? await self.api.memory() else { return }
                     var nextHistory = (mem.history ?? []) + [mem.current].compactMap { $0 }
                     if nextHistory.count > 240 { nextHistory.removeFirst(nextHistory.count - 240) }
-                    if memoryHistory != nextHistory { memoryHistory = nextHistory }
+                    if self.memoryHistory != nextHistory { self.memoryHistory = nextHistory }
                 }
             }
         } catch let error as APIError {

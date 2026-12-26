@@ -516,8 +516,16 @@ struct RadialGaugeCard: View {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .strokeBorder(Theme.separator, lineWidth: 0.8)
         )
-        .onAppear { animatedProgress = progress }
-        .onChange(of: progress) { _, newValue in animatedProgress = newValue }
+        .onAppear {
+            withAnimation(.spring(response: 0.55, dampingFraction: 0.82)) {
+                animatedProgress = progress
+            }
+        }
+        .onChange(of: progress) { _, newValue in
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.82)) {
+                animatedProgress = newValue
+            }
+        }
     }
 }
 
@@ -675,7 +683,7 @@ struct ArchitectureDiagramView: View {
             )
 
         }
-        .buttonStyle(.plain)
+        .buttonStyle(StudioPressButtonStyle(pressScale: 0.965, hoverScale: 1.018))
     }
 
     private func flowCanvas(time: TimeInterval) -> some View {
@@ -1229,9 +1237,10 @@ struct BotHubPopoverContent: View {
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 9).padding(.vertical, 7)
-            .background(color.opacity(0.10), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(color.opacity(0.22), lineWidth: 0.7))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(StudioPressButtonStyle(pressScale: 0.96, hoverScale: 1.02))
     }
 
     private func statBox(_ label: String, _ value: String, _ color: Color) -> some View {

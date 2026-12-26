@@ -192,7 +192,7 @@ struct SectionCard<Content: View>: View {
                     lineWidth: 0.9
                 )
         )
-        .shadow(color: Theme.cardShadow.opacity(0.24), radius: 10, y: 3)
+        .shadow(color: Theme.cardShadow.opacity(0.16), radius: 4, y: 1.5)
     }
 }
 
@@ -280,7 +280,7 @@ struct Metric: View {
                     lineWidth: 0.9
                 )
         )
-        .shadow(color: Theme.cardShadow.opacity(hovering ? 0.28 : 0.16), radius: hovering ? 10 : 6, y: hovering ? 4 : 2)
+        .shadow(color: Theme.cardShadow.opacity(hovering ? 0.22 : 0.12), radius: hovering ? 6 : 3, y: hovering ? 2.5 : 1)
         .offset(y: hovering ? -1 : 0)
         .animation(.spring(response: 0.24, dampingFraction: 0.78), value: hovering)
         .onHover { hovering = $0 }
@@ -334,6 +334,32 @@ struct ErrorBanner: View {
     }
 }
 
+/// Universal snappy spring press-and-hover style for custom cards, pills, and tiles.
+struct StudioPressButtonStyle: ButtonStyle {
+    var pressScale: CGFloat = 0.965
+    var hoverScale: CGFloat = 1.015
+
+    func makeBody(configuration: Configuration) -> some View {
+        BodyView(configuration: configuration, pressScale: pressScale, hoverScale: hoverScale)
+    }
+
+    private struct BodyView: View {
+        let configuration: Configuration
+        let pressScale: CGFloat
+        let hoverScale: CGFloat
+        @State private var hovering = false
+
+        var body: some View {
+            configuration.label
+                .scaleEffect(configuration.isPressed ? pressScale : (hovering ? hoverScale : 1.0))
+                .brightness(configuration.isPressed ? -0.03 : (hovering ? 0.03 : 0))
+                .animation(.spring(response: 0.20, dampingFraction: 0.68), value: configuration.isPressed)
+                .animation(.spring(response: 0.22, dampingFraction: 0.76), value: hovering)
+                .onHover { hovering = $0 }
+        }
+    }
+}
+
 struct GoldButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         GoldButtonBody(configuration: configuration)
@@ -349,16 +375,22 @@ struct GoldButtonStyle: ButtonStyle {
                 .padding(.horizontal, 16).padding(.vertical, 8)
                 .foregroundStyle(Theme.onAccent)
                 .background(
-                    configuration.isPressed ? Theme.accentHover : (hovering ? Theme.accentHover : Theme.accent),
+                    LinearGradient(
+                        colors: configuration.isPressed
+                            ? [Theme.accentHover, Theme.accent]
+                            : (hovering ? [Theme.accentHover, Theme.accent] : [Theme.accent, Theme.accentHover.opacity(0.92)]),
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
                     in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(Color.white.opacity(hovering ? 0.28 : 0.14), lineWidth: 0.7)
+                        .strokeBorder(Color.white.opacity(hovering ? 0.34 : 0.16), lineWidth: 0.8)
                 )
-                .scaleEffect(configuration.isPressed ? 0.965 : (hovering ? 1.01 : 1.0))
-                .shadow(color: Theme.accent.opacity(hovering ? 0.35 : 0.18), radius: hovering ? 8 : 4, y: 2)
-                .animation(.spring(response: 0.22, dampingFraction: 0.72), value: configuration.isPressed)
+                .scaleEffect(configuration.isPressed ? 0.955 : (hovering ? 1.02 : 1.0))
+                .shadow(color: Theme.accent.opacity(hovering ? 0.36 : 0.16), radius: hovering ? 6 : 3, y: hovering ? 2.5 : 1)
+                .animation(.spring(response: 0.20, dampingFraction: 0.65), value: configuration.isPressed)
                 .animation(.spring(response: 0.22, dampingFraction: 0.72), value: hovering)
                 .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .onHover { hovering = $0 }
@@ -385,9 +417,10 @@ struct QuietButtonStyle: ButtonStyle {
                     in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                 )
                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(hovering ? Theme.accent.opacity(0.5) : Theme.separator, lineWidth: 0.85))
-                .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
-                .animation(.spring(response: 0.22, dampingFraction: 0.76), value: configuration.isPressed)
+                    .strokeBorder(hovering ? Theme.accent.opacity(0.55) : Theme.separator, lineWidth: 0.85))
+                .scaleEffect(configuration.isPressed ? 0.96 : (hovering ? 1.012 : 1.0))
+                .shadow(color: Theme.cardShadow.opacity(hovering ? 0.16 : 0.0), radius: 4, y: 1.5)
+                .animation(.spring(response: 0.20, dampingFraction: 0.70), value: configuration.isPressed)
                 .animation(.spring(response: 0.22, dampingFraction: 0.76), value: hovering)
                 .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .onHover { hovering = $0 }
