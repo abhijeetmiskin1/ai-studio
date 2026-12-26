@@ -265,32 +265,34 @@ extension ThemePalette {
 
     static let classicGold = ThemePalette(
         light: .make(
-            background: 0xFAFAF8, content: 0xFFFFFF, surface: 0xFFFFFF,
-            raised: 0xF5F4F0, sunken: 0xF2F1EC,
-            sidebar: 0xF0F1F3, selection: 0xE7E4D8,
-            composer: 0xFFFFFF, inspector: 0xF7F6F2, history: 0xFBFAF7,
-            primary: 0x1B1A17, secondary: 0x5E5B54, tertiary: 0x6E6A61,
-            separator: 0xE2E0D9,
-            accent: 0x86661D, accentHover: 0x6F5417, accentSoft: 0xF4EEDC,
-            onAccent: 0xFFFFFF, decorative: 0xB79543,
-            success: 0x1E7A4A, warning: 0x8A5A0B, failure: 0xA3332B, info: 0x2C5FA8,
-            vizBlue: 0x2A5FA8, vizPurple: 0x5B45A8, vizCyan: 0x0E6F78,
-            vizGreen: 0x1E7A4A, vizAmber: 0x8A5A0B, vizRose: 0xA33B63
+            background: 0xF6F8FC, content: 0xFFFFFF, surface: 0xFFFFFF,
+            raised: 0xEEF2F8, sunken: 0xF1F4F9,
+            sidebar: 0xEEF1F7, selection: 0xDCE8FD,
+            composer: 0xFFFFFF, inspector: 0xF4F6FA, history: 0xF9FAFD,
+            primary: 0x0F172A, secondary: 0x475569, tertiary: 0x64748B,
+            separator: 0xDDE3EE,
+            accent: 0x2563EB, accentHover: 0x1D4ED8, accentSoft: 0xE0ECFF,
+            onAccent: 0xFFFFFF, decorative: 0x3B82F6,
+            success: 0x059669, warning: 0xD97706, failure: 0xDC2626, info: 0x0284C7,
+            vizBlue: 0x2563EB, vizPurple: 0x7C3AED, vizCyan: 0x0891B2,
+            vizGreen: 0x059669, vizAmber: 0xD97706, vizRose: 0xDB2777,
+            focus: 0x2563EB
         ),
         dark: .make(
-            background: 0x101113, content: 0x191B1F, surface: 0x21242A,
-            raised: 0x292D34, sunken: 0x151619,
-            sidebar: 0x15171B, selection: 0x2E2A20,
-            composer: 0x1D2025, inspector: 0x17191D, history: 0x1B1D22,
-            primary: 0xEDEAE2, secondary: 0xACA79C, tertiary: 0x9C978D,
-            separator: 0x33373F,
-            accent: 0xD8BA79, accentHover: 0xE5CB90, accentSoft: 0x2E291D,
-            onAccent: 0x191305, decorative: 0xB79543,
-            success: 0x5CC28D, warning: 0xE4B45C, failure: 0xEC7A70, info: 0x7FB2F2,
-            vizBlue: 0x7FB2F2, vizPurple: 0xBB9DF7, vizCyan: 0x62D6DA,
-            vizGreen: 0x5CC28D, vizAmber: 0xE4B45C, vizRose: 0xF092B4
+            background: 0x0B0E14, content: 0x11151F, surface: 0x161B26,
+            raised: 0x1E2534, sunken: 0x0E1118,
+            sidebar: 0x0E121A, selection: 0x1D2A44,
+            composer: 0x141924, inspector: 0x10141D, history: 0x121722,
+            primary: 0xF3F6FC, secondary: 0x9CA6BA, tertiary: 0x6E7891,
+            separator: 0x262F42,
+            accent: 0x3B82F6, accentHover: 0x60A5FA, accentSoft: 0x1A2B4C,
+            onAccent: 0xFFFFFF, decorative: 0x60A5FA,
+            success: 0x34D399, warning: 0xFBBF24, failure: 0xF87171, info: 0x38BDF8,
+            vizBlue: 0x60A5FA, vizPurple: 0xA78BFA, vizCyan: 0x22D3EE,
+            vizGreen: 0x34D399, vizAmber: 0xFBBF24, vizRose: 0xF472B6,
+            focus: 0x60A5FA
         ),
-        spectrum: [Color(hex: 0xB79543), Color(hex: 0xD8BA79), Color(hex: 0x8A6A1F)]
+        spectrum: [Color(hex: 0x3B82F6), Color(hex: 0x60A5FA), Color(hex: 0x2563EB)]
     )
 
     // MARK: Silver Professional
@@ -568,10 +570,9 @@ final class ThemeState: ObservableObject {
               let stored = try? JSONDecoder().decode(StoredTheme.self, from: data) else {
             return (.classicGold, .system, .plain)
         }
-        let preset = stored.preset.flatMap(ThemePreset.init(rawValue:)) ?? .classicGold
         let appearance = stored.appearance.flatMap(ThemeAppearance.init(rawValue:)) ?? .system
-        let bg = stored.backgroundStyle.flatMap(BackgroundVisualStyle.init(rawValue:)) ?? .plain
-        return (preset, appearance, bg)
+        // Always use the unified modern palette and clean plain canvas.
+        return (.classicGold, appearance, .plain)
     }
 
     private func persist() {

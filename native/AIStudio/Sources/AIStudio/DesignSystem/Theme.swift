@@ -181,9 +181,18 @@ struct SectionCard<Content: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-            .strokeBorder(Theme.separator, lineWidth: 0.8))
-        .shadow(color: Theme.cardShadow.opacity(0.18), radius: 8, y: 2)
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [Theme.cardHighlight, Theme.separator],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 0.9
+                )
+        )
+        .shadow(color: Theme.cardShadow.opacity(0.24), radius: 10, y: 3)
     }
 }
 
@@ -232,6 +241,8 @@ struct Metric: View {
     var detail: String?
     var tint: Color = Theme.textPrimary
 
+    @State private var hovering = false
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label.uppercased())
@@ -246,6 +257,7 @@ struct Metric: View {
                 .foregroundStyle(tint)
                 .lineLimit(1)
                 .minimumScaleFactor(0.72)
+                .contentTransition(.numericText())
             if let detail {
                 Text(detail)
                     .font(ThemeFont.metricDetail)
@@ -256,10 +268,22 @@ struct Metric: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous)
-            .strokeBorder(Theme.separator, lineWidth: 0.8))
-        .shadow(color: Theme.cardShadow.opacity(0.14), radius: 6, y: 2)
+        .background(hovering ? Theme.surfaceRaised : Theme.surface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [hovering ? Theme.accent.opacity(0.45) : Theme.cardHighlight, Theme.separator],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 0.9
+                )
+        )
+        .shadow(color: Theme.cardShadow.opacity(hovering ? 0.28 : 0.16), radius: hovering ? 10 : 6, y: hovering ? 4 : 2)
+        .offset(y: hovering ? -1 : 0)
+        .animation(.spring(response: 0.24, dampingFraction: 0.78), value: hovering)
+        .onHover { hovering = $0 }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(label)
         .accessibilityValue(detail.map { "\(value), \($0)" } ?? value)
@@ -328,10 +352,14 @@ struct GoldButtonStyle: ButtonStyle {
                     configuration.isPressed ? Theme.accentHover : (hovering ? Theme.accentHover : Theme.accent),
                     in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                 )
-                .scaleEffect(configuration.isPressed ? 0.975 : 1.0)
-                .shadow(color: Theme.accent.opacity(hovering ? 0.25 : 0.12), radius: hovering ? 6 : 3, y: 1)
-                .animation(.easeOut(duration: 0.14), value: configuration.isPressed)
-                .animation(.easeOut(duration: 0.14), value: hovering)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(Color.white.opacity(hovering ? 0.28 : 0.14), lineWidth: 0.7)
+                )
+                .scaleEffect(configuration.isPressed ? 0.965 : (hovering ? 1.01 : 1.0))
+                .shadow(color: Theme.accent.opacity(hovering ? 0.35 : 0.18), radius: hovering ? 8 : 4, y: 2)
+                .animation(.spring(response: 0.22, dampingFraction: 0.72), value: configuration.isPressed)
+                .animation(.spring(response: 0.22, dampingFraction: 0.72), value: hovering)
                 .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .onHover { hovering = $0 }
         }
@@ -357,10 +385,10 @@ struct QuietButtonStyle: ButtonStyle {
                     in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                 )
                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(hovering ? Theme.accent.opacity(0.4) : Theme.separator, lineWidth: 0.85))
-                .scaleEffect(configuration.isPressed ? 0.98 : 1.0)
-                .animation(.easeOut(duration: 0.14), value: configuration.isPressed)
-                .animation(.easeOut(duration: 0.14), value: hovering)
+                    .strokeBorder(hovering ? Theme.accent.opacity(0.5) : Theme.separator, lineWidth: 0.85))
+                .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
+                .animation(.spring(response: 0.22, dampingFraction: 0.76), value: configuration.isPressed)
+                .animation(.spring(response: 0.22, dampingFraction: 0.76), value: hovering)
                 .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .onHover { hovering = $0 }
         }

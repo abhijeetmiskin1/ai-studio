@@ -40,6 +40,7 @@ struct ContentView: View {
     @State private var showPalette = false
     @State private var showProcesses = false
     @FocusState private var focusedWorkspace: Workspace?
+    @Namespace private var sidebarSelectionNS
 
     @AppStorage("ai.studio.sidebar.control") private var showControl = true
     @AppStorage("ai.studio.sidebar.workspace") private var showWorkspace = true
@@ -56,9 +57,11 @@ struct ContentView: View {
                 ZStack {
                     PremiumBackground()
                     detail
+                        .id(state.workspace)
                         .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
-                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.14), value: state.workspace)
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 6)))
                 }
+                .animation(reduceMotion ? nil : .spring(response: 0.26, dampingFraction: 0.88), value: state.workspace)
                 .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
                 .clipped()
                 Rectangle()
@@ -221,7 +224,7 @@ struct ContentView: View {
         if reduceMotion {
             isOpen.wrappedValue.toggle()
         } else {
-            withAnimation(.easeInOut(duration: 0.16)) { isOpen.wrappedValue.toggle() }
+            withAnimation(.spring(response: 0.26, dampingFraction: 0.85)) { isOpen.wrappedValue.toggle() }
         }
     }
 
@@ -239,8 +242,14 @@ struct ContentView: View {
 
     private func row(_ workspace: Workspace) -> some View {
         let selected = state.workspace == workspace
-        return SidebarRow(workspace: workspace, isSelected: selected, badgeCount: badge(for: workspace)) {
-            state.workspace = workspace
+        return SidebarRow(workspace: workspace, isSelected: selected, badgeCount: badge(for: workspace), selectionNamespace: sidebarSelectionNS) {
+            if reduceMotion {
+                state.workspace = workspace
+            } else {
+                withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                    state.workspace = workspace
+                }
+            }
             focusedWorkspace = workspace
         }
         .id(workspace)
@@ -701,6 +710,7 @@ private struct SidebarRow: View {
     let workspace: Workspace
     let isSelected: Bool
     var badgeCount: Int? = nil
+    var selectionNamespace: Namespace.ID
     let action: () -> Void
 
     @State private var hovering = false
@@ -753,21 +763,26 @@ private struct SidebarRow: View {
             .padding(.horizontal, 9)
             .padding(.vertical, 6.5)
             .contentShape(Rectangle())
-            .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(isSelected ? Theme.sidebarSelection
-                          : (hovering ? Theme.sidebarSelection.opacity(0.55) : Color.clear))
-            )
-            .animation(.easeOut(duration: 0.12), value: hovering)
-            .animation(.easeOut(duration: 0.14), value: isSelected)
+            .background {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Theme.sidebarSelection)
+                        .matchedGeometryEffect(id: "sidebarActivePill", in: selectionNamespace)
+                } else if hovering {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Theme.sidebarSelection.opacity(0.45))
+                }
+            }
             .overlay(alignment: .leading) {
                 if isSelected {
                     RoundedRectangle(cornerRadius: 1.5, style: .continuous)
                         .fill(iconAccent)
-                        .frame(width: 3, height: 14)
+                        .frame(width: 3, height: 15)
                         .padding(.leading, 2)
+                        .matchedGeometryEffect(id: "sidebarActiveBar", in: selectionNamespace)
                 }
             }
+            .animation(.spring(response: 0.22, dampingFraction: 0.8), value: hovering)
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
