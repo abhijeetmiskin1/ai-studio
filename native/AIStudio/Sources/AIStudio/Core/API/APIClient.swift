@@ -191,8 +191,29 @@ actor APIClient {
         _ = try await postData("api/jobs/\(id)/cancel", body: Data("{}".utf8))
     }
 
-    func load(model: String, context: Int, parallel: Int = 1, ttl: Int = 600) async throws -> String {
-        let body = LoadPayload(context: context, parallel: parallel, ttl: ttl)
+    func load(
+        model: String,
+        context: Int,
+        parallel: Int = 1,
+        ttl: Int = 300,
+        lowRam: Bool = true,
+        powerProfile: String = "balanced",
+        flashAttention: Bool = true,
+        evalBatchSize: Int? = nil,
+        unloadOthers: Bool? = nil
+    ) async throws -> String {
+        let resolvedBatch = evalBatchSize ?? (powerProfile == "eco" ? 128 : (lowRam ? 256 : 512))
+        let body = LoadPayload(
+            context: context,
+            parallel: parallel,
+            ttl: ttl,
+            low_ram: lowRam,
+            power_profile: powerProfile,
+            flash_attention: flashAttention,
+            eval_batch_size: resolvedBatch,
+            offload_kv_cache_to_gpu: true,
+            unload_others: unloadOthers ?? (lowRam || powerProfile == "eco")
+        )
         let data = try encoder.encode(body)
         let response = try await postData("api/models/\(model)/load", body: data)
         let obj = try? JSONSerialization.jsonObject(with: response) as? [String: Any]

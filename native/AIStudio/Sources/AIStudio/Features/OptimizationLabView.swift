@@ -180,6 +180,12 @@ struct LabCandidateItem: Decodable, Identifiable, Sendable {
     let speculativeDecoding: String
     let runnableNow: Bool
     let note: String?
+    let estimatedRamMB: Int?
+    let estimatedSavingsMB: Int?
+    let lowRam: Bool?
+    let powerProfile: String?
+    let flashAttention: Bool?
+    let evalBatchSize: Int?
 
     enum CodingKeys: String, CodingKey {
         case id, label, backend, quantization, note
@@ -187,6 +193,12 @@ struct LabCandidateItem: Decodable, Identifiable, Sendable {
         case kvCache = "kv_cache"
         case speculativeDecoding = "speculative_decoding"
         case runnableNow = "runnable_now"
+        case estimatedRamMB = "estimated_ram_mb"
+        case estimatedSavingsMB = "estimated_savings_mb"
+        case lowRam = "low_ram"
+        case powerProfile = "power_profile"
+        case flashAttention = "flash_attention"
+        case evalBatchSize = "eval_batch_size"
     }
 }
 
@@ -567,6 +579,41 @@ struct OptimizationLabView: View {
                 .controlSize(.small)
             }
 
+            HStack(spacing: 12) {
+                Toggle(isOn: $state.lowRamMode) {
+                    Label("Low-RAM Memory Saver", systemImage: "memorychip")
+                        .font(.system(size: 11.5, weight: .semibold))
+                }
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .help("Enables Flash Attention, smaller eval batch size, shorter idle TTL, adaptive context, and auto-eviction of other models")
+
+                Divider().frame(height: 16)
+
+                HStack(spacing: 6) {
+                    Image(systemName: "bolt.fill")
+                        .font(.system(size: 11))
+                        .foregroundStyle(state.powerProfile == "eco" ? Theme.success : (state.powerProfile == "performance" ? Theme.vizAmber : Theme.accent))
+                    Text("Power:")
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(Theme.textSecondary)
+                    Picker("Power Profile", selection: $state.powerProfile) {
+                        Text("Eco").tag("eco")
+                        Text("Balanced").tag("balanced")
+                        Text("Performance").tag("performance")
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
+                    .frame(width: 220)
+                    .controlSize(.small)
+                }
+
+                if ProcessInfo.processInfo.isLowPowerModeEnabled || state.thermalState == .serious || state.thermalState == .critical {
+                    pill("Auto-Eco Active (Battery/Thermal)", color: Theme.warning)
+                }
+                Spacer()
+            }
+
             Picker("Section", selection: $vm.tab) {
                 ForEach(OptimizationLabViewModel.Tab.allCases) { t in
                     Text(t.rawValue).tag(t)
@@ -719,8 +766,14 @@ struct OptimizationLabView: View {
                             Text(cand.label).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.textPrimary)
                             pill(cand.backend, color: Theme.accent)
                             pill(cand.quantization, color: Theme.vizCyan)
+                            if let estMB = cand.estimatedRamMB, estMB > 0 {
+                                pill(String(format: "~%.1f GB RAM", Double(estMB) / 1024.0), color: Theme.vizBlue)
+                            }
+                            if let saveMB = cand.estimatedSavingsMB, saveMB >= 128 {
+                                pill(String(format: "Saves %.1f GB vs 32K", Double(saveMB) / 1024.0), color: Theme.success)
+                            }
                         }
-                        Text("Context: \(cand.contextLength) · KV Cache: \(cand.kvCache) · Speculative: \(cand.speculativeDecoding)")
+                        Text("Context: \(cand.contextLength) · KV Cache: \(cand.kvCache) · Batch: \(cand.evalBatchSize ?? 256) · Power: \((cand.powerProfile ?? "balanced").capitalized)")
                             .font(.system(size: 11))
                             .foregroundStyle(Theme.textSecondary)
                         if let note = cand.note, !note.isEmpty {
@@ -745,11 +798,18 @@ struct OptimizationLabView: View {
                                 }
                             } else {
                                 state.lastError = nil
-                                await state.loadModel(vm.selectedModelID, context: cand.contextLength)
+                                await state.loadModel(
+                                    vm.selectedModelID,
+                                    context: cand.contextLength,
+                                    lowRam: cand.lowRam,
+                                    powerProfile: cand.powerProfile,
+                                    flashAttention: cand.flashAttention ?? true,
+                                    evalBatchSize: cand.evalBatchSize
+                                )
                                 if let err = state.lastError, !err.isEmpty {
                                     vm.errorMessage = err
                                 } else {
-                                    vm.statusBanner = "Loaded \(vm.selectedModelID) with context \(cand.contextLength) via \(cand.backend)."
+                                    vm.statusBanner = "Loaded \(vm.selectedModelID) (ctx \(cand.contextLength), batch \(cand.evalBatchSize ?? 256), \(cand.powerProfile ?? "balanced")) via \(cand.backend)."
                                 }
                             }
                         }

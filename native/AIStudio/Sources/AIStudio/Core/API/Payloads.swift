@@ -186,7 +186,17 @@ struct VisionPayload: Codable, Sendable {
 }
 
 struct ModePayload: Codable, Sendable { var mode: String }
-struct LoadPayload: Codable, Sendable { var context: Int; var parallel: Int; var ttl: Int }
+struct LoadPayload: Codable, Sendable {
+    var context: Int
+    var parallel: Int
+    var ttl: Int
+    var low_ram: Bool? = nil
+    var power_profile: String? = nil
+    var flash_attention: Bool? = nil
+    var eval_batch_size: Int? = nil
+    var offload_kv_cache_to_gpu: Bool? = nil
+    var unload_others: Bool? = nil
+}
 struct EmptyPayload: Codable, Sendable {}
 
 struct JobRequest<P: Encodable & Sendable>: Encodable, Sendable {

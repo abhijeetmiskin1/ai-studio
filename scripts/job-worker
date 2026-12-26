@@ -86,14 +86,38 @@ build_command() {
 
   case "$cap" in
     model_load)
-      local ctx par ttl mpath mrt default_ctx=32768
-      case "$model" in *muse-glimmer*) default_ctx=131072 ;; esac
-      ctx=$(jq -r --argjson d "$default_ctx" '.context // $d' <<<"$payload")
+      local ctx par ttl mpath mrt low_ram power_profile flash_attn eval_bs offload_kv fa_int kv_int
+      low_ram=$(jq -r '.low_ram // false' <<<"$payload")
+      power_profile=$(jq -r '.power_profile // "balanced"' <<<"$payload")
+      flash_attn=$(jq -r 'if .flash_attention == null then true else .flash_attention end' <<<"$payload")
+      offload_kv=$(jq -r 'if .offload_kv_cache_to_gpu == null then true else .offload_kv_cache_to_gpu end' <<<"$payload")
+      eval_bs=$(jq -r '.eval_batch_size // empty' <<<"$payload")
+      if ! is_int "${eval_bs:-}"; then
+        if [ "$power_profile" = "eco" ]; then eval_bs=128
+        elif [ "$low_ram" = "true" ]; then eval_bs=256
+        else eval_bs=512; fi
+      fi
+      [ "$eval_bs" -lt 64 ] && eval_bs=64
+      [ "$eval_bs" -gt 2048 ] && eval_bs=2048
+      ctx=$(jq -r '.context // 0' <<<"$payload")
+      if ! is_int "$ctx" || [ "$ctx" -le 0 ]; then
+        local rec_args=(--model="$model" --power-profile "$power_profile" --json)
+        [ "$low_ram" = "true" ] && rec_args+=(--low-ram)
+        ctx=$(python3 -I "${SCRIPTS_DIR}/model_estimation.py" "${rec_args[@]}" 2>/dev/null | jq -r '.recommended_context // 8192' 2>/dev/null)
+        is_int "$ctx" || ctx=8192
+      fi
       par=$(jq -r '.parallel // 1' <<<"$payload")
-      ttl=$(jq -r '.ttl // 600' <<<"$payload")
+      ttl=$(jq -r '.ttl // empty' <<<"$payload")
+      if ! is_int "${ttl:-}"; then
+        if [ "$power_profile" = "eco" ]; then ttl=180
+        elif [ "$low_ram" = "true" ]; then ttl=300
+        else ttl=600; fi
+      fi
       is_int "$ctx" && is_int "$par" && is_int "$ttl" || return 20
       [ "$ctx" -lt 512 ] || [ "$ctx" -gt 262144 ] && return 20
       valid_model "$model" || return 21
+      fa_int=1; [ "$flash_attn" = "false" ] && fa_int=0
+      kv_int=1; [ "$offload_kv" = "false" ] && kv_int=0
       # PrismML PTQ1_0 is not an LM Studio model. "Load" verifies it by
       # running one tiny Metal generation; the process exits afterwards, so
       # it is an on-demand engine rather than a resident LM Studio model.
@@ -110,21 +134,10 @@ build_command() {
         if [ -z "$_lms_exec" ] || [ ! -x "$_lms_exec" ]; then
           return 27
         fi
-        local resolved_model="$model"
-        local lms_list_json
-        lms_list_json=$("$_lms_exec" ls --json 2>/dev/null || true)
-        if [ -n "$lms_list_json" ] && jq -e 'type == "array"' >/dev/null 2>&1 <<<"$lms_list_json"; then
-          local exact_match
-          exact_match=$(jq -r --arg m "$model" '
-            (.[] | select((.modelKey // .path // .id // "") == $m) | (.modelKey // .path // .id)) //
-            (.[] | select(((.modelKey // .path // .id // "") | ascii_downcase) == ($m | ascii_downcase)) | (.modelKey // .path // .id)) //
-            (.[] | select((.modelKey // .path // .id // "") == ("local-imports/" + $m)) | (.modelKey // .path // .id)) //
-            (.[] | select(((.modelKey // .path // .id // "") | split("/") | last | ascii_downcase) == ($m | split("/") | last | ascii_downcase)) | (.modelKey // .path // .id)) //
-            empty
-          ' <<<"$lms_list_json" 2>/dev/null | head -1)
-          [ -n "$exact_match" ] && resolved_model="$exact_match"
-        fi
-        CMD=("$_lms_exec" load "$resolved_model" -c "$ctx" --parallel "$par" --gpu max --ttl "$ttl" -y)
+        CMD=(python3 -I "${SCRIPTS_DIR}/lms_load_optimized.py" \
+             --model "$model" --context "$ctx" --parallel "$par" --ttl "$ttl" \
+             --eval-batch-size "$eval_bs" --flash-attention "$fa_int" --offload-kv "$kv_int" \
+             --lms-exec "$_lms_exec" --host "${LMS_HOST:-127.0.0.1}" --port "${LMS_PORT:-1234}")
       fi
       RESULT_KIND="model"
       ;;
@@ -501,12 +514,19 @@ estimate_for() {
     *) fallback=1000 ;;
   esac
   if [ -n "$model" ] && { [ "$cap" = "chat" ] || [ "$cap" = "vision" ] || [ "$cap" = "benchmark" ] || [ "$cap" = "rag_answer" ] || [ "$cap" = "codegen" ] || [ "$cap" = "model_load" ]; }; then
-    ctx=$(printf '%s' "$payload" | jq -r '.context // 32768' 2>/dev/null)
+    local low_ram power_profile flash_attn
+    ctx=$(printf '%s' "$payload" | jq -r '.context // 0' 2>/dev/null)
     par=$(printf '%s' "$payload" | jq -r '.parallel // 1' 2>/dev/null)
-    is_int "$ctx" || ctx=32768
+    low_ram=$(printf '%s' "$payload" | jq -r '.low_ram // false' 2>/dev/null)
+    power_profile=$(printf '%s' "$payload" | jq -r '.power_profile // "balanced"' 2>/dev/null)
+    flash_attn=$(printf '%s' "$payload" | jq -r 'if .flash_attention == null then true else .flash_attention end' 2>/dev/null)
+    is_int "$ctx" || ctx=0
     is_int "$par" || par=1
-    python3 -I "${SCRIPTS_DIR}/model_estimation.py" \
-      --model="$model" --context "$ctx" --parallel "$par" 2>/dev/null || echo "$fallback"
+    local est_args=(--model="$model" --parallel "$par" --power-profile "$power_profile")
+    [ "$ctx" -gt 0 ] && est_args+=(--context "$ctx")
+    [ "$low_ram" = "true" ] && est_args+=(--low-ram)
+    [ "$flash_attn" != "false" ] && est_args+=(--flash-attention)
+    python3 -I "${SCRIPTS_DIR}/model_estimation.py" "${est_args[@]}" 2>/dev/null || echo "$fallback"
   else
     echo "$fallback"
   fi
@@ -680,13 +700,39 @@ run_job() {
       ;;
   esac
 
-  # A repeated model_load must not create a duplicate instance or reconfigure
-  # memory silently. Same configuration is a no-op; a different configuration
-  # requires an explicit unload first.
+  # Low-RAM single-resident memory reclamation: when unload_others=true (or low_ram=true),
+  # evict other non-leased resident models before measuring admission headroom so
+  # switching models never stacks two models in unified RAM.
+  if [ "$cap" = "model_load" ]; then
+    local req_unload_others req_low_ram
+    req_low_ram=$(printf '%s' "$payload" | jq -r '.low_ram // false' 2>/dev/null)
+    req_unload_others=$(printf '%s' "$payload" | jq -r '.unload_others // false' 2>/dev/null)
+    if [ "$req_unload_others" = "true" ] || [ "$req_low_ram" = "true" ]; then
+      local other_m
+      for other_m in $(lms_loaded); do
+        [ "$other_m" = "$model" ] && continue
+        if can_unload_model "$other_m" 1; then
+          if lms unload "$other_m" >/dev/null 2>&1; then
+            db event --job "$id" --kind unloaded_for_low_ram --detail "evicted $other_m to free RAM" >/dev/null
+          fi
+        fi
+      done
+    fi
+  fi
+
+  # A repeated model_load must not create a duplicate instance.
+  # Same configuration is a no-op; if low_ram/unload_others is set and context differs,
+  # cleanly unload (when not leased) so the model reloads with the optimized config.
   if [ "$cap" = "model_load" ] && [ "$already_loaded" = "true" ]; then
-    local req_ctx req_par cur_ctx cur_par cur def_ctx=32768
-    case "$model" in *muse-glimmer*) def_ctx=131072 ;; esac
-    req_ctx=$(printf '%s' "$payload" | jq -r --argjson d "$def_ctx" '.context // $d' 2>/dev/null)
+    local req_ctx req_par cur_ctx cur_par cur req_low_ram2
+    req_low_ram2=$(printf '%s' "$payload" | jq -r '.low_ram // false' 2>/dev/null)
+    req_ctx=$(printf '%s' "$payload" | jq -r '.context // 0' 2>/dev/null)
+    if ! is_int "$req_ctx" || [ "$req_ctx" -le 0 ]; then
+      local pp2; pp2=$(printf '%s' "$payload" | jq -r '.power_profile // "balanced"' 2>/dev/null)
+      local ra2=(--model="$model" --power-profile "$pp2" --json)
+      [ "$req_low_ram2" = "true" ] && ra2+=(--low-ram)
+      req_ctx=$(python3 -I "${SCRIPTS_DIR}/model_estimation.py" "${ra2[@]}" 2>/dev/null | jq -r '.recommended_context // 8192' 2>/dev/null)
+    fi
     req_par=$(printf '%s' "$payload" | jq -r '.parallel // 1' 2>/dev/null)
     cur=$(lms_resident_json | jq -r --arg m "$model" \
       '.[] | select(.modelKey==$m or .identifier==$m) | [(.contextLength // ""), (.parallel // .maxParallel // 1)] | @tsv' 2>/dev/null | head -1)
@@ -696,13 +742,25 @@ run_job() {
       db job-set --id "$id" --state COMPLETED --error "" --wait-reason "" >/dev/null
       db event --job "$id" --kind note --detail "already resident with requested context/parallel" >/dev/null
       receipt "$id" "$cap" "$model" "" "COMPLETED" 0 ""
+      return
+    elif [ "$req_low_ram2" = "true" ] && can_unload_model "$model" 1; then
+      if lms unload "$model" >/dev/null 2>&1; then
+        already_loaded=false
+        db event --job "$id" --kind reload_optimized --detail "unloaded $model (ctx=${cur_ctx:-unknown}) to reload with ctx=${req_ctx}" >/dev/null
+      else
+        local rmsg="already loaded with context ${cur_ctx:-unknown}, parallel ${cur_par:-unknown}; unload first"
+        db job-set --id "$id" --state FAILED --error "$rmsg" >/dev/null
+        db event --job "$id" --kind failed --detail "$rmsg" >/dev/null
+        receipt "$id" "$cap" "$model" "" "FAILED" 0 "$rmsg"
+        return
+      fi
     else
       local rmsg="already loaded with context ${cur_ctx:-unknown}, parallel ${cur_par:-unknown}; unload first"
       db job-set --id "$id" --state FAILED --error "$rmsg" >/dev/null
       db event --job "$id" --kind failed --detail "$rmsg" >/dev/null
       receipt "$id" "$cap" "$model" "" "FAILED" 0 "$rmsg"
+      return
     fi
-    return
   fi
 
   mem_probe >/dev/null

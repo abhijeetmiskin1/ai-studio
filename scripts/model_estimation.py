@@ -97,7 +97,53 @@ def _kv_per_4k_mb(entry, param_b):
     return 512
 
 
-def estimate_model(model, context=DEFAULT_CONTEXT, parallel=1):
+def recommended_context_for_model(model, low_ram=False, power_profile="balanced"):
+    """Hardware-aware adaptive context length by model size and power/RAM profile.
+
+    Small models (<=4B) get generous context even in Low-RAM mode because their
+    KV cache is tiny; large models (>12B) are capped to prevent 6-12 GB KV-cache
+    spikes and swap thrashing on 24 GB unified memory.
+    """
+    entry = _entry(model) or {}
+    p = _param_b(model, entry)
+    profile = str(power_profile or "balanced").strip().lower()
+    if p is None:
+        size_bytes = entry.get("size_bytes") or 0
+        if size_bytes and size_bytes <= 3_500_000_000:
+            p = 3.0
+        elif size_bytes and size_bytes <= 9_000_000_000:
+            p = 9.0
+        elif size_bytes and size_bytes > 12_000_000_000:
+            p = 24.0
+        else:
+            p = 9.0
+
+    if profile == "eco":
+        if p <= 4.0:
+            return 8192
+        return 4096
+    if low_ram or profile == "balanced":
+        if p <= 4.0:
+            return 12288 if low_ram else 16384
+        if p <= 12.0:
+            return 8192 if low_ram else 16384
+        return 8192 if low_ram else 16384
+    # performance
+    if p <= 4.0:
+        return 32768
+    if p <= 12.0:
+        return 24576
+    return 16384
+
+
+def estimate_model(
+    model,
+    context=DEFAULT_CONTEXT,
+    parallel=1,
+    flash_attention=False,
+    low_ram=False,
+    power_profile="balanced",
+):
     entry = _entry(model) or {}
     profile = entry.get("resource_profile") or {}
     size_bytes = entry.get("size_bytes")
@@ -123,16 +169,31 @@ def estimate_model(model, context=DEFAULT_CONTEXT, parallel=1):
         base = 12000
 
     kv = _kv_per_4k_mb(entry, param_b)
-    ctx = max(512, int(context or DEFAULT_CONTEXT))
+    prof_key = str(power_profile or "balanced").strip().lower()
+    use_fa = bool(flash_attention or low_ram or prof_key == "eco")
+    ctx = max(512, int(context or recommended_context_for_model(model, low_ram=low_ram, power_profile=prof_key)))
     par = max(1, int(parallel or 1))
-    extra_kv = int(math.ceil(kv * ((ctx / 4096.0) - 1.0) * par))
+    if low_ram or prof_key == "eco":
+        adaptive_cap = recommended_context_for_model(model, low_ram=True, power_profile=prof_key)
+        ctx = min(ctx, adaptive_cap if prof_key == "eco" else max(8192, adaptive_cap))
+        par = 1
+
+    # Flash Attention avoids materializing the quadratic attention score buffer
+    # and reduces KV scratchpad pressure; low_ram/eco also shrinks eval_batch_size.
+    effective_kv = int(math.ceil(kv * (0.80 if use_fa else 1.0)))
+    extra_kv = int(math.ceil(effective_kv * ((ctx / 4096.0) - 1.0) * par))
     if extra_kv < 0:
         extra_kv = 0
-    parallel_kv = int(math.ceil(kv * (par - 1)))
-    estimate = int(base + extra_kv + parallel_kv)
+    parallel_kv = int(math.ceil(effective_kv * (par - 1)))
+    scratch_discount = 320 if prof_key == "eco" else (256 if low_ram else (128 if use_fa else 0))
+    estimate = max(512, int(base + extra_kv + parallel_kv - scratch_discount))
+
+    # Baseline 32K unoptimized estimate for transparent savings calculation.
+    baseline_extra_kv = int(math.ceil(kv * ((32768 / 4096.0) - 1.0)))
+    baseline_32k_mb = int(base + baseline_extra_kv)
 
     runtime_mb = profile.get("runtime_estimate_mb")
-    if runtime_mb and int(runtime_mb) > estimate:
+    if runtime_mb and not low_ram and prof_key != "eco" and int(runtime_mb) > estimate:
         estimate = int(runtime_mb)
         source = "runtime-estimate-profile"
     elif profile.get("verified_mb_4096_parallel1"):
@@ -146,11 +207,17 @@ def estimate_model(model, context=DEFAULT_CONTEXT, parallel=1):
         "model": model,
         "estimate_mb": int(estimate),
         "admission_need_mb": int(estimate) + SAFETY_MARGIN_MB,
+        "baseline_32k_mb": baseline_32k_mb,
+        "estimated_savings_mb": max(0, baseline_32k_mb - int(estimate)),
+        "recommended_context": recommended_context_for_model(model, low_ram=low_ram, power_profile=prof_key),
         "context": ctx,
         "parallel": par,
+        "flash_attention": use_fa,
+        "low_ram": bool(low_ram),
+        "power_profile": prof_key,
         "weight_mb": weight_mb,
         "quant_bits": _quant_bits(entry.get("quant")),
-        "kv_mb_per_4k": kv,
+        "kv_mb_per_4k": effective_kv,
         "runtime_estimate_mb": int(runtime_mb) if runtime_mb else None,
         "source": source,
         "heavy_threshold_mb": HEAVY_MODEL_MB,
@@ -187,25 +254,38 @@ def estimate_capability(capability, model="", payload=None):
         # chat/benchmark do not apply a payload context at runtime; use the
         # conservative default so a client cannot lower the estimate.
         if capability in ("chat", "benchmark"):
-            ctx, par = DEFAULT_CONTEXT, 1
+            ctx, par, fa, lr, pp = DEFAULT_CONTEXT, 1, False, False, "balanced"
         else:
-            ctx = payload.get("context") or DEFAULT_CONTEXT
+            lr = bool(payload.get("low_ram", False))
+            pp = str(payload.get("power_profile") or "balanced")
+            fa = bool(payload.get("flash_attention", lr or pp == "eco"))
+            ctx = payload.get("context") or recommended_context_for_model(model, low_ram=lr, power_profile=pp)
             par = payload.get("parallel") or 1
-        return estimate_model(model, ctx, par)["estimate_mb"]
+        return estimate_model(model, ctx, par, flash_attention=fa, low_ram=lr, power_profile=pp)["estimate_mb"]
     return int(FIXED.get(capability, 1000))
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True)
-    ap.add_argument("--context", type=int, default=DEFAULT_CONTEXT)
+    ap.add_argument("--context", type=int, default=0)
     ap.add_argument("--parallel", type=int, default=1)
+    ap.add_argument("--flash-attention", action="store_true")
+    ap.add_argument("--low-ram", action="store_true")
+    ap.add_argument("--power-profile", default="balanced")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
     if "ptq1" in a.model.lower():
         print(9000)
         return 0
-    r = estimate_model(a.model, a.context, a.parallel)
+    r = estimate_model(
+        a.model,
+        a.context,
+        a.parallel,
+        flash_attention=a.flash_attention,
+        low_ram=a.low_ram,
+        power_profile=a.power_profile,
+    )
     if a.json:
         print(json.dumps(r, indent=2))
     else:

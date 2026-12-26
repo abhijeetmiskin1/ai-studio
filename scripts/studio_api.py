@@ -2586,11 +2586,56 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if action == "load":
             body = self.body() or {}
             try:
-                payload = {"context": int(body.get("context", 8192)),
-                           "parallel": int(body.get("parallel", 1)),
-                           "ttl": int(body.get("ttl", 600))}
+                power_profile = str(body.get("power_profile") or "balanced").strip().lower()
+                if power_profile not in ("eco", "balanced", "performance"):
+                    power_profile = "balanced"
+                low_ram = bool(body.get("low_ram", power_profile == "eco"))
+                raw_ctx = body.get("context")
+                if raw_ctx is None or int(raw_ctx) <= 0:
+                    ctx = model_est.recommended_context_for_model(
+                        model, low_ram=low_ram, power_profile=power_profile
+                    )
+                else:
+                    ctx = int(raw_ctx)
+                par = int(body.get("parallel", 1))
+                default_ttl = 180 if power_profile == "eco" else (300 if low_ram else 600)
+                ttl = int(body.get("ttl", default_ttl))
+                flash_attn = bool(body.get("flash_attention", True))
+                offload_kv = bool(body.get("offload_kv_cache_to_gpu", True))
+                default_batch = 128 if power_profile == "eco" else (256 if low_ram else 512)
+                eval_batch = int(body.get("eval_batch_size", default_batch))
+                unload_others = bool(body.get("unload_others", low_ram or power_profile == "eco"))
             except (TypeError, ValueError):
                 return self.send_json(400, {"ok": False, "error": "invalid load parameters"})
+            eval_batch = max(64, min(2048, eval_batch))
+            if power_profile == "eco":
+                eco_cap = model_est.recommended_context_for_model(model, low_ram=True, power_profile="eco")
+                ctx = min(ctx, eco_cap)
+                par = 1
+                ttl = min(ttl, 180)
+                eval_batch = min(eval_batch, 128)
+                flash_attn = True
+                low_ram = True
+                unload_others = True
+            elif low_ram:
+                lr_cap = max(8192, model_est.recommended_context_for_model(model, low_ram=True, power_profile="balanced"))
+                ctx = min(ctx, lr_cap)
+                par = 1
+                ttl = min(ttl, 300)
+                eval_batch = min(eval_batch, 256)
+                flash_attn = True
+                unload_others = True
+            payload = {
+                "context": ctx,
+                "parallel": par,
+                "ttl": ttl,
+                "low_ram": low_ram,
+                "power_profile": power_profile,
+                "flash_attention": flash_attn,
+                "eval_batch_size": eval_batch,
+                "offload_kv_cache_to_gpu": offload_kv,
+                "unload_others": unload_others,
+            }
             est = model_est.estimate_capability("model_load", model, payload)
             return self.insert_job("model_load", model, payload, est)
         if action == "unload":

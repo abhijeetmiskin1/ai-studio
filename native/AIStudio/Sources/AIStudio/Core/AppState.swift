@@ -120,6 +120,16 @@ final class AppState: ObservableObject {
             UserDefaults.standard.set(optimizationEnabled, forKey: "ai.studio.modelOptimization.enabled")
         }
     }
+    @Published var lowRamMode: Bool = (UserDefaults.standard.object(forKey: "ai.studio.modelOptimization.lowRamMode") as? Bool) ?? true {
+        didSet {
+            UserDefaults.standard.set(lowRamMode, forKey: "ai.studio.modelOptimization.lowRamMode")
+        }
+    }
+    @Published var powerProfile: String = UserDefaults.standard.string(forKey: "ai.studio.modelOptimization.powerProfile") ?? "balanced" {
+        didSet {
+            UserDefaults.standard.set(powerProfile, forKey: "ai.studio.modelOptimization.powerProfile")
+        }
+    }
     @Published var experienceMode: String = UserDefaults.standard.string(forKey: "ai.studio.ui.experienceMode") ?? "beginner" {
         didSet {
             UserDefaults.standard.set(experienceMode, forKey: "ai.studio.ui.experienceMode")
@@ -222,7 +232,7 @@ final class AppState: ObservableObject {
                     isActive: isActive,
                     hasActiveJobs: hasActiveJobs,
                     workspace: self.workspace,
-                    lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
+                    lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled || self.powerProfile == "eco",
                     thermalState: thermal
                 )
                 try? await Task.sleep(nanoseconds: interval * 1_000_000_000)
@@ -351,7 +361,14 @@ final class AppState: ObservableObject {
 
     // MARK: Actions
 
-    func loadModel(_ model: String, context: Int) async {
+    func loadModel(
+        _ model: String,
+        context: Int,
+        lowRam: Bool? = nil,
+        powerProfile overrideProfile: String? = nil,
+        flashAttention: Bool = true,
+        evalBatchSize: Int? = nil
+    ) async {
         busyLabels.insert("load:\(model)")
         defer { busyLabels.remove("load:\(model)") }
         do {
@@ -360,14 +377,43 @@ final class AppState: ObservableObject {
                 toast = "Starting Studio backend & LM Studio…"
                 _ = await ServiceManager.shared.ensureBackend()
             }
+            let thermal = ProcessInfo.processInfo.thermalState
+            let macLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+            var effectiveProfile = overrideProfile ?? powerProfile
+            if macLowPower || thermal == .serious || thermal == .critical {
+                effectiveProfile = "eco"
+            }
+            let effectiveLowRam = (lowRam ?? lowRamMode) || effectiveProfile == "eco"
+            let effectiveTTL = effectiveProfile == "eco" ? 180 : (effectiveLowRam ? 300 : 600)
+            let effectiveBatch = evalBatchSize ?? (effectiveProfile == "eco" ? 128 : (effectiveLowRam ? 256 : 512))
             let job: String
             do {
-                job = try await api.load(model: model, context: context)
+                job = try await api.load(
+                    model: model,
+                    context: context,
+                    parallel: 1,
+                    ttl: effectiveTTL,
+                    lowRam: effectiveLowRam,
+                    powerProfile: effectiveProfile,
+                    flashAttention: flashAttention,
+                    evalBatchSize: effectiveBatch,
+                    unloadOthers: effectiveLowRam
+                )
             } catch {
                 _ = await ServiceManager.shared.ensureBackend()
-                job = try await api.load(model: model, context: context)
+                job = try await api.load(
+                    model: model,
+                    context: context,
+                    parallel: 1,
+                    ttl: effectiveTTL,
+                    lowRam: effectiveLowRam,
+                    powerProfile: effectiveProfile,
+                    flashAttention: flashAttention,
+                    evalBatchSize: effectiveBatch,
+                    unloadOthers: effectiveLowRam
+                )
             }
-            toast = "Loading \(model)…"
+            toast = effectiveLowRam ? "Loading \(model) in Low-RAM (\(effectiveProfile)) mode…" : "Loading \(model)…"
             await refresh()
             let result = try await api.waitJob(job, timeout: 90)
             if result.state == "COMPLETED" {
@@ -459,18 +505,26 @@ final class AppState: ObservableObject {
         }
     }
 
-    /// Quick load respects the global Optimized toggle: when ON it launches via
-    /// the tiered optimization engine and automatically falls back to standard
-    /// LM Studio loading if the optimization engine cannot load that model.
-    func quickLoad(_ model: String, context: Int = 32_768) async {
+    /// Quick load respects the global Low-RAM, Power Profile, and Optimized
+    /// toggles, using adaptive context sizing (0 = backend model-size-aware
+    /// default) instead of allocating a fixed 32K KV cache.
+    func quickLoad(_ model: String, context: Int = 0) async {
         let thermal = ProcessInfo.processInfo.thermalState
-        let effectiveContext = (thermal == .serious || thermal == .critical || ProcessInfo.processInfo.isLowPowerModeEnabled)
-            ? min(context, 16_384)
-            : context
+        let macLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+        let effectiveContext: Int
+        if context <= 0 {
+            effectiveContext = 0 // Backend selects optimal adaptive context for this model size & profile
+        } else if macLowPower || thermal == .serious || thermal == .critical || powerProfile == "eco" {
+            effectiveContext = min(context, 8_192)
+        } else if lowRamMode {
+            effectiveContext = min(context, 12_288)
+        } else {
+            effectiveContext = context
+        }
         if optimizationEnabled {
             let ok = await launchOptimizedModelWithStatus(model)
             if !ok {
-                toast = "Optimized load unavailable for \(model) — loading via LM Studio…"
+                toast = "Optimized load unavailable for \(model) — loading via LM Studio Low-RAM…"
                 lastError = nil
                 await loadModel(model, context: effectiveContext)
             }
