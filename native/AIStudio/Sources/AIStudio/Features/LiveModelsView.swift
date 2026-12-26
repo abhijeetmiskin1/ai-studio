@@ -203,7 +203,68 @@ struct LiveModelsView: View {
                 loadedCount: loaded.count + state.magnitudeModels.count,
                 totalCount: allModels.count
             )
+            ramOptimizationStrip
         }
+    }
+
+    private var ramOptimizationStrip: some View {
+        HStack(spacing: 12) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill((state.effectivePowerProfile == "eco" ? Theme.success : Theme.accent).opacity(0.14))
+                    .frame(width: 32, height: 32)
+                Image(systemName: state.effectivePowerProfile == "eco" ? "leaf.fill" : "memorychip")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(state.effectivePowerProfile == "eco" ? Theme.success : Theme.accent)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(state.optimizationModeTitle)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                    if ProcessInfo.processInfo.isLowPowerModeEnabled || state.thermalState == .serious || state.thermalState == .critical {
+                        StatusPill(text: "AUTO-ECO", color: Theme.warning)
+                    }
+                }
+                Text(state.optimizationModeSubtitle)
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+            }
+            Spacer()
+            HStack(spacing: 4) {
+                presetChip(id: "eco", label: "Eco", active: state.powerProfile == "eco", tint: Theme.success)
+                presetChip(id: "balanced", label: "Balanced 2x", active: state.powerProfile == "balanced" && state.lowRamMode, tint: Theme.accent)
+                presetChip(id: "performance", label: "Max Speed", active: state.powerProfile == "performance" && !state.lowRamMode, tint: Theme.vizAmber)
+            }
+            Toggle("Low-RAM", isOn: $state.lowRamMode)
+                .toggleStyle(.switch)
+                .controlSize(.mini)
+                .font(.system(size: 10.5, weight: .medium))
+                .fixedSize(horizontal: true, vertical: false)
+            Button("Lab") {
+                state.workspace = .optimizationLab
+            }
+            .buttonStyle(QuietButtonStyle())
+            .help("Open Optimization Lab for per-model RAM & 2x context profiles")
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.separator, lineWidth: 0.7))
+    }
+
+    private func presetChip(id: String, label: String, active: Bool, tint: Color) -> some View {
+        Button(label) {
+            state.applyOptimizationPreset(id)
+        }
+        .buttonStyle(.plain)
+        .font(.system(size: 10.5, weight: .semibold))
+        .foregroundStyle(active ? tint : Theme.textSecondary)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(active ? tint.opacity(0.15) : Theme.surfaceSunken, in: Capsule())
+        .overlay(Capsule().strokeBorder(active ? tint.opacity(0.55) : Theme.separator, lineWidth: 0.7))
     }
 
     private var summary: some View {
@@ -427,16 +488,19 @@ Button("Details") { detailModel = model }
                                     .foregroundStyle(Theme.accent)
                                     .help("Safely unload other resident models and load \(model.id)")
                                 }
-                                Button(state.optimizationEnabled ? "Load Optimized" : "Load") {
+                                let loadLabel = state.optimizationEnabled
+                                    ? "Load (Tiered)"
+                                    : (state.effectivePowerProfile == "eco" ? "Load (Eco)" : (state.lowRamMode ? "Load (Low-RAM)" : "Load"))
+                                Button(loadLabel) {
                                     Task { await state.quickLoad(model.id) }
                                 }
                                 .buttonStyle(.borderless)
                                 .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(state.optimizationEnabled ? Theme.vizAmber : Theme.accent)
+                                .foregroundStyle(state.optimizationEnabled ? Theme.vizAmber : (state.effectivePowerProfile == "eco" ? Theme.success : Theme.accent))
                                 .disabled(state.busyLabels.contains("load:\(model.id)") || state.busyLabels.contains("magnitude:\(model.id)"))
                                 .help(state.optimizationEnabled
                                       ? "Load \(model.id) with tiered VRAM / RAM / NVMe optimization"
-                                      : "Load \(model.id) in standard runtime")
+                                      : "Load \(model.id) with \(state.optimizationModeTitle)")
                                 Button("Details") { detailModel = model }
                                     .buttonStyle(.borderless).font(.system(size: 10.5))
                                     .foregroundStyle(Theme.textSecondary)

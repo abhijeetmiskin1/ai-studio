@@ -130,6 +130,50 @@ final class AppState: ObservableObject {
             UserDefaults.standard.set(powerProfile, forKey: "ai.studio.modelOptimization.powerProfile")
         }
     }
+
+    var effectivePowerProfile: String {
+        if ProcessInfo.processInfo.isLowPowerModeEnabled || thermalState == .serious || thermalState == .critical {
+            return "eco"
+        }
+        return powerProfile
+    }
+
+    var optimizationModeTitle: String {
+        if effectivePowerProfile == "eco" {
+            return "Eco · Min RAM & Battery"
+        }
+        if lowRamMode {
+            return "Low-RAM · 2x Context"
+        }
+        return "Performance · Max 2x Context"
+    }
+
+    var optimizationModeSubtitle: String {
+        if effectivePowerProfile == "eco" {
+            return "Lowest RAM & battery use · 8K–16K context · Flash Attention · auto-unloads idle models in 3m"
+        }
+        if lowRamMode {
+            return "Saves ~2.4 GB RAM with 16K–24K (2x) context · Flash Attention · auto-evicts idle models"
+        }
+        return "Maximum 32K–64K (2x) context & throughput · Flash Attention · 512 eval batch"
+    }
+
+    func applyOptimizationPreset(_ preset: String) {
+        switch preset {
+        case "eco":
+            powerProfile = "eco"
+            lowRamMode = true
+            toast = "Switched to Eco (Min RAM & Battery)"
+        case "performance":
+            powerProfile = "performance"
+            lowRamMode = false
+            toast = "Switched to Performance (Max 2x Context)"
+        default:
+            powerProfile = "balanced"
+            lowRamMode = true
+            toast = "Switched to Balanced (Low-RAM + 2x Context)"
+        }
+    }
     @Published var experienceMode: String = UserDefaults.standard.string(forKey: "ai.studio.ui.experienceMode") ?? "beginner" {
         didSet {
             UserDefaults.standard.set(experienceMode, forKey: "ai.studio.ui.experienceMode")

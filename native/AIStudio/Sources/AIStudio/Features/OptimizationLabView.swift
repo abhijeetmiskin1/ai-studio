@@ -284,15 +284,15 @@ struct BenchmarkRunResult: Decodable, Sendable {
 @MainActor
 final class OptimizationLabViewModel: ObservableObject {
     enum Tab: String, CaseIterable, Identifiable {
+        case lab = "Presets & Lab"
         case backends = "Backends"
-        case lab = "Optimization Lab"
         case compression = "Compression"
         case moe = "MoE Inspector"
         case radar = "Repo Radar"
         var id: String { rawValue }
     }
 
-    @Published var tab: Tab = .backends
+    @Published var tab: Tab = .lab
     @Published var snapshot: AdvancedSnapshot?
     @Published var selectedModelID: String = "gemma-4-12b-q4"
     @Published var manualBackendOverride: String = ""
@@ -707,14 +707,113 @@ struct OptimizationLabView: View {
         }
     }
 
+    private func quickPresetCard(
+        id: String,
+        title: String,
+        badge: String,
+        summary: String,
+        detail: String,
+        symbol: String,
+        tint: Color,
+        isSelected: Bool
+    ) -> some View {
+        Button {
+            state.applyOptimizationPreset(id)
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    Image(systemName: symbol)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(tint)
+                    Text(title)
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                    Spacer()
+                    if isSelected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 13))
+                            .foregroundStyle(tint)
+                    } else {
+                        pill(badge, color: tint)
+                    }
+                }
+                Text(summary)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Theme.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(detail)
+                    .font(.system(size: 10))
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(isSelected ? tint.opacity(0.10) : Theme.surface, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(
+                RoundedRectangle(cornerRadius: 10)
+                    .strokeBorder(isSelected ? tint.opacity(0.75) : Theme.separator, lineWidth: isSelected ? 1.4 : 0.8)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
     private func labTab(_ snap: AdvancedSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("1-Click RAM, 2x Context & Power Mode")
+                            .font(.system(size: 13.5, weight: .semibold))
+                            .foregroundStyle(Theme.textPrimary)
+                        Text("Choose your default mode for all model loads — no technical setup needed.")
+                            .font(.system(size: 11))
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    Spacer()
+                    pill(state.optimizationModeTitle, color: Theme.accent)
+                }
+                HStack(spacing: 10) {
+                    quickPresetCard(
+                        id: "eco",
+                        title: "Eco · Min RAM",
+                        badge: "Battery",
+                        summary: "Lowest RAM & cooler battery life",
+                        detail: "8K–16K context · Flash Attention · 3m idle auto-unload",
+                        symbol: "leaf.fill",
+                        tint: Theme.success,
+                        isSelected: state.powerProfile == "eco"
+                    )
+                    quickPresetCard(
+                        id: "balanced",
+                        title: "Balanced · 2x Context",
+                        badge: "Recommended",
+                        summary: "2x longer context while saving ~2.4 GB RAM",
+                        detail: "16K–24K context · Flash Attention · auto-evicts idle models",
+                        symbol: "memorychip",
+                        tint: Theme.accent,
+                        isSelected: state.powerProfile == "balanced" && state.lowRamMode
+                    )
+                    quickPresetCard(
+                        id: "performance",
+                        title: "Performance · Max 2x",
+                        badge: "Max Speed",
+                        summary: "Full 32K–64K context & fastest prompt eval",
+                        detail: "512 eval batch · Flash Attention · keeps model warm 10m",
+                        symbol: "bolt.fill",
+                        tint: Theme.vizAmber,
+                        isSelected: state.powerProfile == "performance" && !state.lowRamMode
+                    )
+                }
+            }
+
+            Divider().background(Theme.separator)
+
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Hardware-Aware Optimization Lab — \(snap.lab.modelID)")
+                    Text("Ready-to-Run Profiles for \(snap.lab.modelID)")
                         .font(.system(size: 13.5, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
-                    Text("Compare quantization, KV cache, and speculative decoding candidates; run multi-trial local benchmarks; save profiles without overwriting original weights.")
+                    Text("Click Apply & Load on any card to load this model immediately with its RAM and 2x context settings.")
                         .font(.system(size: 11))
                         .foregroundStyle(Theme.textSecondary)
                 }
@@ -730,7 +829,7 @@ struct OptimizationLabView: View {
                     Label(
                         vm.isBenchmarking
                             ? "Benchmarking…"
-                            : (activeLoadedModelID != nil ? "Run 3-Trial Benchmark" : "Load Model to Benchmark"),
+                            : (activeLoadedModelID != nil ? "Run Speed Test" : "Load Model to Test"),
                         systemImage: "speedometer"
                     )
                 }
@@ -743,11 +842,11 @@ struct OptimizationLabView: View {
 
             if let br = vm.benchmarkResult {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Latest Local Benchmark (\(br.status))")
+                    Text("Latest Speed Test (\(br.status))")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(br.status == "PASS" ? Theme.success : Theme.warning)
                     if let tps = br.medianDecodeTokS, let ttft = br.medianTtftMs {
-                        Text("Model: \(br.modelID ?? "—") · Median Decode: \(String(format: "%.2f", tps)) tok/s · Median TTFT: \(String(format: "%.1f", ttft)) ms")
+                        Text("Model: \(br.modelID ?? "—") · Decode: \(String(format: "%.2f", tps)) tok/s · First Token: \(String(format: "%.1f", ttft)) ms")
                             .font(.system(size: 11, design: .monospaced))
                     } else if let reason = br.reason {
                         Text(reason).font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
@@ -760,78 +859,92 @@ struct OptimizationLabView: View {
             ForEach(snap.lab.candidates) { cand in
                 let isLocalModel = state.models.contains(where: { $0.id == vm.selectedModelID }) || state.magnitudeAvailableModels.contains(vm.selectedModelID)
                 let canApplyNow = cand.runnableNow && isLocalModel
-                HStack(alignment: .center, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(spacing: 8) {
-                            Text(cand.label).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.textPrimary)
-                            pill(cand.backend, color: Theme.accent)
-                            pill(cand.quantization, color: Theme.vizCyan)
-                            if let estMB = cand.estimatedRamMB, estMB > 0 {
-                                pill(String(format: "~%.1f GB RAM", Double(estMB) / 1024.0), color: Theme.vizBlue)
-                            }
-                            if let saveMB = cand.estimatedSavingsMB, saveMB >= 128 {
-                                pill(String(format: "Saves %.1f GB RAM", Double(saveMB) / 1024.0), color: Theme.success)
-                            }
-                            if cand.contextLength >= 16384 {
-                                pill("\(cand.contextLength / 1024)K (2x Ctx)", color: Theme.vizPurple)
-                            }
+                let isRecommended = cand.id.contains("low_ram_balanced")
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .center, spacing: 8) {
+                        Text(cand.label)
+                            .font(.system(size: 13.5, weight: .semibold))
+                            .foregroundStyle(Theme.textPrimary)
+                        if isRecommended {
+                            pill("Recommended", color: Theme.accent)
                         }
-                        Text("Context: \(cand.contextLength) · KV Cache: \(cand.kvCache) · Batch: \(cand.evalBatchSize ?? 256) · Power: \((cand.powerProfile ?? "balanced").capitalized)")
-                            .font(.system(size: 11))
-                            .foregroundStyle(Theme.textSecondary)
-                        if let note = cand.note, !note.isEmpty {
-                            Text(note)
-                                .font(.system(size: 10.5))
-                                .foregroundStyle(cand.runnableNow ? Theme.textTertiary : Theme.warning)
-                        }
+                        Spacer()
+                        pill(cand.runnableNow ? "Ready" : "Needs \(cand.backend)", color: cand.runnableNow ? Theme.success : Theme.warning)
                     }
-                    Spacer()
-                    pill(cand.runnableNow ? "Runnable Now" : "Needs \(cand.backend)", color: cand.runnableNow ? Theme.success : Theme.warning)
-                    Button(applyingCandidateID == cand.id ? "Applying…" : "Apply & Load") {
-                        applyingCandidateID = cand.id
-                        vm.errorMessage = nil
-                        Task {
-                            defer { applyingCandidateID = nil }
-                            if cand.backend.lowercased().contains("magnitude") {
-                                let detail = await state.launchOptimizedModel(vm.selectedModelID)
-                                if detail.lowercased().contains("failed") || detail.lowercased().contains("error") {
-                                    vm.errorMessage = detail
+
+                    HStack(spacing: 8) {
+                        pill("\(cand.contextLength / 1024)K Context\(cand.contextLength >= 16384 ? " (2x)" : "")", color: Theme.vizPurple)
+                        if let estMB = cand.estimatedRamMB, estMB > 0 {
+                            pill(String(format: "~%.1f GB RAM", Double(estMB) / 1024.0), color: Theme.vizBlue)
+                        }
+                        if let saveMB = cand.estimatedSavingsMB, saveMB >= 128 {
+                            pill(String(format: "Saves %.1f GB RAM", Double(saveMB) / 1024.0), color: Theme.success)
+                        }
+                        pill("Power: \((cand.powerProfile ?? "balanced").capitalized)", color: (cand.powerProfile == "eco") ? Theme.success : Theme.textSecondary)
+                        Spacer()
+                    }
+
+                    HStack(alignment: .center, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            if let note = cand.note, !note.isEmpty {
+                                Text(note)
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(cand.runnableNow ? Theme.textSecondary : Theme.warning)
+                            }
+                            Text("Engine: \(cand.backend) · Quant: \(cand.quantization) · KV: \(cand.kvCache) · Batch: \(cand.evalBatchSize ?? 256)")
+                                .font(.system(size: 10))
+                                .foregroundStyle(Theme.textTertiary)
+                        }
+                        Spacer()
+                        Button("Save") {
+                            Task { await vm.saveProfile(candidate: cand) }
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        Button(applyingCandidateID == cand.id ? "Loading…" : "Apply & Load") {
+                            applyingCandidateID = cand.id
+                            vm.errorMessage = nil
+                            Task {
+                                defer { applyingCandidateID = nil }
+                                if cand.backend.lowercased().contains("magnitude") {
+                                    let detail = await state.launchOptimizedModel(vm.selectedModelID)
+                                    if detail.lowercased().contains("failed") || detail.lowercased().contains("error") {
+                                        vm.errorMessage = detail
+                                    } else {
+                                        vm.statusBanner = detail.isEmpty ? "Requested Magnitude tiered load for \(vm.selectedModelID)." : detail
+                                    }
                                 } else {
-                                    vm.statusBanner = detail.isEmpty ? "Requested Magnitude tiered load for \(vm.selectedModelID)." : detail
-                                }
-                            } else {
-                                state.lastError = nil
-                                await state.loadModel(
-                                    vm.selectedModelID,
-                                    context: cand.contextLength,
-                                    lowRam: cand.lowRam,
-                                    powerProfile: cand.powerProfile,
-                                    flashAttention: cand.flashAttention ?? true,
-                                    evalBatchSize: cand.evalBatchSize
-                                )
-                                if let err = state.lastError, !err.isEmpty {
-                                    vm.errorMessage = err
-                                } else {
-                                    vm.statusBanner = "Loaded \(vm.selectedModelID) (ctx \(cand.contextLength), batch \(cand.evalBatchSize ?? 256), \(cand.powerProfile ?? "balanced")) via \(cand.backend)."
+                                    state.lastError = nil
+                                    await state.loadModel(
+                                        vm.selectedModelID,
+                                        context: cand.contextLength,
+                                        lowRam: cand.lowRam,
+                                        powerProfile: cand.powerProfile,
+                                        flashAttention: cand.flashAttention ?? true,
+                                        evalBatchSize: cand.evalBatchSize
+                                    )
+                                    if let err = state.lastError, !err.isEmpty {
+                                        vm.errorMessage = err
+                                    } else {
+                                        vm.statusBanner = "Loaded \(vm.selectedModelID) with \(cand.contextLength / 1024)K context (\((cand.powerProfile ?? "balanced").capitalized) mode)."
+                                    }
                                 }
                             }
                         }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
+                        .disabled(!canApplyNow || applyingCandidateID != nil)
+                        .help(canApplyNow
+                              ? "Applies \(cand.label) and loads \(vm.selectedModelID)"
+                              : (!cand.runnableNow ? "Install \(cand.backend) runtime first" : "Download \(vm.selectedModelID) locally first to apply"))
                     }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
-                    .disabled(!canApplyNow || applyingCandidateID != nil)
-                    .help(canApplyNow
-                          ? "Applies \(cand.label) and loads \(vm.selectedModelID)"
-                          : (!cand.runnableNow ? "Install \(cand.backend) runtime first" : "Download \(vm.selectedModelID) locally first to apply"))
-                    Button("Save Profile") {
-                        Task { await vm.saveProfile(candidate: cand) }
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
                 }
-                .padding(12)
+                .padding(13)
                 .background(Theme.surface, in: RoundedRectangle(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.separator))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10)
+                        .strokeBorder(isRecommended ? Theme.accent.opacity(0.45) : Theme.separator, lineWidth: isRecommended ? 1.1 : 0.8)
+                )
             }
 
             if let saved = snap.lab.savedProfiles, !saved.isEmpty {

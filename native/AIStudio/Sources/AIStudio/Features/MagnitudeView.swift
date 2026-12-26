@@ -228,6 +228,53 @@ struct MagnitudeView: View {
 
     private var overviewAndModelsView: some View {
         VStack(alignment: .leading, spacing: 16) {
+            SectionCard(
+                title: "RAM Saver, 2x Context & Power Mode",
+                subtitle: "Applies automatically to every standard model load in Live Models and Chat — pick one preset below."
+            ) {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 10) {
+                        ramPresetButton(
+                            id: "eco",
+                            title: "Eco · Min RAM",
+                            detail: "8K–16K context · lowest RAM & battery · 3m idle unload",
+                            symbol: "leaf.fill",
+                            tint: Theme.success,
+                            selected: state.powerProfile == "eco"
+                        )
+                        ramPresetButton(
+                            id: "balanced",
+                            title: "Balanced · 2x Context",
+                            detail: "16K–24K (2x) context · saves ~2.4 GB RAM · recommended",
+                            symbol: "memorychip",
+                            tint: Theme.accent,
+                            selected: state.powerProfile == "balanced" && state.lowRamMode
+                        )
+                        ramPresetButton(
+                            id: "performance",
+                            title: "Performance · Max 2x",
+                            detail: "32K–64K (2x) context · 512 batch · fastest throughput",
+                            symbol: "bolt.fill",
+                            tint: Theme.vizAmber,
+                            selected: state.powerProfile == "performance" && !state.lowRamMode
+                        )
+                    }
+                    HStack(spacing: 12) {
+                        Toggle("Low-RAM Memory Saver (Flash Attention + auto-evict idle models)", isOn: $state.lowRamMode)
+                            .toggleStyle(.switch)
+                            .controlSize(.small)
+                            .font(.system(size: 11, weight: .medium))
+                        Spacer()
+                        Button {
+                            state.workspace = .optimizationLab
+                        } label: {
+                            Label("Open Optimization Lab", systemImage: "slider.horizontal.3")
+                        }
+                        .buttonStyle(QuietButtonStyle())
+                    }
+                }
+            }
+
             HStack(spacing: 10) {
                 Metric(
                     label: "Optimization Engine",
@@ -904,6 +951,48 @@ struct MagnitudeView: View {
     }
 
     // MARK: UI Components
+
+    private func ramPresetButton(
+        id: String,
+        title: String,
+        detail: String,
+        symbol: String,
+        tint: Color,
+        selected: Bool
+    ) -> some View {
+        Button {
+            state.applyOptimizationPreset(id)
+        } label: {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 6) {
+                    Image(systemName: symbol)
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(tint)
+                    Text(title)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                    Spacer()
+                    if selected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 12.5))
+                            .foregroundStyle(tint)
+                    }
+                }
+                Text(detail)
+                    .font(.system(size: 10))
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(selected ? tint.opacity(0.10) : Theme.surfaceSunken, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .strokeBorder(selected ? tint.opacity(0.75) : Theme.separator, lineWidth: selected ? 1.3 : 0.7)
+            )
+        }
+        .buttonStyle(.plain)
+    }
 
     private func tierCard(tier: String, title: String, detail: String, symbol: String, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 6) {
