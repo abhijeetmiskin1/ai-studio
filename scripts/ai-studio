@@ -673,6 +673,11 @@ cmd_compute_start() {
   if [ -n "$existing" ] && _pid_matches_cmd "$existing" "compute_fabric.py"; then
     echo "compute fabric already running -> 127.0.0.1:${CPORT}"; return 0
   fi
+  if [ ! -s "${STUDIO}/config/compute_token" ]; then
+    umask 077
+    python3 -c "import secrets; print(secrets.token_urlsafe(32))" > "${STUDIO}/config/compute_token"
+    chmod 600 "${STUDIO}/config/compute_token"
+  fi
   AI_STUDIO_CANDIDATE=1 AI_STUDIO_COMPUTE_ROOT="$STUDIO" AI_STUDIO_SCRIPTS_DIR="$SCRIPTS_DIR" AI_STUDIO_COMPUTE_PORT="$CPORT" \
     nohup python3 "${SCRIPTS_DIR}/compute_fabric.py" > "${STUDIO}/logs/compute.log" 2>&1 &
   echo $! > "$CPID"

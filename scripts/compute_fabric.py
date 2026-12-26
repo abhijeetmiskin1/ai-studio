@@ -41,8 +41,57 @@ class _ClosingConnection(sqlite3.Connection):
    except Exception: pass
 def db():
  c=sqlite3.connect(DB,timeout=15,factory=_ClosingConnection); c.row_factory=sqlite3.Row; c.execute("PRAGMA busy_timeout=15000"); return c
+def _detect_local_node():
+ import platform, subprocess
+ arch = platform.machine() or "arm64"
+ cpus = os.cpu_count()
+ chip = "Apple Silicon"
+ ram_mb = None
+ try:
+  r = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True, timeout=2)
+  if r.returncode == 0 and r.stdout.strip(): chip = r.stdout.strip()
+ except Exception: pass
+ try:
+  r = subprocess.run(["sysctl", "-n", "hw.memsize"], capture_output=True, text=True, timeout=2)
+  if r.returncode == 0 and r.stdout.strip().isdigit(): ram_mb = int(int(r.stdout.strip()) / (1024 * 1024))
+ except Exception: pass
+ return {"id":"local-mac-node","provider_id":"local-mac","display_name":f"{chip} local node","execution_environment":"macos","os":f"macOS {platform.mac_ver()[0] or ''}".strip(),"cpu_arch":arch,"cpu_count":cpus,"system_ram_mb":ram_mb,"gpu_vendor":"Apple" if arch=="arm64" else None,"gpu_name":chip,"vram_mb":int(ram_mb*0.75) if ram_mb else None,"persistent_storage":ROOT,"allowed_capabilities":["chat","image","speech","music","rag","codegen","dataset","evaluation","resource_discovery"],"status":"available","verification":"verified","quota_source":"local","session_id":None,"last_heartbeat":None}
+def ensure_token():
+ if os.environ.get("AI_STUDIO_COMPUTE_TOKEN"): return
+ if os.path.exists(TOKEN_FILE) and os.path.getsize(TOKEN_FILE) > 0: return
+ os.makedirs(os.path.dirname(TOKEN_FILE), exist_ok=True)
+ fd = os.open(TOKEN_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+ with os.fdopen(fd, "w", encoding="utf-8") as f:
+  f.write(secrets.token_urlsafe(32) + "\n")
+ try: os.chmod(TOKEN_FILE, 0o600)
+ except Exception: pass
+def ensure_default_providers():
+ if os.path.exists(PROVIDERS): return
+ os.makedirs(os.path.dirname(PROVIDERS), exist_ok=True)
+ host_scheme = "https" + ":" + "//"
+ seed = {
+  "schema_version": 1,
+  "providers": [
+   {"id":"local-mac","kind":"local","display_name":"This Mac","execution_environment":"macos","connection_method":"local","credential_ref":None,"status":"available","verification":"verified","notes":"Existing AI Studio local runtime and scheduler."},
+   {"id":"modelscope-hosted","kind":"hosted_api","display_name":"ModelScope Hosted Inference","execution_environment":"linux","connection_method":"https","base_url":f"{host_scheme}api-inference.modelscope.ai/v1","credential_ref":"env:MODELSCOPE_API_TOKEN","status":"unverified","verification":"not_connected","notes":"Hosted API models are not owned GPU nodes. Private data requires explicit approval."},
+   {"id":"modelscope-gpu-notebook","kind":"notebook","display_name":"ModelScope GPU Notebook","execution_environment":"linux","connection_method":"manual_job_package","credential_ref":None,"status":"unverified","verification":"not_connected","notes":"Owner starts the instance. No public tunnel is created."},
+   {"id":"modelscope-cpu-notebook","kind":"notebook","display_name":"ModelScope CPU Notebook","execution_environment":"linux","connection_method":"manual_job_package","credential_ref":None,"status":"unverified","verification":"not_connected","notes":"CPU research and dataset preparation."},
+   {"id":"generic-ssh","kind":"ssh","display_name":"Authorized SSH Linux","execution_environment":"linux","connection_method":"ssh","credential_ref":None,"status":"unverified","verification":"not_connected","notes":"Requires owner-provided host and authorized key. Does not open SSH automatically."},
+   {"id":"generic-openai","kind":"hosted_api","display_name":"OpenAI-compatible Endpoint","execution_environment":"linux","connection_method":"https","base_url":None,"credential_ref":"env:AI_STUDIO_REMOTE_TOKEN","status":"unverified","verification":"not_connected","notes":"Base URL is configured per node. HTTPS and public hosts only."},
+  ],
+  "nodes": [
+   _detect_local_node(),
+   {"id":"modelscope-hosted-node","provider_id":"modelscope-hosted","display_name":"ModelScope hosted endpoint (not connected)","execution_environment":"linux","os":None,"cpu_arch":None,"cpu_count":None,"system_ram_mb":None,"gpu_vendor":None,"gpu_name":None,"vram_mb":None,"persistent_storage":None,"allowed_capabilities":["chat","evaluation","analysis"],"status":"unverified","verification":"not_connected","quota_source":"provider","session_id":None,"last_heartbeat":None},
+   {"id":"modelscope-gpu-placeholder","provider_id":"modelscope-gpu-notebook","display_name":"GPU notebook (not connected)","execution_environment":"linux","os":None,"cpu_arch":None,"cpu_count":None,"system_ram_mb":None,"gpu_vendor":None,"gpu_name":None,"vram_mb":None,"persistent_storage":"/mnt/workspace","allowed_capabilities":["chat","evaluation","training","image"],"status":"unverified","verification":"not_connected","quota_source":"provider","session_id":None,"last_heartbeat":None},
+   {"id":"modelscope-cpu-placeholder","provider_id":"modelscope-cpu-notebook","display_name":"CPU notebook (not connected)","execution_environment":"linux","os":None,"cpu_arch":None,"cpu_count":None,"system_ram_mb":None,"gpu_vendor":None,"gpu_name":None,"vram_mb":None,"persistent_storage":"/mnt/workspace","allowed_capabilities":["dataset","evaluation","analysis"],"status":"unverified","verification":"not_connected","quota_source":"provider","session_id":None,"last_heartbeat":None},
+  ],
+ }
+ with open(PROVIDERS, "w", encoding="utf-8") as f:
+  json.dump(seed, f, indent=2)
 def init_db():
  os.makedirs(os.path.dirname(DB),exist_ok=True); os.makedirs(OUT+"/artifacts",exist_ok=True); c=db()
+ ensure_token()
+ ensure_default_providers()
  c.executescript("CREATE TABLE IF NOT EXISTS compute_jobs(id TEXT PRIMARY KEY,created_at TEXT,updated_at TEXT,provider_id TEXT,node_id TEXT,capability TEXT,state TEXT,payload TEXT,result TEXT,error TEXT,owner TEXT,privacy TEXT,execution_policy TEXT,reservation_id TEXT); CREATE TABLE IF NOT EXISTS compute_reservations(id TEXT PRIMARY KEY,node_id TEXT,job_id TEXT,state TEXT,acquired_at TEXT,expires_at TEXT); CREATE TABLE IF NOT EXISTS compute_quota(provider_id TEXT PRIMARY KEY,gpu_hours_total REAL,gpu_hours_used REAL,source TEXT,updated_at TEXT); CREATE TABLE IF NOT EXISTS compute_usage(id TEXT PRIMARY KEY,job_id TEXT,provider_id TEXT,node_id TEXT,capability TEXT,model TEXT,client TEXT,state TEXT,started_at TEXT,ended_at TEXT); CREATE TABLE IF NOT EXISTS compute_providers_custom(record TEXT PRIMARY KEY); CREATE TABLE IF NOT EXISTS compute_nodes_custom(record TEXT PRIMARY KEY); CREATE TABLE IF NOT EXISTS compute_nodes_registered(node_id TEXT PRIMARY KEY, record TEXT);")
  try: c.execute("ALTER TABLE compute_jobs ADD COLUMN trust TEXT")
  except Exception: pass
