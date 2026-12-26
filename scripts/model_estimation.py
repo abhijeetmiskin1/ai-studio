@@ -23,7 +23,7 @@ REGISTRY = os.path.join(ROOT, "reports", "MODEL_REGISTRY.json")
 
 DEFAULT_OVERHEAD_MB = 1200
 SAFETY_MARGIN_MB = 512
-DEFAULT_CONTEXT = 8192
+DEFAULT_CONTEXT = 16384
 HEAVY_MODEL_MB = 4000
 
 
@@ -120,20 +120,20 @@ def recommended_context_for_model(model, low_ram=False, power_profile="balanced"
 
     if profile == "eco":
         if p <= 4.0:
-            return 8192
-        return 4096
+            return 16384
+        return 8192
     if low_ram or profile == "balanced":
         if p <= 4.0:
-            return 12288 if low_ram else 16384
+            return 24576 if low_ram else 32768
         if p <= 12.0:
-            return 8192 if low_ram else 16384
-        return 8192 if low_ram else 16384
-    # performance
+            return 16384 if low_ram else 32768
+        return 16384 if low_ram else 32768
+    # performance (2x context)
     if p <= 4.0:
-        return 32768
+        return 65536
     if p <= 12.0:
-        return 24576
-    return 16384
+        return 49152
+    return 32768
 
 
 def estimate_model(
@@ -143,6 +143,7 @@ def estimate_model(
     flash_attention=False,
     low_ram=False,
     power_profile="balanced",
+    kv_quant=None,
 ):
     entry = _entry(model) or {}
     profile = entry.get("resource_profile") or {}
@@ -171,25 +172,35 @@ def estimate_model(
     kv = _kv_per_4k_mb(entry, param_b)
     prof_key = str(power_profile or "balanced").strip().lower()
     use_fa = bool(flash_attention or low_ram or prof_key == "eco")
+    if kv_quant is None:
+        kv_q = "q8_0" if (low_ram or prof_key == "eco") else "fp16"
+    else:
+        kv_q = str(kv_quant).strip().lower()
+    if kv_q not in ("fp16", "q8_0", "q4_0"):
+        kv_q = "fp16"
+
     ctx = max(512, int(context or recommended_context_for_model(model, low_ram=low_ram, power_profile=prof_key)))
     par = max(1, int(parallel or 1))
     if low_ram or prof_key == "eco":
         adaptive_cap = recommended_context_for_model(model, low_ram=True, power_profile=prof_key)
-        ctx = min(ctx, adaptive_cap if prof_key == "eco" else max(8192, adaptive_cap))
+        ctx = min(ctx, adaptive_cap if prof_key == "eco" else max(16384, adaptive_cap))
         par = 1
 
-    # Flash Attention avoids materializing the quadratic attention score buffer
-    # and reduces KV scratchpad pressure; low_ram/eco also shrinks eval_batch_size.
-    effective_kv = int(math.ceil(kv * (0.80 if use_fa else 1.0)))
+    # KV-cache quantization + Flash Attention enables 2x context in less RAM:
+    # q8_0 cuts KV cache ~50% (2x ctx == 1x FP16 KV RAM); q4_0 cuts ~70%.
+    kv_scale = 0.30 if kv_q == "q4_0" else (0.50 if kv_q == "q8_0" else 1.0)
+    fa_scale = 0.85 if use_fa else 1.0
+    effective_kv = max(32, int(math.ceil(kv * kv_scale * fa_scale)))
     extra_kv = int(math.ceil(effective_kv * ((ctx / 4096.0) - 1.0) * par))
     if extra_kv < 0:
         extra_kv = 0
     parallel_kv = int(math.ceil(effective_kv * (par - 1)))
-    scratch_discount = 320 if prof_key == "eco" else (256 if low_ram else (128 if use_fa else 0))
+    scratch_discount = 384 if prof_key == "eco" else (288 if low_ram else (128 if use_fa else 0))
     estimate = max(512, int(base + extra_kv + parallel_kv - scratch_discount))
 
-    # Baseline 32K unoptimized estimate for transparent savings calculation.
-    baseline_extra_kv = int(math.ceil(kv * ((32768 / 4096.0) - 1.0)))
+    # Baseline unoptimized FP16 KV estimate at max(32K, ctx) for honest savings.
+    baseline_ctx = max(32768, ctx)
+    baseline_extra_kv = int(math.ceil(kv * ((baseline_ctx / 4096.0) - 1.0)))
     baseline_32k_mb = int(base + baseline_extra_kv)
 
     runtime_mb = profile.get("runtime_estimate_mb")
@@ -213,6 +224,7 @@ def estimate_model(
         "context": ctx,
         "parallel": par,
         "flash_attention": use_fa,
+        "kv_quant": kv_q,
         "low_ram": bool(low_ram),
         "power_profile": prof_key,
         "weight_mb": weight_mb,
@@ -273,6 +285,7 @@ def main():
     ap.add_argument("--flash-attention", action="store_true")
     ap.add_argument("--low-ram", action="store_true")
     ap.add_argument("--power-profile", default="balanced")
+    ap.add_argument("--kv-quant", default=None)
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
     if "ptq1" in a.model.lower():
@@ -285,6 +298,7 @@ def main():
         flash_attention=a.flash_attention,
         low_ram=a.low_ram,
         power_profile=a.power_profile,
+        kv_quant=a.kv_quant,
     )
     if a.json:
         print(json.dumps(r, indent=2))

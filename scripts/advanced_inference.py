@@ -840,18 +840,19 @@ def build_lab_candidates(model_id: str, hw: Optional[Dict[str, Any]] = None) -> 
     low_ram_ctx = _me.recommended_context_for_model(model_id, low_ram=True, power_profile="balanced")
     perf_ctx = _me.recommended_context_for_model(model_id, low_ram=False, power_profile="performance")
 
-    eco_est = _me.estimate_model(model_id, context=eco_ctx, parallel=1, flash_attention=True, low_ram=True, power_profile="eco")
-    lr_est = _me.estimate_model(model_id, context=low_ram_ctx, parallel=1, flash_attention=True, low_ram=True, power_profile="balanced")
-    perf_est = _me.estimate_model(model_id, context=perf_ctx, parallel=1, flash_attention=True, low_ram=False, power_profile="performance")
+    eco_est = _me.estimate_model(model_id, context=eco_ctx, parallel=1, flash_attention=True, low_ram=True, power_profile="eco", kv_quant="q8_0")
+    lr_est = _me.estimate_model(model_id, context=low_ram_ctx, parallel=1, flash_attention=True, low_ram=True, power_profile="balanced", kv_quant="q8_0")
+    perf_est = _me.estimate_model(model_id, context=perf_ctx, parallel=1, flash_attention=True, low_ram=False, power_profile="performance", kv_quant="q8_0")
+    mlx_est = _me.estimate_model(model_id, context=low_ram_ctx, parallel=1, flash_attention=True, low_ram=True, power_profile="balanced", kv_quant="q4_0")
 
     candidates = [
         {
             "id": "lm_studio_low_ram",
-            "label": "Candidate A · Low-RAM Memory Saver (Recommended)",
+            "label": "Candidate A · Low-RAM 2x Context Saver (Recommended)",
             "backend": "lm_studio",
             "quantization": "Q4_K_M / MLX 4-bit",
             "context_length": low_ram_ctx,
-            "kv_cache": f"Flash Attention + Adaptive {low_ram_ctx // 1024}K KV (batch 256)",
+            "kv_cache": f"Flash Attention + Q8_0 KV · {low_ram_ctx // 1024}K (2x ctx, batch 256)",
             "speculative_decoding": "Single-slot (parallel=1, TTL 5m)",
             "low_ram": True,
             "power_profile": "balanced",
@@ -861,15 +862,15 @@ def build_lab_candidates(model_id: str, hw: Optional[Dict[str, Any]] = None) -> 
             "estimated_savings_mb": lr_est["estimated_savings_mb"],
             "runnable_now": bool(lms_up or lms_models or _find_binary(["lms"])),
             "live_models_detected": lms_models[:8],
-            "note": f"Saves ~{lr_est['estimated_savings_mb']} MB vs 32K default via Flash Attention, batch=256, and auto-unloading idle models.",
+            "note": f"2x context ({low_ram_ctx // 1024}K) while saving ~{lr_est['estimated_savings_mb']} MB vs unoptimized FP16 via Flash Attention, batch=256, and strict single-resident eviction.",
         },
         {
             "id": "lm_studio_eco_power",
-            "label": "Candidate B · Eco Power & Battery Saver",
+            "label": "Candidate B · Eco Ultra-Low RAM & Battery Saver",
             "backend": "lm_studio",
             "quantization": "Q4_K_M / MLX 4-bit",
             "context_length": eco_ctx,
-            "kv_cache": f"Flash Attention + {eco_ctx // 1024}K KV (batch 128, cool GPU)",
+            "kv_cache": f"Flash Attention + Q8_0 KV · {eco_ctx // 1024}K (batch 128, cool GPU)",
             "speculative_decoding": "Auto-unload after 3m idle (TTL 180s)",
             "low_ram": True,
             "power_profile": "eco",
@@ -879,15 +880,15 @@ def build_lab_candidates(model_id: str, hw: Optional[Dict[str, Any]] = None) -> 
             "estimated_savings_mb": eco_est["estimated_savings_mb"],
             "runnable_now": bool(lms_up or lms_models or _find_binary(["lms"])),
             "live_models_detected": lms_models[:8],
-            "note": f"Lowest wattage & RAM (~{eco_est['estimate_mb']} MB, saves ~{eco_est['estimated_savings_mb']} MB vs 32K) for quiet fans and battery life.",
+            "note": f"Lowest RAM & wattage (~{eco_est['estimate_mb']} MB, saves ~{eco_est['estimated_savings_mb']} MB) with 2x Eco context ({eco_ctx // 1024}K) and 3m idle auto-unload.",
         },
         {
             "id": "lm_studio_q4",
-            "label": "Candidate C · LM Studio High-Context Performance",
+            "label": "Candidate C · High-Context 2x Performance",
             "backend": "lm_studio",
             "quantization": "Q4_K_M / MLX 4-bit",
             "context_length": perf_ctx,
-            "kv_cache": f"Flash Attention + {perf_ctx // 1024}K KV (batch 512)",
+            "kv_cache": f"Flash Attention + Q8_0 KV · {perf_ctx // 1024}K (batch 512)",
             "speculative_decoding": "Optional draft (TTL 10m)",
             "low_ram": False,
             "power_profile": "performance",
@@ -897,24 +898,24 @@ def build_lab_candidates(model_id: str, hw: Optional[Dict[str, Any]] = None) -> 
             "estimated_savings_mb": perf_est["estimated_savings_mb"],
             "runnable_now": bool(lms_up or lms_models or _find_binary(["lms"])),
             "live_models_detected": lms_models[:8],
-            "note": "Higher context & prefill throughput on AC power while still enabling Flash Attention.",
+            "note": f"Max 2x context ({perf_ctx // 1024}K) & prefill speed on AC power while Flash Attention saves ~{perf_est['estimated_savings_mb']} MB vs FP16.",
         },
         {
             "id": "mlx_native",
-            "label": "Candidate D · MLX Native (4-bit Affine)",
+            "label": "Candidate D · MLX Native (4-bit + Q4_0 KV Compression)",
             "backend": "mlx",
             "quantization": "MLX 4-bit (g=64)",
             "context_length": low_ram_ctx,
-            "kv_cache": "Quantized KV (4/8-bit)",
+            "kv_cache": f"Q4_0 Quantized KV (-70% KV RAM) · {low_ram_ctx // 1024}K",
             "speculative_decoding": "Draft / DFlash",
             "low_ram": True,
             "power_profile": "balanced",
             "flash_attention": True,
             "eval_batch_size": 256,
-            "estimated_ram_mb": lr_est["estimate_mb"],
-            "estimated_savings_mb": lr_est["estimated_savings_mb"],
+            "estimated_ram_mb": mlx_est["estimate_mb"],
+            "estimated_savings_mb": mlx_est["estimated_savings_mb"],
             "runnable_now": bool(mlx_bin),
-            "note": "Apple Silicon MLX runtime detected and ready for 4-bit affine inference." if mlx_bin else "Install mlx-lm in isolated venv to execute live trials.",
+            "note": f"Apple Silicon MLX with 4-bit KV cache (~{mlx_est['estimate_mb']} MB, saves ~{mlx_est['estimated_savings_mb']} MB)." if mlx_bin else "Install mlx-lm in isolated venv to execute live trials.",
         },
         {
             "id": "magnitude_tiered",

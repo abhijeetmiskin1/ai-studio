@@ -513,11 +513,11 @@ final class AppState: ObservableObject {
         let macLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         let effectiveContext: Int
         if context <= 0 {
-            effectiveContext = 0 // Backend selects optimal adaptive context for this model size & profile
+            effectiveContext = 0 // Backend selects optimal 2x adaptive context for this model size & profile
         } else if macLowPower || thermal == .serious || thermal == .critical || powerProfile == "eco" {
-            effectiveContext = min(context, 8_192)
+            effectiveContext = min(context, 16_384)
         } else if lowRamMode {
-            effectiveContext = min(context, 12_288)
+            effectiveContext = min(context, 24_576)
         } else {
             effectiveContext = context
         }

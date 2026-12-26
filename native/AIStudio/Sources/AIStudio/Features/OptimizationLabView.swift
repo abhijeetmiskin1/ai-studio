@@ -770,7 +770,10 @@ struct OptimizationLabView: View {
                                 pill(String(format: "~%.1f GB RAM", Double(estMB) / 1024.0), color: Theme.vizBlue)
                             }
                             if let saveMB = cand.estimatedSavingsMB, saveMB >= 128 {
-                                pill(String(format: "Saves %.1f GB vs 32K", Double(saveMB) / 1024.0), color: Theme.success)
+                                pill(String(format: "Saves %.1f GB RAM", Double(saveMB) / 1024.0), color: Theme.success)
+                            }
+                            if cand.contextLength >= 16384 {
+                                pill("\(cand.contextLength / 1024)K (2x Ctx)", color: Theme.vizPurple)
                             }
                         }
                         Text("Context: \(cand.contextLength) · KV Cache: \(cand.kvCache) · Batch: \(cand.evalBatchSize ?? 256) · Power: \((cand.powerProfile ?? "balanced").capitalized)")
