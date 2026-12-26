@@ -28,7 +28,7 @@ struct NativeEngineDetection: Decodable, Sendable {
     let license: String
     let installed: Bool
     let cliPath: String?
-    let desktopAppInstalled: Bool
+    let desktopAppInstalled: Bool?
     let apiRunning: Bool
     let loadedModels: [String]
     let osSupported: Bool
@@ -330,6 +330,20 @@ final class OptimizationLabViewModel: ObservableObject {
         }
         do {
             snapshot = try JSONDecoder().decode(AdvancedSnapshot.self, from: data)
+        } catch let decodingError as DecodingError {
+            switch decodingError {
+            case .keyNotFound(let key, let ctx):
+                let path = ctx.codingPath.map(\.stringValue).joined(separator: ".")
+                errorMessage = "Decode error: missing key '\(key.stringValue)' at '\(path)'"
+            case .typeMismatch(let type, let ctx):
+                let path = ctx.codingPath.map(\.stringValue).joined(separator: ".")
+                errorMessage = "Decode error: type mismatch for \(type) at '\(path)'"
+            case .valueNotFound(let type, let ctx):
+                let path = ctx.codingPath.map(\.stringValue).joined(separator: ".")
+                errorMessage = "Decode error: null value for \(type) at '\(path)'"
+            default:
+                errorMessage = "Decode error: \(decodingError.localizedDescription)"
+            }
         } catch {
             errorMessage = "Decode error: \(error.localizedDescription)"
         }

@@ -137,6 +137,8 @@ class StudioNativeEngineAdapter:
             "license": "Built-in",
             "installed": True,
             "builtin": True,
+            "cli_path": str(Path(__file__).resolve().parent / "studio_engine.py"),
+            "desktop_app_installed": True,
             "api_running": bool(gw_up or lms_up),
             "openai_base": f"{self.host}:{self.port}/v1",
             "anthropic_base": f"{self.host}:{self.port}",
