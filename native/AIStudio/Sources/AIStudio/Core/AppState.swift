@@ -171,6 +171,9 @@ final class AppState: ObservableObject {
             lowRamMode = true
             toast = "Switched to Balanced (Low-RAM + 2x Context)"
         }
+        Task {
+            _ = await ServiceManager.shared.runEngineCLI(["set_profile", preset])
+        }
     }
 
     @Published var experienceMode: String = UserDefaults.standard.string(forKey: "ai.studio.ui.experienceMode") ?? "beginner" {

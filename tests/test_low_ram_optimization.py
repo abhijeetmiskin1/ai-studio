@@ -174,3 +174,38 @@ class TestStudioNativeEngine(unittest.TestCase):
         res = studio_engine.engine_action("recommend")
         self.assertTrue(isinstance(res, tuple) and len(res) >= 2)
         self.assertTrue(res[0])
+
+    def test_studio_engine_estimate_and_set_profile(self):
+        import tempfile
+        import studio_engine
+
+        ok, code, out = studio_engine.engine_action("estimate", model="holo2-4b")
+        self.assertTrue(ok)
+        self.assertEqual(code, 0)
+        parsed = json.loads(out)
+        self.assertEqual(parsed["model"], "holo2-4b")
+        self.assertEqual(parsed["eco"]["context"], 16384)
+        self.assertEqual(parsed["balanced"]["context"], 24576)
+        self.assertEqual(parsed["performance"]["context"], 65536)
+        self.assertGreater(parsed["eco"]["savings_mb"], 0)
+
+        with tempfile.TemporaryDirectory() as td:
+            with mock.patch.object(studio_engine, "STUDIO", td):
+                ok1, c1, _ = studio_engine.engine_action("set_profile", model="eco")
+                self.assertTrue(ok1)
+                self.assertEqual(c1, 0)
+                self.assertEqual(studio_engine._active_mode_and_profile(), ("eco", "eco", True))
+
+                ok2, c2, _ = studio_engine.engine_action("set_profile", model="performance")
+                self.assertTrue(ok2)
+                self.assertEqual(c2, 0)
+                self.assertEqual(studio_engine._active_mode_and_profile(), ("power", "performance", False))
+
+                ok3, c3, _ = studio_engine.engine_action("set_profile", model="balanced")
+                self.assertTrue(ok3)
+                self.assertEqual(c3, 0)
+                self.assertEqual(studio_engine._active_mode_and_profile(), ("balanced", "balanced", True))
+
+                ok4, c4, _ = studio_engine.engine_action("set_profile", model="invalid_mode")
+                self.assertFalse(ok4)
+                self.assertEqual(c4, 400)

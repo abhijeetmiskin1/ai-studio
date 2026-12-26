@@ -5,10 +5,10 @@ Replaces external third-party daemons with AI Studio's own native optimization
 stack:
 - Low-RAM + 2x adaptive context loading via lms_load_optimized.py
 - Flash Attention, GPU KV-cache offload, and tuned eval batch sizes
-- Eco / Balanced 2x / Max Speed power profiles
+- Eco / Balanced 2x / Performance 2x power profiles (synced to config/studio.json)
 - Live hardware & RAM headroom inspection via model_discovery + model_estimation
-- Live TTFT & tok/s benchmarking against LM Studio / Managed Gateway (:17817)
-- Live Hugging Face discovery & local quant/RAM placement inspection
+- Live TTFT & tok/s benchmarking + Managed Gateway (:17817) API verification
+- Live Hugging Face discovery & per-model RAM/context estimation
 """
 
 from __future__ import annotations
@@ -20,12 +20,13 @@ import shutil
 import subprocess
 import sys
 import time
-from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-_DEFAULT_STUDIO = os.path.dirname(_SCRIPT_DIR)
-STUDIO = os.environ.get("AI_STUDIO_ROOT", _DEFAULT_STUDIO)
+_REPO_ROOT = os.path.dirname(_SCRIPT_DIR)
+_CANDIDATE_ROOT = os.path.join(_REPO_ROOT, "candidate")
+_DEFAULT_STUDIO = _CANDIDATE_ROOT if os.path.isdir(_CANDIDATE_ROOT) else _REPO_ROOT
+STUDIO = os.environ.get("AI_STUDIO_ROOT") or _DEFAULT_STUDIO
 if _SCRIPT_DIR not in sys.path:
     sys.path.insert(0, _SCRIPT_DIR)
 
@@ -45,10 +46,14 @@ def _local_url(port: int, path: str = "") -> str:
     return f"http{sep}{HOST}:{port}{path}"
 
 
+def _config_path() -> str:
+    return os.path.join(STUDIO, "config", "studio.json")
+
+
 def _active_mode_and_profile() -> Tuple[str, str, bool]:
     mode = "balanced"
     try:
-        cfg_path = os.path.join(STUDIO, "config", "studio.json")
+        cfg_path = _config_path()
         if os.path.isfile(cfg_path):
             with open(cfg_path, "r", encoding="utf-8") as f:
                 mode = str(json.load(f).get("mode") or "balanced").strip().lower()
@@ -56,32 +61,73 @@ def _active_mode_and_profile() -> Tuple[str, str, bool]:
         pass
     if mode == "eco":
         return mode, "eco", True
-    if mode == "power":
-        return mode, "performance", False
-    return mode, "balanced", True
+    if mode in ("power", "performance"):
+        return "power", "performance", False
+    return "balanced", "balanced", True
+
+
+def _set_profile(profile: str) -> Tuple[bool, str]:
+    p = str(profile or "").strip().lower()
+    if p in ("eco", "low", "battery"):
+        mode = "eco"
+        label = "Eco (Min RAM & Battery)"
+    elif p in ("performance", "power", "max", "speed"):
+        mode = "power"
+        label = "Performance (Max 2x Context)"
+    elif p in ("balanced", "default", "low_ram"):
+        mode = "balanced"
+        label = "Balanced (Low-RAM + 2x Context)"
+    else:
+        return False, f"Unknown profile '{profile}'. Expected eco, balanced, or performance."
+
+    cfg_path = _config_path()
+    os.makedirs(os.path.dirname(cfg_path), exist_ok=True)
+    data: Dict[str, Any] = {}
+    if os.path.isfile(cfg_path):
+        try:
+            with open(cfg_path, "r", encoding="utf-8") as f:
+                loaded = json.load(f)
+                if isinstance(loaded, dict):
+                    data = loaded
+        except Exception:
+            data = {}
+    data["mode"] = mode
+    tmp_path = cfg_path + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
+    os.replace(tmp_path, cfg_path)
+    return True, f"Active profile updated to {label} (mode={mode}) in {cfg_path}"
+
+
+def _probe_http(port: int, path: str, timeout: float = 1.5) -> Tuple[bool, int, str]:
+    conn = None
+    try:
+        conn = http.client.HTTPConnection(HOST, port, timeout=timeout)
+        conn.request("GET", path)
+        resp = conn.getresponse()
+        body = resp.read().decode("utf-8", "replace")
+        return (200 <= resp.status < 300), resp.status, body
+    except Exception as exc:
+        return False, 0, str(exc)
+    finally:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
 
 
 def _lms_models_raw() -> List[Dict[str, Any]]:
     for endpoint in ("/api/v0/models", "/v1/models"):
-        conn = None
-        try:
-            conn = http.client.HTTPConnection(HOST, LMS_PORT, timeout=1.5)
-            conn.request("GET", endpoint)
-            resp = conn.getresponse()
-            body = resp.read()
-            if resp.status == 200:
+        ok, status, body = _probe_http(LMS_PORT, endpoint, timeout=1.5)
+        if ok and status == 200:
+            try:
                 parsed = json.loads(body)
                 data = parsed.get("data", []) if isinstance(parsed, dict) else []
                 if isinstance(data, list):
                     return [m for m in data if isinstance(m, dict) and m.get("id")]
-        except Exception:
-            pass
-        finally:
-            if conn is not None:
-                try:
-                    conn.close()
-                except Exception:
-                    pass
+            except Exception:
+                pass
     return []
 
 
@@ -107,15 +153,31 @@ def _lms_bin() -> Optional[str]:
     return None
 
 
+def _api_token() -> str:
+    for rel in ("config/api_token", "candidate/config/api_token"):
+        p = os.path.join(STUDIO, rel)
+        if os.path.isfile(p):
+            try:
+                tok = open(p, "r", encoding="utf-8").read().strip()
+                if tok:
+                    return tok
+            except Exception:
+                pass
+    return ""
+
+
 def engine_status() -> Dict[str, Any]:
     mode, power_profile, low_ram = _active_mode_and_profile()
     loaded = loaded_models()
     avail = available_models()
+    gw_ok, _, _ = _probe_http(GATEWAY_PORT, "/healthz", timeout=1.0)
+    hw = model_discovery.detect_hardware_profile()
     base = _local_url(GATEWAY_PORT)
     return {
         "installed": True,
         "builtin": True,
         "running": True,
+        "gateway_healthy": gw_ok,
         "engine_name": "AI Studio Native Engine",
         "version": ENGINE_VERSION,
         "mode": mode,
@@ -123,6 +185,15 @@ def engine_status() -> Dict[str, Any]:
         "low_ram": low_ram,
         "models": loaded,
         "available_models": avail,
+        "hardware": {
+            "cpu_model": hw.get("cpu_model", "Apple Silicon"),
+            "gpu_model": hw.get("gpu_model", "Apple Silicon GPU"),
+            "physical_cores": hw.get("physical_cores", 0),
+            "ram_total_gb": hw.get("ram_total_gb", 0),
+            "ram_available_gb": hw.get("ram_available_gb", 0),
+            "tier_label": hw.get("tier_label", "Local Mac"),
+            "os": hw.get("os", "macOS"),
+        },
         "port": GATEWAY_PORT,
         "base_url": base,
         "openai_url": f"{base}/v1",
@@ -133,30 +204,48 @@ def engine_status() -> Dict[str, Any]:
 def _format_hardware_report() -> str:
     hw = model_discovery.detect_hardware_profile()
     mode, power_profile, low_ram = _active_mode_and_profile()
+    gw_ok, _, _ = _probe_http(GATEWAY_PORT, "/healthz", timeout=1.0)
+    lms_ok, _, _ = _probe_http(LMS_PORT, "/v1/models", timeout=1.0)
+    accel = ", ".join(hw.get("accelerators") or ["Metal"])
     lines = [
-        f"Engine:        {ENGINE_VERSION} (100% Built-in)",
-        f"Chip / Arch:   {hw.get('chip_name', 'Apple Silicon')} ({hw.get('arch', 'arm64')})",
-        f"Unified RAM:   {hw.get('ram_total_gb', 0)} GB (Tier: {hw.get('tier_label', 'Local')})",
-        f"CPU Cores:     {hw.get('cpu_cores', 0)}",
-        f"OS:            {hw.get('os', 'macOS')}",
-        f"Active Mode:   {mode} (profile={power_profile}, low_ram={low_ram})",
-        f"Gateway API:   {_local_url(GATEWAY_PORT, '/v1')} (OpenAI + Anthropic)",
+        f"Engine:         {ENGINE_VERSION} (100% Built-in)",
+        f"Chip / Arch:    {hw.get('cpu_model', 'Apple Silicon')} ({hw.get('arch', 'arm64')})",
+        f"GPU:            {hw.get('gpu_model', 'Integrated Metal GPU')}",
+        f"CPU Cores:      {hw.get('physical_cores', 0)} physical / {hw.get('logical_cores', 0)} logical",
+        f"Unified RAM:    {hw.get('ram_total_gb', 0)} GB total · {hw.get('ram_available_gb', 0)} GB available ({hw.get('tier_label', 'Local')})",
+        f"Disk Free:      {hw.get('disk_free_gb', 0)} GB free / {hw.get('disk_total_gb', 0)} GB total",
+        f"Accelerators:   {accel}",
+        f"OS:             {hw.get('os', 'macOS')}",
+        f"Active Mode:    {mode} (profile={power_profile}, low_ram={low_ram})",
+        f"LM Studio:      {'ONLINE' if lms_ok else 'OFFLINE'} (127.0.0.1:{LMS_PORT})",
+        f"Gateway API:    {'ONLINE' if gw_ok else 'OFFLINE'} ({_local_url(GATEWAY_PORT, '/v1')})",
     ]
     return "\n".join(lines)
 
 
-def _format_model_inspect(model_id: str) -> str:
+def estimate_profiles_for_model(model_id: str) -> Dict[str, Any]:
     eco_ctx = model_estimation.recommended_context_for_model(model_id, low_ram=True, power_profile="eco")
     bal_ctx = model_estimation.recommended_context_for_model(model_id, low_ram=True, power_profile="balanced")
     perf_ctx = model_estimation.recommended_context_for_model(model_id, low_ram=False, power_profile="performance")
-    eco_est = model_estimation.estimate_model(model_id, eco_ctx, 1, flash_attention=True, low_ram=True, power_profile="eco", kv_quant="q8_0")
+    eco_est = model_estimation.estimate_model(model_id, eco_ctx, 1, flash_attention=True, low_ram=True, power_profile="eco", kv_quant="q4_0")
     bal_est = model_estimation.estimate_model(model_id, bal_ctx, 1, flash_attention=True, low_ram=True, power_profile="balanced", kv_quant="q8_0")
     perf_est = model_estimation.estimate_model(model_id, perf_ctx, 1, flash_attention=True, low_ram=False, power_profile="performance", kv_quant="q8_0")
+    return {
+        "model": model_id,
+        "eco": {"context": eco_ctx, "estimate_mb": eco_est["estimate_mb"], "savings_mb": eco_est["estimated_savings_mb"], "kv_quant": "Q4_0"},
+        "balanced": {"context": bal_ctx, "estimate_mb": bal_est["estimate_mb"], "savings_mb": bal_est["estimated_savings_mb"], "kv_quant": "Q8_0"},
+        "performance": {"context": perf_ctx, "estimate_mb": perf_est["estimate_mb"], "savings_mb": perf_est["estimated_savings_mb"], "kv_quant": "Q8_0"},
+    }
+
+
+def _format_model_inspect(model_id: str) -> str:
+    est = estimate_profiles_for_model(model_id)
+    e, b, p = est["eco"], est["balanced"], est["performance"]
     return "\n".join([
         f"Model: {model_id}",
-        f"  Eco (Min RAM):      {eco_ctx // 1024}K ctx | ~{eco_est['estimate_mb']} MB (saves ~{eco_est['estimated_savings_mb']} MB vs FP16)",
-        f"  Balanced 2x (Def):  {bal_ctx // 1024}K ctx | ~{bal_est['estimate_mb']} MB (saves ~{bal_est['estimated_savings_mb']} MB vs FP16)",
-        f"  Max Speed 2x:       {perf_ctx // 1024}K ctx | ~{perf_est['estimate_mb']} MB (saves ~{perf_est['estimated_savings_mb']} MB vs FP16)",
+        f"  Eco (Min RAM):      {e['context'] // 1024}K ctx | ~{e['estimate_mb']} MB (saves ~{e['savings_mb']} MB vs FP16 · {e['kv_quant']} KV)",
+        f"  Balanced 2x (Def):  {b['context'] // 1024}K ctx | ~{b['estimate_mb']} MB (saves ~{b['savings_mb']} MB vs FP16 · {b['kv_quant']} KV)",
+        f"  Performance 2x:     {p['context'] // 1024}K ctx | ~{p['estimate_mb']} MB (saves ~{p['savings_mb']} MB vs FP16 · {p['kv_quant']} KV)",
         "  Optimizations:      Flash Attention ON | GPU KV Offload ON | Single-slot auto-eviction",
     ])
 
@@ -183,8 +272,70 @@ def _format_models_inventory() -> str:
         st = str(m.get("state") or "not-loaded")
         bal_ctx = model_estimation.recommended_context_for_model(mid, low_ram=True, power_profile="balanced")
         est = model_estimation.estimate_model(mid, bal_ctx, 1, flash_attention=True, low_ram=True, power_profile="balanced", kv_quant="q8_0")
-        lines.append(f"  [{st:10s}] {mid}  (2x ctx {bal_ctx // 1024}K · ~{est['estimate_mb']} MB)")
+        lines.append(f"  [{st:10s}] {mid}  (2x ctx {bal_ctx // 1024}K · ~{est['estimate_mb']} MB · saves ~{est['estimated_savings_mb']} MB)")
     return "\n".join(lines)
+
+
+def _run_api_test(model_id: str = "") -> Tuple[bool, int, str]:
+    gw_ok, gw_code, gw_body = _probe_http(GATEWAY_PORT, "/healthz", timeout=2.0)
+    if not gw_ok:
+        return False, 503, f"Managed Gateway on 127.0.0.1:{GATEWAY_PORT} is offline ({gw_body}). Start Gateway first."
+
+    target = model_id.strip()
+    if not target:
+        loaded = loaded_models()
+        target = loaded[0] if loaded else (available_models()[0] if available_models() else "")
+    if not target:
+        return True, 0, f"Gateway healthz OK (HTTP {gw_code}) on 127.0.0.1:{GATEWAY_PORT}, but no local models are installed to test completion."
+
+    tok = _api_token()
+    headers = {"Content-Type": "application/json"}
+    if tok:
+        headers["Authorization"] = f"Bearer {tok}"
+    payload = json.dumps({
+        "model": target,
+        "messages": [{"role": "user", "content": "Reply with only: OK"}],
+        "max_tokens": 8,
+        "temperature": 0.0,
+        "stream": False,
+    }).encode("utf-8")
+
+    t0 = time.monotonic()
+    conn = None
+    try:
+        conn = http.client.HTTPConnection(HOST, GATEWAY_PORT, timeout=45)
+        conn.request("POST", "/v1/chat/completions", body=payload, headers=headers)
+        resp = conn.getresponse()
+        raw = resp.read().decode("utf-8", "replace")
+        dt_ms = int((time.monotonic() - t0) * 1000)
+        hdrs = {k.lower(): v for k, v in resp.getheaders()}
+        eng_hdr = hdrs.get("x-studio-engine", "unknown")
+        opt_hdr = hdrs.get("x-studio-optimization", "unknown")
+        ctx_hdr = hdrs.get("x-studio-context-length", "unknown")
+        if 200 <= resp.status < 300:
+            reply = ""
+            try:
+                parsed = json.loads(raw)
+                reply = str(parsed.get("choices", [{}])[0].get("message", {}).get("content", "")).strip()
+            except Exception:
+                reply = raw[:80]
+            return True, 0, (
+                f"API Test PASSED (HTTP {resp.status} in {dt_ms} ms)\n"
+                f"  Model:                 {target}\n"
+                f"  X-Studio-Engine:       {eng_hdr}\n"
+                f"  X-Studio-Optimization: {opt_hdr}\n"
+                f"  X-Studio-Context:      {ctx_hdr}\n"
+                f"  Reply:                 {reply[:80]}"
+            )
+        return False, resp.status, f"API Test FAILED (HTTP {resp.status} in {dt_ms} ms): {raw[:200]}"
+    except Exception as exc:
+        return False, 502, f"API Test error: {exc}"
+    finally:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
 
 
 def engine_action(action: str, model: str = "", extra: str = "") -> Tuple[bool, int, str]:
@@ -193,11 +344,17 @@ def engine_action(action: str, model: str = "", extra: str = "") -> Tuple[bool, 
 
     if act in ("status", "start", "stop", "restart", "install", "update_check", "update_install"):
         st = engine_status()
+        gw_label = "ONLINE" if st["gateway_healthy"] else "OFFLINE"
         return True, 0, (
             f"{ENGINE_VERSION} is built-in and active.\n"
             f"Mode: {st['mode']} | Profile: {st['power_profile']} | Low-RAM: {st['low_ram']}\n"
-            f"Loaded models: {len(st['models'])} | Gateway: {st['openai_url']}"
+            f"Loaded models: {len(st['models'])} | Local models: {len(st['available_models'])}\n"
+            f"Gateway ({gw_label}): {st['openai_url']}"
         )
+
+    if act == "set_profile":
+        ok, msg = _set_profile(model or extra)
+        return ok, (0 if ok else 400), msg
 
     if act == "hardware":
         return True, 0, _format_hardware_report()
@@ -212,6 +369,14 @@ def engine_action(action: str, model: str = "", extra: str = "") -> Tuple[bool, 
         if not model.strip():
             return False, 400, "Model ID required"
         return True, 0, _format_model_inspect(model.strip())
+
+    if act == "estimate":
+        if not model.strip():
+            return False, 400, "Model ID required"
+        return True, 0, json.dumps(estimate_profiles_for_model(model.strip()), indent=2)
+
+    if act == "api_test":
+        return _run_api_test(model)
 
     if act == "search":
         q = str(model or extra or "").strip()
@@ -232,8 +397,10 @@ def engine_action(action: str, model: str = "", extra: str = "") -> Tuple[bool, 
         target = model.strip()
         if not target:
             return False, 400, "Model ID required"
-        ctx = model_estimation.recommended_context_for_model(target, low_ram=low_ram, power_profile=power_profile)
-        eval_batch = 128 if power_profile == "eco" else (256 if low_ram else 512)
+        prof = extra.strip().lower() if extra.strip() else power_profile
+        use_low_ram = (prof != "performance")
+        ctx = model_estimation.recommended_context_for_model(target, low_ram=use_low_ram, power_profile=prof)
+        eval_batch = 128 if prof == "eco" else (256 if use_low_ram else 512)
         ok, detail = lms_load_optimized.load_model_optimized(
             model=target,
             context=ctx,
@@ -245,7 +412,7 @@ def engine_action(action: str, model: str = "", extra: str = "") -> Tuple[bool, 
             lms_exec=_lms_bin() or "",
         )
         if ok:
-            return True, 0, f"Loaded {target} with {ctx // 1024}K context (Flash Attention ON, batch {eval_batch}, profile={power_profile})."
+            return True, 0, f"Loaded {target} with {ctx // 1024}K context (Flash Attention ON, batch {eval_batch}, profile={prof})."
         return False, 502, f"Load failed for {target}: {detail}"
 
     if act == "unload":

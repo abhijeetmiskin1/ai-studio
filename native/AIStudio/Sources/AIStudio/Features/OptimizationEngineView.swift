@@ -2,17 +2,37 @@ import AppKit
 import SwiftUI
 
 /// Built-in AI Studio Native Optimization Engine 2.0 view.
-/// Replaces all external third-party runtimes with AI Studio's own Low-RAM + 2x Adaptive Context engine.
+/// 100% native Low-RAM + 2x Adaptive Context engine with live RAM/context estimation,
+/// Gateway API verification, live TTFT/tok/s benchmarking, and HF search.
 struct OptimizationEngineView: View {
     @EnvironmentObject private var state: AppState
 
+    struct ProfileEstimate: Decodable {
+        let context: Int
+        let estimate_mb: Int
+        let savings_mb: Int
+        let kv_quant: String
+    }
+
+    struct ModelEstimatePayload: Decodable {
+        let model: String
+        let eco: ProfileEstimate
+        let balanced: ProfileEstimate
+        let performance: ProfileEstimate
+    }
+
     @State private var selectedModelToLoad: String = ""
+    @State private var modelEstimate: ModelEstimatePayload?
     @State private var cliOutput: String = ""
     @State private var cliRunning: Bool = false
+    @State private var apiTestOutput: String = ""
+    @State private var apiTesting: Bool = false
+    @State private var hfQuery: String = ""
     @State private var benchmarkResult: ServiceManager.OptimizedBenchmarkResult?
     @State private var benchmarking: Bool = false
     @State private var copiedEndpoint: String?
 
+    private let mac = LocalMacProfile.current
     private var gatewayPort: Int { StudioPortConfig.shared.gatewayPort }
     private var openAIEndpoint: String { StudioPortConfig.shared.gatewayOpenAIURL.absoluteString }
     private var anthropicEndpoint: String { StudioPortConfig.shared.gatewayAnthropicURL.absoluteString }
@@ -29,9 +49,10 @@ struct OptimizationEngineView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 headerBar
+                liveSystemMetricsStrip
                 presetCardsRow
                 activeModelsAndLoaderCard
-                benchmarkCard
+                benchmarkAndAPIVerifyCard
                 hardwareAndEngineInspectorCard
                 apiEndpointsCard
             }
@@ -43,8 +64,18 @@ struct OptimizationEngineView: View {
             if selectedModelToLoad.isEmpty {
                 selectedModelToLoad = state.loadedModels.first?.id ?? state.models.first?.id ?? ""
             }
+            if !selectedModelToLoad.isEmpty {
+                fetchEstimate(for: selectedModelToLoad)
+            }
             if cliOutput.isEmpty {
-                runEngineCommand(["status"])
+                runEngineCommand(["hardware"])
+            }
+        }
+        .onChange(of: selectedModelToLoad) { _, newValue in
+            if !newValue.isEmpty {
+                fetchEstimate(for: newValue)
+            } else {
+                modelEstimate = nil
             }
         }
     }
@@ -61,7 +92,7 @@ struct OptimizationEngineView: View {
                     StatusPill(text: "BUILT-IN · READY", color: Theme.success)
                     StatusPill(text: state.optimizationModeTitle, color: Theme.vizAmber)
                 }
-                Text("100% native AI Studio optimization engine — Low-RAM KV quantization, 2× adaptive context lengths, Flash Attention, and automatic idle eviction with zero external dependencies.")
+                Text("100% native AI Studio optimization engine — Low-RAM KV quantization, 2× adaptive context lengths, Flash Attention, and automatic idle eviction synced across Chat, CLI, and API.")
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.textSecondary)
             }
@@ -75,12 +106,72 @@ struct OptimizationEngineView: View {
 
             Button {
                 Task { await state.refresh(full: true) }
-                runEngineCommand(["status"])
+                runEngineCommand(["hardware"])
+                if !selectedModelToLoad.isEmpty { fetchEstimate(for: selectedModelToLoad) }
             } label: {
                 Label("Refresh", systemImage: "arrow.clockwise")
             }
             .buttonStyle(QuietButtonStyle())
         }
+    }
+
+    // MARK: - Live System Metrics Strip
+
+    private var liveSystemMetricsStrip: some View {
+        let mem = state.status?.memory
+        let freePct = mem?.freePct.map { "\($0)% free" } ?? "Checking…"
+        let swapText = mem?.swapUsedMb.map { "\($0) MB swap" } ?? "0 MB swap"
+        return HStack(spacing: 12) {
+            metricCard(
+                icon: "cpu",
+                tint: Theme.vizCyan,
+                label: "Apple Silicon",
+                value: mac.chipName,
+                detail: "\(mac.ramGB) GB Unified RAM · \(mac.freeDiskGB) GB free"
+            )
+            metricCard(
+                icon: "memorychip",
+                tint: (mem?.freePct ?? 50) < 20 ? Theme.warning : Theme.success,
+                label: "Live Memory Headroom",
+                value: freePct,
+                detail: "\(swapText) · \(state.loadedModels.count) resident"
+            )
+            metricCard(
+                icon: "network",
+                tint: state.gatewayOn ? Theme.success : Theme.warning,
+                label: "Managed API Gateway",
+                value: state.gatewayOn ? "Online · :\(gatewayPort)" : "Standby · :\(gatewayPort)",
+                detail: "Auto Low-RAM + 2× Context"
+            )
+        }
+    }
+
+    private func metricCard(icon: String, tint: Color, label: String, value: String, detail: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: 32, height: 32)
+                .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(Theme.textTertiary)
+                Text(value)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(1)
+                Text(detail)
+                    .font(.system(size: 10))
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.separator))
     }
 
     // MARK: - 1-Click Presets
@@ -179,12 +270,12 @@ struct OptimizationEngineView: View {
         .buttonStyle(.plain)
     }
 
-    // MARK: - Active Models & Quick Load
+    // MARK: - Active Models, Quick Load & Live RAM/2x Context Preview
 
     private var activeModelsAndLoaderCard: some View {
         SectionCard(
-            title: "Active Optimized Models & Quick Load",
-            subtitle: "Load any local model with automatic RAM budgeting, Flash Attention, and 2× adaptive context"
+            title: "Active Optimized Models & Live RAM Estimator",
+            subtitle: "Preview exact RAM usage and 2× context budgets before loading with Flash Attention"
         ) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 10) {
@@ -213,6 +304,13 @@ struct OptimizationEngineView: View {
                     .buttonStyle(GoldButtonStyle())
                     .disabled(selectedModelToLoad.isEmpty || state.busyLabels.contains("load:\(selectedModelToLoad)"))
 
+                    if !selectedModelToLoad.isEmpty {
+                        Button("Inspect") {
+                            runEngineCommand(["show", selectedModelToLoad])
+                        }
+                        .buttonStyle(QuietButtonStyle())
+                    }
+
                     if !state.loadedModels.isEmpty {
                         Button("Unload All") {
                             Task {
@@ -223,6 +321,14 @@ struct OptimizationEngineView: View {
                         .buttonStyle(QuietButtonStyle())
                     }
                     Spacer()
+                }
+
+                if let est = modelEstimate {
+                    HStack(spacing: 10) {
+                        estimatePill(title: "Eco (Min RAM)", est: est.eco, tint: Theme.success, active: state.effectivePowerProfile == "eco")
+                        estimatePill(title: "Balanced 2×", est: est.balanced, tint: Theme.vizAmber, active: state.effectivePowerProfile == "balanced")
+                        estimatePill(title: "Performance 2×", est: est.performance, tint: Theme.vizCyan, active: state.effectivePowerProfile == "performance")
+                    }
                 }
 
                 Divider().opacity(0.4)
@@ -278,12 +384,36 @@ struct OptimizationEngineView: View {
         }
     }
 
-    // MARK: - Live Benchmark
+    private func estimatePill(title: String, est: ProfileEstimate, tint: Color, active: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 5) {
+                Text(title)
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(active ? tint : Theme.textSecondary)
+                Spacer()
+                Text(est.kv_quant + " KV")
+                    .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                    .foregroundStyle(tint)
+            }
+            Text("\(est.context / 1024)K ctx · ~\(String(format: "%.1f", Double(est.estimate_mb) / 1024.0)) GB RAM")
+                .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                .foregroundStyle(Theme.textPrimary)
+            Text("Saves ~\(est.savings_mb) MB vs FP16")
+                .font(.system(size: 10))
+                .foregroundStyle(Theme.success)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background((active ? tint.opacity(0.10) : Theme.background.opacity(0.55)), in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(active ? tint.opacity(0.6) : Theme.separator))
+    }
 
-    private var benchmarkCard: some View {
+    // MARK: - Live Benchmark & API Verification
+
+    private var benchmarkAndAPIVerifyCard: some View {
         SectionCard(
-            title: "Live Gateway & Native Engine Benchmark",
-            subtitle: "Measures real TTFT and decode tokens/sec through AI Studio's Managed Gateway (:\(gatewayPort))"
+            title: "Live Benchmark & Managed API Verification",
+            subtitle: "Verify real TTFT, decode tok/s, and X-Studio-Optimization headers on 127.0.0.1:\(gatewayPort)"
         ) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
@@ -295,6 +425,14 @@ struct OptimizationEngineView: View {
                     }
                     .buttonStyle(GoldButtonStyle())
                     .disabled(benchmarking || (state.loadedModels.isEmpty && selectedModelToLoad.isEmpty))
+
+                    Button {
+                        runAPITest()
+                    } label: {
+                        Label(apiTesting ? "Testing API…" : "Verify Optimized API (:\(gatewayPort))", systemImage: "checkmark.shield")
+                    }
+                    .buttonStyle(QuietButtonStyle())
+                    .disabled(apiTesting)
 
                     if !state.gatewayOn {
                         Button("Start API Gateway (:\(gatewayPort))") {
@@ -314,7 +452,7 @@ struct OptimizationEngineView: View {
                             .font(.system(size: 11.5, design: .monospaced))
                             .foregroundStyle(Theme.failure)
                     } else {
-                        HStack(spacing: 18) {
+                        HStack(spacing: 14) {
                             metricBadge("Model", res.model)
                             metricBadge("TTFT", "\(res.ttftMs) ms")
                             metricBadge("Decode Speed", String(format: "%.1f tok/s", res.tokensPerSecond))
@@ -322,6 +460,16 @@ struct OptimizationEngineView: View {
                             metricBadge("Total", "\(res.totalMs) ms")
                         }
                     }
+                }
+
+                if !apiTestOutput.isEmpty {
+                    Text(apiTestOutput)
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(apiTestOutput.contains("PASSED") ? Theme.success : Theme.warning)
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Theme.background.opacity(0.75), in: RoundedRectangle(cornerRadius: 8))
+                        .textSelection(.enabled)
                 }
             }
         }
@@ -345,23 +493,39 @@ struct OptimizationEngineView: View {
 
     private var hardwareAndEngineInspectorCard: some View {
         SectionCard(
-            title: "Native Engine Diagnostics & Recommendations",
+            title: "Native Engine Diagnostics & Model Discovery",
             subtitle: "Direct output from AI Studio's built-in studio_engine.py"
         ) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
-                    Button("Status") { runEngineCommand(["status"]) }
-                        .buttonStyle(QuietButtonStyle())
                     Button("Hardware & RAM") { runEngineCommand(["hardware"]) }
+                        .buttonStyle(QuietButtonStyle())
+                    Button("Engine Status") { runEngineCommand(["status"]) }
                         .buttonStyle(QuietButtonStyle())
                     Button("Recommend Models") { runEngineCommand(["recommend"]) }
                         .buttonStyle(QuietButtonStyle())
-                    Button("List Local Models") { runEngineCommand(["models_list"]) }
+                    Button("Local Models") { runEngineCommand(["models_list"]) }
                         .buttonStyle(QuietButtonStyle())
                     if cliRunning {
                         ProgressView().controlSize(.small)
                     }
                     Spacer()
+                }
+
+                HStack(spacing: 8) {
+                    TextField("Search Hugging Face GGUF / MLX models (e.g. qwen3, gemma-4)…", text: $hfQuery)
+                        .textFieldStyle(.roundedBorder)
+                        .font(.system(size: 11.5))
+                        .onSubmit {
+                            let q = hfQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+                            if !q.isEmpty { runEngineCommand(["search", q]) }
+                        }
+                    Button("Search HF") {
+                        let q = hfQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if !q.isEmpty { runEngineCommand(["search", q]) }
+                    }
+                    .buttonStyle(QuietButtonStyle())
+                    .disabled(hfQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || cliRunning)
                 }
 
                 ScrollView {
@@ -372,7 +536,7 @@ struct OptimizationEngineView: View {
                         .textSelection(.enabled)
                         .padding(10)
                 }
-                .frame(minHeight: 140, maxHeight: 260)
+                .frame(minHeight: 150, maxHeight: 260)
                 .background(Theme.background.opacity(0.75), in: RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.separator))
             }
@@ -384,7 +548,7 @@ struct OptimizationEngineView: View {
     private var apiEndpointsCard: some View {
         SectionCard(
             title: "Optimized Local API Endpoints",
-            subtitle: "All API clients automatically get Low-RAM cold loading and 2× adaptive context via the Managed Gateway"
+            subtitle: "All OpenAI & Anthropic API clients automatically get Low-RAM cold loading and 2× adaptive context via the Managed Gateway"
         ) {
             VStack(alignment: .leading, spacing: 8) {
                 endpointRow(label: "OpenAI-Compatible", value: openAIEndpoint)
@@ -428,6 +592,34 @@ struct OptimizationEngineView: View {
             await MainActor.run {
                 cliRunning = false
                 cliOutput = res.output.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+        }
+    }
+
+    private func fetchEstimate(for model: String) {
+        Task {
+            let res = await ServiceManager.shared.runEngineCLI(["estimate", model])
+            guard res.code == 0, let data = res.output.data(using: .utf8),
+                  let decoded = try? JSONDecoder().decode(ModelEstimatePayload.self, from: data) else { return }
+            await MainActor.run {
+                modelEstimate = decoded
+            }
+        }
+    }
+
+    private func runAPITest() {
+        apiTesting = true
+        Task {
+            if !state.gatewayOn {
+                _ = await ServiceManager.shared.startGateway()
+                await state.refresh(full: true)
+            }
+            let target = state.loadedModels.first?.id ?? selectedModelToLoad
+            let args = target.isEmpty ? ["api_test"] : ["api_test", target]
+            let res = await ServiceManager.shared.runEngineCLI(args)
+            await MainActor.run {
+                apiTesting = false
+                apiTestOutput = res.output.trimmingCharacters(in: .whitespacesAndNewlines)
             }
         }
     }
