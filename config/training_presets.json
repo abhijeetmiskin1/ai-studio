@@ -1,0 +1,127 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Training presets for the Ai Studio LoRA/QLoRA workflow manifest builder. Values are conservative planning defaults; the builder never downloads a model or executes training.",
+  "presets": {
+    "lora": {
+      "display_name": "LoRA (bf16 base, adapter only)",
+      "summary": "Low-rank adaptation on a bf16/fp16 base model. Lowest memory of the adapter paths that keep the base weights in half precision.",
+      "precision": "bf16",
+      "load_in_4bit": false,
+      "bnb_4bit_quant_type": null,
+      "double_quant": false,
+      "lora": {
+        "r": 16,
+        "alpha": 32,
+        "dropout": 0.05,
+        "bias": "none",
+        "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj"]
+      },
+      "optim": {
+        "learning_rate": 0.0002,
+        "weight_decay": 0.0,
+        "warmup_ratio": 0.03,
+        "lr_scheduler_type": "cosine",
+        "batch_size": 1,
+        "gradient_accumulation_steps": 16,
+        "epochs": 3,
+        "max_seq_len": 1024,
+        "gradient_checkpointing": true
+      },
+      "resources": {
+        "memory_estimate_mb": 12288,
+        "expected_storage_mb": 400,
+        "expected_adapter_params": 40000000
+      },
+      "locked": ["precision", "load_in_4bit", "bnb_4bit_quant_type", "double_quant"],
+      "requires": ["peft", "transformers", "accelerate"],
+      "notes": "Adapter checkpoints are small (hundreds of MB); the base model is read-only and must already be present in the local model cache."
+    },
+    "qlora": {
+      "display_name": "QLoRA (4-bit NF4 base, adapter only)",
+      "summary": "4-bit NormalFloat quantized base with double quantization and a bf16 compute dtype. Lowest peak memory; slightly slower per step.",
+      "precision": "bf16",
+      "load_in_4bit": true,
+      "bnb_4bit_quant_type": "nf4",
+      "double_quant": true,
+      "lora": {
+        "r": 16,
+        "alpha": 32,
+        "dropout": 0.05,
+        "bias": "none",
+        "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj"]
+      },
+      "optim": {
+        "learning_rate": 0.0002,
+        "weight_decay": 0.0,
+        "warmup_ratio": 0.03,
+        "lr_scheduler_type": "cosine",
+        "batch_size": 1,
+        "gradient_accumulation_steps": 16,
+        "epochs": 3,
+        "max_seq_len": 1024,
+        "gradient_checkpointing": true
+      },
+      "resources": {
+        "memory_estimate_mb": 7168,
+        "expected_storage_mb": 400,
+        "expected_adapter_params": 40000000
+      },
+      "locked": ["precision", "load_in_4bit", "bnb_4bit_quant_type", "double_quant"],
+      "requires": ["peft", "transformers", "accelerate", "bitsandbytes"],
+      "notes": "Requires a CUDA build of bitsandbytes. The 4-bit base must be re-quantized on load; the manifest records the quantizer version for reproducibility."
+    },
+    "small_sft": {
+      "display_name": "Small full SFT (all weights, small base)",
+      "summary": "Full-parameter supervised fine-tune intended for small bases (<= ~1.5B). Highest storage expectation because every weight is written.",
+      "precision": "bf16",
+      "load_in_4bit": false,
+      "bnb_4bit_quant_type": null,
+      "double_quant": false,
+      "lora": null,
+      "optim": {
+        "learning_rate": 0.00001,
+        "weight_decay": 0.01,
+        "warmup_ratio": 0.05,
+        "lr_scheduler_type": "linear",
+        "batch_size": 2,
+        "gradient_accumulation_steps": 8,
+        "epochs": 2,
+        "max_seq_len": 2048,
+        "gradient_checkpointing": true
+      },
+      "resources": {
+        "memory_estimate_mb": 24576,
+        "expected_storage_mb": 2048,
+        "expected_adapter_params": null
+      },
+      "locked": ["precision", "load_in_4bit", "bnb_4bit_quant_type", "double_quant"],
+      "requires": ["transformers", "accelerate"],
+      "notes": "Writes a full model copy per checkpoint; expected_storage_mb is a per-checkpoint planning figure, not a total."
+    }
+  },
+  "defaults": {
+    "preset": "lora",
+    "seed": 1337,
+    "validation_split": 0.05,
+    "revision": "main"
+  },
+  "dependencies": {
+    "python": ">=3.10,<3.13",
+    "torch": "2.4.1",
+    "transformers": "4.44.2",
+    "peft": "0.12.0",
+    "trl": "0.9.6",
+    "accelerate": "0.33.0",
+    "bitsandbytes": "0.43.3",
+    "datasets": "2.21.0",
+    "safetensors": "0.4.4"
+  },
+  "provenance": {
+    "framework": "ai-studio",
+    "workflow": "training_workflow.py",
+    "manifest_kind": "lora_qlora_training_manifest",
+    "licence": "Apache-2.0",
+    "base_model_licence_required": true,
+    "dataset_licence_required": true
+  }
+}

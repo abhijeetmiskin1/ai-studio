@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "local-ai-studio-candidate": {
+      "command": "python3",
+      "args": ["-I", "./integrations/mcp/candidate/studio_mcp.py"],
+      "env": {}
+    }
+  }
+}

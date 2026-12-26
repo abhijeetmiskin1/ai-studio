@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.ai-studio/schemas/execution-receipt.json",
+  "title": "Studio execution receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "job_id", "capability", "selected_model", "runtime", "output_path",
+    "started_at", "completed_at", "validation", "status"
+  ],
+  "properties": {
+    "job_id": { "type": "string", "pattern": "^[A-Za-z0-9]{6,32}$" },
+    "capability": {
+      "type": "string",
+      "enum": ["chat", "image", "image_edit", "tts", "stt", "music",
+               "benchmark", "model_load", "model_unload", "rag_ingest",
+               "rag_query", "mode_set"]
+    },
+    "selected_model": { "type": "string" },
+    "runtime": { "type": "string", "const": "local" },
+    "output_path": { "type": "string" },
+    "started_at": { "type": "string", "format": "date-time" },
+    "completed_at": { "type": "string", "format": "date-time" },
+    "peak_memory_mb": { "type": "integer", "minimum": 0 },
+    "validation": { "type": "boolean" },
+    "status": {
+      "type": "string",
+      "enum": ["COMPLETED", "FAILED", "CANCELLED", "INTERRUPTED"]
+    },
+    "error": { "type": "string" },
+    "operating_mode": { "type": "string", "enum": ["eco", "balanced", "power", "creative"] }
+  }
+}

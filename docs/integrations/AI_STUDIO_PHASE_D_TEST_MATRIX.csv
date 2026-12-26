@@ -1,0 +1,28 @@
+gate_id,stage,category,test_or_check,classification,evidence_file,notes
+PD-001,Stage 0,Preservation,5 prior .app bundles preserved untouched,VERIFIED,reports/phase_d_acceptance/candidate_freeze.txt,All 5 executable SHA-256 hashes unchanged
+PD-002,Stage 0,Database,Canonical registry/studio.db integrity and zero drift,VERIFIED,reports/phase_d_acceptance/candidate_freeze.txt,SHA-256 9734a341... user_version=16 integrity=ok tables=41
+PD-003,Stage 0,Database,Candidate studio.db integrity and zero drift,VERIFIED,reports/phase_d_acceptance/candidate_freeze.txt,SHA-256 f90bce6d... user_version=0 integrity=ok tables=19
+PD-004,Stage 0,Reconciliation,Test-total reconciliation (251 vs 161 -> 284/284),VERIFIED,reports/phase_d_acceptance/test_reconciliation.txt,13 isolated runnable suites zero double-counting
+PD-A01,Stage A,Web Fetch,SSRF guard + HTML-to-Markdown + truncation + untrusted wrapper,VERIFIED,reports/phase_d_acceptance/redteam_results.txt,A1-A3 and RT-01/RT-02 pass
+PD-A02,Stage A,Web Fetch,Live public internet HTTPS fetch,BLOCKED,reports/phase_d_acceptance/baseline.txt,Sandbox blocks outbound sockets (Errno 1)
+PD-A03,Stage A,Web Search,Result dedup + SSRF filter + honest MISSING_API_KEY,VERIFIED,reports/phase_d_acceptance/redteam_results.txt,A4 pass
+PD-A04,Stage A,Web Search,Live Brave Search API query,BLOCKED,reports/phase_d_acceptance/baseline.txt,BRAVE_API_KEY unset and sandbox blocks outbound sockets
+PD-A05,Stage A,Browser,BrowserSessionManager isolation + tab cap + SSRF guard,VERIFIED,reports/phase_d_acceptance/redteam_results.txt,A5 pass
+PD-A06,Stage A,Browser,Live Playwright Chromium navigation and screenshots,BLOCKED,reports/phase_d_acceptance/baseline.txt,node and npx not installed in sandbox
+PD-B01,Stage B,Plugins,Curated 10-plugin catalogue + schema 1.0 + runtime detection,VERIFIED,reports/phase_d_acceptance/redteam_results.txt,B1 pass
+PD-B02,Stage B,Plugins,16 malicious manifest rejections incl. D-SEC-003 loader env block,VERIFIED,reports/phase_d_acceptance/redteam_results.txt,B2 and RT-04 pass
+PD-B03,Stage B,Plugins,Install duplicate-block upgrade-reapproval rollback uninstall,VERIFIED,reports/phase_d_acceptance/redteam_results.txt,B3 pass
+PD-B04,Stage B,Credentials,CredentialVault isolation + zero SQLite plaintext + redaction,VERIFIED,reports/phase_d_acceptance/redteam_results.txt,B4 and RT-06 pass
+PD-B05,Stage B,Permissions,19-category x 5-level matrix + conversation scope + anti-escalation,VERIFIED,reports/phase_d_acceptance/redteam_results.txt,B5 and RT-05 pass
+PD-B06,Stage B,Workspace,Filesystem jail + Terminal allowlist + SQLite read-only,VERIFIED,reports/phase_d_acceptance/redteam_results.txt,B6 and RT-07/RT-08 pass
+PD-C01,Stage C,Agent Runtime,Unified Tool Gateway auth + redaction + activity DB,VERIFIED,reports/phase_d_acceptance/redteam_results.txt,C1 pass
+PD-C02,Stage C,Agent Runtime,Intent routing + out-of-scope block on empty selected_tools (D-SEC-002),VERIFIED,reports/phase_d_acceptance/redteam_results.txt,C2 and RT-03 pass
+PD-C03,Stage C,Agent Runtime,Multi-step Search->Fetch full-page provenance upgrade,VERIFIED,reports/phase_d_acceptance/redteam_results.txt,C3 pass
+PD-C04,Stage C,Agent Runtime,3-tier model compatibility + malformed JSON + crash recovery + cancel,VERIFIED,reports/phase_d_acceptance/redteam_results.txt,C4 C5 and RT-09 pass
+PD-C05,Stage C,Live LLM E2E,Live LM Studio 127.0.0.1:1234 model tool-calling run,BLOCKED,reports/phase_d_acceptance/baseline.txt,Loopback :1234 unreachable in sandbox (Errno 1)
+PD-D01,Stage D,Security Red-Team,Phase D red-team suite (10/10) + D-SEC-001/002/003 fixes,VERIFIED,reports/phase_d_acceptance/redteam_results.txt,RT-01 through RT-10 pass
+PD-F01,Stage F,Regression,Full 13-suite regression (284/284) + calc_cases 41/41 + Swift 23/23,VERIFIED,reports/phase_d_acceptance/test_reconciliation.txt,Zero failures across all runnable suites
+PD-F02,Stage F,Performance,Catalogue/discovery/routing/gateway/stdio latency benchmarks,VERIFIED,reports/phase_d_acceptance/performance_compare.txt,No regression vs Phase A+B+C baseline
+PD-G01,Stage G,Packaging,Frozen AI Studio 1.7.0-phaseD-acceptance.app arm64 ad-hoc signed,VERIFIED,reports/phase_d_acceptance/candidate_freeze.txt,codesign --verify --deep --strict valid; 23/23 Swift tests pass
+PD-G02,Stage G,GUI Acceptance,Live macOS desktop GUI tour and screenshots,BLOCKED,reports/phase_d_acceptance/baseline.txt,Headless sandbox lacks WindowServer session
+PD-H01,Stage H,Independent QA,Read-only Claude Code Desktop QA on Phase D candidate,NOT EXECUTED,docs/integrations/AI_STUDIO_PHASE_D_CLAUDE_HANDOFF.md,Awaiting handoff execution

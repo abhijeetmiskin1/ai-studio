@@ -1,0 +1,25 @@
+{
+  "mcpServers": {
+    "ai-studio": {
+      "command": "/usr/bin/python3",
+      "args": [
+        "-I",
+        "./integrations/mcp/candidate/studio_mcp.py"
+      ]
+    },
+    "shuttrr": {
+      "command": "/usr/bin/python3",
+      "args": [
+        "-I",
+        "./integrations/mcp/shuttrr_mcp.py"
+      ]
+    },
+    "colab-mcp": {
+      "command": "./candidate/environments/mcp/colab-mcp/bin/colab-mcp",
+      "args": [
+        "-l",
+        "./candidate/logs/colab-mcp"
+      ]
+    }
+  }
+}

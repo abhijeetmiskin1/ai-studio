@@ -1,0 +1,11 @@
+capability,swift_stack,python_hub_stack,verification_evidence,status
+Stdio Transport,MCPStdioClient newline-buffered + async stderr + SIGKILL,MCPHub._stdio_rpc_batch argv-only + pgid SIGKILL,SWIFT-4 + test_nextgen_integrations 2c/2d/2i,PASS
+Streamable HTTP Transport,Delegated to MCPHub,MCPHub._http_rpc loopback/HTTPS + SSE/JSON,test_nextgen_integrations + _validate_endpoint_url,PASS
+Dual-Era Protocol Handshake,initialize 2025-06-18 + notifications/initialized,2026-07-28 server/discover -> 2025-11-25 initialize,SWIFT-4 + test_nextgen_integrations 2c/2d,PASS
+Tools Discovery (tools/list),MCPStdioClient.tools() -> MCPRegistry.cacheTools(),MCPHub.sync_server() -> mcp_capabilities kind=tool,SWIFT-3a + test_nextgen_integrations 2c + test_qa_remediation,PASS
+Resources Discovery (resources/list),Via MCPHub,MCPHub.sync_server() -> mcp_capabilities kind=resource,test_nextgen_integrations 2c + test_qa_remediation,PASS
+Prompts Discovery (prompts/list),Via MCPHub,MCPHub.sync_server() id=12 -> mcp_capabilities kind=prompt + prompts_count,test_qa_remediation kinds=[prompt resource tool],PASS_NEW
+Explicit Approval Gate,Default approved=false + IntegrationsView Approve/Revoke UI,Community approved=0 + 202 pending_approval + 60s args_sha256 token + 409 tamper block,SWIFT-1c/1d/1e + test_nextgen_integrations 2a-2g,PASS
+Command Injection & Legacy Path Resolution,MCPRegistry.add strict abs path + MCPStdioClient.resolveExecutablePath for legacy python3,_validate_command rejects sh/bash/zsh,SWIFT-1a + test_qa_remediation,PASS
+Config Permissions & Rollback,saveLocked dir 0o700 file 0o600 + setApproved rollback,SQLite studio.db + allowlisted env vars,SWIFT-1b + SWIFT-1e,PASS
+Audit Redaction,MCPToolBridge.redactArgs masks sensitive keys,redact_secrets writes redacted args to mcp_audit_log,SWIFT-2b + test_nextgen_integrations 2h,PASS

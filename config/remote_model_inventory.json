@@ -1,0 +1,26 @@
+{
+  "schema_version": "ai-studio.remote-model-inventory/1",
+  "nodes": [
+    {
+      "node_id": "local-mac-node",
+      "provider_id": "local-mac",
+      "runtime": "mlx",
+      "memory_class": "unified",
+      "models": []
+    },
+    {
+      "node_id": "modelscope-gpu-placeholder",
+      "provider_id": "modelscope-gpu-notebook",
+      "runtime": "unknown",
+      "memory_class": "vram",
+      "models": []
+    },
+    {
+      "node_id": "modelscope-cpu-placeholder",
+      "provider_id": "modelscope-cpu-notebook",
+      "runtime": "cpu",
+      "memory_class": "ram",
+      "models": []
+    }
+  ]
+}

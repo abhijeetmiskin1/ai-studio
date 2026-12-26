@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+"""Backend-owned, quantization-aware model memory estimation.
+
+Single source of truth for scheduler admission, REST/MCP model loads, native
+UI estimates and the deterministic router. The registry is authoritative for
+weights, quantization, measured profiles and recommended context.
+
+The estimate is conservative:
+  weight_mb + runtime overhead + KV(context, parallel) + safety margin
+with a verified profile override (for example Bonsai Q2_0 at 9000 MB). A
+runtime estimate measured by the operator during verification is stored in the
+profile and used when larger; this module never executes a shell or CLI.
+"""
+import argparse
+import json
+import math
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REGISTRY = os.path.join(ROOT, "reports", "MODEL_REGISTRY.json")
+
+DEFAULT_OVERHEAD_MB = 1200
+SAFETY_MARGIN_MB = 512
+DEFAULT_CONTEXT = 8192
+HEAVY_MODEL_MB = 4000
+
+
+_REGISTRY_CACHE = {"mtime_ns": None, "data": {"models": []}, "by_id": {}}
+
+
+def _load_registry():
+    try:
+        st = os.stat(REGISTRY)
+        mtime_ns = st.st_mtime_ns
+    except OSError:
+        return {"models": []}, {}
+    if _REGISTRY_CACHE["mtime_ns"] == mtime_ns:
+        return _REGISTRY_CACHE["data"], _REGISTRY_CACHE["by_id"]
+    try:
+        with open(REGISTRY, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        by_id = {m.get("id"): m for m in data.get("models", []) if m.get("id")}
+        _REGISTRY_CACHE["mtime_ns"] = mtime_ns
+        _REGISTRY_CACHE["data"] = data
+        _REGISTRY_CACHE["by_id"] = by_id
+        return data, by_id
+    except Exception:
+        return {"models": []}, {}
+
+
+def _entry(model):
+    _, by_id = _load_registry()
+    return by_id.get(model)
+
+
+def model_entry(model):
+    """Public registry lookup used by the API for display only."""
+    return _entry(model) or {}
+
+
+def _quant_bits(quant):
+    q = (quant or "").upper()
+    if "TERNARY" in q or "TQ2" in q or "Q2_0" in q:
+        return 2.0
+    m = re.search(r"(?:Q|IQ)(\d+(?:\.\d+)?)", q)
+    if m:
+        return float(m.group(1))
+    if "4BIT" in q or "4-BIT" in q:
+        return 4.0
+    if "8BIT" in q or "8-BIT" in q:
+        return 8.0
+    return 5.0
+
+
+def _param_b(model, entry):
+    text = " ".join(str(x) for x in (
+        model, (entry or {}).get("source", ""), (entry or {}).get("id", "")))
+    m = re.search(r"(\d+(?:\.\d+)?)\s*[bB](?:\b|-)", text)
+    return float(m.group(1)) if m else None
+
+
+def _kv_per_4k_mb(entry, param_b):
+    profile = (entry or {}).get("resource_profile") or {}
+    if "kv_mb_per_4k" in profile:
+        return int(profile["kv_mb_per_4k"])
+    p = param_b or 9.0
+    if p <= 2.0:
+        return 128
+    if p <= 4.0:
+        return 192
+    if p <= 9.0:
+        return 256
+    if p <= 12.0:
+        return 384
+    return 512
+
+
+def estimate_model(model, context=DEFAULT_CONTEXT, parallel=1):
+    entry = _entry(model) or {}
+    profile = entry.get("resource_profile") or {}
+    size_bytes = entry.get("size_bytes")
+    param_b = _param_b(model, entry)
+    weight_mb = int(math.ceil(size_bytes / 1_000_000)) if size_bytes else None
+
+    # Verified/profile estimates are expressed at 4096 context, parallel 1.
+    base = profile.get("verified_mb_4096_parallel1")
+    if base is None:
+        base = profile.get("conservative_mb_4096_parallel1")
+    if base is None:
+        measured = profile.get("measured_rss_mb")
+        if measured is None and isinstance(entry.get("measured"), dict):
+            measured = entry["measured"].get("peak_rss_mb")
+        if measured:
+            base = int(math.ceil(float(measured) * 1.048576)) + 512
+    if base is None and weight_mb:
+        base = weight_mb + int(profile.get("overhead_mb", DEFAULT_OVERHEAD_MB))
+    if base is None and param_b:
+        base = int(param_b * 700)
+    if base is None:
+        # Conservative fallback for an unknown model: no silent low estimate.
+        base = 12000
+
+    kv = _kv_per_4k_mb(entry, param_b)
+    ctx = max(512, int(context or DEFAULT_CONTEXT))
+    par = max(1, int(parallel or 1))
+    extra_kv = int(math.ceil(kv * ((ctx / 4096.0) - 1.0) * par))
+    if extra_kv < 0:
+        extra_kv = 0
+    parallel_kv = int(math.ceil(kv * (par - 1)))
+    estimate = int(base + extra_kv + parallel_kv)
+
+    runtime_mb = profile.get("runtime_estimate_mb")
+    if runtime_mb and int(runtime_mb) > estimate:
+        estimate = int(runtime_mb)
+        source = "runtime-estimate-profile"
+    elif profile.get("verified_mb_4096_parallel1"):
+        source = "verified-profile"
+    elif weight_mb:
+        source = "weights+overhead"
+    else:
+        source = "conservative-fallback"
+
+    return {
+        "model": model,
+        "estimate_mb": int(estimate),
+        "admission_need_mb": int(estimate) + SAFETY_MARGIN_MB,
+        "context": ctx,
+        "parallel": par,
+        "weight_mb": weight_mb,
+        "quant_bits": _quant_bits(entry.get("quant")),
+        "kv_mb_per_4k": kv,
+        "runtime_estimate_mb": int(runtime_mb) if runtime_mb else None,
+        "source": source,
+        "heavy_threshold_mb": HEAVY_MODEL_MB,
+        "safety_margin_mb": SAFETY_MARGIN_MB,
+    }
+
+
+FIXED = {
+    "vision": 8500,
+    "image": 5000,
+    "image_edit": 5000,
+    "tts": 3000,
+    "stt": 2500,
+    "rag_query": 1500,
+    "rag_ingest": 1500,
+    "music": 9000,
+    "wan_video": 9000,
+    "fastmetal_video": 10000,
+    "ltx_video": 10000,
+    "training": 512,
+    "audio_op": 500,
+    "mode_set": 10,
+    "model_unload": 10,
+}
+
+
+def estimate_capability(capability, model="", payload=None):
+    payload = payload or {}
+    # PrismML PTQ1_0 is a ~1.1-bit ternary quant: bit-per-weight estimation
+    # assumes 2 bits and returns ~20 GB for a 6 GB file. Measure it honestly.
+    if model and "ptq1" in model.lower():
+        return 9000
+    if capability in ("model_load", "chat", "benchmark", "codegen", "vision", "rag_answer") and model:
+        # chat/benchmark do not apply a payload context at runtime; use the
+        # conservative default so a client cannot lower the estimate.
+        if capability in ("chat", "benchmark"):
+            ctx, par = DEFAULT_CONTEXT, 1
+        else:
+            ctx = payload.get("context") or DEFAULT_CONTEXT
+            par = payload.get("parallel") or 1
+        return estimate_model(model, ctx, par)["estimate_mb"]
+    return int(FIXED.get(capability, 1000))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", required=True)
+    ap.add_argument("--context", type=int, default=DEFAULT_CONTEXT)
+    ap.add_argument("--parallel", type=int, default=1)
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args()
+    if "ptq1" in a.model.lower():
+        print(9000)
+        return 0
+    r = estimate_model(a.model, a.context, a.parallel)
+    if a.json:
+        print(json.dumps(r, indent=2))
+    else:
+        print(r["estimate_mb"])
+    return 0 if r["estimate_mb"] > 0 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

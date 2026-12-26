@@ -1,0 +1,57 @@
+server_id,tool_name,category,schema_valid,execution_mode,status,notes
+mcp-local-studio,analyze_image,read_only_or_calc,True,stdio_discovered_and_dispatched,PARTIAL,Schema & scope gate verified; live backend :17802 not running in isolated sandbox.
+mcp-local-studio,calculate,read_only_or_calc,True,stdio_discovered_and_dispatched,PARTIAL,Schema & scope gate verified; live backend :17802 not running in isolated sandbox.
+mcp-local-studio,cancel_job,mutating_or_compute,True,static_safety_review,PARTIAL,Mutating/compute tool gated by scope & confirmation; not executed destructively.
+mcp-local-studio,compute_cancel,mutating_or_compute,True,static_safety_review,PARTIAL,Mutating/compute tool gated by scope & confirmation; not executed destructively.
+mcp-local-studio,compute_jobs,read_only_or_calc,True,stdio_discovered_and_dispatched,PARTIAL,Schema & scope gate verified; live backend :17802 not running in isolated sandbox.
+mcp-local-studio,compute_providers,read_only_or_calc,True,stdio_discovered_and_dispatched,PARTIAL,Schema & scope gate verified; live backend :17802 not running in isolated sandbox.
+mcp-local-studio,compute_quota,read_only_or_calc,True,stdio_discovered_and_dispatched,PARTIAL,Schema & scope gate verified; live backend :17802 not running in isolated sandbox.
+mcp-local-studio,compute_submit,mutating_or_compute,True,static_safety_review,PARTIAL,Mutating/compute tool gated by scope & confirmation; not executed destructively.
+mcp-local-studio,edit_image,mutating_or_compute,True,static_safety_review,PARTIAL,Mutating/compute tool gated by scope & confirmation; not executed destructively.
+mcp-local-studio,export_artifact,mutating_or_compute,True,static_safety_review,PARTIAL,Mutating/compute tool gated by scope & confirmation; not executed destructively.
+mcp-local-studio,generate_image,mutating_or_compute,True,static_safety_review,PARTIAL,Mutating/compute tool gated by scope & confirmation; not executed destructively.
+mcp-local-studio,generate_music,mutating_or_compute,True,static_safety_review,PARTIAL,Mutating/compute tool gated by scope & confirmation; not executed destructively.
+mcp-local-studio,generate_speech,mutating_or_compute,True,static_safety_review,PARTIAL,Mutating/compute tool gated by scope & confirmation; not executed destructively.
+mcp-local-studio,get_artifact,read_only_or_calc,True,stdio_discovered_and_dispatched,PARTIAL,Schema & scope gate verified; live backend :17802 not running in isolated sandbox.
+mcp-local-studio,get_job,read_only_or_calc,True,stdio_discovered_and_dispatched,PARTIAL,Schema & scope gate verified; live backend :17802 not running in isolated sandbox.
+mcp-local-studio,get_model_status,read_only_or_calc,True,stdio_discovered_and_dispatched,PARTIAL,Schema & scope gate verified; live backend :17802 not running in isolated sandbox.
+mcp-local-studio,get_resource_status,read_only_or_calc,True,stdio_discovered_and_dispatched,PARTIAL,Schema & scope gate verified; live backend :17802 not running in isolated sandbox.
+mcp-local-studio,list_assets,read_only_or_calc,True,stdio_discovered_and_dispatched,PARTIAL,Schema & scope gate verified; live backend :17802 not running in isolated sandbox.
+mcp-local-studio,list_capabilities,read_only_or_calc,True,stdio_discovered_and_dispatched,PARTIAL,Schema & scope gate verified; live backend :17802 not running in isolated sandbox.
+mcp-local-studio,list_devices,read_only_or_calc,True,stdio_discovered_and_dispatched,PARTIAL,Schema & scope gate verified; live backend :17802 not running in isolated sandbox.
+mcp-local-studio,list_jobs,read_only_or_calc,True,stdio_discovered_and_dispatched,PARTIAL,Schema & scope gate verified; live backend :17802 not running in isolated sandbox.
+mcp-local-studio,list_providers,read_only_or_calc,True,stdio_discovered_and_dispatched,PARTIAL,Schema & scope gate verified; live backend :17802 not running in isolated sandbox.
+mcp-local-studio,list_requests,read_only_or_calc,True,stdio_discovered_and_dispatched,PARTIAL,Schema & scope gate verified; live backend :17802 not running in isolated sandbox.
+mcp-local-studio,list_unified_models,read_only_or_calc,True,stdio_discovered_and_dispatched,PARTIAL,Schema & scope gate verified; live backend :17802 not running in isolated sandbox.
+mcp-local-studio,load_model,mutating_or_compute,True,static_safety_review,PARTIAL,Mutating/compute tool gated by scope & confirmation; not executed destructively.
+mcp-local-studio,local_chat,mutating_or_compute,True,static_safety_review,PARTIAL,Mutating/compute tool gated by scope & confirmation; not executed destructively.
+mcp-local-studio,model_detail,read_only_or_calc,True,stdio_discovered_and_dispatched,PARTIAL,Schema & scope gate verified; live backend :17802 not running in isolated sandbox.
+mcp-local-studio,process_audio,mutating_or_compute,True,static_safety_review,PARTIAL,Mutating/compute tool gated by scope & confirmation; not executed destructively.
+mcp-local-studio,route_model,read_only_or_calc,True,stdio_discovered_and_dispatched,PARTIAL,Schema & scope gate verified; live backend :17802 not running in isolated sandbox.
+mcp-local-studio,search_knowledge,read_only_or_calc,True,stdio_discovered_and_dispatched,PARTIAL,Schema & scope gate verified; live backend :17802 not running in isolated sandbox.
+mcp-local-studio,switch_model,mutating_or_compute,True,static_safety_review,PARTIAL,Mutating/compute tool gated by scope & confirmation; not executed destructively.
+mcp-local-studio,transcribe_audio,mutating_or_compute,True,static_safety_review,PARTIAL,Mutating/compute tool gated by scope & confirmation; not executed destructively.
+mcp-local-studio,unload_model,mutating_or_compute,True,static_safety_review,PARTIAL,Mutating/compute tool gated by scope & confirmation; not executed destructively.
+mcp-local-studio,verify_asset,read_only_or_calc,True,stdio_discovered_and_dispatched,PARTIAL,Schema & scope gate verified; live backend :17802 not running in isolated sandbox.
+mcp-local-studio,verify_code,mutating_or_compute,True,static_safety_review,PARTIAL,Mutating/compute tool gated by scope & confirmation; not executed destructively.
+mcp-local-studio,wait_job,read_only_or_calc,True,stdio_discovered_and_dispatched,PARTIAL,Schema & scope gate verified; live backend :17802 not running in isolated sandbox.
+mcp-shuttrr,cancel_request,mutating,True,stdio_discovered,PARTIAL,Discovered via stdio; live engine calls require running Shuttrr on :8484.
+mcp-shuttrr,download_model,mutating,True,live_stdio_executed,VERIFIED,Executed live: confirm=false refused cleanly.
+mcp-shuttrr,estimate_request,read_only,True,stdio_discovered,PARTIAL,Discovered via stdio; live engine calls require running Shuttrr on :8484.
+mcp-shuttrr,get_memory,read_only,True,stdio_discovered,PARTIAL,Discovered via stdio; live engine calls require running Shuttrr on :8484.
+mcp-shuttrr,get_model_options,read_only,True,stdio_discovered,PARTIAL,Discovered via stdio; live engine calls require running Shuttrr on :8484.
+mcp-shuttrr,get_request_log,read_only,True,stdio_discovered,PARTIAL,Discovered via stdio; live engine calls require running Shuttrr on :8484.
+mcp-shuttrr,get_settings,read_only,True,stdio_discovered,PARTIAL,Discovered via stdio; live engine calls require running Shuttrr on :8484.
+mcp-shuttrr,list_catalog,read_only,True,stdio_discovered,PARTIAL,Discovered via stdio; live engine calls require running Shuttrr on :8484.
+mcp-shuttrr,list_models,read_only,True,stdio_discovered,PARTIAL,Discovered via stdio; live engine calls require running Shuttrr on :8484.
+mcp-shuttrr,list_requests,read_only,True,stdio_discovered,PARTIAL,Discovered via stdio; live engine calls require running Shuttrr on :8484.
+mcp-shuttrr,load_model,mutating,True,stdio_discovered,PARTIAL,Discovered via stdio; live engine calls require running Shuttrr on :8484.
+mcp-shuttrr,queue,mutating,True,stdio_discovered,PARTIAL,Discovered via stdio; live engine calls require running Shuttrr on :8484.
+mcp-shuttrr,release_memory,mutating,True,stdio_discovered,PARTIAL,Discovered via stdio; live engine calls require running Shuttrr on :8484.
+mcp-shuttrr,retry_request,mutating,True,stdio_discovered,PARTIAL,Discovered via stdio; live engine calls require running Shuttrr on :8484.
+mcp-shuttrr,set_request_priority,mutating,True,stdio_discovered,PARTIAL,Discovered via stdio; live engine calls require running Shuttrr on :8484.
+mcp-shuttrr,set_settings,mutating,True,stdio_discovered,PARTIAL,Discovered via stdio; live engine calls require running Shuttrr on :8484.
+mcp-shuttrr,shuttrr_status,read_only,True,stdio_discovered,PARTIAL,Discovered via stdio; live engine calls require running Shuttrr on :8484.
+mcp-shuttrr,submit_request,mutating,True,stdio_discovered,PARTIAL,Discovered via stdio; live engine calls require running Shuttrr on :8484.
+mcp-shuttrr,unload_model,mutating,True,stdio_discovered,PARTIAL,Discovered via stdio; live engine calls require running Shuttrr on :8484.
+mcp-shuttrr,wait_for_request,read_only,True,stdio_discovered,PARTIAL,Discovered via stdio; live engine calls require running Shuttrr on :8484.

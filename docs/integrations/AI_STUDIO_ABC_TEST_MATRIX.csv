@@ -1,0 +1,28 @@
+suite,check_id,category,description,status,evidence
+Phase A+B+C Python,A1,Web Security,SSRF URL guard blocks 15 loopback/RFC1918/metadata/obfuscated/non-HTTP URLs,VERIFIED,tests/test_abc_plugin_agent_ecosystem.py
+Phase A+B+C Python,A2,Web Fetch,HTML-to-Markdown canonical URL headings links script-strip untrusted delimiters,VERIFIED,tests/test_abc_plugin_agent_ecosystem.py
+Phase A+B+C Python,A3,Web Fetch,Bounded max_chars extraction with explicit truncation indicator,VERIFIED,tests/test_abc_plugin_agent_ecosystem.py
+Phase A+B+C Python,A4,Web Search,Result deduplication SSRF filtering provenance and honest MISSING_API_KEY,VERIFIED,tests/test_abc_plugin_agent_ecosystem.py
+Phase A+B+C Python,A5,Browser Automation,Ephemeral session personal-profile block max_tabs read-only guard SSRF block cleanup,VERIFIED,tests/test_abc_plugin_agent_ecosystem.py
+Phase A+B+C Python,A6,MCP Protocol,All 7 native Phase A/B MCP servers pass stdio JSON-RPC initialize + tools/list,VERIFIED,tests/test_abc_plugin_agent_ecosystem.py
+Phase A+B+C Python,B1,Plugin Catalogue,10 curated manifests load with valid schema 1.0 and honest runtime checks,VERIFIED,tests/test_abc_plugin_agent_ecosystem.py
+Phase A+B+C Python,B2,Manifest Security,Rejects shell runners plaintext secrets and unknown permissions,VERIFIED,tests/test_abc_plugin_agent_ecosystem.py
+Phase A+B+C Python,B3,Plugin Lifecycle,Install duplicate-block upgrade-reapproval-gate rollback uninstall,VERIFIED,tests/test_abc_plugin_agent_ecosystem.py
+Phase A+B+C Python,B4,Keychain Vault,Per-plugin isolation cross-plugin block zero plaintext bytes in SQLite,VERIFIED,tests/test_abc_plugin_agent_ecosystem.py
+Phase A+B+C Python,B5,Permissions,19-category 5-level deny-by-default conversation scope model escalation block,VERIFIED,tests/test_abc_plugin_agent_ecosystem.py
+Phase A+B+C Python,B6,Workspace Security,Filesystem symlink/traversal/.env block Terminal allowlist SQLite mode=ro,VERIFIED,tests/test_abc_plugin_agent_ecosystem.py
+Phase A+B+C Python,C1,Tool Gateway,Denied -> allow_once -> approved flow and secret redaction in audit DB,VERIFIED,tests/test_abc_plugin_agent_ecosystem.py
+Phase A+B+C Python,C2,Tool Routing,Tool-free ordinary chat vs research and local workspace routing,VERIFIED,tests/test_abc_plugin_agent_ecosystem.py
+Phase A+B+C Python,C3,Multi-Step Agent,Native tool calling Search -> Fetch upgrades snippet provenance to full citation,VERIFIED,tests/test_abc_plugin_agent_ecosystem.py
+Phase A+B+C Python,C4,Model Compat,3-tier compatibility: native + json_compat_adapter + safe_chat_fallback,VERIFIED,tests/test_abc_plugin_agent_ecosystem.py
+Phase A+B+C Python,C5,Agent Safety,Loop prevention cancellation propagation and safe parallel read-only batch,VERIFIED,tests/test_abc_plugin_agent_ecosystem.py
+Phase A+B+C Python,C6,CLI Bridge,nextgen_cli.py --db isolated plugins-summary returns 19-category JSON,VERIFIED,tests/test_abc_plugin_agent_ecosystem.py
+Native Swift,SWIFT-1..10d,Native macOS App,23/23 unit tests (MCPRegistry Keychain SSRF 5-level perms Model Compat),VERIFIED,AI Studio 1.7.0-agent-ecosystem.app --unit-tests
+Regression,P4-1..12,Phase 4 MCP,12/12 checks passed including DB isolation and Shuttrr cycles,VERIFIED,tests/test_mcp_phase4.py
+Regression,P3-1..20,Phase 3 MCP,20/20 checks passed,VERIFIED,tests/test_mcp_phase3.py
+Regression,MCP-1..12,MCP Connectivity,12/12 checks passed,VERIFIED,tests/test_mcp_connectivity.py
+Regression,CP-1..35,Central Platform,35/35 checks passed,VERIFIED,tests/test_central_platform.py
+Regression,CALC-1..41,Calculator,41/41 checks passed under environments/math/bin/python,VERIFIED,tests/calc_cases.py
+Live Owner Gate,LIVE-1,Live Web Search,Live Brave Search query with owner BRAVE_API_KEY,BLOCKED,No external internet or BRAVE_API_KEY in sandbox
+Live Owner Gate,LIVE-2,Live Playwright,Live Chromium navigation click and screenshot via @playwright/mcp,BLOCKED,node/npx not installed in sandbox PATH
+Live Owner Gate,LIVE-3,Live GUI & Local Model,Live macOS GUI screenshots and LM Studio local model E2E research run,BLOCKED,Headless sandbox without WindowServer or live :1234 model

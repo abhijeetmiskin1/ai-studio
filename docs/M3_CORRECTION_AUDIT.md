@@ -1,0 +1,13 @@
+# AI Studio — M3 Correction & Repair Audit
+
+- **Branch**: `fix/m3-correction-and-repair` (branched from `integration/m3-production-readiness` at `510c5f0`)
+- **Preserved Baseline**: `main` at `00cf1f2` (`v1.7.0-opensource-baseline`), offline backup `backups/v1.7.0-opensource-baseline-20261225/AI-Studio-macOS.zip`, `/Applications/AI Studio.app` untouched.
+- **Verified Host**: Apple M5 Pro, arm64, 18 CPU cores, 24.0 GB unified memory, macOS 26.3 (Build 25D2125).
+
+## 1. Misunderstood vs. Actual Requirements
+
+| Area | What Was Previously Built | User's Actual Requirement | M3 Correction Applied | Status |
+|---|---|---|---|---|
+| Hugging Face Model Research | Built a standalone `Model Intelligence` scatter-plot tab (`Intelligence vs. Resource Explorer`), which also had `-10` X-axis and overlapping labels (`Qwen3 4B Instruct (2507)` / `Gemma 4 E4B`). | Research Hugging Face leaderboards & model cards to identify the **best downloadable models** across all 11 size ranges (`2–5 GB` and `5–7 GB` priority), with clear recommendation badges, realistic runtime RAM, and direct downloads. | Removed `.intelligence` from sidebar (`AppState.swift`, `ContentView.swift`). Added `TopHFRecommendationsSection` directly inside `DownloadsView` backed by 40 verified models in `scripts/model_discovery.py` with `runtime_ram_gb`, `recommendation_label`, and `provenance_type`. | **PASS** |
+| Model Optimization | Added `OptimizationLabView.swift` duplicating `Model Optimization` (`MagnitudeView.swift`), using 5 hardcoded sample model names, a `Save Profile` button that only wrote JSON, and a benchmark button hardcoded to `model_id=""` / `port=1234`. | Fix broken/disconnected optimization controls so users can apply real optimization settings to installed models, launch via Magnitude or Studio scheduler, and benchmark the active loaded model. | Connected `OptimizationLabView` to `@EnvironmentObject private var state: AppState` (real local models first), added **Apply & Load** calling `state.launchOptimizedModel(...)` or `state.loadModel(..., context:)`, wired 3-trial benchmark to active model + port (`10100` for Magnitude, `1234` for LM Studio), added direct **Magnitude Runtime** switcher, and hardware-gated unavailable backends. | **PASS** |
+| Branch & Install Safety | Prior branches `feat/open-source-transformation` (`bfbb0ea`), `feat/advanced-inference-optimization` (`81adb36`), `integration/m3-production-readiness` (`510c5f0`). | Do not merge into `main`, do not overwrite `/Applications/AI Studio.app`, do not delete prior builds/backups/tags. | All work isolated on `fix/m3-correction-and-repair`; `main`, tags, backups, and `/Applications/AI Studio.app` verified untouched. | **PASS** |

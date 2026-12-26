@@ -1,0 +1,109 @@
+{
+  "model": "mist-8b",
+  "reasoning_effort": "none",
+  "tasks_total": 18,
+  "tasks_passed": 16,
+  "results": [
+    {
+      "task": "math_arith",
+      "kind": "knowledge",
+      "pass": false
+    },
+    {
+      "task": "hex_convert",
+      "kind": "knowledge",
+      "pass": true
+    },
+    {
+      "task": "binary_offset",
+      "kind": "knowledge",
+      "pass": true
+    },
+    {
+      "task": "py_lru_ast",
+      "kind": "correctness",
+      "pass": true
+    },
+    {
+      "task": "py_reverse_ast",
+      "kind": "correctness",
+      "pass": true
+    },
+    {
+      "task": "sql_second_highest",
+      "kind": "knowledge",
+      "pass": false
+    },
+    {
+      "task": "sql_join",
+      "kind": "knowledge",
+      "pass": true
+    },
+    {
+      "task": "gil_reasoning",
+      "kind": "knowledge",
+      "pass": true
+    },
+    {
+      "task": "http_429",
+      "kind": "knowledge",
+      "pass": true
+    },
+    {
+      "task": "proxy_config",
+      "kind": "correctness",
+      "pass": true
+    },
+    {
+      "task": "swift_func",
+      "kind": "correctness",
+      "pass": true
+    },
+    {
+      "task": "c_pointer",
+      "kind": "correctness",
+      "pass": true
+    },
+    {
+      "task": "json_shape",
+      "kind": "instruction",
+      "pass": true
+    },
+    {
+      "task": "tool_call",
+      "kind": "tool",
+      "pass": true
+    },
+    {
+      "task": "no_false_refusal",
+      "kind": "instruction",
+      "pass": true
+    },
+    {
+      "task": "exact_words",
+      "kind": "instruction",
+      "pass": true
+    },
+    {
+      "task": "doc_summary",
+      "kind": "correctness",
+      "pass": true
+    },
+    {
+      "task": "complexity",
+      "kind": "knowledge",
+      "pass": true
+    }
+  ],
+  "scores": {
+    "correctness": 0.889,
+    "knowledge": 0.75,
+    "instruction": 1.0,
+    "tool": 1.0,
+    "memory_efficiency": 0.938,
+    "latency": 0.947
+  },
+  "latency_s": 1.05,
+  "weighted_score": 89.6,
+  "est_memory_mb": 6000
+}

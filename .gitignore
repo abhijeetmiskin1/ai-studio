@@ -1,0 +1,78 @@
+# OS & editor clutter
+.DS_Store
+*.swp
+*~
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+environments/
+candidate/environments/
+
+# Secrets & local tokens (NEVER commit)
+config/*token*
+candidate/config/*token*
+config/*key*
+candidate/config/*key*
+config/*secret*
+candidate/config/*secret*
+.env
+.env.*
+!.env.example
+
+# User-local runtime state & discovery caches
+config/studio.json
+config/export_roots.json
+config/compute_providers.json
+registry/MODEL_INVENTORY.json
+registry/hf_discovery_cache.json
+
+# Editor / agent local state
+.claude/
+.mimosa/
+
+# Databases, logs, outputs, backups & runtime state
+registry/*.db
+registry/*.db-wal
+registry/*.db-shm
+candidate/registry/*.db
+candidate/registry/*.db-wal
+candidate/registry/*.db-shm
+logs/
+candidate/logs/
+candidate/run/
+outputs/
+candidate/outputs/
+backups/
+quarantine/
+exports/
+candidate/kaggle/outputs/
+candidate/training/repaired_datasets/
+candidate/training/datasets/
+
+# Large model weights, generated media & staging
+ExternalModels/
+candidate/ExternalModels
+Generated/
+candidate/Generated/
+runtimes/
+candidate/runtimes
+staging/
+ACE-Step-1.5/
+
+# Swift build artifacts & packaged app bundles
+native/AIStudio/.build/
+native/AIStudio/build/*.app/
+native/AIStudio/build/*.tar.gz
+native/AIStudio/build/*.zip
+*.zip
+*.tar.gz
+
+# Untracked QA screen recordings & working screenshot dumps
+docs/qa/**/*.mov
+**/_redo_raw/
+**/_invalid_*/
+
+# Release bundles
+dist/
+native/AIStudio/dist/

@@ -1,0 +1,17 @@
+suite,interpreter_or_binary,passed,total,status,notes
+tests/calc_cases.py,environments/math/bin/python (Python 3.15.2; pint 0.26.2; sympy 1.14.0),41,41,VERIFIED,Zero code regression; system python3 lacks pint/sympy (32/41)
+tests/compute_scheduler_test.py,python3,31,31,VERIFIED,31 checks across 23 tests
+tests/deep_regression_test.py,python3,16,16,VERIFIED,Baseline deep regression intact
+tests/test_nextgen_integrations.py,python3,30,30,VERIFIED,Next-Gen Labs acceptance intact
+tests/test_kaggle_gpu_pipeline.py,python3,11,11,VERIFIED,Kaggle GPU pipeline verification intact
+tests/test_qa_remediation.py,python3,13,13,VERIFIED,Post-QA remediation regression intact
+tests/test_central_platform.py,python3,35,35,VERIFIED,Central Platform E2E + latency benchmarks
+tests/test_phase2_platform.py,python3,11,11,VERIFIED,Phase 2 Central Platform contract
+tests/test_mcp_connectivity.py,python3,12,12,VERIFIED,Phase 2 MCP connectivity suite
+tests/test_mcp_phase3.py,python3,20,20,VERIFIED,Phase 3 E2E + stdio framing + security + perf
+tests/test_mcp_phase4.py,python3,12,12,VERIFIED,Phase 4 DB isolation + Shuttrr stdio + Colab classification + math venv
+AI Studio 1.5.35-mcp-final.app --unit-tests,arm64 release binary,19,19,VERIFIED,Includes SWIFT-8a..8e MCPRegistry persistence + SWIFT-9 ColabConnectionState
+Shuttrr live daemon (:8484) tool execution,N/A,0,1,BLOCKED,No compiled Rust daemon binary in candidate/environments/shuttrr/daemon and sandbox restricts loopback bind
+Colab live browser tab pairing,N/A,0,1,BLOCKED,Sandbox restricts ws://localhost:0 bind and lacks signed-in Chrome/Colab tab
+AI Studio 1.5.35-mcp-final.app live macOS GUI acceptance,arm64 release bundle,0,1,BLOCKED,Headless sandbox lacks WindowServer/Screen Recording session; owner/Claude must run interactively
+Claude Code Desktop independent QA on mcp-final,Claude Code Desktop,0,1,NOT IMPLEMENTED,Pending read-only handoff after Phase 4 freeze

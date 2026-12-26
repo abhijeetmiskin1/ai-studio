@@ -1,0 +1,36 @@
+#!/bin/bash
+# Candidate-only AI Studio CLI. Uses a separate root, database, token set and API port.
+# Multi-user & open-source safe: resolves its own script directory dynamically and
+# falls back to ~/Library/Application Support/AI Studio when the bundle/repo is read-only.
+set -euo pipefail
+_SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "${_SELF_DIR}/.." && pwd)"
+export AI_STUDIO_SCRIPTS_DIR="${AI_STUDIO_SCRIPTS_DIR:-${_SELF_DIR}}"
+
+if [ -z "${AI_STUDIO_ROOT:-}" ]; then
+  if [ -d "${ROOT}/candidate" ] && [ -w "${ROOT}/candidate" ]; then
+    export AI_STUDIO_ROOT="${ROOT}/candidate"
+  elif [ -w "${ROOT}" ] && [ ! -f "${ROOT}/Info.plist" ] && [[ "${ROOT}" != *.app/Contents/Resources ]]; then
+    export AI_STUDIO_ROOT="${ROOT}/candidate"
+  else
+    export AI_STUDIO_ROOT="${HOME}/Library/Application Support/AI Studio"
+  fi
+fi
+
+mkdir -p "${AI_STUDIO_ROOT}/config" "${AI_STUDIO_ROOT}/registry" "${AI_STUDIO_ROOT}/logs/run" "${AI_STUDIO_ROOT}/outputs" "${AI_STUDIO_ROOT}/reports" 2>/dev/null || true
+
+export AI_STUDIO_PORT="${AI_STUDIO_PORT:-17802}"
+export AI_STUDIO_CALC_PORT="${AI_STUDIO_CALC_PORT:-17809}"
+export AI_STUDIO_DB="${AI_STUDIO_ROOT}/registry/studio.db"
+export AI_STUDIO_CANDIDATE=1
+export AI_STUDIO_COMPUTE_ROOT="${AI_STUDIO_ROOT}"
+export AI_STUDIO_COMPUTE_PORT="${AI_STUDIO_COMPUTE_PORT:-17810}"
+export AI_STUDIO_GATEWAY_PORT="${AI_STUDIO_GATEWAY_PORT:-17817}"
+if [ -z "${AI_STUDIO_MCP_SCRIPT:-}" ]; then
+  if [ -f "${ROOT}/integrations/mcp/candidate/studio_mcp.py" ]; then
+    export AI_STUDIO_MCP_SCRIPT="${ROOT}/integrations/mcp/candidate/studio_mcp.py"
+  elif [ -f "${ROOT}/integrations/mcp/studio_mcp.py" ]; then
+    export AI_STUDIO_MCP_SCRIPT="${ROOT}/integrations/mcp/studio_mcp.py"
+  fi
+fi
+exec "${_SELF_DIR}/ai-studio" "$@"

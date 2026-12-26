@@ -1,0 +1,81 @@
+{
+  "package": "AI_STUDIO_COMPLETE_ENGINEERING_ACCEPTANCE_20261209",
+  "generated_at": "2026-12-09T13:35:26Z",
+  "app_version": "1.5.35",
+  "bundle_id": "com.abhijeet.aistudio.native",
+  "qa_baseline_commit": "738b4c2022148ca92fd1e40c22c08185bf328cf9",
+  "candidate_binary_sha256": "06db22c420252eb0aa06fcaf1c170e6a862d8d1def8502ab53a4bf2cf92bbc3f",
+  "automated_checks_passed": 155,
+  "automated_checks_total": 155,
+  "quarantined_pii_excluded": [
+    "UI-022-jobs.png"
+  ],
+  "file_count": 13,
+  "files": [
+    {
+      "path": "BUG_AND_VISUAL_REMEDIATION_MATRIX.csv",
+      "bytes": 3340,
+      "sha256": "ce3aab5ccfec5b13d2848437983387d1a8a7db9e7241c09c4bb31f90e051a11b"
+    },
+    {
+      "path": "EXECUTIVE_SUMMARY.md",
+      "bytes": 2427,
+      "sha256": "152dd103dc9f436ba9f98adb525a9b5915ad307cc8ca2fc8807442fc059ddddb"
+    },
+    {
+      "path": "FINAL_ENGINEERING_VERDICT.md",
+      "bytes": 1617,
+      "sha256": "5830e97c2794cd29bb09a46718bd35d6e5d26e5f56f197ae723dcfbc77bbdc00"
+    },
+    {
+      "path": "INTEGRATION_MATRIX.csv",
+      "bytes": 2544,
+      "sha256": "bfea7b4cd2166f86328892d0a76fbd492ea8a3920d5026268caf116e5952ad5c"
+    },
+    {
+      "path": "MCP_COMPLETION_MATRIX.csv",
+      "bytes": 1838,
+      "sha256": "00f7a2f635956e5df9bb26050d7d491e67965e50490f68ea6897ab6374eb11b2"
+    },
+    {
+      "path": "logs/01_calc_cases.log",
+      "bytes": 52,
+      "sha256": "70a588e03a3fa1a2c853031caaababbf3d9fa09567e69b86074c66e174f671e3"
+    },
+    {
+      "path": "logs/02_compute_scheduler_test.log",
+      "bytes": 30,
+      "sha256": "50307431096eb87c37de8fc34e67545296d73a712accfcb91f1704ee011f313d"
+    },
+    {
+      "path": "logs/03_deep_regression_test.log",
+      "bytes": 32,
+      "sha256": "a130e5b00875c1de7b76ae116d9a74237be9af81a0fb360c91fb2503d0e7d966"
+    },
+    {
+      "path": "logs/04_test_nextgen_integrations.log",
+      "bytes": 1678,
+      "sha256": "7c1c8c33e69f452dc93bb7a2306e050eb86b3b97809c89200d4317f3d676b671"
+    },
+    {
+      "path": "logs/05_test_kaggle_gpu_pipeline.log",
+      "bytes": 894,
+      "sha256": "8f718ca618b25999dcd9ba8f346a331e933e6b79ef8921ffba55541cfb6cd610"
+    },
+    {
+      "path": "logs/06_test_qa_remediation.log",
+      "bytes": 1236,
+      "sha256": "02d999e29c91d1f6e4b37ea4eb2e95e19796210bf8d54535890f5adad22c179f"
+    },
+    {
+      "path": "logs/07_native_swift_unit_tests.log",
+      "bytes": 1118,
+      "sha256": "f40105c9d0e08c1988440b735acd34c1ef0929d75410bf80062f8b9d01931225"
+    },
+    {
+      "path": "logs/08_canonical_integrity_check.log",
+      "bytes": 159,
+      "sha256": "c4a8b740f78449895f2fbb87fad810baac6628930ee005ccc35104363dd8f981"
+    }
+  ]
+}
