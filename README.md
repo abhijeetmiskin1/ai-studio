@@ -16,14 +16,14 @@ AI Studio combines a native SwiftUI desktop application with a loopback-only Pyt
 ## Quick Start
 
 ```bash
-git clone <your-repo-url>
-cd "Ai studio"
+git clone https://github.com/abhijeetmiskin1/ai-studio.git
+cd ai-studio
 cp .env.example .env
 # Build and package the native macOS app
 bash scripts/package_release.sh
 ```
 
-Or download the latest packaged macOS release (`AI-Studio-macOS.zip`) from Releases, verify its SHA-256 checksum against `SHA256SUMS.txt`, unzip `AI Studio.app` into `/Applications`, and launch it.
+The build produces `dist/AI Studio.app` and a distributable archive. Copy `AI Studio.app` into `/Applications` and launch it.
 
 ## Documentation
 
