@@ -708,29 +708,20 @@ struct SettingsView: View {
     @EnvironmentObject private var state: AppState
     @StateObject private var prefs = PreferencesStore.shared
     @StateObject private var theme = ThemeState.shared
-    @State private var message: String?
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 WorkspaceHeroHeader(
-                    title: "Settings & Themes",
-                    subtitle: "Customize visual themes (Classic Gold, Silver, RGB, Aurora), defaults & modes",
+                    title: "Settings",
+                    subtitle: "Appearance mode, model defaults, inference limits & workspace folders",
                     symbol: "gearshape.fill",
                     colors: [Theme.accent, Theme.vizPurple],
-                    badge: theme.preset.title
+                    badge: theme.appearance.title
                 )
 
                 SectionCard(title: "Appearance",
-                            subtitle: "Theme and light/dark are independent; both are saved immediately.") {
-                    HStack(alignment: .top, spacing: 10) {
-                        ForEach(ThemePreset.allCases) { preset in
-                            themeCard(preset)
-                        }
-                    }
-
-                    Divider()
-
+                            subtitle: "Choose Light, Dark, or Follow System. Saved immediately.") {
                     HStack(spacing: 12) {
                         Text("Appearance")
                             .font(.system(size: 11))
@@ -752,38 +743,6 @@ struct SettingsView: View {
                             .truncationMode(.tail)
                             .help("The appearance currently used by the app chrome")
                     }
-
-                    Text("Classic Gold + Light stays light even when macOS is dark. Follow System hands chrome back to macOS; forced modes set the AppKit appearance deliberately.")
-                        .font(.system(size: 9.5))
-                        .foregroundStyle(Theme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    HStack(spacing: 6) {
-                        tokenSwatch("Background", Theme.background)
-                        tokenSwatch("Content", Theme.content)
-                        tokenSwatch("Surface", Theme.surface)
-                        tokenSwatch("Sidebar", Theme.sidebar)
-                        tokenSwatch("Accent", Theme.accent)
-                        Spacer(minLength: 0)
-                    }
-
-                    Text("Normal text keeps at least 4.5:1 contrast in every theme and appearance. Status colors keep their meaning (green success, amber waiting, red failure); gold is reserved for selection and primary emphasis.")
-                        .font(.system(size: 9.5))
-                        .foregroundStyle(Theme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                SectionCard(title: "Background Visuals",
-                            subtitle: "Choose an ambient backdrop (Galaxy, Aurora, Cosmic Nebula, Starfield, Cyber Grid) or Plain for a clean solid canvas.") {
-                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                        ForEach(BackgroundVisualStyle.allCases) { style in
-                            backgroundCard(style)
-                        }
-                    }
-                    Text("You can also switch backgrounds anytime from the top-right appearance menu or the status bar. Motion pauses automatically when macOS Reduce Motion is enabled.")
-                        .font(.system(size: 9.5))
-                        .foregroundStyle(Theme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 SectionCard(title: "Models") {
@@ -848,9 +807,6 @@ struct SettingsView: View {
                         }.buttonStyle(QuietButtonStyle())
                         Spacer()
                     }
-                    if let message {
-                        Text(message).font(.system(size: 10)).foregroundStyle(Theme.textSecondary).lineLimit(3)
-                    }
                 }
             }
             .padding(20)
@@ -864,257 +820,6 @@ struct SettingsView: View {
             Text(label).font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
             Spacer()
             content()
-        }
-    }
-
-    // MARK: Appearance helpers
-
-    /// One card per theme. The preview uses the real palette values for the
-    /// effective appearance, so nothing here is simulated state.
-    private func themeCard(_ preset: ThemePreset) -> some View {
-        let selected = theme.preset == preset
-        let values = preset.palette.values(dark: theme.effectiveIsDark)
-        return Button {
-            theme.preset = preset
-        } label: {
-            VStack(alignment: .leading, spacing: 7) {
-                ThemeMiniPreview(values: values, spectrum: preset.palette.spectrum)
-                    .frame(height: 56)
-                HStack(spacing: 5) {
-                    Text(preset.title)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Theme.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                    if selected {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 10))
-                            .foregroundStyle(Theme.accent)
-                    }
-                    Spacer(minLength: 0)
-                }
-                Text(preset.subtitle)
-                    .font(.system(size: 9.5))
-                    .foregroundStyle(Theme.textSecondary)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(9)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .strokeBorder(selected ? Theme.accent : Theme.separator,
-                              lineWidth: selected ? 1.4 : 0.7))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help("Use \(preset.title): \(preset.subtitle)")
-        .accessibilityLabel("\(preset.title) theme")
-        .accessibilityValue(selected ? "Selected" : "Not selected")
-        .accessibilityAddTraits(selected ? [.isSelected] : [])
-    }
-
-    private func backgroundCard(_ style: BackgroundVisualStyle) -> some View {
-        let selected = theme.backgroundStyle == style
-        return Button {
-            theme.backgroundStyle = style
-        } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                BackgroundStyleMiniPreview(style: style)
-                    .frame(height: 52)
-                HStack(spacing: 5) {
-                    Image(systemName: style.symbol)
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(selected ? Theme.accent : Theme.textSecondary)
-                    Text(style.title)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Theme.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                    Spacer(minLength: 0)
-                    if selected {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 10))
-                            .foregroundStyle(Theme.accent)
-                    }
-                }
-                Text(style.subtitle)
-                    .font(.system(size: 9.5))
-                    .foregroundStyle(Theme.textSecondary)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(9)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .strokeBorder(selected ? Theme.accent : Theme.separator,
-                              lineWidth: selected ? 1.4 : 0.7))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help("Use \(style.title) background: \(style.subtitle)")
-        .accessibilityLabel("\(style.title) background")
-        .accessibilityValue(selected ? "Selected" : "Not selected")
-        .accessibilityAddTraits(selected ? [.isSelected] : [])
-    }
-
-    private struct BackgroundStyleMiniPreview: View {
-        var style: BackgroundVisualStyle
-
-        var body: some View {
-            ZStack {
-                Theme.background
-                switch style {
-                case .galaxy:
-                    LinearGradient(
-                        colors: [Color(hex: 0x0B0920), Color(hex: 0x1A1038), Color(hex: 0x0B1528)],
-                        startPoint: .topLeading, endPoint: .bottomTrailing
-                    )
-                    RadialGradient(
-                        colors: [Color(hex: 0xFFE8B0).opacity(0.65), Color(hex: 0x8B5CF6).opacity(0.45), .clear],
-                        center: UnitPoint(x: 0.65, y: 0.42), startRadius: 2, endRadius: 34
-                    )
-                    RadialGradient(
-                        colors: [Color(hex: 0x38BDF8).opacity(0.38), .clear],
-                        center: UnitPoint(x: 0.25, y: 0.75), startRadius: 2, endRadius: 26
-                    )
-                    Canvas { ctx, size in
-                        let pts: [(CGFloat, CGFloat, CGFloat)] = [
-                            (0.15, 0.25, 1.3), (0.32, 0.18, 1.0), (0.48, 0.72, 1.2),
-                            (0.82, 0.22, 1.4), (0.76, 0.78, 1.0), (0.22, 0.62, 1.1),
-                            (0.60, 0.30, 1.5), (0.90, 0.55, 1.0), (0.40, 0.42, 0.9)
-                        ]
-                        for p in pts {
-                            let r = CGRect(x: size.width * p.0, y: size.height * p.1, width: p.2 * 2, height: p.2 * 2)
-                            ctx.fill(Path(ellipseIn: r), with: .color(.white.opacity(0.85)))
-                        }
-                    }
-                case .aurora:
-                    RadialGradient(colors: [Theme.accent.opacity(0.45), .clear], center: .topLeading, startRadius: 2, endRadius: 40)
-                    RadialGradient(colors: [Theme.vizPurple.opacity(0.40), .clear], center: .topTrailing, startRadius: 2, endRadius: 36)
-                    RadialGradient(colors: [Theme.vizCyan.opacity(0.38), .clear], center: .bottomTrailing, startRadius: 2, endRadius: 38)
-                case .nebula:
-                    LinearGradient(colors: [Color(hex: 0x160C2E), Color(hex: 0x0C1A2A)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    RadialGradient(colors: [Color(hex: 0xEC4899).opacity(0.45), .clear], center: UnitPoint(x: 0.3, y: 0.4), startRadius: 2, endRadius: 32)
-                    RadialGradient(colors: [Color(hex: 0x06B6D4).opacity(0.45), .clear], center: UnitPoint(x: 0.75, y: 0.65), startRadius: 2, endRadius: 34)
-                case .starfield:
-                    Color(hex: 0x090D1A)
-                    Canvas { ctx, size in
-                        let pts: [(CGFloat, CGFloat)] = [
-                            (0.14, 0.30), (0.28, 0.65), (0.45, 0.28), (0.62, 0.52),
-                            (0.80, 0.25), (0.86, 0.72), (0.54, 0.80), (0.22, 0.20)
-                        ]
-                        var line = Path()
-                        line.move(to: CGPoint(x: size.width * 0.14, y: size.height * 0.30))
-                        line.addLine(to: CGPoint(x: size.width * 0.45, y: size.height * 0.28))
-                        line.addLine(to: CGPoint(x: size.width * 0.62, y: size.height * 0.52))
-                        ctx.stroke(line, with: .color(.white.opacity(0.22)), lineWidth: 0.7)
-                        for p in pts {
-                            let r = CGRect(x: size.width * p.0, y: size.height * p.1, width: 2.2, height: 2.2)
-                            ctx.fill(Path(ellipseIn: r), with: .color(.white.opacity(0.88)))
-                        }
-                    }
-                case .cyberGrid:
-                    LinearGradient(colors: [Color(hex: 0x0A0E1A), Color(hex: 0x111A2E)], startPoint: .top, endPoint: .bottom)
-                    RadialGradient(colors: [Theme.vizCyan.opacity(0.42), .clear], center: UnitPoint(x: 0.5, y: 0.58), startRadius: 2, endRadius: 34)
-                    Canvas { ctx, size in
-                        var path = Path()
-                        let hy = size.height * 0.55
-                        for i in -3...3 {
-                            path.move(to: CGPoint(x: size.width * 0.5, y: hy))
-                            path.addLine(to: CGPoint(x: size.width * 0.5 + CGFloat(i) * 24, y: size.height))
-                        }
-                        for row in 1...3 {
-                            let y = hy + (size.height - hy) * CGFloat(row) / 3.0
-                            path.move(to: CGPoint(x: 0, y: y))
-                            path.addLine(to: CGPoint(x: size.width, y: y))
-                        }
-                        ctx.stroke(path, with: .color(Theme.vizCyan.opacity(0.42)), lineWidth: 0.7)
-                    }
-                case .plain:
-                    Theme.background
-                    RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(Theme.surface)
-                        .frame(width: 44, height: 18)
-                        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.separator, lineWidth: 0.6))
-                }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .strokeBorder(Theme.separator, lineWidth: 0.6))
-            .accessibilityHidden(true)
-        }
-    }
-
-    private func tokenSwatch(_ label: String, _ color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            RoundedRectangle(cornerRadius: 4, style: .continuous)
-                .fill(color)
-                .frame(height: 18)
-                .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .strokeBorder(Theme.separator, lineWidth: 0.6))
-            Text(label)
-                .font(.system(size: 8.5))
-                .foregroundStyle(Theme.textSecondary)
-                .lineLimit(1)
-        }
-        .frame(width: 74)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(label) color swatch")
-    }
-
-    /// Miniature window used by the theme cards: sidebar strip, a raised card,
-    /// body lines and the theme's identity swatches.
-    private struct ThemeMiniPreview: View {
-        var values: PaletteValues
-        var spectrum: [Color]
-
-        var body: some View {
-            HStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 4) {
-                    RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                        .fill(values.accent)
-                        .frame(width: 16, height: 3)
-                    ForEach(0..<3, id: \.self) { index in
-                        RoundedRectangle(cornerRadius: 1, style: .continuous)
-                            .fill(values.textSecondary.opacity(index == 0 ? 0.85 : 0.4))
-                            .frame(width: index == 0 ? 18 : 14, height: 2.5)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(6)
-                .frame(width: 36)
-                .frame(maxHeight: .infinity, alignment: .topLeading)
-                .background(values.sidebar)
-
-                VStack(alignment: .leading, spacing: 5) {
-                    RoundedRectangle(cornerRadius: 2.5, style: .continuous)
-                        .fill(values.surface)
-                        .frame(height: 15)
-                        .overlay(RoundedRectangle(cornerRadius: 2.5, style: .continuous)
-                            .strokeBorder(values.separator, lineWidth: 0.5))
-                    HStack(spacing: 3) {
-                        ForEach(Array(spectrum.prefix(6).enumerated()), id: \.offset) { _, color in
-                            Circle().fill(color).frame(width: 4.5, height: 4.5)
-                        }
-                    }
-                    RoundedRectangle(cornerRadius: 1, style: .continuous)
-                        .fill(values.textSecondary.opacity(0.55))
-                        .frame(width: 44, height: 2.5)
-                    RoundedRectangle(cornerRadius: 1, style: .continuous)
-                        .fill(values.textTertiary.opacity(0.7))
-                        .frame(width: 30, height: 2.5)
-                    Spacer(minLength: 0)
-                }
-                .padding(6)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .background(values.background)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .strokeBorder(values.separator, lineWidth: 0.6))
-            .accessibilityHidden(true)
         }
     }
 }
