@@ -265,34 +265,34 @@ extension ThemePalette {
 
     static let classicGold = ThemePalette(
         light: .make(
-            background: 0xF6F8FC, content: 0xFFFFFF, surface: 0xFFFFFF,
-            raised: 0xEEF2F8, sunken: 0xF1F4F9,
-            sidebar: 0xEEF1F7, selection: 0xDCE8FD,
-            composer: 0xFFFFFF, inspector: 0xF4F6FA, history: 0xF9FAFD,
-            primary: 0x0F172A, secondary: 0x475569, tertiary: 0x64748B,
-            separator: 0xDDE3EE,
-            accent: 0x2563EB, accentHover: 0x1D4ED8, accentSoft: 0xE0ECFF,
-            onAccent: 0xFFFFFF, decorative: 0x3B82F6,
-            success: 0x059669, warning: 0xD97706, failure: 0xDC2626, info: 0x0284C7,
-            vizBlue: 0x2563EB, vizPurple: 0x7C3AED, vizCyan: 0x0891B2,
-            vizGreen: 0x059669, vizAmber: 0xD97706, vizRose: 0xDB2777,
-            focus: 0x2563EB
+            background: 0xF5F5F7, content: 0xFFFFFF, surface: 0xFFFFFF,
+            raised: 0xEFEFF4, sunken: 0xF2F2F7,
+            sidebar: 0xF2F2F7, selection: 0xDCEAFF,
+            composer: 0xFFFFFF, inspector: 0xF5F5F7, history: 0xFAFAFC,
+            primary: 0x1D1D1F, secondary: 0x6E6E73, tertiary: 0x86868B,
+            separator: 0xE5E5EA,
+            accent: 0x007AFF, accentHover: 0x0066D6, accentSoft: 0xE5F1FF,
+            onAccent: 0xFFFFFF, decorative: 0x007AFF,
+            success: 0x28A745, warning: 0xE68A00, failure: 0xFF3B30, info: 0x007AFF,
+            vizBlue: 0x007AFF, vizPurple: 0xAF52DE, vizCyan: 0x32ADE6,
+            vizGreen: 0x34C759, vizAmber: 0xFF9500, vizRose: 0xFF2D55,
+            focus: 0x007AFF
         ),
         dark: .make(
-            background: 0x0B0E14, content: 0x11151F, surface: 0x161B26,
-            raised: 0x1E2534, sunken: 0x0E1118,
-            sidebar: 0x0E121A, selection: 0x1D2A44,
-            composer: 0x141924, inspector: 0x10141D, history: 0x121722,
-            primary: 0xF3F6FC, secondary: 0x9CA6BA, tertiary: 0x6E7891,
-            separator: 0x262F42,
-            accent: 0x3B82F6, accentHover: 0x60A5FA, accentSoft: 0x1A2B4C,
-            onAccent: 0xFFFFFF, decorative: 0x60A5FA,
-            success: 0x34D399, warning: 0xFBBF24, failure: 0xF87171, info: 0x38BDF8,
-            vizBlue: 0x60A5FA, vizPurple: 0xA78BFA, vizCyan: 0x22D3EE,
-            vizGreen: 0x34D399, vizAmber: 0xFBBF24, vizRose: 0xF472B6,
-            focus: 0x60A5FA
+            background: 0x161618, content: 0x1C1C1E, surface: 0x232326,
+            raised: 0x2C2C30, sunken: 0x121214,
+            sidebar: 0x1B1B1E, selection: 0x1E314D,
+            composer: 0x202023, inspector: 0x1A1A1D, history: 0x1E1E21,
+            primary: 0xF5F5F7, secondary: 0x98989D, tertiary: 0x6E6E73,
+            separator: 0x343438,
+            accent: 0x0A84FF, accentHover: 0x409CFF, accentSoft: 0x182C47,
+            onAccent: 0xFFFFFF, decorative: 0x0A84FF,
+            success: 0x30D158, warning: 0xFF9F0A, failure: 0xFF453A, info: 0x64D2FF,
+            vizBlue: 0x0A84FF, vizPurple: 0xBF5AF2, vizCyan: 0x64D2FF,
+            vizGreen: 0x30D158, vizAmber: 0xFF9F0A, vizRose: 0xFF375F,
+            focus: 0x0A84FF
         ),
-        spectrum: [Color(hex: 0x3B82F6), Color(hex: 0x60A5FA), Color(hex: 0x2563EB)]
+        spectrum: [Color(hex: 0x0A84FF), Color(hex: 0x64D2FF), Color(hex: 0x007AFF)]
     )
 
     // MARK: Silver Professional

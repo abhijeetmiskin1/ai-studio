@@ -39,6 +39,7 @@ struct ContentView: View {
     @StateObject private var theme = ThemeState.shared
     @State private var showPalette = false
     @State private var showProcesses = false
+    @State private var refreshSpinCount = 0
     @FocusState private var focusedWorkspace: Workspace?
     @Namespace private var sidebarSelectionNS
 
@@ -143,7 +144,8 @@ struct ContentView: View {
 
             sidebarFooter
         }
-        .background(Theme.sidebar)
+        .background(.ultraThinMaterial)
+        .background(Theme.sidebar.opacity(0.68))
     }
 
     private var sidebarHeader: some View {
@@ -175,7 +177,6 @@ struct ContentView: View {
         .padding(.horizontal, 12)
         .padding(.top, 12)
         .padding(.bottom, 8)
-        .background(Theme.sidebar)
     }
 
     private func group(_ group: SidebarGroup, isOpen: Binding<Bool>) -> some View {
@@ -631,9 +632,11 @@ struct ContentView: View {
 
     private var refreshButton: some View {
         Button {
+            refreshSpinCount += 1
             Task { await state.refresh(full: true) }
         } label: {
             Image(systemName: "arrow.clockwise")
+                .symbolEffect(.bounce, value: refreshSpinCount)
         }
         .keyboardShortcut("r", modifiers: .command)
         .help("Refresh status (⌘R)")
@@ -653,9 +656,9 @@ struct ContentView: View {
                     .foregroundStyle(Theme.textPrimary)
             }
             .padding(.horizontal, 13).padding(.vertical, 7.5)
-            .background(Theme.surface, in: Capsule())
-            .overlay(Capsule().strokeBorder(Theme.separator))
-            .shadow(color: Color.black.opacity(0.22), radius: 10, y: 4)
+            .background(.regularMaterial, in: Capsule())
+            .overlay(Capsule().strokeBorder(Theme.separator.opacity(0.8), lineWidth: 0.7))
+            .shadow(color: Color.black.opacity(0.18), radius: 12, y: 4)
             .padding(.bottom, 40)
             .transition(.move(edge: .bottom).combined(with: .opacity))
             .accessibilityElement(children: .ignore)
@@ -742,6 +745,7 @@ private struct SidebarRow: View {
                     .frame(width: 17, alignment: .center)
                     .foregroundStyle(isSelected ? iconAccent
                                      : (hovering ? iconAccent.opacity(0.9) : Theme.textSecondary))
+                    .symbolEffect(.bounce.up.byLayer, value: isSelected)
                 Text(workspace.title)
                     .font(.system(size: 13, weight: isSelected ? .semibold : .medium, design: .rounded))
                     .foregroundStyle(isSelected ? Theme.textPrimary
@@ -1169,7 +1173,7 @@ struct StatusBar: View {
         }
         .frame(minWidth: 0, maxWidth: .infinity, maxHeight: 26)
         .frame(height: 26)
-        .background(Theme.sidebar)
+        .background(.bar)
         .clipped()
         .help("Loopback-only studio — no cloud routing")
     }

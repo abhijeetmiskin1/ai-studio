@@ -36,6 +36,8 @@ struct AIStudioApp: App {
                 .task { await state.start() }
         }
         .defaultSize(width: 1180, height: 780)
+        .windowStyle(.titleBar)
+        .windowToolbarStyle(.unified(showsTitle: false))
         .commands { appCommands }
 
         MenuBarExtra("AI Studio", systemImage: "sparkles") {
