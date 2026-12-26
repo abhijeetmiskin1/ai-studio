@@ -270,7 +270,7 @@ enum KaggleClientError: LocalizedError {
     case cli(String)
     var errorDescription: String? {
         switch self {
-        case .cliMissing: return "Official Kaggle CLI is not installed in the candidate environment."
+        case .cliMissing: return "Official Kaggle CLI is not installed in this AI Studio environment."
         case .badRequest: return "Invalid Kaggle request."
         case .missingResult: return "Kaggle result.json was not returned."
         case .unverifiedResult: return "Kaggle result did not match the submitted job."

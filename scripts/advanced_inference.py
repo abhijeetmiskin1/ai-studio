@@ -814,7 +814,7 @@ def build_lab_candidates(model_id: str, hw: Optional[Dict[str, Any]] = None) -> 
     candidates = [
         {
             "id": "lm_studio_low_ram",
-            "label": "Candidate A · Low-RAM 2x Context Saver (Recommended)",
+            "label": "Profile 1 · Low-RAM 2x Context Saver (Recommended)",
             "backend": "lm_studio",
             "quantization": "Q4_K_M / MLX 4-bit",
             "context_length": low_ram_ctx,
@@ -832,7 +832,7 @@ def build_lab_candidates(model_id: str, hw: Optional[Dict[str, Any]] = None) -> 
         },
         {
             "id": "lm_studio_eco_power",
-            "label": "Candidate B · Eco Ultra-Low RAM & Battery Saver",
+            "label": "Profile 2 · Eco Ultra-Low RAM & Battery Saver",
             "backend": "lm_studio",
             "quantization": "Q4_K_M / MLX 4-bit",
             "context_length": eco_ctx,
@@ -850,7 +850,7 @@ def build_lab_candidates(model_id: str, hw: Optional[Dict[str, Any]] = None) -> 
         },
         {
             "id": "lm_studio_q4",
-            "label": "Candidate C · High-Context 2x Performance",
+            "label": "Profile 3 · High-Context 2x Performance",
             "backend": "lm_studio",
             "quantization": "Q4_K_M / MLX 4-bit",
             "context_length": perf_ctx,
@@ -868,7 +868,7 @@ def build_lab_candidates(model_id: str, hw: Optional[Dict[str, Any]] = None) -> 
         },
         {
             "id": "mlx_native",
-            "label": "Candidate D · MLX Native (4-bit + Q4_0 KV Compression)",
+            "label": "Profile 4 · MLX Native (4-bit + Q4_0 KV Compression)",
             "backend": "mlx",
             "quantization": "MLX 4-bit (g=64)",
             "context_length": low_ram_ctx,
@@ -885,7 +885,7 @@ def build_lab_candidates(model_id: str, hw: Optional[Dict[str, Any]] = None) -> 
         },
         {
             "id": "studio_native_q4_kv",
-            "label": "Candidate E · AI Studio Native (Q4_0 KV Ultra-Low RAM)",
+            "label": "Profile 5 · AI Studio Native (Q4_0 KV Ultra-Low RAM)",
             "backend": "studio_native_engine",
             "quantization": "Q4_K_M / MLX 4-bit + Q4_0 KV",
             "context_length": low_ram_ctx,

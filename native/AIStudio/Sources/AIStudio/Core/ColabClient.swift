@@ -270,7 +270,7 @@ enum ColabClientError: LocalizedError {
     case cli(String)
     var errorDescription: String? {
         switch self {
-        case .cliMissing: return "Official Colab CLI is not installed in the candidate environment."
+        case .cliMissing: return "Official Colab CLI is not installed in this AI Studio environment."
         case .badRequest: return "Invalid Colab request."
         case .missingResult: return "Colab result marker was not returned."
         case .unverifiedResult: return "Colab result did not match the submitted job."

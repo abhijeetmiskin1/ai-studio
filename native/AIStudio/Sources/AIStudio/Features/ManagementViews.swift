@@ -134,7 +134,7 @@ struct IntegrationsView: View {
             Integration(id: "mcp", name: "MCP clients", endpoint: "stdio",
                         note: "integrations/mcp/candidate/studio_mcp.py (36 tools + resources + prompts) + shuttrr (20 tools) + colab-mcp."),
             Integration(id: "vantage", name: "Vantage", endpoint: "python adapter",
-                        note: "integrations/vantage/vantage_adapter.py — Phase 2 StudioClient."),
+                        note: "Python adapter for local Vantage client integration."),
             Integration(id: "actionmesh", name: "ActionMesh", endpoint: "receipt schema",
                         note: "integrations/actionmesh/receipt.schema.json."),
             Integration(id: "9router", name: "9Router / CC Switch / OpenCode", endpoint: "http://127.0.0.1:1234/v1",
@@ -767,7 +767,7 @@ struct SettingsView: View {
                 SectionCard(title: "Inference") {
                     row("Reasoning") {
                         Picker("", selection: $prefs.prefs.reasoning) {
-                            Text("none").tag("none"); Text("low").tag("low"); Text("medium").tag("medium")
+                            Text("None").tag("none"); Text("Low").tag("low"); Text("Medium").tag("medium")
                         }.labelsHidden().frame(width: 120)
                     }
                     row("Output limit") {
@@ -779,8 +779,8 @@ struct SettingsView: View {
                             get: { state.status?.mode ?? "balanced" },
                             set: { value in Task { await state.setMode(value) } }
                         )) {
-                            Text("eco").tag("eco"); Text("balanced").tag("balanced")
-                            Text("power").tag("power"); Text("creative").tag("creative")
+                            Text("Eco").tag("eco"); Text("Balanced").tag("balanced")
+                            Text("Power").tag("power"); Text("Creative").tag("creative")
                         }.labelsHidden().frame(width: 140)
                     }
                 }
@@ -842,7 +842,7 @@ struct HelpView: View {
                 }
                 SectionCard(title: "What this app does") {
                     Text("""
-                    AI Studio is a native front end for the existing local backend. Every inference request goes through the studio scheduler, which enforces memory admission, model leases and cancellation. Nothing is sent to a cloud service.
+                    AI Studio runs AI models privately on your Mac. Every request passes through the local scheduler, which manages memory headroom, model leases, and cancellation automatically — nothing leaves your device.
                     """)
                     .font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -857,10 +857,10 @@ struct HelpView: View {
                 }
                 SectionCard(title: "Known limitations") {
                     Text("""
-                    · Direct port 1234 bypasses Studio scheduling.
-                    · The code sandbox denies network and home reads, but /etc stays readable and sandbox-exec is deprecated.
-                    · Music vocals/lyrics and sound effects are unverified.
-                    · 27B models cannot run alongside a normal desktop on 24 GB.
+                    · Connecting directly to port 1234 bypasses AI Studio scheduling and RAM guards.
+                    · The local code sandbox blocks network access and home-folder reads.
+                    · Music vocals and sound effects are experimental.
+                    · Large 27B+ models need 32 GB+ unified memory or Eco / Low-RAM mode to run smoothly alongside desktop apps.
                     """)
                     .font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

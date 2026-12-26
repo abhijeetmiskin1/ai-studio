@@ -276,7 +276,7 @@ struct ComputeConnectionWizard: View {
 
     private var modelStep: some View {
         SectionCard(title: "Select API-enabled model",
-                    subtitle: "Choose a default candidate or enter a manual id matching ^[A-Za-z0-9._/-]{1,120}$.") {
+                    subtitle: "Choose a recommended model or enter a model ID (letters, numbers, and . _ / -).") {
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(Self.defaultModels, id: \.self) { candidate in
                     Button {
