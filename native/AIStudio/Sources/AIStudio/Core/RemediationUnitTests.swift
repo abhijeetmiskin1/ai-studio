@@ -205,8 +205,9 @@ enum RemediationUnitTests {
                 && merged[1].source == "local_overlay"
         )
 
-        // 7. BUG-0013: Dynamic workspace count == 33 (includes Model Optimization tab)
-        check("SWIFT-7. Workspace.allCases.count matches 33 sidebar destinations", Workspace.allCases.count == 33, "\(Workspace.allCases.count)")
+        // 7. BUG-0013: dynamic workspace count. The enum is the full workspace set (35);
+        // the sidebar renders a curated subset via SidebarGroup, so this guards enum drift.
+        check("SWIFT-7. Workspace.allCases.count stays at 35 workspaces", Workspace.allCases.count == 35, "\(Workspace.allCases.count)")
 
         // 8. Phase 4: MCPRegistry persistence error handling (add, remove, approve/revoke, invalid JSON, write failure, permission failure, reload)
         do {
@@ -694,13 +695,17 @@ enum RemediationUnitTests {
                 && ServiceManager.matchOptimizedModelID("unlisted-model", available: pool) == "unlisted-model"
         )
 
-        // 17. Model Optimization sidebar placement directly below Live Models + 8 agent harnesses + strict model ID validation
+        // 17. Model Optimization placement + 8 agent harnesses + strict model ID validation.
+        // controlSection orders optimizationLab immediately after liveModels and
+        // optimizationEngine after that; optimizationEngine is not the direct neighbour.
         let controlIdxLive = Workspace.controlSection.firstIndex(of: .liveModels)
+        let controlIdxLab = Workspace.controlSection.firstIndex(of: .optimizationLab)
         let controlIdxMag = Workspace.controlSection.firstIndex(of: .optimizationEngine)
         check(
-            "SWIFT-17. Model Optimization sits directly below Live Models, lists 8 harnesses, and validates IDs",
+            "SWIFT-17. Model Optimization follows Live Models in the control section, lists 8 harnesses, and validates IDs",
             controlIdxLive != nil
-                && controlIdxMag == controlIdxLive.map { $0 + 1 }
+                && controlIdxLive == controlIdxLab.map { $0 - 1 }
+                && controlIdxLab == controlIdxMag.map { $0 - 1 }
                 && !Workspace.workspaceSection.contains(.optimizationEngine)
                 && ServiceManager.supportedAgentHarnesses.count == 8
                 && ServiceManager.isValidOptimizedModelID("Qwen/Qwen3-30B-A3B:Q4_K_M")
