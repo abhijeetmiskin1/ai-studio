@@ -57,11 +57,11 @@ struct ContentView: View {
             VStack(spacing: 0) {
                 ZStack {
                     PremiumBackground()
-                    detail
-                        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
-                        .transition(.opacity)
+                    WorkspaceFadeContainer(workspace: state.workspace, reduceMotion: reduceMotion) {
+                        detail
+                    }
+                    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: state.workspace)
                 .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
                 .clipped()
                 Rectangle()
@@ -115,7 +115,7 @@ struct ContentView: View {
         VStack(spacing: 0) {
             sidebarHeader
 
-            ScrollViewReader { proxy in
+            ScrollViewReader { _ in
                 ScrollView(.vertical) {
                     VStack(spacing: 1) {
                         group(.controlCenter, isOpen: $showControl)
@@ -124,13 +124,9 @@ struct ContentView: View {
                     }
                     .padding(.horizontal, 7)
                     .padding(.vertical, 6)
+                    .animation(reduceMotion ? nil : .spring(response: 0.26, dampingFraction: 0.84), value: state.workspace)
                 }
                 .scrollIndicators(.automatic)
-                .onChange(of: state.workspace) { _, next in
-                    withAnimation(.easeInOut(duration: 0.15)) {
-                        proxy.scrollTo(next, anchor: .center)
-                    }
-                }
             }
             .focusable(false)
             .onKeyPress(.downArrow) {
@@ -243,13 +239,8 @@ struct ContentView: View {
     private func row(_ workspace: Workspace) -> some View {
         let selected = state.workspace == workspace
         return SidebarRow(workspace: workspace, isSelected: selected, badgeCount: badge(for: workspace), selectionNamespace: sidebarSelectionNS) {
-            if reduceMotion {
-                state.workspace = workspace
-            } else {
-                withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
-                    state.workspace = workspace
-                }
-            }
+            guard state.workspace != workspace else { return }
+            state.workspace = workspace
             focusedWorkspace = workspace
         }
         .id(workspace)
@@ -1317,5 +1308,32 @@ struct CommandPalette: View {
         .frame(width: 480, height: 400)
         .background(Theme.content)
         .onAppear { searchFocused = true }
+    }
+}
+
+// MARK: - Smooth Workspace Fade Container
+
+/// Isolates workspace swaps from parent layout transactions so new tabs lay out
+/// immediately in their exact final frame (zero flying/morphing cards) while
+/// fading in cleanly like Apple System Settings.
+private struct WorkspaceFadeContainer<Content: View>: View {
+    let workspace: Workspace
+    let reduceMotion: Bool
+    @ViewBuilder let content: () -> Content
+    @State private var opacity: Double = 1.0
+
+    var body: some View {
+        content()
+            .opacity(opacity)
+            .onChange(of: workspace) { _, _ in
+                guard !reduceMotion else {
+                    opacity = 1.0
+                    return
+                }
+                opacity = 0.86
+                withAnimation(.easeOut(duration: 0.14)) {
+                    opacity = 1.0
+                }
+            }
     }
 }
