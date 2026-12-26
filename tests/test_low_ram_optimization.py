@@ -157,3 +157,20 @@ class LowRamOptimizationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestStudioNativeEngine(unittest.TestCase):
+    def test_studio_engine_status_and_hardware(self):
+        import studio_engine
+        st = studio_engine.engine_status()
+        self.assertTrue(st["installed"])
+        self.assertTrue(st["running"])
+        res = studio_engine.engine_action("hardware")
+        self.assertTrue(isinstance(res, tuple) and len(res) >= 2)
+        self.assertTrue(res[0])
+
+    def test_studio_engine_recommend(self):
+        import studio_engine
+        res = studio_engine.engine_action("recommend")
+        self.assertTrue(isinstance(res, tuple) and len(res) >= 2)
+        self.assertTrue(res[0])

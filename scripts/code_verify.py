@@ -22,7 +22,7 @@ _DEFAULT_ROOT = os.path.realpath(os.path.dirname(os.path.dirname(os.path.abspath
 STUDIO_ROOT = os.path.realpath(os.environ.get("AI_STUDIO_ROOT", _DEFAULT_ROOT))
 
 HOST, PORT = "127.0.0.1", 1234
-MAGNITUDE_PORT = int(os.environ.get("AI_STUDIO_MAGNITUDE_PORT", "10100"))
+GATEWAY_PORT = int(os.environ.get("AI_STUDIO_GATEWAY_PORT", "17817"))
 BANNED_IMPORTS = {"subprocess", "socket", "shutil", "ctypes", "multiprocessing"}
 
 
@@ -30,7 +30,7 @@ def chat(messages, model, max_tokens=1400):
     payload = {"model": model, "messages": messages, "max_tokens": max_tokens,
                "temperature": 0}
     if model.startswith("local:"):
-        port, path = MAGNITUDE_PORT, "/inference/v1/chat/completions"
+        port, path = GATEWAY_PORT, "/v1/chat/completions"
     else:
         port, path = PORT, "/v1/chat/completions"
         payload["reasoning_effort"] = "none"

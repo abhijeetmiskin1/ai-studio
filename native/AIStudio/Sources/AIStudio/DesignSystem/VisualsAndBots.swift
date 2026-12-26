@@ -399,9 +399,7 @@ struct HeroNeuralWaveBanner: View {
                             .foregroundStyle(connectionColor)
                     }
 
-                    if let opt = state.magnitudeModels.first {
-                        StatusPill(text: "Optimized · \(opt)", color: Theme.vizAmber, symbol: "square.stack.3d.up.fill")
-                    } else if let top = state.loadedModels.first {
+                    if let top = state.loadedModels.first {
                         StatusPill(text: top.id, color: Theme.vizCyan, symbol: "bolt.fill")
                     }
                 }
@@ -534,7 +532,7 @@ struct ArchitectureDiagramView: View {
     private var gwUp: Bool { state.gatewayOn }
     private var workerUp: Bool { state.status?.worker == true }
     private var musicUp: Bool { state.musicOn }
-    private var loadedCount: Int { state.loadedModels.count + state.magnitudeModels.count }
+    private var loadedCount: Int { state.loadedModels.count }
 
     var body: some View {
         SectionCard(
@@ -599,14 +597,12 @@ struct ArchitectureDiagramView: View {
                     // Column 3: Execution Runtimes
                     VStack(spacing: 12) {
                         nodePill(
-                            title: state.magnitudeOn ? "Local + Optimized" : "Local MLX / GGUF",
-                            subtitle: state.magnitudeOn
-                                ? "\(loadedCount) Active · :\(StudioPortConfig.shared.magnitudePort)"
-                                : "\(loadedCount) Loaded · :1234",
-                            symbol: state.magnitudeOn ? "square.stack.3d.up.fill" : "cpu.fill",
-                            color: !state.magnitudeModels.isEmpty ? Theme.vizAmber : (loadedCount > 0 ? Theme.success : Theme.vizAmber),
-                            active: loadedCount > 0 || state.magnitudeOn
-                        ) { state.workspace = state.magnitudeOn ? .magnitude : .liveModels }
+                            title: state.optimizationEnabled ? "Native Optimized" : "Local MLX / GGUF",
+                            subtitle: "\(loadedCount) Active · \(state.optimizationModeTitle)",
+                            symbol: state.optimizationEnabled ? "square.stack.3d.up.fill" : "cpu.fill",
+                            color: (state.optimizationEnabled && loadedCount > 0) ? Theme.vizAmber : (loadedCount > 0 ? Theme.success : Theme.textSecondary),
+                            active: loadedCount > 0 || state.optimizationEnabled
+                        ) { state.workspace = state.optimizationEnabled ? .optimizationEngine : .liveModels }
 
                         nodePill(
                             title: "Creative & Audio",
@@ -915,7 +911,7 @@ struct FloatingBotHub: View {
                         .foregroundStyle(Theme.textPrimary)
                     HStack(spacing: 10) {
                         miniStat("Headroom", "\(mem?.freePct ?? 0)%", Theme.vizCyan)
-                        miniStat("Loaded", "\(state.loadedModels.count + state.magnitudeModels.count)", Theme.success)
+                        miniStat("Loaded", "\(state.loadedModels.count)", Theme.success)
                         miniStat("Active", "\(state.activeJobs.count)", Theme.vizAmber)
                     }
                     HStack(spacing: 7) {
@@ -1188,7 +1184,7 @@ struct BotHubPopoverContent: View {
                     Text("Pulse · System Sentinel").font(.system(size: 12, weight: .semibold))
                     HStack(spacing: 8) {
                         statBox("Headroom", "\(mem?.freePct ?? 0)%", Theme.vizCyan)
-                        statBox("Loaded", "\(state.loadedModels.count + state.magnitudeModels.count)", Theme.success)
+                        statBox("Loaded", "\(state.loadedModels.count)", Theme.success)
                         statBox("Active", "\(state.activeJobs.count)", Theme.vizAmber)
                     }
                     HStack(spacing: 7) {

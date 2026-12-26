@@ -442,56 +442,35 @@ actor APIClient {
         } catch { return false }
     }
 
-    /// Streams chat tokens from either the managed gateway or the local
-    /// tiered Model Optimization engine (`127.0.0.1:10100/inference/v1`).
+    /// Streams chat tokens from the managed AI Studio Gateway (`127.0.0.1:17817/v1`),
+    /// which automatically applies AI Studio's built-in Low-RAM + 2x Context native engine.
     func streamChat(model: String, messages: [ChatMessage], maxTokens: Int,
                     reasoning: String,
-                    useOptimizedEngine: Bool = false,
+                    useOptimizedEngine: Bool = true,
                     onUsage: (@Sendable (ChatUsage) -> Void)? = nil,
                     onFinish: (@Sendable (String?) -> Void)? = nil,
                     onReasoning: (@Sendable (String) -> Void)? = nil) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
                 do {
-                    let endpoint: URL
-                    let authToken: String
-                    if useOptimizedEngine {
-                        endpoint = StudioPortConfig.shared.magnitudeOpenAIURL
-                            .appendingPathComponent("chat/completions")
-                        authToken = await ServiceManager.shared.magnitudeAPIKey() ?? "local"
-                    } else {
-                        guard let token = TokenStore.token() else { throw APIError.unauthorized }
-                        endpoint = gateway.appendingPathComponent("v1/chat/completions")
-                        authToken = token
-                    }
-                    let body: Data
-                    if useOptimizedEngine {
-                        var dict: [String: Any] = [
-                            "model": model,
-                            "messages": messages.map { ["role": $0.role.rawValue, "content": $0.content] },
-                            "max_tokens": maxTokens,
-                            "temperature": 0.2,
-                            "stream": true,
-                        ]
-                        if ["low", "medium", "high"].contains(reasoning.lowercased()) {
-                            dict["reasoning_effort"] = reasoning.lowercased()
-                        }
-                        body = try JSONSerialization.data(withJSONObject: dict)
-                    } else {
-                        let payload = OAIRequest(
-                            model: model,
-                            messages: messages.map { .init(role: OAIMessage.Role(rawValue: $0.role.rawValue) ?? .user,
-                                                           content: $0.content) },
-                            max_tokens: maxTokens,
-                            temperature: 0.2,
-                            reasoning_effort: reasoning,
-                            stream: true)
-                        body = try self.encoder.encode(payload)
-                    }
+                    guard let token = TokenStore.token() else { throw APIError.unauthorized }
+                    let endpoint = gateway.appendingPathComponent("v1/chat/completions")
+                    let payload = OAIRequest(
+                        model: model,
+                        messages: messages.map { .init(role: OAIMessage.Role(rawValue: $0.role.rawValue) ?? .user,
+                                                       content: $0.content) },
+                        max_tokens: maxTokens,
+                        temperature: 0.2,
+                        reasoning_effort: reasoning,
+                        stream: true)
+                    let body = try self.encoder.encode(payload)
                     var req = URLRequest(url: endpoint)
                     req.httpMethod = "POST"
                     req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-                    req.setValue("Bearer \(authToken)", forHTTPHeaderField: "Authorization")
+                    req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+                    if useOptimizedEngine {
+                        req.setValue("native-low-ram-2x", forHTTPHeaderField: "X-Studio-Engine")
+                    }
                     req.httpBody = body
                     let (bytes, response) = try await streamSession.bytes(for: req)
                     guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
@@ -501,11 +480,8 @@ actor APIClient {
                             if errSnippet.count >= 400 { break }
                         }
                         let detail = Self.shortError(errSnippet)
-                        let fallback = useOptimizedEngine
-                            ? "Optimization engine rejected the request"
-                            : "Gateway rejected the request"
                         throw APIError.http((response as? HTTPURLResponse)?.statusCode ?? 0,
-                                            detail.isEmpty ? fallback : detail)
+                                            detail.isEmpty ? "Gateway rejected the request" : detail)
                     }
                     for try await line in bytes.lines {
                         let trimmed = line.trimmingCharacters(in: .whitespaces)

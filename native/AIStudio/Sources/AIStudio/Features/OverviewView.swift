@@ -56,7 +56,7 @@ struct OverviewView: View {
 
                 HStack(alignment: .top, spacing: 14) {
                     SectionCard(title: "Loaded models", subtitle: "Resident & Optimized models active on this Mac") {
-                        if state.loadedModels.isEmpty && state.magnitudeModels.isEmpty {
+                        if state.loadedModels.isEmpty {
                             HStack(spacing: 10) {
                                 Image(systemName: "cpu")
                                     .font(.system(size: 18, weight: .light))
@@ -67,22 +67,6 @@ struct OverviewView: View {
                             }
                             .padding(.vertical, 4)
                         } else {
-                            ForEach(state.magnitudeModels, id: \.self) { modelID in
-                                HStack(spacing: 8) {
-                                    Circle().fill(Theme.vizAmber).frame(width: 7, height: 7)
-                                    Text(modelID)
-                                        .font(.system(size: 12, weight: .semibold))
-                                        .foregroundStyle(Theme.textPrimary)
-                                        .lineLimit(1)
-                                    Spacer()
-                                    StatusPill(text: "OPTIMIZED", color: Theme.vizAmber)
-                                    Button("Chat") { state.openInChat(modelID) }
-                                        .buttonStyle(.borderless)
-                                        .font(.system(size: 10.5, weight: .semibold))
-                                        .foregroundStyle(Theme.vizAmber)
-                                }
-                                .padding(.vertical, 2)
-                            }
                             ForEach(state.loadedModels) { model in
                                 HStack(spacing: 8) {
                                     Circle().fill(Theme.success).frame(width: 7, height: 7)
@@ -116,7 +100,7 @@ struct OverviewView: View {
                         HStack(spacing: 8) {
                             Button("Open Models") { state.workspace = .models }
                                 .buttonStyle(GoldButtonStyle())
-                            Button("Model Optimization") { state.workspace = .magnitude }
+                            Button("Model Optimization") { state.workspace = .optimizationEngine }
                                 .buttonStyle(QuietButtonStyle())
                             if !state.loadedModels.isEmpty {
                                 Button("Unload Studio Models") { Task { await state.unloadAll() } }
@@ -220,9 +204,7 @@ struct OverviewView: View {
             Metric(label: "Operating Mode", value: (s?.mode ?? "—").capitalized,
                    detail: "backend admission policy", tint: Theme.accent)
             Metric(label: "Installed Models", value: "\(state.models.count)",
-                   detail: state.magnitudeModels.isEmpty
-                       ? "\(state.loadedModels.count) resident now"
-                       : "\(state.magnitudeModels.count) optimized · \(state.loadedModels.count) standard",
+                   detail: state.loadedModels.isEmpty ? "idle" : (state.optimizationEnabled ? "native optimized" : "resident"),
                    tint: Theme.vizBlue)
             Metric(label: "Active Jobs", value: "\(state.activeJobs.count)",
                    detail: "\(s?.jobsWaiting ?? 0) waiting · \(s?.jobCounts?["QUEUED"] ?? 0) queued", tint: Theme.vizPurple)

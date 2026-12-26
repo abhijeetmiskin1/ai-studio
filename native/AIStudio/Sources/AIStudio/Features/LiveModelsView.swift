@@ -78,7 +78,6 @@ struct LiveModelsView: View {
                     ErrorBanner(message: error) { Task { await state.refresh(full: true) } }
                 }
                 loadedSection
-                magnitudeSection
                 if !waiting.isEmpty { waitingSection }
                 availableSection
                 SectionModelDownloadCard(category: .llm) {
@@ -142,7 +141,7 @@ struct LiveModelsView: View {
                     : "Resident state from the local runtime · lease-aware load & unload",
                 symbol: "cpu.fill",
                 colors: state.optimizationEnabled ? [Theme.vizAmber, Theme.gold] : [Theme.vizCyan, Theme.vizBlue],
-                badge: "\(loaded.count + state.magnitudeModels.count) active"
+                badge: "\(loaded.count) active"
             ) {
                 HStack(spacing: 6) {
                     HStack(spacing: 5) {
@@ -200,7 +199,7 @@ struct LiveModelsView: View {
             MemoryAllocationBar(
                 freePct: state.status?.memory?.freePct ?? 0,
                 admissionMb: state.status?.memory?.admissionMb ?? 0,
-                loadedCount: loaded.count + state.magnitudeModels.count,
+                loadedCount: loaded.count,
                 totalCount: allModels.count
             )
             ramOptimizationStrip
@@ -268,14 +267,12 @@ struct LiveModelsView: View {
     }
 
     private var summary: some View {
-        let totalActive = loaded.count + state.magnitudeModels.count
-        let activeDetail = state.magnitudeModels.isEmpty
-            ? (loaded.isEmpty ? "nothing loaded" : "in standard runtime")
-            : "\(state.magnitudeModels.count) optimized · \(loaded.count) standard"
+        let totalActive = loaded.count
+        let activeDetail = loaded.isEmpty ? "nothing loaded" : (state.optimizationEnabled ? "native optimized" : "in standard runtime")
         return HStack(spacing: 10) {
             Metric(label: "Active", value: "\(totalActive)",
                    detail: activeDetail,
-                   tint: !state.magnitudeModels.isEmpty ? Theme.vizAmber : (loaded.isEmpty ? Theme.textSecondary : Theme.success))
+                   tint: (state.optimizationEnabled && !loaded.isEmpty) ? Theme.vizAmber : (loaded.isEmpty ? Theme.textSecondary : Theme.success))
             Metric(label: "Available", value: "\(allModels.filter { !$0.isLoaded && !state.isModelOptimized($0.id) }.count)",
                    detail: "\(allModels.count) total installed")
             Metric(label: "Leases", value: "\(state.leases.count)",
@@ -497,7 +494,7 @@ Button("Details") { detailModel = model }
                                 .buttonStyle(.borderless)
                                 .font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(state.optimizationEnabled ? Theme.vizAmber : (state.effectivePowerProfile == "eco" ? Theme.success : Theme.accent))
-                                .disabled(state.busyLabels.contains("load:\(model.id)") || state.busyLabels.contains("magnitude:\(model.id)"))
+                                .disabled(state.busyLabels.contains("load:\(model.id)"))
                                 .help(state.optimizationEnabled
                                       ? "Load \(model.id) with tiered VRAM / RAM / NVMe optimization"
                                       : "Load \(model.id) with \(state.optimizationModeTitle)")
@@ -546,88 +543,7 @@ Button("Details") { detailModel = model }
         }
     }
 
-    private var magnitudeSection: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            sectionTitle(
-                "Optimized Models",
-                count: state.magnitudeModels.count,
-                note: state.magnitudeOn
-                    ? (state.magnitudeAvailableModels.isEmpty
-                        ? "tiered VRAM / RAM / NVMe engine active"
-                        : "\(state.magnitudeModels.count) loaded · \(state.magnitudeAvailableModels.count) on disk")
-                    : "turn Optimized ON to enable tiered offloading"
-            )
-            SectionCard {
-                if state.magnitudeModels.isEmpty {
-                    HStack(alignment: .center, spacing: 12) {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(Theme.vizAmber.opacity(0.16))
-                                .frame(width: 34, height: 34)
-                            Image(systemName: "square.stack.3d.up.fill")
-                                .font(.system(size: 14))
-                                .foregroundStyle(Theme.vizAmber)
-                        }
-                        VStack(alignment: .leading, spacing: 3) {
-                            HStack(spacing: 6) {
-                                Text(state.optimizationEnabled ? "Model Optimization Ready" : "Model Optimization Off")
-                                    .font(.system(size: 12.5, weight: .semibold))
-                                StatusPill(
-                                    text: state.magnitudeOn ? "ENGINE ONLINE" : "STANDBY",
-                                    color: state.magnitudeOn ? Theme.success : Theme.textSecondary
-                                )
-                            }
-                            Text(state.magnitudeAvailableModels.isEmpty
-                                 ? "Toggle Optimized ON in the header to launch and operate models with tiered VRAM / RAM / NVMe sparse-MoE offloading."
-                                 : "0 loaded · \(state.magnitudeAvailableModels.count) available on disk. Toggle Optimized ON in the header or open Model Optimization to load one.")
-                                .font(.system(size: 10.5))
-                                .foregroundStyle(Theme.textSecondary)
-                        }
-                        Spacer()
-                        Button("Model Optimization") {
-                            state.workspace = .magnitude
-                        }
-                        .buttonStyle(QuietButtonStyle())
-                    }
-                } else {
-                    VStack(spacing: 0) {
-                        ForEach(state.magnitudeModels, id: \.self) { modelID in
-                            HStack(spacing: 10) {
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                        .fill(Theme.vizAmber.opacity(0.16))
-                                        .frame(width: 32, height: 32)
-                                    Image(systemName: "square.stack.3d.up.fill")
-                                        .font(.system(size: 13))
-                                        .foregroundStyle(Theme.vizAmber)
-                                }
-                                VStack(alignment: .leading, spacing: 2) {
-                                    HStack(spacing: 6) {
-                                        Text(modelID)
-                                            .font(.system(size: 12.5, weight: .semibold))
-                                        StatusPill(text: "OPTIMIZED", color: Theme.vizAmber)
-                                    }
-                                    Text("Running with tiered VRAM / RAM / NVMe offloading · ready in AI Studio Chat")
-                                        .font(.system(size: 10))
-                                        .foregroundStyle(Theme.textSecondary)
-                                }
-                                Spacer()
-                                Button("Chat") { state.openInChat(modelID) }
-                                    .buttonStyle(GoldButtonStyle())
-                                Button("Unload") { Task { await state.unloadOptimizedModel(modelID) } }
-                                    .buttonStyle(QuietButtonStyle())
-                                    .disabled(state.busyLabels.contains("magnitude:unload") || state.busyLabels.contains("magnitude:unload:\(modelID)"))
-                                Button("Settings") { state.workspace = .magnitude }
-                                    .buttonStyle(QuietButtonStyle())
-                            }
-                            .padding(.vertical, 5)
-                            if modelID != state.magnitudeModels.last { Divider() }
-                        }
-                    }
-                }
-            }
-        }
-    }
+
 
     private var footnote: some View {
         Text("Unload never stops a generation. A model held by a lease is left resident until the job releases it; creative runtimes are stopped from their own workspace or Settings.")

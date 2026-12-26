@@ -850,35 +850,6 @@ def main():
         f"st={st} attempts={up_state.chat_attempts - attempts_before}",
     )
 
-    # 11k. BUG-009: Magnitude status CLI fallback uses opt_info without NameError
-    class _FakeProc:
-        def __init__(self, rc, out):
-            self.returncode = rc
-            self.stdout = out
-    orig_mbin = gw_mod._magnitude_bin
-    orig_run = gw_mod.subprocess.run
-    try:
-        gw_mod._magnitude_bin = lambda: "/fake/magnitude"
-        def _fake_run(args, **kwargs):
-            if args == ["/fake/magnitude", "status"]:
-                return _FakeProc(0, "\x1b[1mCurrent model\x1b[0m\n  LFM3 1.7B (Q4_K_M) — Ready\n")
-            return _FakeProc(1, "")
-        gw_mod.subprocess.run = _fake_run
-        opt_res = gw_mod.optimized_loaded_model_ids(
-            force=True,
-            opt_info=[{"id": "local:lfm3-1.7b-q4_k_m:e75705dc4878"}],
-        )
-    finally:
-        gw_mod._magnitude_bin = orig_mbin
-        gw_mod.subprocess.run = orig_run
-        gw_mod._OPT_LOADED_CACHE["at"] = 0.0
-        gw_mod._OPT_LOADED_CACHE["data"] = []
-    check(
-        "BUG-009: optimized_loaded_model_ids CLI fallback resolves two-line ANSI status against opt_info",
-        opt_res == ["local:lfm3-1.7b-q4_k_m:e75705dc4878"],
-        str(opt_res),
-    )
-
     # 12. No loaded model returns clear 503 Anthropic error
     up_state.models = [{"id": "deepseek-r1-14b", "state": "not-loaded"}]
     st, _, raw = invoke_handler(

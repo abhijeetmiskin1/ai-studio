@@ -205,7 +205,7 @@ enum RemediationUnitTests {
                 && merged[1].source == "local_overlay"
         )
 
-        // 7. BUG-0013: Dynamic workspace count == 33 (includes Magnitude tab)
+        // 7. BUG-0013: Dynamic workspace count == 33 (includes Model Optimization tab)
         check("SWIFT-7. Workspace.allCases.count matches 33 sidebar destinations", Workspace.allCases.count == 33, "\(Workspace.allCases.count)")
 
         // 8. Phase 4: MCPRegistry persistence error handling (add, remove, approve/revoke, invalid JSON, write failure, permission failure, reload)
@@ -670,17 +670,16 @@ enum RemediationUnitTests {
         check("SWIFT-13d. MCPToolBridge.call fails closed on unreachable Studio API (no local fallback)", ok13d)
 
         // 14. Model Optimization integration: port config, env override, loopback URLs, and sidebar workspace registration
-        let magDefault = StudioPortConfig(environment: [:])
-        let magCustom = StudioPortConfig(environment: ["AI_STUDIO_MAGNITUDE_PORT": "10150"])
+        let portDefault = StudioPortConfig(environment: [:])
+        let portCustom = StudioPortConfig(environment: ["AI_STUDIO_GATEWAY_PORT": "17917"])
         check(
-            "SWIFT-14. Model Optimization port config, loopback URLs, and Workspace.magnitude registration",
-            magDefault.magnitudePort == 10100
-                && magCustom.magnitudePort == 10150
-                && magDefault.magnitudeBaseURL.absoluteString == "http://127.0.0.1:10100"
-                && magDefault.magnitudeOpenAIURL.absoluteString == "http://127.0.0.1:10100/inference/v1"
-                && magDefault.magnitudeAnthropicURL.absoluteString == "http://127.0.0.1:10100/inference/anthropic"
-                && Workspace.allCases.contains(.magnitude)
-                && Workspace.magnitude.title == "Model Optimization"
+            "SWIFT-14. Model Optimization gateway port config, loopback URLs, and Workspace.optimizationEngine",
+            portDefault.gatewayPort == 17817
+                && portCustom.gatewayPort == 17917
+                && portDefault.gatewayOpenAIURL.absoluteString.hasSuffix(":17817/v1")
+                && portDefault.gatewayAnthropicURL.absoluteString.hasSuffix(":17817/anthropic")
+                && Workspace.allCases.contains(.optimizationEngine)
+                && Workspace.optimizationEngine.title == "Model Optimization"
         )
 
         // 15. Optimized model ID fuzzy matching (exact, case-insensitive, publisher/quant/local: stripped, optional nil vs fallback)
@@ -695,58 +694,18 @@ enum RemediationUnitTests {
                 && ServiceManager.matchOptimizedModelID("unlisted-model", available: pool) == "unlisted-model"
         )
 
-        // 16. CLI model list parser extracts local/discovered models while filtering table headers & duplicates
-        let sampleCLI = """
-        MODEL                                SIZE    SOURCE
-        ------------------------------------ ------- ---------
-        Qwen/Qwen3-30B-A3B:Q4_K_M            18.4GB  lm-studio
-        * mlx-community/gemma-4-12b-it       7.2GB   huggingface-cache
-        Qwen/Qwen3-30B-A3B:Q4_K_M            18.4GB  lm-studio
-        """
-        let parsedCLI = ServiceManager.parseCLIModelList(sampleCLI)
-        check(
-            "SWIFT-16. ServiceManager.parseCLIModelList extracts deduplicated model IDs from CLI output",
-            parsedCLI == ["Qwen/Qwen3-30B-A3B:Q4_K_M", "mlx-community/gemma-4-12b-it"]
-                && ServiceManager.matchedOptimizedModelID("gemma-4-12b-it", available: parsedCLI) == "mlx-community/gemma-4-12b-it"
-        )
-
         // 17. Model Optimization sidebar placement directly below Live Models + 8 agent harnesses + strict model ID validation
         let controlIdxLive = Workspace.controlSection.firstIndex(of: .liveModels)
-        let controlIdxMag = Workspace.controlSection.firstIndex(of: .magnitude)
+        let controlIdxMag = Workspace.controlSection.firstIndex(of: .optimizationEngine)
         check(
             "SWIFT-17. Model Optimization sits directly below Live Models, lists 8 harnesses, and validates IDs",
             controlIdxLive != nil
                 && controlIdxMag == controlIdxLive.map { $0 + 1 }
-                && !Workspace.workspaceSection.contains(.magnitude)
+                && !Workspace.workspaceSection.contains(.optimizationEngine)
                 && ServiceManager.supportedAgentHarnesses.count == 8
                 && ServiceManager.isValidOptimizedModelID("Qwen/Qwen3-30B-A3B:Q4_K_M")
                 && !ServiceManager.isValidOptimizedModelID("--flag")
                 && !ServiceManager.isValidOptimizedModelID("")
-        )
-
-        // 18. Regression: /inference/v1/models lists ALL available on-disk models (e.g. 7); never report them as loaded
-        let plainCatalogJSON = Data(#"{"object":"list","data":[{"id":"m1"},{"id":"m2"},{"id":"m3"},{"id":"m4"},{"id":"m5"},{"id":"m6"},{"id":"m7"}]}"#.utf8)
-        let idleStatusJSON = Data(#"{"running":true,"activeModel":null,"models":[{"id":"m1","status":"downloaded"},{"id":"m2","status":"available"}]}"#.utf8)
-        let oneLoadedJSON = Data(#"{"running":true,"activeModel":"Qwen/Qwen3-30B-A3B:Q4_K_M","models":[{"id":"Qwen/Qwen3-30B-A3B:Q4_K_M","status":"loaded"},{"id":"m2","status":"downloaded"}]}"#.utf8)
-        check(
-            "SWIFT-18. parseLoadedModels distinguishes loaded-in-RAM from on-disk available catalog",
-            ServiceManager.parseLoadedModelsFromJSON(plainCatalogJSON) == nil
-                && ServiceManager.parseLoadedModelsFromJSON(idleStatusJSON) == []
-                && ServiceManager.parseLoadedModelsFromJSON(oneLoadedJSON) == ["Qwen/Qwen3-30B-A3B:Q4_K_M"]
-                && ServiceManager.parseLoadedModelsFromStatusText("Service: Ready on 127.0.0.1:10100\nNo active model") == []
-                && ServiceManager.parseLoadedModelsFromStatusText("Active model: Qwen/Qwen3-30B-A3B:Q4_K_M (Loaded)") == ["Qwen/Qwen3-30B-A3B:Q4_K_M"]
-                && ServiceManager.parseLoadedModelsFromListText("qwen3-30b:q4  18GB  downloaded\nqwen3-8b:q4  8GB  active\ngemma-4-12b  4GB  not loaded") == ["qwen3-8b:q4"]
-        )
-
-        let liveStatusLoaded = "MacBook Pro · Apple M5 Pro\nMemory\n  Weights    1 GB\nCurrent model\n  LFM3 1.7B (Q4_K_M) — Ready\n"
-        let liveStatusANSI = "\u{001B}[1mCurrent model\u{001B}[0m\n  \u{001B}[32mLFM3 1.7B (Q4_K_M)\u{001B}[0m — Ready\n"
-        let liveStatusNone = "MacBook Pro · Apple M5 Pro\nCurrent model\n  None\n"
-        let liveAvail = ["local:inkling-2-mini-iq3_s:012effe4f4b3", "local:lfm3-1.7b-q4_k_m:e75705dc4878"]
-        check(
-            "SWIFT-19. parseLoadedModelsFromStatusText resolves two-line and ANSI Magnitude display names",
-            ServiceManager.parseLoadedModelsFromStatusText(liveStatusLoaded, available: liveAvail) == ["local:lfm3-1.7b-q4_k_m:e75705dc4878"]
-                && ServiceManager.parseLoadedModelsFromStatusText(liveStatusANSI, available: liveAvail) == ["local:lfm3-1.7b-q4_k_m:e75705dc4878"]
-                && ServiceManager.parseLoadedModelsFromStatusText(liveStatusNone, available: liveAvail) == []
         )
 
         // 20. BUG-012 regression: MCP 2026-07-28 _meta envelope carries BOTH protocolVersion AND clientCapabilities on discover + tools/list

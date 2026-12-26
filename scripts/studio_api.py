@@ -40,6 +40,7 @@ import model_estimation as model_est
 import studio_diagnostics
 import model_discovery
 import advanced_inference
+import studio_engine
 
 HOST = "127.0.0.1"
 REMOTE_ENABLED = os.environ.get("AI_STUDIO_REMOTE_ENABLED", "0") == "1"
@@ -47,7 +48,6 @@ BIND_HOST = os.environ.get("AI_STUDIO_BIND_HOST", "0.0.0.0" if REMOTE_ENABLED el
 PORT = int(os.environ.get("AI_STUDIO_PORT", "17801"))
 CALC_PORT = int(os.environ.get("AI_STUDIO_CALC_PORT", "17806"))
 GATEWAY_PORT = int(os.environ.get("AI_STUDIO_GATEWAY_PORT", "17807"))
-MAGNITUDE_PORT = int(os.environ.get("AI_STUDIO_MAGNITUDE_PORT", "10100"))
 STUDIO = os.environ.get("AI_STUDIO_ROOT", _DEFAULT_STUDIO)
 DB = STUDIO + "/registry/studio.db"
 TOKEN_FILE = STUDIO + "/config/api_token"
@@ -589,557 +589,6 @@ def probe(port, path, marker):
     return ok
 
 
-def _magnitude_bin():
-    home = os.path.expanduser("~")
-    for cand in (
-        os.path.join(home, ".magnitude", "bin", "magnitude"),
-        "/Applications/Magnitude.app/Contents/Resources/magnitude",
-        "/Applications/Magnitude.app/Contents/MacOS/magnitude",
-        "/opt/homebrew/bin/magnitude",
-        "/usr/local/bin/magnitude",
-    ):
-        if os.path.isfile(cand) and os.access(cand, os.X_OK):
-            return cand
-    return None
-
-
-def _invalidate_magnitude_caches():
-    with _CACHE_LOCK:
-        _MAGNITUDE_LOADED_CACHE["at"] = 0.0
-        _PROBE_CACHE.pop(("magnitude_running", MAGNITUDE_PORT), None)
-
-
-def _magnitude_running(force=False):
-    key = ("magnitude_running", MAGNITUDE_PORT)
-    now = time.monotonic()
-    if not force:
-        with _CACHE_LOCK:
-            cached = _PROBE_CACHE.get(key)
-            if cached and (now - cached[0]) < 3.5:
-                return cached[1]
-    ok = False
-    for path in ("/inference/v1/models", "/"):
-        conn = None
-        try:
-            conn = http.client.HTTPConnection(HOST, MAGNITUDE_PORT, timeout=0.6)
-            conn.request("GET", path)
-            resp = conn.getresponse()
-            resp.read()
-            if 200 <= resp.status < 400:
-                ok = True
-                break
-        except Exception:
-            pass
-        finally:
-            if conn is not None:
-                try:
-                    conn.close()
-                except Exception:
-                    pass
-    with _CACHE_LOCK:
-        _PROBE_CACHE[key] = (time.monotonic(), ok)
-    return ok
-
-
-_MAGNITUDE_LOADED_CACHE = {"at": 0.0, "data": []}
-
-
-def _parse_magnitude_loaded_json(raw_obj):
-    active_states = {"loaded", "active", "running", "ready", "serving"}
-    found_signal = False
-    loaded = []
-    seen = set()
-
-    def _add(val):
-        s = str(val or "").strip()
-        if s and s.lower() not in ("none", "null") and s not in seen:
-            seen.add(s)
-            loaded.append(s)
-
-    def _extract_id(val):
-        if isinstance(val, str):
-            return val
-        if isinstance(val, dict):
-            for k in ("id", "modelId", "model_id", "model", "name"):
-                if isinstance(val.get(k), str) and val[k].strip():
-                    return val[k]
-        return None
-
-    def _inspect_item(item):
-        nonlocal found_signal
-        if not isinstance(item, dict):
-            return
-        has_state = False
-        is_loaded = False
-        for bk in ("loaded", "isLoaded", "is_loaded", "active", "isActive", "is_active"):
-            if isinstance(item.get(bk), bool):
-                has_state = True
-                if item[bk]:
-                    is_loaded = True
-        for sk in ("state", "status", "runtimeStatus", "runtime_status", "runtimeState", "runtime_state", "residency", "residencyState", "residency_state"):
-            v = item.get(sk)
-            if isinstance(v, str):
-                has_state = True
-                if v.strip().lower() in active_states:
-                    is_loaded = True
-            elif isinstance(v, dict):
-                for nk in ("state", "status", "phase"):
-                    if isinstance(v.get(nk), str):
-                        has_state = True
-                        if v[nk].strip().lower() in active_states:
-                            is_loaded = True
-                if isinstance(v.get("loaded"), bool):
-                    has_state = True
-                    if v["loaded"]:
-                        is_loaded = True
-        if has_state:
-            found_signal = True
-            if is_loaded:
-                _add(_extract_id(item))
-
-    def _inspect_dict(d):
-        nonlocal found_signal
-        for sk in ("activeModel", "active_model", "loadedModel", "loaded_model", "currentModel", "current_model"):
-            if sk in d:
-                found_signal = True
-                if d[sk] is not None:
-                    _add(_extract_id(d[sk]))
-        for lk in ("loadedModels", "loaded_models", "activeModels", "active_models"):
-            if isinstance(d.get(lk), list):
-                found_signal = True
-                for elem in d[lk]:
-                    _add(_extract_id(elem))
-        for ck in ("models", "data", "items"):
-            if isinstance(d.get(ck), list):
-                for elem in d[ck]:
-                    _inspect_item(elem)
-        for nk in ("residency", "runtime", "inference", "service", "engine"):
-            if isinstance(d.get(nk), dict):
-                _inspect_dict(d[nk])
-
-    if isinstance(raw_obj, dict):
-        _inspect_dict(raw_obj)
-    elif isinstance(raw_obj, list):
-        if not raw_obj:
-            return []
-        for elem in raw_obj:
-            _inspect_item(elem)
-    return loaded if found_signal else None
-
-
-def _match_display_label_to_available(label, available):
-    if not label:
-        return None
-    clean = re.split(r"\s+[—–-]\s+|\s+·\s+", label, maxsplit=1)[0].strip()
-    low = clean.lower()
-    if not clean or low in ("none", "no", "idle", "-", "n/a"):
-        return None
-    first_tok = (clean.split() or [""])[0].strip("()[],\"'")
-    if first_tok and _valid_magnitude_id(first_tok) and ("/" in first_tok or ":" in first_tok or first_tok == clean) and (not available or first_tok in available):
-        return first_tok
-    if available:
-        tokens = [t for t in re.findall(r"[a-z0-9.]+", low) if len(t) >= 2]
-        best_id, best_score = None, 0
-        for cid in available:
-            clow = cid.lower()
-            if tokens and all(t in clow for t in tokens):
-                score = sum(len(t) for t in tokens)
-                if score > best_score:
-                    best_score = score
-                    best_id = cid
-        if best_id:
-            return best_id
-    slug = re.sub(r"[^A-Za-z0-9._/:@-]+", "-", clean).strip("-")
-    return slug if _valid_magnitude_id(slug) else None
-
-
-def _parse_magnitude_loaded_status_text(output, available=None):
-    output = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", str(output or ""))
-    low_all = str(output or "").lower()
-    if any(k in low_all for k in ("no active model", "no model loaded", "active model: none", "loaded model: none")):
-        return []
-    found = []
-    seen = set()
-    for raw in str(output or "").splitlines():
-        line = raw.strip()
-        low = line.lower()
-        for prefix in ("active model:", "loaded model:", "current model:", "model:"):
-            idx = low.find(prefix)
-            if idx >= 0:
-                rest = line[idx + len(prefix):].strip()
-                matched = _match_display_label_to_available(rest, available)
-                if matched and matched not in seen:
-                    seen.add(matched)
-                    found.append(matched)
-    lines = [l.strip() for l in str(output or "").splitlines()]
-    for i, line in enumerate(lines):
-        if line.lower() in ("current model", "active model", "loaded model"):
-            for nxt in lines[i + 1:]:
-                if not nxt:
-                    continue
-                matched = _match_display_label_to_available(nxt, available)
-                if matched and matched not in seen:
-                    seen.add(matched)
-                    found.append(matched)
-                break
-    return found
-
-
-def _parse_magnitude_loaded_list_text(output):
-    found = []
-    seen = set()
-    active_re = re.compile(r"\b(loaded|active|running|serving)\b", re.IGNORECASE)
-    inactive_re = re.compile(r"\b(not\s+loaded|unloaded|stopped|downloaded|available|idle)\b", re.IGNORECASE)
-    for raw in str(output or "").splitlines():
-        trimmed = raw.strip()
-        if not trimmed or trimmed.startswith(("─", "=", "--")):
-            continue
-        if not active_re.search(trimmed) or inactive_re.search(trimmed):
-            continue
-        line = trimmed.lstrip("*•>✓ ")
-        parts = [p for p in re.split(r"[\s|]+", line) if p]
-        if not parts:
-            continue
-        cand = parts[0].strip("*•[](),")
-        if len(cand) >= 3 and _valid_magnitude_id(cand) and any(ch in cand for ch in ("/", "-", ".", ":")):
-            if cand not in seen:
-                seen.add(cand)
-                found.append(cand)
-    return found
-
-
-def _magnitude_available_models():
-    """Returns ALL models available on disk / discovered by Magnitude (not necessarily loaded in memory)."""
-    conn = None
-    try:
-        conn = http.client.HTTPConnection(HOST, MAGNITUDE_PORT, timeout=1.2)
-        conn.request("GET", "/inference/v1/models")
-        resp = conn.getresponse()
-        body = resp.read()
-        if resp.status == 200:
-            parsed = json.loads(body)
-            data = parsed.get("data", []) if isinstance(parsed, dict) else []
-            if isinstance(data, list):
-                return [str(m.get("id")) for m in data if isinstance(m, dict) and m.get("id")]
-    except Exception:
-        pass
-    finally:
-        if conn is not None:
-            try:
-                conn.close()
-            except Exception:
-                pass
-    return []
-
-
-def _magnitude_models(force=False):
-    """Returns ONLY models currently loaded/resident in memory on Magnitude (typically 0 or 1)."""
-    now = time.monotonic()
-    if not force:
-        with _CACHE_LOCK:
-            if (now - _MAGNITUDE_LOADED_CACHE["at"]) < 8.0:
-                return list(_MAGNITUDE_LOADED_CACHE["data"])
-    loaded = []
-    conn = None
-    http_parsed = None
-    try:
-        conn = http.client.HTTPConnection(HOST, MAGNITUDE_PORT, timeout=1.2)
-        conn.request("GET", "/inference/v1/models")
-        resp = conn.getresponse()
-        body = resp.read()
-        if resp.status == 200:
-            http_parsed = _parse_magnitude_loaded_json(json.loads(body))
-    except Exception:
-        pass
-    finally:
-        if conn is not None:
-            try:
-                conn.close()
-            except Exception:
-                pass
-    if http_parsed is not None:
-        loaded = http_parsed
-    else:
-        mbin = _magnitude_bin()
-        if mbin:
-            resolved = None
-            for args in ([mbin, "status", "--json"], [mbin, "models", "list", "--json"]):
-                try:
-                    p = subprocess.run(args, capture_output=True, text=True, timeout=4)
-                    if p.returncode == 0 and p.stdout.strip():
-                        parsed = _parse_magnitude_loaded_json(json.loads(p.stdout))
-                        if parsed is not None:
-                            resolved = parsed
-                            break
-                except Exception:
-                    pass
-            if resolved is not None:
-                loaded = resolved
-            else:
-                try:
-                    p = subprocess.run([mbin, "status"], capture_output=True, text=True, timeout=4)
-                    if p.returncode == 0:
-                        loaded = _parse_magnitude_loaded_status_text(p.stdout, available=_magnitude_available_models())
-                except Exception:
-                    pass
-                if not loaded:
-                    try:
-                        p = subprocess.run([mbin, "models", "list"], capture_output=True, text=True, timeout=4)
-                        if p.returncode == 0:
-                            loaded = _parse_magnitude_loaded_list_text(p.stdout)
-                    except Exception:
-                        pass
-                if not loaded:
-                    try:
-                        p = subprocess.run([mbin, "hardware"], capture_output=True, text=True, timeout=4)
-                        if p.returncode == 0:
-                            loaded = _parse_magnitude_loaded_status_text(p.stdout, available=_magnitude_available_models())
-                    except Exception:
-                        pass
-    with _CACHE_LOCK:
-        _MAGNITUDE_LOADED_CACHE["at"] = time.monotonic()
-        _MAGNITUDE_LOADED_CACHE["data"] = list(loaded)
-    return loaded
-
-
-def _parse_magnitude_cli_models(output):
-    header_words = {"model", "id", "name", "models", "size", "quant", "status", "source", "local", "available", "no", "none", "---"}
-    ids = []
-    seen = set()
-    for raw in str(output or "").splitlines():
-        trimmed = raw.strip()
-        if not trimmed or trimmed.startswith(("─", "=", "--")):
-            continue
-        line = trimmed.lstrip("*•>✓ ")
-        parts = [p for p in re.split(r"[\s|]+", line) if p]
-        if not parts:
-            continue
-        cand = parts[0].strip("*•[](),")
-        if len(cand) < 3 or cand.lower() in header_words:
-            continue
-        if any(ch in cand for ch in ("/", "-", ".", ":")):
-            if cand not in seen:
-                seen.add(cand)
-                ids.append(cand)
-    return ids
-
-
-def _match_magnitude_model(requested, available):
-    trimmed = str(requested or "").strip()
-    if not trimmed or not available:
-        return trimmed
-    if trimmed in available:
-        return trimmed
-    lower_req = trimmed.lower()
-    for item in available:
-        if item.lower() == lower_req:
-            return item
-    def _norm(s):
-        tail = s.rsplit("/", 1)[-1]
-        base = tail.split(":", 1)[0]
-        clean = base.split("@", 1)[0]
-        return clean.lower().replace("_", "-")
-    norm_req = _norm(trimmed)
-    if not norm_req:
-        return trimmed
-    for item in available:
-        if _norm(item) == norm_req:
-            return item
-    for item in available:
-        n = _norm(item)
-        if n and (norm_req in n or n in norm_req):
-            return item
-    return trimmed
-
-
-def _magnitude_status():
-    mbin = _magnitude_bin()
-    version = ""
-    if mbin:
-        try:
-            p = subprocess.run([mbin, "--version"], capture_output=True, text=True, timeout=3)
-            version = (p.stdout or p.stderr or "").strip().splitlines()[0] if (p.stdout or p.stderr) else ""
-        except Exception:
-            pass
-    running = _magnitude_running(force=True)
-    models = _magnitude_models(force=True) if running else []
-    available_models = _magnitude_available_models() if running else []
-    base = f"http://127.0.0.1:{MAGNITUDE_PORT}"
-    return {
-        "installed": bool(mbin),
-        "binary": mbin,
-        "version": version,
-        "running": running,
-        "models": models,
-        "available_models": available_models,
-        "port": MAGNITUDE_PORT,
-        "base_url": base,
-        "openai_url": f"{base}/inference/v1",
-        "anthropic_url": f"{base}/inference/anthropic",
-    }
-
-
-_MAGNITUDE_FOLDERS = {"lm-studio", "huggingface-cache", "ollama", "llama-cpp"}
-_MAGNITUDE_HARNESSES = {"claude-code", "codex", "opencode", "cline", "pi", "hermes", "openclaw", "oh-my-pi"}
-
-
-def _valid_magnitude_id(val):
-    s = str(val or "").strip()
-    return bool(s) and not s.startswith("-") and bool(re.match(r"^[A-Za-z0-9._/:@-]{1,160}$", s))
-
-
-def _benchmark_magnitude_model(model=""):
-    active = _magnitude_models()
-    target = _match_magnitude_model(model, active) if model else (active[0] if active else "")
-    if not target:
-        return False, 400, "No active optimized model to benchmark. Load a model in Optimized Mode first."
-    payload = json.dumps({
-        "model": target,
-        "messages": [{"role": "user", "content": "Count from 1 to 20 separated by spaces. Output only the numbers."}],
-        "max_tokens": 64,
-        "temperature": 0.0,
-        "stream": False,
-    }).encode("utf-8")
-    t0 = time.monotonic()
-    conn = None
-    try:
-        conn = http.client.HTTPConnection(HOST, MAGNITUDE_PORT, timeout=60)
-        conn.request("POST", "/inference/v1/chat/completions", body=payload, headers={"Content-Type": "application/json"})
-        resp = conn.getresponse()
-        raw = resp.read()
-        dt_s = max(0.001, time.monotonic() - t0)
-        if resp.status != 200:
-            return False, resp.status, f"Benchmark HTTP {resp.status}: {raw.decode('utf-8', 'replace')[:300]}"
-        obj = json.loads(raw)
-        usage = obj.get("usage") if isinstance(obj, dict) else {}
-        comp = int((usage or {}).get("completion_tokens") or 0)
-        if comp <= 0:
-            txt = ""
-            choices = obj.get("choices") or []
-            if choices and isinstance(choices[0], dict):
-                txt = str((choices[0].get("message") or {}).get("content") or "")
-            comp = max(1, len(txt.split()))
-        tps = round(comp / dt_s, 2)
-        summary = f"Model: {target}\nLatency: {int(dt_s * 1000)} ms | Output: {comp} tokens | Speed: {tps} tok/s (tiered VRAM/RAM/NVMe)"
-        return True, 0, summary
-    except Exception as exc:
-        return False, 502, f"Benchmark failed: {exc}"
-    finally:
-        if conn is not None:
-            try:
-                conn.close()
-            except Exception:
-                pass
-
-
-def _magnitude_action(action, model="", extra=""):
-    cli = os.path.join(_REPO_ROOT, "scripts", "ai-studio-candidate" if os.environ.get("AI_STUDIO_CANDIDATE") == "1" else "ai-studio")
-    env = os.environ.copy()
-    home = os.path.expanduser("~")
-    env["PATH"] = f"/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:{home}/.magnitude/bin:{home}/.lmstudio/bin:{home}/.local/bin"
-    env["AI_STUDIO_MAGNITUDE_PORT"] = str(MAGNITUDE_PORT)
-    if action == "benchmark":
-        return _benchmark_magnitude_model(model)
-    if action in ("install", "start", "stop", "restart", "status"):
-        timeout = 180 if action == "install" else 30
-        p = subprocess.run([cli, "magnitude", action], capture_output=True, text=True, timeout=timeout, env=env)
-        out = ((p.stdout or "") + ("\n" + p.stderr if p.stderr else "")).strip()
-        return p.returncode == 0, p.returncode, out
-    mbin = _magnitude_bin()
-    if not mbin:
-        return False, 127, "Optimization runtime CLI not installed. Click Install Engine first."
-    cmd_map = {
-        "hardware": [mbin, "hardware"],
-        "recommend": [mbin, "models", "recommend"],
-        "models_list": [mbin, "models", "list", "--all"],
-        "families": [mbin, "models", "families"],
-        "folders_list": [mbin, "models", "folders", "list"],
-        "enable_lm_studio": [mbin, "models", "folders", "enable", "lm-studio"],
-        "connections_list": [mbin, "connections", "list"],
-        "connections_sync": [mbin, "connections", "sync"],
-        "update_check": [mbin, "update", "check"],
-        "update_install": [mbin, "update"],
-    }
-    if action in cmd_map:
-        timeout = 180 if action == "update_install" else 45
-        p = subprocess.run(cmd_map[action], capture_output=True, text=True, timeout=timeout, env=env)
-        out = ((p.stdout or "") + ("\n" + p.stderr if p.stderr else "")).strip()
-        return p.returncode == 0, p.returncode, out
-    if action in ("enable_folder", "disable_folder"):
-        folder = str(model or extra or "").strip().lower()
-        if folder not in _MAGNITUDE_FOLDERS:
-            return False, 400, "Unsupported folder source (allowed: lm-studio, huggingface-cache, ollama, llama-cpp)"
-        sub = "enable" if action == "enable_folder" else "disable"
-        p = subprocess.run([mbin, "models", "folders", sub, folder], capture_output=True, text=True, timeout=30, env=env)
-        out = ((p.stdout or "") + ("\n" + p.stderr if p.stderr else "")).strip()
-        return p.returncode == 0, p.returncode, out
-    if action in ("connections_connect", "connections_remove"):
-        harness = str(model or extra or "").strip().lower()
-        if harness not in _MAGNITUDE_HARNESSES:
-            return False, 400, "Unsupported agent harness"
-        sub = "connect" if action == "connections_connect" else "remove"
-        p = subprocess.run([mbin, "connections", sub, harness], capture_output=True, text=True, timeout=45, env=env)
-        out = ((p.stdout or "") + ("\n" + p.stderr if p.stderr else "")).strip()
-        return p.returncode == 0, p.returncode, out
-    if action == "search":
-        query = str(model or extra or "").strip()
-        if not query or query.startswith("-") or len(query) > 120 or not re.match(r"^[A-Za-z0-9._/:@ -]{1,120}$", query):
-            return False, 400, "Invalid search query"
-        p = subprocess.run([mbin, "models", "search", query, "--limit", "12"], capture_output=True, text=True, timeout=45, env=env)
-        out = ((p.stdout or "") + ("\n" + p.stderr if p.stderr else "")).strip()
-        return p.returncode == 0, p.returncode, out
-    if action in ("show", "cancel", "remove"):
-        if not _valid_magnitude_id(model):
-            return False, 400, "Invalid model identifier"
-        sub = {"show": "show", "cancel": "cancel", "remove": "rm"}[action]
-        p = subprocess.run([mbin, "models", sub, str(model).strip()], capture_output=True, text=True, timeout=45, env=env)
-        out = ((p.stdout or "") + ("\n" + p.stderr if p.stderr else "")).strip()
-        return p.returncode == 0, p.returncode, out
-    if action == "drafter":
-        drafter_val = str(extra or "auto").strip()
-        if not _valid_magnitude_id(model) or not _valid_magnitude_id(drafter_val):
-            return False, 400, "Invalid model or drafter identifier"
-        p = subprocess.run([mbin, "models", "drafter", str(model).strip(), drafter_val], capture_output=True, text=True, timeout=45, env=env)
-        out = ((p.stdout or "") + ("\n" + p.stderr if p.stderr else "")).strip()
-        return p.returncode == 0, p.returncode, out
-    if action == "unload":
-        model = str(model or "").strip()
-        cmd = [mbin, "models", "stop"]
-        if model:
-            if not _valid_magnitude_id(model):
-                return False, 400, "Invalid model identifier"
-            cmd.append(_match_magnitude_model(model, _magnitude_models()))
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=45, env=env)
-        out = ((p.stdout or "") + ("\n" + p.stderr if p.stderr else "")).strip()
-        return p.returncode == 0, p.returncode, out
-    if action in ("pull", "load"):
-        model = str(model or "").strip()
-        if not _valid_magnitude_id(model):
-            return False, 400, "Invalid model identifier"
-        if action == "load":
-            if not _magnitude_running():
-                subprocess.run([cli, "magnitude", "start"], capture_output=True, text=True, timeout=30, env=env)
-            for folder in ("lm-studio", "huggingface-cache"):
-                try:
-                    subprocess.run([mbin, "models", "folders", "enable", folder], capture_output=True, text=True, timeout=15, env=env)
-                except Exception:
-                    pass
-            candidates = list(_magnitude_models(force=True)) + list(_magnitude_available_models())
-            try:
-                lp = subprocess.run([mbin, "models", "list", "--all"], capture_output=True, text=True, timeout=15, env=env)
-                if lp.returncode == 0:
-                    candidates.extend(_parse_magnitude_cli_models(lp.stdout))
-            except Exception:
-                pass
-            model = _match_magnitude_model(model, candidates)
-        sub = "pull" if action == "pull" else "load"
-        timeout = 600 if action == "pull" else 90
-        p = subprocess.run([mbin, "models", sub, model], capture_output=True, text=True, timeout=timeout, env=env)
-        out = ((p.stdout or "") + ("\n" + p.stderr if p.stderr else "")).strip()
-        return p.returncode == 0, p.returncode, out
-    return False, 400, "Unsupported magnitude action"
-
-
 def wait_worker():
     return worker_alive()
 
@@ -1168,7 +617,6 @@ def status_payload():
     calc_ok = probe(CALC_PORT, "/healthz", '"ok": true')
     gw_ok = probe(GATEWAY_PORT, "/healthz", '"ok": true')
     music_ok = probe(8001, "/health", '"status":"ok"')
-    magnitude_ok = _magnitude_running()
     return {
         "at": utc(), "mode": mode, "memory": mem, "disk": disk(),
         "models_available": len(models),
@@ -1181,7 +629,7 @@ def status_payload():
             "calc": calc_ok,
             "gateway": gw_ok,
             "music": music_ok,
-            "magnitude": magnitude_ok,
+            "studio_engine": True,
         },
         "unavailable": {
             **({} if lms_ok else {
@@ -1246,7 +694,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         "/healthz", "/api/v1/requests", "/api/v1/activity/stream",
         "/api/status", "/api/models", "/api/jobs", "/api/leases",
         "/api/memory", "/api/usage", "/api/outputs", "/api/benchmarks",
-        "/api/magnitude/status", "/api/whoami",
+        "/api/engine/status", "/api/magnitude/status", "/api/whoami",
     })
 
     def _log_authenticated_request(self, method, path):
@@ -1726,9 +1174,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.send_json(200, {"ok": True,
                                         "security": read_json(STUDIO + "/logs/security.json", {})})
 
-        if path == "/api/magnitude/status":
+        if path in ("/api/engine/status", "/api/magnitude/status"):
             if self.scope_denied("status:read"): return
-            return self.send_json(200, {"ok": True, "magnitude": _magnitude_status()})
+            st = studio_engine.engine_status()
+            return self.send_json(200, {"ok": True, "engine": st, "studio_engine": st})
 
         if path == "/api/storage":
             if self.scope_denied("status:read"): return
@@ -1766,7 +1215,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.send_json(200, {
                 "ok": True,
                 "hardware": hw,
-                "magnitude": advanced_inference.MagnitudeAdapter().detect_installation(),
+                "studio_engine": advanced_inference.StudioNativeEngineAdapter().detect_installation(),
                 "backends": advanced_inference.get_backend_capability_matrix(hw),
             })
 
@@ -2112,23 +1561,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
             c.close()
             return self.send_json(200, {"ok": True, "revoked": changed})
 
-        if path == "/api/magnitude/action":
+        if path in ("/api/engine/action", "/api/magnitude/action"):
             if self.scope_denied("models:manage"): return
             body = self.body() or {}
             action = str(body.get("action") or "").strip()
             model = str(body.get("model") or "").strip()
             extra = str(body.get("extra") or "").strip()
-            try:
-                ok, code, output = _magnitude_action(action, model, extra)
-            except subprocess.TimeoutExpired:
-                _invalidate_magnitude_caches()
-                return self.send_json(504, {"ok": False, "error": f"magnitude {action} timed out"})
-            except OSError as exc:
-                _invalidate_magnitude_caches()
-                return self.send_json(502, {"ok": False, "error": f"magnitude {action} failed: {exc}"})
-            _invalidate_magnitude_caches()
+            ok, code, output = studio_engine.engine_action(action, model, extra)
+            st = studio_engine.engine_status()
             return self.send_json(200 if ok else 400, {
-                "ok": ok, "exit_code": code, "output": output, "magnitude": _magnitude_status()
+                "ok": ok, "exit_code": code, "output": output, "engine": st, "studio_engine": st
             })
 
         if path == "/api/calc":

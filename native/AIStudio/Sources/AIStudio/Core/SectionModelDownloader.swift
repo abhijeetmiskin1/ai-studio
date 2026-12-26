@@ -683,7 +683,7 @@ final class SectionModelDownloader: ObservableObject {
             // ---- 20–24 GB & 24–32 GB & 32–48 GB ----
             DownloadableSectionModel(
                 name: "#1 Qwen4-35B-A3B (Q8_0 Core + NVFP4)",
-                repoID: "magnitudedev/Qwen4-35B-A3B-GGUF",
+                repoID: "Blaze-Workshop/Qwen4-35B-A3B-GGUF",
                 category: .llm,
                 parameters: "35B MoE (3B active)",
                 sizeHint: "21.8 GB",
@@ -691,7 +691,7 @@ final class SectionModelDownloader: ObservableObject {
                 quantization: "Q8_0 + NVFP4",
                 minRamGB: 24,
                 recommendedRamGB: 32,
-                performanceHint: "OpenEvals 61.35 · Fast 3B active + Magnitude SSD streaming",
+                performanceHint: "OpenEvals 61.35 · Fast 3B active + AI Studio Low-RAM Q4 KV",
                 bestLaptopHint: "24–32 GB+ MacBook Pro",
                 tierBadge: "#1 · 20–24 GB",
                 summary: "Latest Qwen4 sparse MoE with DFlash2 drafter support (Apache 2.0)."
@@ -836,7 +836,7 @@ final class SectionModelDownloader: ObservableObject {
             ),
             DownloadableSectionModel(
                 name: "Qwen4-35B-A3B (Q8_0 Core + NVFP4)",
-                repoID: "magnitudedev/Qwen4-35B-A3B-GGUF",
+                repoID: "Blaze-Workshop/Qwen4-35B-A3B-GGUF",
                 category: .coding,
                 parameters: "35B MoE (3B active)",
                 sizeHint: "21.8 GB",
@@ -844,7 +844,7 @@ final class SectionModelDownloader: ObservableObject {
                 quantization: "Q8_0 + NVFP4",
                 minRamGB: 24,
                 recommendedRamGB: 32,
-                performanceHint: "OpenEvals 61.35 · Fast 3B active + Magnitude SSD streaming",
+                performanceHint: "OpenEvals 61.35 · Fast 3B active + AI Studio Low-RAM Q4 KV",
                 bestLaptopHint: "24–32 GB+ MacBook Pro",
                 tierBadge: "20–24 GB MOE",
                 summary: "Latest Qwen4 sparse MoE with DFlash2 drafter support (Apache 2.0)."

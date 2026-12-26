@@ -44,7 +44,6 @@ from lms_load_optimized import load_model_optimized
 HOST = "127.0.0.1"
 UPSTREAM_HOST = os.environ.get("AI_STUDIO_UPSTREAM_HOST", HOST)
 UPSTREAM_PORT = int(os.environ.get("AI_STUDIO_UPSTREAM_PORT", "1234"))
-MAGNITUDE_PORT = int(os.environ.get("AI_STUDIO_MAGNITUDE_PORT", "10100"))
 REMOTE_ENABLED = os.environ.get("AI_STUDIO_REMOTE_ENABLED", "0") == "1"
 BIND_HOST = os.environ.get("AI_STUDIO_BIND_HOST", "0.0.0.0" if REMOTE_ENABLED else HOST)
 PORT = int(os.environ.get("AI_STUDIO_GATEWAY_PORT", "17807"))
@@ -198,7 +197,6 @@ _FAST_CACHE_LOCK = threading.Lock()
 _TOKEN_CACHE = {"mtime": -1.0, "val": ""}
 _MEM_CACHE = {"at": 0.0, "val": {}}
 _LOADED_INFO_CACHE = {"at": 0.0, "val": []}
-_OPT_INFO_CACHE = {"at": 0.0, "val": []}
 
 
 def token():
@@ -293,362 +291,6 @@ def loaded_models_info(force=False):
         _LOADED_INFO_CACHE["at"] = time.monotonic()
         _LOADED_INFO_CACHE["val"] = list(res)
     return res
-
-
-def optimized_models_info(force=False):
-    now = time.monotonic()
-    if not force:
-        with _FAST_CACHE_LOCK:
-            if (now - _OPT_INFO_CACHE["at"]) < 3.0:
-                return list(_OPT_INFO_CACHE["val"])
-    conn = None
-    try:
-        conn = http.client.HTTPConnection(HOST, MAGNITUDE_PORT, timeout=0.6)
-        conn.request("GET", "/inference/v1/models")
-        resp = conn.getresponse()
-        if resp.status != 200:
-            res = []
-        else:
-            body = resp.read()
-            raw = json.loads(body).get("data", [])
-            res = raw if isinstance(raw, list) else []
-    except Exception:
-        res = []
-    finally:
-        if conn is not None:
-            try:
-                conn.close()
-            except Exception:
-                pass
-    with _FAST_CACHE_LOCK:
-        _OPT_INFO_CACHE["at"] = time.monotonic()
-        _OPT_INFO_CACHE["val"] = list(res)
-    return res
-
-
-def optimized_model_ids(opt_info=None):
-    items = optimized_models_info() if opt_info is None else opt_info
-    return [str(m["id"]).strip() for m in items if isinstance(m, dict) and str(m.get("id") or "").strip()]
-
-
-_OPT_LOADED_LOCK = threading.Lock()
-_OPT_REFRESH_LOCK = threading.Lock()
-_OPT_LOADED_CACHE = {"at": 0.0, "data": []}
-
-
-def _valid_magnitude_id(val):
-    s = str(val or "").strip()
-    return bool(s) and not s.startswith("-") and bool(re.match(r"^[A-Za-z0-9._/:@-]{1,160}$", s))
-
-
-def _magnitude_bin():
-    home = os.path.expanduser("~")
-    for cand in (
-        os.path.join(home, ".magnitude", "bin", "magnitude"),
-        "/Applications/Magnitude.app/Contents/Resources/magnitude",
-        "/Applications/Magnitude.app/Contents/MacOS/magnitude",
-        "/opt/homebrew/bin/magnitude",
-        "/usr/local/bin/magnitude",
-    ):
-        if os.path.isfile(cand) and os.access(cand, os.X_OK):
-            return cand
-    return None
-
-
-def _parse_magnitude_loaded_json(raw_obj):
-    active_states = {"loaded", "active", "running", "ready", "serving"}
-    found_signal = False
-    loaded = []
-    seen = set()
-
-    def _add(val):
-        s = str(val or "").strip()
-        if s and s.lower() not in ("none", "null") and s not in seen:
-            seen.add(s)
-            loaded.append(s)
-
-    def _extract_id(val):
-        if isinstance(val, str):
-            return val
-        if isinstance(val, dict):
-            for k in ("id", "modelId", "model_id", "model", "name"):
-                if isinstance(val.get(k), str) and val[k].strip():
-                    return val[k]
-        return None
-
-    def _inspect_item(item):
-        nonlocal found_signal
-        if not isinstance(item, dict):
-            return
-        has_state = False
-        is_loaded = False
-        for bk in ("loaded", "isLoaded", "is_loaded", "active", "isActive", "is_active"):
-            if isinstance(item.get(bk), bool):
-                has_state = True
-                if item[bk]:
-                    is_loaded = True
-        for sk in ("state", "status", "runtimeStatus", "runtime_status", "runtimeState", "runtime_state", "residency", "residencyState", "residency_state"):
-            v = item.get(sk)
-            if isinstance(v, str):
-                has_state = True
-                if v.strip().lower() in active_states:
-                    is_loaded = True
-            elif isinstance(v, dict):
-                for nk in ("state", "status", "phase"):
-                    if isinstance(v.get(nk), str):
-                        has_state = True
-                        if v[nk].strip().lower() in active_states:
-                            is_loaded = True
-                if isinstance(v.get("loaded"), bool):
-                    has_state = True
-                    if v["loaded"]:
-                        is_loaded = True
-        if has_state:
-            found_signal = True
-            if is_loaded:
-                _add(_extract_id(item))
-
-    def _inspect_dict(d):
-        nonlocal found_signal
-        for sk in ("activeModel", "active_model", "loadedModel", "loaded_model", "currentModel", "current_model"):
-            if sk in d:
-                found_signal = True
-                if d[sk] is not None:
-                    _add(_extract_id(d[sk]))
-        for lk in ("loadedModels", "loaded_models", "activeModels", "active_models"):
-            if isinstance(d.get(lk), list):
-                found_signal = True
-                for elem in d[lk]:
-                    _add(_extract_id(elem))
-        for ck in ("models", "data", "items"):
-            if isinstance(d.get(ck), list):
-                for elem in d[ck]:
-                    _inspect_item(elem)
-        for nk in ("residency", "runtime", "inference", "service", "engine"):
-            if isinstance(d.get(nk), dict):
-                _inspect_dict(d[nk])
-
-    if isinstance(raw_obj, dict):
-        _inspect_dict(raw_obj)
-    elif isinstance(raw_obj, list):
-        if not raw_obj:
-            return []
-        for elem in raw_obj:
-            _inspect_item(elem)
-    return loaded if found_signal else None
-
-
-def _match_display_label_to_available(label, available):
-    if not label:
-        return None
-    clean = re.split(r"\s+[—–-]\s+|\s+·\s+", label, maxsplit=1)[0].strip()
-    low = clean.lower()
-    if not clean or low in ("none", "no", "idle", "-", "n/a"):
-        return None
-    first_tok = (clean.split() or [""])[0].strip("()[],\"'")
-    if first_tok and _valid_magnitude_id(first_tok) and ("/" in first_tok or ":" in first_tok or first_tok == clean) and (not available or first_tok in available):
-        return first_tok
-    if available:
-        tokens = [t for t in re.findall(r"[a-z0-9.]+", low) if len(t) >= 2]
-        best_id, best_score = None, 0
-        for cid in available:
-            clow = cid.lower()
-            if tokens and all(t in clow for t in tokens):
-                score = sum(len(t) for t in tokens)
-                if score > best_score:
-                    best_score = score
-                    best_id = cid
-        if best_id:
-            return best_id
-    slug = re.sub(r"[^A-Za-z0-9._/:@-]+", "-", clean).strip("-")
-    return slug if _valid_magnitude_id(slug) else None
-
-
-def _parse_magnitude_loaded_status_text(output, available=None):
-    output = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", str(output or ""))
-    low_all = str(output or "").lower()
-    if any(k in low_all for k in ("no active model", "no model loaded", "active model: none", "loaded model: none")):
-        return []
-    found = []
-    seen = set()
-    for raw in str(output or "").splitlines():
-        line = raw.strip()
-        low = line.lower()
-        for prefix in ("active model:", "loaded model:", "current model:", "model:"):
-            idx = low.find(prefix)
-            if idx >= 0:
-                rest = line[idx + len(prefix):].strip()
-                matched = _match_display_label_to_available(rest, available)
-                if matched and matched not in seen:
-                    seen.add(matched)
-                    found.append(matched)
-    lines = [l.strip() for l in str(output or "").splitlines()]
-    for i, line in enumerate(lines):
-        if line.lower() in ("current model", "active model", "loaded model"):
-            for nxt in lines[i + 1:]:
-                if not nxt:
-                    continue
-                matched = _match_display_label_to_available(nxt, available)
-                if matched and matched not in seen:
-                    seen.add(matched)
-                    found.append(matched)
-                break
-    return found
-
-
-def _parse_magnitude_loaded_list_text(output):
-    found = []
-    seen = set()
-    active_re = re.compile(r"\b(loaded|active|running|serving)\b", re.IGNORECASE)
-    inactive_re = re.compile(r"\b(not\s+loaded|unloaded|stopped|downloaded|available|idle)\b", re.IGNORECASE)
-    for raw in str(output or "").splitlines():
-        trimmed = raw.strip()
-        if not trimmed or trimmed.startswith(("─", "=", "--")):
-            continue
-        if not active_re.search(trimmed) or inactive_re.search(trimmed):
-            continue
-        line = trimmed.lstrip("*•>✓ ")
-        parts = [p for p in re.split(r"[\s|]+", line) if p]
-        if not parts:
-            continue
-        cand = parts[0].strip("*•[](),")
-        if len(cand) >= 3 and _valid_magnitude_id(cand) and any(ch in cand for ch in ("/", "-", ".", ":")):
-            if cand not in seen:
-                seen.add(cand)
-                found.append(cand)
-    return found
-
-
-def optimized_loaded_model_ids(force=False, opt_info=None):
-    """Return ONLY models currently resident in memory on Magnitude (0 or 1), not all on-disk models."""
-    now = time.monotonic()
-    if not force:
-        with _OPT_LOADED_LOCK:
-            if (now - _OPT_LOADED_CACHE["at"]) < 2.5:
-                return list(_OPT_LOADED_CACHE["data"])
-    with _OPT_REFRESH_LOCK:
-        now = time.monotonic()
-        if not force:
-            with _OPT_LOADED_LOCK:
-                if (now - _OPT_LOADED_CACHE["at"]) < 2.5:
-                    return list(_OPT_LOADED_CACHE["data"])
-        if opt_info is not None and len(opt_info) == 0:
-            with _OPT_LOADED_LOCK:
-                _OPT_LOADED_CACHE["at"] = time.monotonic()
-                _OPT_LOADED_CACHE["data"] = []
-            return []
-        loaded = []
-        http_parsed = _parse_magnitude_loaded_json({"data": opt_info}) if opt_info is not None else None
-        if http_parsed is None and opt_info is None:
-            conn = None
-            try:
-                conn = http.client.HTTPConnection(HOST, MAGNITUDE_PORT, timeout=1.2)
-                conn.request("GET", "/inference/v1/models")
-                resp = conn.getresponse()
-                body = resp.read()
-                if resp.status == 200:
-                    http_parsed = _parse_magnitude_loaded_json(json.loads(body))
-            except Exception:
-                pass
-            finally:
-                if conn is not None:
-                    try:
-                        conn.close()
-                    except Exception:
-                        pass
-        if http_parsed is not None:
-            loaded = http_parsed
-        else:
-            mbin = _magnitude_bin()
-            if mbin:
-                resolved = None
-                for args in ([mbin, "status", "--json"], [mbin, "models", "list", "--json"]):
-                    try:
-                        p = subprocess.run(args, capture_output=True, text=True, timeout=4)
-                        if p.returncode == 0 and p.stdout.strip():
-                            parsed = _parse_magnitude_loaded_json(json.loads(p.stdout))
-                            if parsed is not None:
-                                resolved = parsed
-                                break
-                    except Exception:
-                        pass
-                if resolved is not None:
-                    loaded = resolved
-                else:
-                    avail_ids = [m.get("id", "") for m in (opt_info or []) if isinstance(m, dict) and m.get("id")]
-                    if not avail_ids:
-                        avail_ids = optimized_model_ids(opt_info)
-                    try:
-                        p = subprocess.run([mbin, "status"], capture_output=True, text=True, timeout=4)
-                        if p.returncode == 0:
-                            loaded = _parse_magnitude_loaded_status_text(p.stdout, available=avail_ids)
-                    except Exception:
-                        pass
-                    if not loaded:
-                        try:
-                            p = subprocess.run([mbin, "models", "list"], capture_output=True, text=True, timeout=4)
-                            if p.returncode == 0:
-                                loaded = _parse_magnitude_loaded_list_text(p.stdout)
-                        except Exception:
-                            pass
-                    if not loaded:
-                        try:
-                            p = subprocess.run([mbin, "hardware"], capture_output=True, text=True, timeout=4)
-                            if p.returncode == 0:
-                                loaded = _parse_magnitude_loaded_status_text(p.stdout, available=avail_ids)
-                        except Exception:
-                            pass
-        with _OPT_LOADED_LOCK:
-            _OPT_LOADED_CACHE["at"] = time.monotonic()
-            _OPT_LOADED_CACHE["data"] = list(loaded)
-        return loaded
-
-
-_OPT_QUANT_SUFFIX_RE = re.compile(
-    r"(?:-(?:q4-k-s|q4-k-m|q8-0|q6-k|q5-k-m|q5-k-s|q4-0|q3-k-m|q2-k|iq4-xs|iq4-nl))+$"
-)
-
-
-def _is_magnitude_incompatible(mid):
-    low = str(mid or "").strip().lower()
-    return "ternary-bonsai" in low or "ptq1" in low
-
-
-def _normalize_opt_slug(mid):
-    s = str(mid or "").strip().lower()
-    if s.startswith("local:"):
-        s = s[6:]
-    if ":" in s:
-        s = s.split(":", 1)[0]
-    s = s.rsplit("/", 1)[-1]
-    s = s.replace("_", "-")
-    s = _OPT_QUANT_SUFFIX_RE.sub("", s)
-    return s.strip("-")
-
-
-def match_optimized_model(model_id, opt_ids):
-    target = str(model_id or "").strip()
-    if not target or not opt_ids or _is_magnitude_incompatible(target):
-        return None
-    candidates = [oid for oid in opt_ids if oid and not _is_magnitude_incompatible(oid)]
-    if not candidates:
-        return None
-    if target in candidates:
-        return target
-    low = target.lower()
-    for oid in candidates:
-        if oid.lower() == low:
-            return oid
-    tail = low.rsplit("/", 1)[-1]
-    for oid in candidates:
-        if oid.lower().rsplit("/", 1)[-1] == tail:
-            return oid
-    t_slug = _normalize_opt_slug(target)
-    if t_slug:
-        for oid in candidates:
-            if _normalize_opt_slug(oid) == t_slug:
-                return oid
-    return None
 
 
 def _active_api_optimization_profile():
@@ -1607,25 +1249,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
         path = self._clean_path()
         if path == "/healthz":
             lm = loaded_models()
-            opt_info = optimized_models_info()
-            opt_avail = optimized_model_ids(opt_info)
-            opt_loaded = optimized_loaded_model_ids(opt_info=opt_info)
             combined = list(active_loaded_models(lm))
-            for oid in opt_loaded:
-                if oid not in combined:
-                    combined.append(oid)
+            power_profile, low_ram = _active_api_optimization_profile()
             return self.send_json(200, {
                 "ok": True,
                 "service": "gateway",
                 "upstream": "%s:%d" % (UPSTREAM_HOST, UPSTREAM_PORT),
-                "optimized_upstream": "%s:%d" % (HOST, MAGNITUDE_PORT),
                 "studio_api": "%s:%d" % (HOST, STUDIO_API_PORT),
+                "native_optimization": f"{power_profile}-low-ram" if low_ram else power_profile,
                 "anthropic_messages": True,
                 "images_generations": True,
                 "audio_speech": True,
                 "studio_tasks": True,
                 "loaded_models": combined,
-                "available_optimized_models": opt_avail,
             })
         if path.startswith("/v1/artifacts/"):
             if not self.authed("status:read"):
@@ -1666,10 +1302,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         conn.close()
                     except Exception:
                         pass
-            opt_info = optimized_models_info()
-            opt_avail = optimized_model_ids(opt_info)
-            opt_loaded = optimized_loaded_model_ids(opt_info=opt_info)
-            if payload is None and not opt_avail:
+            if payload is None:
                 return self.send_json(503, {"ok": False, "error": "upstream unavailable"})
             if not isinstance(payload, dict):
                 payload = {"object": "list", "data": []}
@@ -1677,16 +1310,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if not isinstance(items, list):
                 items = []
             existing_ids = {m.get("id") for m in items if isinstance(m, dict) and m.get("id")}
-            for oid in opt_avail:
-                if oid not in existing_ids:
-                    items.append({"id": oid, "object": "model", "owned_by": "ai-studio-optimized"})
             for cap_id in ("z-image-turbo", "qwen3-tts", "kokoro-tts"):
                 if cap_id not in existing_ids:
                     items.append({"id": cap_id, "object": "model", "owned_by": "ai-studio-creative"})
             active = list(active_loaded_models(lm))
-            for oid in opt_loaded:
-                if oid not in active:
-                    active.append(oid)
             active_set = set(active)
             loaded_first = [m for m in items if isinstance(m, dict) and m.get("id") in active_set]
             others = [m for m in items if not (isinstance(m, dict) and m.get("id") in active_set)]
@@ -2035,9 +1662,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             "Content-Type": "application/json",
             "Accept": "text/event-stream" if is_stream else "application/json",
         }
-        target_host = HOST if use_optimized else UPSTREAM_HOST
-        target_port = MAGNITUDE_PORT if use_optimized else UPSTREAM_PORT
-        target_path = "/inference/v1/chat/completions" if use_optimized else "/v1/chat/completions"
+        target_host = UPSTREAM_HOST
+        target_port = UPSTREAM_PORT
+        target_path = "/v1/chat/completions"
         body_json = json.dumps(payload_req)
         upstream = None
         resp = None
@@ -2117,29 +1744,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
         requested_model = str(anth_req.get("model") or "")
         models_info = loaded_models_info()
-        lm_loaded = loaded_models(models_info)
-        opt_info = optimized_models_info()
-        opt_avail = optimized_model_ids(opt_info)
-        opt_loaded = optimized_loaded_model_ids(opt_info=opt_info)
-        loaded = dict(lm_loaded)
-        for oid in opt_loaded:
-            if loaded.get(oid) != "loaded":
-                loaded[oid] = "loaded"
+        loaded = loaded_models(models_info)
         model, auto_routed, model_err = resolve_target_model(requested_model, loaded, is_anthropic=True)
         if model_err or not model:
             code = 503 if "No local model" in (model_err or "") else 400
             etype = "overloaded_error" if code == 503 else "invalid_request_error"
             return self.send_anthropic_error(code, etype, model_err or "invalid model")
-        opt_loaded_match = match_optimized_model(model, opt_loaded)
-        if opt_loaded_match:
-            use_optimized = True
-            model = opt_loaded_match
-            loaded[model] = "loaded"
-        else:
-            opt_avail_match = match_optimized_model(model, opt_avail)
-            use_optimized = bool(opt_avail_match and lm_loaded.get(model) != "loaded")
-            if use_optimized:
-                model = opt_avail_match
+        use_optimized = False
 
         est_mb = self._check_admission(model, loaded, anthropic_errors=True)
         if est_mb is None:
@@ -2200,7 +1811,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 anth_resp = openai_to_anthropic_response(oai_resp, response_model)
                 self.send_json(200, anth_resp, extra={
                     "X-Studio-Resolved-Model": model,
-                    "X-Studio-Engine": "optimized" if use_optimized else "standard",
+                    "X-Studio-Engine": "native-optimized",
                     "X-Studio-Optimization": opt_label,
                     "X-Studio-Context-Length": str(n_ctx),
                 })
@@ -2245,7 +1856,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self._send_cors_headers()
         self.send_header("X-Request-Id", self.request_id)
         self.send_header("X-Studio-Resolved-Model", resolved_model)
-        self.send_header("X-Studio-Engine", "optimized" if use_optimized else "standard")
+        self.send_header("X-Studio-Engine", "native-optimized")
         self.send_header("X-Studio-Optimization", opt_label)
         if context_length:
             self.send_header("X-Studio-Context-Length", str(context_length))
@@ -2416,32 +2027,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
         requested_model = str(req.get("model") or "")
         models_info = loaded_models_info()
-        lm_loaded = loaded_models(models_info)
-        opt_info = optimized_models_info()
-        opt_avail = optimized_model_ids(opt_info)
-        opt_loaded = optimized_loaded_model_ids(opt_info=opt_info)
-        loaded = dict(lm_loaded)
-        for oid in opt_loaded:
-            if loaded.get(oid) != "loaded":
-                loaded[oid] = "loaded"
+        loaded = loaded_models(models_info)
         model, auto_routed, model_err = resolve_target_model(requested_model, loaded, is_anthropic=False)
         if model_err or not model:
             code = 503 if "No local model" in (model_err or "") else 400
             return self.send_json(code, {"ok": False, "error": model_err or "bad model id"})
-        opt_loaded_match = match_optimized_model(model, opt_loaded)
-        if opt_loaded_match:
-            use_optimized = True
-            model = opt_loaded_match
-            loaded[model] = "loaded"
+        use_optimized = False
+        if auto_routed:
             req["model"] = model
-        else:
-            opt_avail_match = match_optimized_model(model, opt_avail)
-            use_optimized = bool(opt_avail_match and lm_loaded.get(model) != "loaded")
-            if use_optimized:
-                model = opt_avail_match
-                req["model"] = model
-            elif auto_routed:
-                req["model"] = model
         sanitize_openai_request_schemas(req)
 
         est_mb = self._check_admission(model, loaded, anthropic_errors=False)
@@ -2496,7 +2089,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self._send_cors_headers()
                 self.send_header("X-Request-Id", self.request_id)
                 self.send_header("X-Studio-Resolved-Model", model)
-                self.send_header("X-Studio-Engine", "optimized" if use_optimized else "standard")
+                self.send_header("X-Studio-Engine", "native-optimized")
                 self.send_header("X-Studio-Optimization", opt_label)
                 self.send_header("X-Studio-Context-Length", str(n_ctx))
                 self.end_headers()
@@ -2530,7 +2123,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self._send_cors_headers()
                 self.send_header("X-Request-Id", self.request_id)
                 self.send_header("X-Studio-Resolved-Model", model)
-                self.send_header("X-Studio-Engine", "optimized" if use_optimized else "standard")
+                self.send_header("X-Studio-Engine", "native-optimized")
                 self.send_header("X-Studio-Optimization", opt_label)
                 self.send_header("X-Studio-Context-Length", str(n_ctx))
                 self.end_headers()

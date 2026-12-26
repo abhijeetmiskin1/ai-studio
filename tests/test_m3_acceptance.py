@@ -51,7 +51,7 @@ class TestM3Acceptance(unittest.TestCase):
         self.assertGreaterEqual(len(data["backends"]), 6)
         self.assertGreaterEqual(len(data["optimizers"]), 7)
         self.assertGreaterEqual(len(data["moe_models"]), 4)
-        self.assertGreaterEqual(len(data["trending"]), 9)
+        self.assertGreaterEqual(len(data["trending"]), 8)
         for repo in data["trending"]:
             self.assertFalse(repo["auto_install"], f"auto_install must be False for {repo['repo']}")
 
@@ -113,9 +113,9 @@ class TestM3Acceptance(unittest.TestCase):
         self.assertGreater(big_moe["model_size_gb"], 50.0)
         self.assertTrue(big_moe["is_moe"])
         self.assertTrue(big_moe["exceeds_comfortable_ram"])
-        self.assertIn(big_moe["recommended_backend"], ("magnitude", "gmlx"))
+        self.assertIn(big_moe["recommended_backend"], ("studio_native_engine", "gmlx"))
 
-    def test_benchmark_cli_accepts_port_arg_for_magnitude(self):
+    def test_benchmark_cli_accepts_port_arg_for_native_engine(self):
         p = subprocess.run(
             [sys.executable, str(REPO_ROOT / "scripts/advanced_inference.py"), "benchmark", "", "1", "10100"],
             capture_output=True, text=True, check=True, timeout=15

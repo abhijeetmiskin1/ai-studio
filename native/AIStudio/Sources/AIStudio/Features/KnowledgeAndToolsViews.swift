@@ -17,7 +17,6 @@ struct KnowledgeView: View {
     private var availableModels: [String] {
         var list: [String] = []
         for m in state.loadedModels where !list.contains(m.id) { list.append(m.id) }
-        for m in state.magnitudeModels where !list.contains(m) { list.append(m) }
         for m in state.models where (m.type == nil || m.type == "llm") && !list.contains(m.id) { list.append(m.id) }
         return list.isEmpty ? ["qwen3.8-9b-distill"] : list
     }
@@ -28,9 +27,6 @@ struct KnowledgeView: View {
         }
         if let loaded = state.loadedModels.first?.id, availableModels.contains(loaded) {
             return loaded
-        }
-        if let opt = state.magnitudeModels.first, availableModels.contains(opt) {
-            return opt
         }
         for preferred in ["lfm3-1.7b", "qwen3.8-9b-distill"] where availableModels.contains(preferred) {
             return preferred
@@ -433,7 +429,7 @@ struct DeveloperView: View {
         }
         .background(Color.clear)
         .onAppear {
-            if let loaded = state.loadedModels.first?.id ?? state.magnitudeModels.first,
+            if let loaded = state.loadedModels.first?.id,
                !state.loadedModels.contains(where: { $0.id == model }) {
                 model = loaded
             }

@@ -267,7 +267,7 @@ struct ModelLibraryView: View {
                                     .buttonStyle(GoldButtonStyle())
                                 Button("Unload Optimized") { Task { await state.unloadOptimizedModel(model.id) } }
                                     .buttonStyle(QuietButtonStyle())
-                                    .disabled(state.busyLabels.contains("magnitude:unload") || state.busyLabels.contains("magnitude:unload:\(model.id)"))
+                                    .disabled(state.busyLabels.contains("unload:\(model.id)"))
                             } else {
                                 Button(state.optimizationEnabled ? "Load Optimized…" : "Load…") { showLoad = true }
                                     .buttonStyle(GoldButtonStyle())
@@ -485,9 +485,9 @@ struct LoadModelSheet: View {
                         Text("Optimization Engine").font(.system(size: 11))
                             .foregroundStyle(Theme.textSecondary)
                         Spacer()
-                        Text(state.magnitudeOn ? "Online" : "Auto-Start on Load")
+                        Text(state.optimizationEnabled ? "Built-in · Ready" : "Standard")
                             .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(state.magnitudeOn ? Theme.success : Theme.vizAmber)
+                            .foregroundStyle(state.optimizationEnabled ? Theme.success : Theme.textSecondary)
                     }
                     HStack {
                         Text("Memory Tiering").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)

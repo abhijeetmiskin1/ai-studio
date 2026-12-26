@@ -870,7 +870,7 @@ struct ChatView: View {
             Divider()
             Button("Download Text & Chat Models…") { showModelDownloads = true }
             Button("All Model Downloads Hub…") { state.workspace = .downloads }
-            Button("Model Optimization…") { state.workspace = .magnitude }
+            Button("Model Optimization…") { state.workspace = .optimizationEngine }
             Button("Model settings…") { state.workspace = .settings }
         } label: {
             HStack(spacing: 5) {
@@ -1503,8 +1503,7 @@ struct ChatView: View {
                         .buttonStyle(QuietButtonStyle())
                         .controlSize(.small)
                         .disabled(state.isModelOptimized(model)
-                                  && (state.busyLabels.contains("magnitude:unload")
-                                      || state.busyLabels.contains("magnitude:unload:\(model)")))
+                                  && state.busyLabels.contains("unload:\(model)"))
                 }
 
                 Button("Open Live Models") { state.workspace = .liveModels }
@@ -2127,15 +2126,7 @@ struct ChatView: View {
 
     private var chatModels: [StudioModel] {
         let standard = state.models.filter { $0.type == nil || $0.type == "llm" || $0.type == "vlm" }
-        let optimizedOnly = state.magnitudeModels
-            .filter { optID in
-                !standard.contains(where: { ServiceManager.matchedOptimizedModelID($0.id, available: [optID]) != nil })
-            }
-            .map {
-                StudioModel(id: $0, state: "loaded", type: "llm", arch: "MoE / GGUF",
-                            quantization: "Optimized", maxContext: 262_144, publisher: "AI Studio Optimized")
-            }
-        return optimizedOnly + standard
+        return standard
     }
 
     private var visionModels: [StudioModel] {

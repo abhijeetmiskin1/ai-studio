@@ -1,0 +1,1042 @@
+#!/bin/bash
+# ai-studio — unified management CLI for the local AI studio.
+# Owns only services it starts. Never kills unrelated processes.
+# Idempotent: safe to run repeatedly.
+set -uo pipefail
+
+_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_DEFAULT_STUDIO="$(cd "${_SCRIPT_DIR}/.." && pwd)"
+SCRIPTS_DIR="${AI_STUDIO_SCRIPTS_DIR:-${_SCRIPT_DIR}}"
+export AI_STUDIO_SCRIPTS_DIR="${SCRIPTS_DIR}"
+STUDIO="${AI_STUDIO_ROOT:-${_DEFAULT_STUDIO}}"
+PORT="${AI_STUDIO_PORT:-17801}"
+CALC_PORT="${AI_STUDIO_CALC_PORT:-17806}"
+MAGNITUDE_PORT="${AI_STUDIO_MAGNITUDE_PORT:-10100}"
+CONFIG="${STUDIO}/config/studio.json"
+REGISTRY="${STUDIO}/registry/MODEL_INVENTORY.json"
+LOG="${STUDIO}/logs/transaction.log"
+RUN="${STUDIO}/logs/run"
+LMS="${HOME}/.lmstudio/bin/lms"
+if [ ! -x "$LMS" ] && command -v lms >/dev/null 2>&1; then LMS="$(command -v lms)"; fi
+export PATH="${HOME}/.magnitude/bin:${HOME}/.lmstudio/bin:${HOME}/.local/bin:/opt/homebrew/bin:/usr/local/bin:${PATH}"
+
+mkdir -p "$RUN" "$STUDIO/config" "$STUDIO/registry" "$STUDIO/logs" "$STUDIO/reports" "$STUDIO/backups" "$STUDIO/benchmarks" "$STUDIO/outputs/images" "$STUDIO/outputs/audio" "$STUDIO/outputs/music" "$STUDIO/outputs/video" "$STUDIO/outputs/documents" "$STUDIO/outputs/chat" "$STUDIO/outputs/receipts" "$STUDIO/ExternalModels"
+if [ ! -f "$CONFIG" ]; then
+  printf '{"mode":"balanced","unload_policy":"grace","modes":{"eco":{"max_context":4096,"parallel":1,"note":"Low RAM footprint"},"balanced":{"max_context":8192,"parallel":1,"note":"Everyday local models"},"power":{"max_context":32768,"parallel":2,"note":"High memory ceiling"},"creative":{"max_context":8192,"parallel":1,"note":"Image, audio and video"}}}
+' > "$CONFIG"
+fi
+
+c() { printf '\033[%sm%s\033[0m\n' "$1" "$2"; }
+hr() { printf '%s\n' "------------------------------------------------------------"; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+swap_used() { sysctl -n vm.swapusage 2>/dev/null | sed 's/.*used = \([0-9.]*M\).*/\1/'; }
+mem_free()  { memory_pressure 2>/dev/null | grep -o 'free percentage: [0-9]*%' | grep -o '[0-9]*%'; }
+disk_free() { df -h /System/Volumes/Data 2>/dev/null | awk 'NR==2{print $4}'; }
+
+tlog() { printf '%s | %s | %s | %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" "$2" "$3" >> "$LOG"; }
+
+# ---------------------------------------------------------------- status
+cmd_status() {
+  c '1;36' "AI-STUDIO STATUS"
+  hr
+  printf 'Mode            : %s\n' "$(jq -r .mode "$CONFIG" 2>/dev/null || echo unknown)"
+  printf 'Date            : %s\n' "$(date '+%Y-%m-%d %H:%M:%S')"
+  printf 'Memory free     : %s\n' "$(mem_free)"
+  printf 'Swap used       : %s\n' "$(swap_used)"
+  printf 'Disk free (data): %s\n' "$(disk_free)"
+  hr
+  printf 'LM Studio server: '
+  if lsof -nP -iTCP:1234 -sTCP:LISTEN >/dev/null 2>&1; then echo "listening on 127.0.0.1:1234"; else echo "not running"; fi
+  printf 'Model Opt engine: '
+  if lsof -nP -iTCP:"${MAGNITUDE_PORT}" -sTCP:LISTEN >/dev/null 2>&1; then echo "listening on 127.0.0.1:${MAGNITUDE_PORT}"; else echo "not running"; fi
+  printf 'Loaded models   :\n'
+  "$LMS" ps 2>/dev/null | sed -n '1,12p' | sed 's/^/  /'
+  hr
+  printf 'Dashboard       : '
+  if [ -f "$API_PID" ] && kill -0 "$(cat "$API_PID")" 2>/dev/null; then
+    echo "API running -> http://127.0.0.1:${PORT} (pid $(cat "$API_PID"))"
+  else echo "API not running"; fi
+  printf 'Worker          : '
+  if [ -f "$WORKER_PID" ] && kill -0 "$(cat "$WORKER_PID")" 2>/dev/null; then
+    echo "running (pid $(cat "$WORKER_PID"))"
+  else echo "stopped"; fi
+  printf 'Queue           : %s\n' "$(dbt stat 2>/dev/null | jq -c '.by_state // {}' 2>/dev/null)"
+  hr
+  printf 'Model library   : %s entries\n' "$(jq 'length' "$REGISTRY" 2>/dev/null || echo '?')"
+  printf 'HF cache        : %s on disk\n' "$(du -sh "$HOME/.cache/huggingface" 2>/dev/null | cut -f1)"
+}
+
+# ---------------------------------------------------------------- models
+cmd_models_list() {
+  c '1;36' "LM STUDIO MODELS"
+  "$LMS" ls 2>/dev/null
+  hr
+  c '1;36' "HUGGING FACE CACHE"
+  hf cache ls 2>/dev/null
+}
+
+cmd_models_inspect() {
+  local id="${1:-}"
+  [ -z "$id" ] && { echo "usage: ai-studio models inspect <id>"; return 2; }
+  jq --arg id "$id" '.[] | select(.id==$id)' "$REGISTRY" 2>/dev/null | \
+    jq '.' 2>/dev/null || echo "not found in registry: $id"
+}
+
+cmd_models_verify() {
+  c '1;36' "VERIFY CACHED HF MODELS"
+  local repos
+  repos=$(hf cache ls --format json 2>/dev/null | jq -r '.[].repo_id // empty' 2>/dev/null)
+  if [ -z "$repos" ]; then
+    repos=$(hf cache ls 2>/dev/null | awk 'NR>2 && $1 ~ /^model\// {sub(/^model\//,"",$1); print $1}' | sed 's/\.\.\.$//')
+  fi
+  [ -z "$repos" ] && { echo "no cached repos found"; return 0; }
+  while IFS= read -r r; do
+    [ -z "$r" ] && continue
+    printf '%-60s ' "$r"
+    if hf cache verify "$r" >/dev/null 2>&1; then echo "OK"; else echo "CHECK (see hf cache verify $r)"; fi
+  done <<< "$repos"
+}
+
+# ---------------------------------------------------------------- apps
+cmd_apps_list() {
+  c '1;36' "APPLICATIONS / ENGINES"
+  hr
+  printf '%-22s %-10s %s\n' "NAME" "STATUS" "DETAIL"
+  row() { printf '%-22s %-10s %s\n' "$1" "$2" "$3"; }
+  [ -d "/Applications/LM Studio.app" ] && row "LM Studio" "installed" "$("$LMS" --version 2>/dev/null | head -1 || echo '')"
+  have uv && row "uv" "installed" "$(uv --version 2>/dev/null)"
+  have mflux-generate && row "MFlux" "installed" "$(uv tool list 2>/dev/null | awk '/^mflux /{print $2}')"
+  [ -x "$HOME/.local/share/uv/tools/mlx-audio/bin/python" ] && row "MLX-Audio" "installed" "uv tool"
+  have ffmpeg && row "FFmpeg" "installed" "$(ffmpeg -version 2>/dev/null | head -1 | awk '{print $3}')"
+  have hf && row "HF CLI" "installed" "$(hf version 2>/dev/null | awk '/version:/{print $2}')"
+  have jq && row "jq" "installed" "$(jq --version 2>/dev/null)"
+  [ -d "$STUDIO/ACE-Step-1.5" ] && row "ACE-Step 1.5" "source-only" "no weights downloaded"
+  if ls -d "$HOME/.cache/huggingface/hub/models--mlx-community--Kokoro-82M-bf16/snapshots/"*/voices >/dev/null 2>&1; then
+    row "Kokoro TTS" "installed" "82M, 2.3s sample verified"
+  else
+    row "Kokoro TTS" "absent" "optional, not downloaded"
+  fi
+  if ls -d "$HOME/.cache/huggingface/hub/models--mlx-community--whisper-large-v3-turbo-asr-fp16" >/dev/null 2>&1; then
+    row "Whisper turbo STT" "installed" "large-v3-turbo MLX fp16"
+  else
+    row "Whisper turbo STT" "absent" "optional"
+  fi
+  if _find_magnitude >/dev/null 2>&1; then
+    row "Magnitude" "installed" "$("$(_find_magnitude)" --version 2>/dev/null | head -1 || echo 'cli')"
+  else
+    row "Magnitude" "absent" "optional, run: ai-studio magnitude install"
+  fi
+  row "DeepFilterNet" "absent" "optional, not installed"
+  row "Open WebUI" "absent" "not selected"
+}
+
+# ---------------------------------------------------------------- doctor
+cmd_doctor() {
+  c '1;36' "DOCTOR"
+  hr
+  local fail=0
+  check() { printf '%-34s ' "$1"; if eval "$2" >/dev/null 2>&1; then echo OK; else echo "FAIL"; fail=$((fail+1)); fi; }
+  check "python3 arm64" "file \$(command -v python3) | grep -q arm64"
+  check "uv present" "command -v uv"
+  check "hf present" "command -v hf"
+  check "ffmpeg present" "command -v ffmpeg"
+  check "jq present" "command -v jq"
+  check "LM Studio app" "test -d '/Applications/LM Studio.app'"
+  check "lms CLI" "test -x '$LMS'"
+  check "LM Studio server :1234" "lsof -nP -iTCP:1234 -sTCP:LISTEN"
+  check "MFlux z-image tool" "command -v mflux-generate-z-image-turbo"
+  check "MLX-Audio tool" "test -x '$HOME/.local/share/uv/tools/mlx-audio/bin/python'"
+  check "Z-Image q4 cache" "test -d '$HOME/.cache/huggingface/hub/models--mflux-community--z-image-turbo-mflux-q4'"
+  check "Qwen3-TTS cache" "test -d '$HOME/.cache/huggingface/hub/models--mlx-community--Qwen3-TTS-12Hz-1.7B-CustomVoice-4bit'"
+  check "SIP enabled" "csrutil status | grep -q 'System Integrity Protection status: enabled'"
+  check "FileVault on" "fdesetup status | grep -q 'FileVault is On'"
+  check "Firewall on" "/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate | grep -qi enabled"
+  hr
+  if [ "$fail" -eq 0 ]; then c '1;32' "All checks passed."; else c '1;33' "$fail check(s) need attention."; fi
+}
+
+# ---------------------------------------------------------------- services
+cmd_start() {
+  if lsof -nP -iTCP:1234 -sTCP:LISTEN >/dev/null 2>&1; then
+    echo "LM Studio server already running on 127.0.0.1:1234"
+  elif [ -x "$LMS" ]; then
+    "$LMS" server start --port 1234 --bind 127.0.0.1 2>&1 | tail -2 || true
+    tlog START "lmstudio-server" "port 1234 loopback"
+  else
+    echo "LM Studio CLI not installed (continuing with Studio backend)"
+  fi
+  [ -s "${STUDIO}/config/api_token" ] || cmd_token | head -1
+  cmd_calc_start || echo "calc service skipped (optional)"
+  cmd_api_start
+  cmd_worker_start
+  if [ "${AI_STUDIO_CANDIDATE:-0}" = "1" ]; then cmd_compute_start || echo "compute fabric skipped (optional)"; fi
+}
+
+cmd_refresh_once() {
+  local mode_v srv ps n tmp
+  mode_v=$(jq -r .mode "$CONFIG" 2>/dev/null || echo unknown)
+  if lsof -nP -iTCP:1234 -sTCP:LISTEN >/dev/null 2>&1; then srv="listening"; else srv="not_running"; fi
+  ps=$("$LMS" ps 2>/dev/null)
+  n=$(jq 'length' "$REGISTRY" 2>/dev/null || echo 0)
+  tmp="$STUDIO/logs/status.json.tmp"
+  jq -n \
+    --arg t "$(date '+%F %T')" --arg m "$mode_v" --arg mf "$(mem_free)" \
+    --arg sw "$(swap_used)" --arg df "$(disk_free)" --arg s "$srv" \
+    --arg ps "$ps" --argjson n "${n:-0}" \
+    '{collected_at:$t,mode:$m,memory_free:$mf,swap_used:$sw,disk_free:$df,lmstudio_server:$s,model_count:$n,loaded_models_text:$ps}' \
+    > "$tmp" 2>/dev/null && mv "$tmp" "$STUDIO/logs/status.json"
+}
+
+cmd_refresh_loop() {
+  while true; do cmd_refresh_once; sleep 10; done
+}
+
+cmd_dashboard_start() {
+  if [ -f "$RUN/dashboard.pid" ] && kill -0 "$(cat "$RUN/dashboard.pid")" 2>/dev/null; then
+    echo "Dashboard already running -> http://127.0.0.1:17800"
+    return 0
+  fi
+  cmd_refresh_once
+  # status refresher (owned)
+  nohup "$0" _refresh_loop >/dev/null 2>&1 &
+  echo $! > "$RUN/refresher.pid"
+  nohup python3 -I "$SCRIPTS_DIR/dashboard_server.py" > "$STUDIO/logs/dashboard.log" 2>&1 &
+  echo $! > "$RUN/dashboard.pid"
+  sleep 1
+  echo "Dashboard started -> http://127.0.0.1:17800 (pid $(cat "$RUN/dashboard.pid"))"
+  tlog START "dashboard" "port 17800 loopback"
+}
+
+cmd_stop() {
+  local unload_external=0
+  [ "${1:-}" = "--unload-external" ] && unload_external=1
+  cmd_worker_stop
+  cmd_api_stop
+  cmd_calc_stop
+  if [ "${AI_STUDIO_CANDIDATE:-0}" = "1" ]; then cmd_compute_stop; fi
+  if [ -f "$RUN/magnitude.pid" ]; then cmd_magnitude_stop; fi
+  # dashboard (owned)
+  if [ -f "$RUN/refresher.pid" ] && kill -0 "$(cat "$RUN/refresher.pid")" 2>/dev/null; then
+    kill "$(cat "$RUN/refresher.pid")" 2>/dev/null && echo "status refresher stopped"
+    rm -f "$RUN/refresher.pid"
+  fi
+  if [ -f "$RUN/dashboard.pid" ] && kill -0 "$(cat "$RUN/dashboard.pid")" 2>/dev/null; then
+    kill "$(cat "$RUN/dashboard.pid")" 2>/dev/null && echo "dashboard stopped"
+    rm -f "$RUN/dashboard.pid"; tlog STOP "dashboard" "pid file removed"
+  else
+    echo "dashboard not running"
+  fi
+  # LM Studio server is started by us only if it was not running before; we stop
+  # it only with the explicit flag, to avoid touching an app the user launched.
+  if [ "$unload_external" -eq 1 ]; then
+    "$LMS" unload --all 2>&1 | tail -2
+    "$LMS" server stop 2>&1 | tail -2
+    tlog STOP "lmstudio-server" "explicit --unload-external"
+  else
+    echo "LM Studio server left running (use: ai-studio stop --unload-external)"
+  fi
+}
+
+cmd_restart() {
+  local gw_was_running=0
+  if [ -f "$RUN/gateway.pid" ] && kill -0 "$(cat "$RUN/gateway.pid")" 2>/dev/null; then
+    gw_was_running=1
+    cmd_gateway_stop
+  fi
+  cmd_stop "$@"
+  sleep 1
+  cmd_start
+  if [ "$gw_was_running" -eq 1 ]; then
+    cmd_gateway_start
+  fi
+}
+
+cmd_dashboard() {
+  cmd_api_start >/dev/null 2>&1 || true
+  cmd_worker_start >/dev/null 2>&1 || true
+  if have open; then open "http://127.0.0.1:${PORT}" 2>/dev/null || true; fi
+  echo "AI Studio -> http://127.0.0.1:${PORT}  (token: ai-studio token)"
+}
+
+# ---------------------------------------------------------------- jobs
+cmd_jobs_list() {
+  dbt job-list --limit "${1:-20}"
+}
+
+cmd_jobs_cancel() {
+  local id="${1:-}"
+  [ -z "$id" ] && { echo "usage: ai-studio jobs cancel <id>"; return 2; }
+  dbt job-set --id "$id" --cancel-requested 1 >/dev/null || return 1
+  echo "cancel requested for job $id (worker will stop it if running)"
+}
+
+cmd_models_load() {
+  local m="${1:-}" ctx="${2:-8192}"
+  [ -z "$m" ] && { echo "usage: ai-studio models load <model-id> [context]"; return 2; }
+  local b64 id
+  b64=$(jq -cn --argjson c "$ctx" '{context:$c,parallel:1,ttl:600}' | base64)
+  id=$(dbt job-add --capability model_load --model "$m" --payload-b64 "$b64" | jq -r .id)
+  echo "queued model_load job $id for $m (worker required)"
+}
+
+cmd_models_unload() {
+  local b64 id
+  b64=$(printf '{}' | base64)
+  id=$(dbt job-add --capability model_unload --model "" --payload-b64 "$b64" | jq -r .id)
+  echo "queued model_unload job $id (worker required)"
+}
+
+# ---------------------------------------------------------------- ops
+cmd_benchmark() {
+  local model="${1:-qwen3.8-9b-distill}"
+  if ! lsof -nP -iTCP:1234 -sTCP:LISTEN >/dev/null 2>&1; then echo "start the server first: ai-studio start"; return 2; fi
+  "$LMS" load "$model" -c 8192 --parallel 1 --gpu max --ttl 300 -y >/dev/null 2>&1
+  python3 -I "$SCRIPTS_DIR/bench_llm.py" "$model" none | tee "$STUDIO/benchmarks/llm_${model}_cli.json"
+}
+
+cmd_storage() {
+  c '1;36' "STORAGE"
+  hr
+  printf 'Data volume free : %s\n' "$(disk_free)"
+  printf 'LM Studio models : %s\n' "$(du -sh "$HOME/.lmstudio/models" 2>/dev/null | cut -f1)"
+  printf 'HF cache         : %s\n' "$(du -sh "$HOME/.cache/huggingface" 2>/dev/null | cut -f1)"
+  printf 'Studio root      : %s\n' "$(du -sh "$STUDIO" 2>/dev/null | cut -f1)"
+  hr
+  echo "Per-repo (logical, from hf cache ls):"
+  hf cache ls 2>/dev/null | sed -n '1,20p' | sed 's/^/  /'
+  echo ""
+  echo "Note: weights may live in Xet-sharded blobs under hub/blobs/, so per-repo"
+  echo "du can under-report. The 'HF cache' total above is authoritative on disk."
+}
+
+cmd_cleanup() {
+  local dry=0
+  [ "${1:-}" = "--dry-run" ] && dry=1
+  c '1;36' "CLEANUP PREVIEW (no deletion without explicit approval)"
+  hf cache prune --dry-run 2>&1 | sed 's/^/  /'
+  hr
+  echo "Confirmed duplicates: none (27B pair differ by SHA-256)."
+  echo "To delete prunable HF data run: hf cache prune"
+}
+
+cmd_mode() {
+  local m="${1:-}"
+  case "$m" in
+    eco|balanced|power|creative) ;;
+    *) echo "usage: ai-studio mode {eco|balanced|power|creative}"; jq -r '.modes | to_entries[] | "  \(.key): \(.value.note)"' "$CONFIG"; return 2 ;;
+  esac
+  local tmp; tmp=$(mktemp)
+  jq --arg m "$m" '.mode=$m' "$CONFIG" > "$tmp" && mv "$tmp" "$CONFIG"
+  tlog MODE "set" "$m"
+  c '1;32' "Mode set: $m"
+  jq -r --arg m "$m" '.modes[$m] | to_entries[] | "  \(.key)=\(.value)"' "$CONFIG"
+  echo "Apply with: lms load <model> -c <max_context> --parallel <parallel> --ttl 600 -y"
+}
+
+cmd_logs() {
+  local n="${1:-40}"
+  c '1;36' "TRANSACTION LOG (last $n)"
+  tail -n "$n" "$LOG" 2>/dev/null || echo "no log yet"
+}
+
+cmd_backup() {
+  local ts; ts=$(date +%Y%m%d_%H%M%S)
+  local f="$STUDIO/backups/studio-config_${ts}.tar.gz"
+  tar -czf "$f" -C "$STUDIO" config registry scripts 2>/dev/null
+  echo "backup written: $f ($(du -h "$f" | cut -f1))"
+  tlog BACKUP "config+registry+scripts" "$f"
+}
+
+cmd_rollback() {
+  local f
+  f=$(ls -1t "$STUDIO"/backups/studio-config_*.tar.gz 2>/dev/null | head -1)
+  [ -z "$f" ] && { echo "no backup found"; return 2; }
+  echo "Latest backup: $f"
+  read -r -p "Restore config/registry/scripts from it? [y/N] " a
+  [ "$a" = "y" ] || { echo "aborted"; return 1; }
+  tar -xzf "$f" -C "$STUDIO" && echo "restored" && tlog ROLLBACK "restored" "$f"
+}
+
+# ---------------------------------------------------------------- v2 backend
+dbt() { AI_STUDIO_DB="${STUDIO}/registry/studio.db" python3 -I "${SCRIPTS_DIR}/studio_db.py" "$@"; }
+API_PID="${RUN}/api.pid"
+WORKER_PID="${RUN}/worker.pid"
+CONTROL_PID="${RUN}/control-worker.pid"
+
+cmd_token() {
+  local f="${STUDIO}/config/api_token"
+  if [ ! -s "$f" ]; then
+    umask 077
+    python3 -c "import secrets; print(secrets.token_urlsafe(32))" > "$f"
+    chmod 600 "$f"
+    tlog TOKEN "created" "config/api_token"
+    echo "created ${f} (0600)"
+  fi
+  echo "token: $(cat "$f")"
+  echo "open http://127.0.0.1:${PORT}/ and paste it once"
+}
+
+_pid_matches_cmd() {
+  local pid="${1:-}" pat="${2:-}"
+  [ -n "$pid" ] || return 1
+  kill -0 "$pid" 2>/dev/null || return 1
+  local cmd
+  cmd=$(ps -o command= -p "$pid" 2>/dev/null || true)
+  [ -z "$cmd" ] && return 1
+  case "$cmd" in *"$pat"*) return 0 ;; *) return 1 ;; esac
+}
+
+_port_listener_pid() {
+  lsof -nP -iTCP:"$1" -sTCP:LISTEN -t 2>/dev/null | head -1
+}
+
+cmd_api_start() {
+  local pid existing_pid existing_cmd new_pid i
+  if [ -f "$API_PID" ]; then
+    pid=$(cat "$API_PID" 2>/dev/null)
+    if _pid_matches_cmd "$pid" "studio_api.py"; then
+      echo "API already running -> http://127.0.0.1:${PORT} (pid ${pid})"; return 0
+    fi
+    rm -f "$API_PID"
+  fi
+  existing_pid=$(_port_listener_pid "$PORT")
+  if [ -n "$existing_pid" ]; then
+    existing_cmd=$(ps -o command= -p "$existing_pid" 2>/dev/null || echo "unknown")
+    if _pid_matches_cmd "$existing_pid" "studio_api.py"; then
+      echo "$existing_pid" > "$API_PID"
+      echo "API already running -> http://127.0.0.1:${PORT} (pid ${existing_pid})"; return 0
+    fi
+    echo "ERROR: port ${PORT} is already in use by PID ${existing_pid} (${existing_cmd}); refusing to start studio-api" >&2
+    return 1
+  fi
+  [ -s "${STUDIO}/config/api_token" ] || cmd_token >/dev/null
+  AI_STUDIO_ROOT="$STUDIO" AI_STUDIO_SCRIPTS_DIR="$SCRIPTS_DIR" AI_STUDIO_PORT="$PORT" \
+    AI_STUDIO_CALC_PORT="$CALC_PORT" \
+    AI_STUDIO_GATEWAY_PORT="${AI_STUDIO_GATEWAY_PORT:-17807}" \
+    AI_STUDIO_MAGNITUDE_PORT="$MAGNITUDE_PORT" \
+    nohup python3 -I "${SCRIPTS_DIR}/studio_api.py" > "${STUDIO}/logs/api.log" 2>&1 &
+  new_pid=$!
+  echo "$new_pid" > "$API_PID"
+  for i in $(seq 1 16); do
+    if ! kill -0 "$new_pid" 2>/dev/null; then
+      rm -f "$API_PID"
+      echo "API exited during startup; see ${STUDIO}/logs/api.log" >&2
+      return 1
+    fi
+    if curl -fsS -m 2 "http://127.0.0.1:${PORT}/healthz" 2>/dev/null | grep -q '"ok": true'; then
+      echo "API started -> http://127.0.0.1:${PORT} (pid ${new_pid})"
+      tlog START "studio-api" "port ${PORT} loopback"
+      return 0
+    fi
+    sleep 0.25
+  done
+  echo "API failed readiness check on http://127.0.0.1:${PORT}/healthz; see ${STUDIO}/logs/api.log" >&2
+  if ! kill -0 "$new_pid" 2>/dev/null; then rm -f "$API_PID"; fi
+  return 1
+}
+
+cmd_api_stop() {
+  local pid i
+  if [ -f "$API_PID" ]; then
+    pid=$(cat "$API_PID" 2>/dev/null)
+    if _pid_matches_cmd "$pid" "studio_api.py"; then
+      kill "$pid" 2>/dev/null || true
+      for i in $(seq 1 40); do
+        kill -0 "$pid" 2>/dev/null || break
+        sleep 0.25
+      done
+      if kill -0 "$pid" 2>/dev/null; then
+        kill -9 "$pid" 2>/dev/null || true
+        sleep 0.25
+      fi
+      rm -f "$API_PID"
+      echo "API stopped"
+      tlog STOP "studio-api" "stopped"
+      return 0
+    fi
+    rm -f "$API_PID"
+  fi
+  echo "API not running"
+}
+
+cmd_worker_start() {
+  local wp="" cp=""
+  [ -f "$WORKER_PID" ] && wp=$(cat "$WORKER_PID" 2>/dev/null || true)
+  if [ -n "$wp" ] && [ -d "${RUN}/worker.singleton" ] && _pid_matches_cmd "$wp" "job-worker"; then
+    echo "worker already running (pid ${wp})"
+  else
+    rm -f "$WORKER_PID"
+    # clear a stale singleton left by a dead worker
+    if [ -d "${RUN}/worker.singleton" ]; then
+      sp=$(cat "${RUN}/worker.singleton/pid" 2>/dev/null || true)
+      if [ -z "$sp" ] || ! _pid_matches_cmd "$sp" "job-worker"; then
+        rm -rf "${RUN}/worker.singleton"
+      fi
+    fi
+    AI_STUDIO_ROOT="$STUDIO" AI_STUDIO_SCRIPTS_DIR="$SCRIPTS_DIR" nohup "${SCRIPTS_DIR}/job-worker" > "${STUDIO}/logs/worker.out" 2>&1 &
+    echo $! > "$WORKER_PID"
+    sleep 1
+    if kill -0 "$(cat "$WORKER_PID")" 2>/dev/null; then
+      echo "worker started (pid $(cat "$WORKER_PID"))"
+      tlog START "job-worker" "queue consumer"
+    else
+      echo "worker failed to start; see logs/worker.out"; return 1
+    fi
+  fi
+  [ -f "$CONTROL_PID" ] && cp=$(cat "$CONTROL_PID" 2>/dev/null || true)
+  if [ -n "$cp" ] && [ -d "${RUN}/worker.control.singleton" ] && _pid_matches_cmd "$cp" "job-worker"; then
+    echo "control worker already running (pid ${cp})"
+  else
+    rm -f "$CONTROL_PID"
+    rm -rf "${RUN}/worker.control.singleton"
+    CONTROL_LANE=1 AI_STUDIO_ROOT="$STUDIO" AI_STUDIO_SCRIPTS_DIR="$SCRIPTS_DIR" nohup "${SCRIPTS_DIR}/job-worker" > "${STUDIO}/logs/control-worker.out" 2>&1 &
+    echo $! > "$CONTROL_PID"
+    sleep 1
+    if kill -0 "$(cat "$CONTROL_PID")" 2>/dev/null; then
+      echo "control worker started (pid $(cat "$CONTROL_PID"))"
+      tlog START "control-worker" "load/unload lane"
+    else
+      echo "control worker failed to start; see logs/control-worker.out"
+    fi
+  fi
+}
+
+cmd_worker_stop() {
+  if [ -f "$CONTROL_PID" ] && kill -0 "$(cat "$CONTROL_PID")" 2>/dev/null; then
+    local cp; cp=$(cat "$CONTROL_PID")
+    kill "$cp" 2>/dev/null
+    for i in $(seq 1 40); do kill -0 "$cp" 2>/dev/null || break; sleep 0.25; done
+    echo "control worker stopped"
+    rm -f "$CONTROL_PID"; rm -rf "${RUN}/worker.control.singleton"
+  else
+    rm -f "$CONTROL_PID"; rm -rf "${RUN}/worker.control.singleton"
+  fi
+  if [ -f "$WORKER_PID" ] && kill -0 "$(cat "$WORKER_PID")" 2>/dev/null; then
+    local wp; wp=$(cat "$WORKER_PID")
+    kill "$wp" 2>/dev/null
+    for i in $(seq 1 40); do
+      kill -0 "$wp" 2>/dev/null || break
+      sleep 0.25
+    done
+    echo "worker stopped"
+    rm -f "$WORKER_PID"; rm -rf "${RUN}/heavy.lock" "${RUN}/worker.singleton"
+    tlog STOP "job-worker" "stopped"
+  else
+    echo "worker not running"; rm -f "$WORKER_PID"
+    rm -rf "${RUN}/worker.singleton"
+  fi
+  # Sweep duplicate workers for THIS root left by an earlier launch: a second
+  # poller races the active one and can re-defer a job that already started.
+  local stray
+  for stray in $(pgrep -f "${SCRIPTS_DIR}/job-worker" 2>/dev/null); do
+    [ "$stray" = "$$" ] && continue
+    kill "$stray" 2>/dev/null && echo "stray worker stopped (pid $stray)"
+  done
+}
+
+cmd_downloads() {
+  local sub="${1:-list}"
+  case "$sub" in
+    refresh)
+      hf cache ls --format json 2>/dev/null \
+        | jq '[.[] | {model:.repo_id, size:.size, state:(if (.refs|length)>0 then "complete" else "incomplete" end)}]' \
+        > "${STUDIO}/logs/downloads.json"
+      echo "wrote logs/downloads.json"
+      ;;
+    *)
+      hf cache ls 2>/dev/null
+      ;;
+  esac
+}
+
+cmd_downloads_list() { cmd_downloads list; }
+
+cmd_security_audit() {
+  local sip fv fw bind1234 bind17800 bind17801 bindmag tokperm secrets
+  sip=$(csrutil status 2>/dev/null | grep -q "status: enabled" && echo enabled || echo disabled)
+  fv=$(fdesetup status 2>/dev/null | grep -q "FileVault is On" && echo on || echo off)
+  fw=$(/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate 2>/dev/null | grep -q "State = 1" && echo enabled || echo disabled)
+  bind1234=$(lsof -nP -iTCP:1234 -sTCP:LISTEN 2>/dev/null | awk 'NR>1{print $9}' | head -1)
+  bind17800=$(lsof -nP -iTCP:17800 -sTCP:LISTEN 2>/dev/null | awk 'NR>1{print $9}' | head -1)
+  bind17801=$(lsof -nP -iTCP:${PORT} -sTCP:LISTEN 2>/dev/null | awk 'NR>1{print $9}' | head -1)
+  bindmag=$(lsof -nP -iTCP:${MAGNITUDE_PORT} -sTCP:LISTEN 2>/dev/null | awk 'NR>1{print $9}' | head -1)
+  tokperm=$(stat -f '%Sp' "${STUDIO}/config/api_token" 2>/dev/null || echo absent)
+  secrets=$(grep -rIl -E "sk-[A-Za-z0-9]{16,}|hf_[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}" "${STUDIO}/logs" 2>/dev/null | wc -l | tr -d ' ')
+
+  jq -n \
+    --arg sip "$sip" --arg fv "$fv" --arg fw "$fw" \
+    --arg b1234 "${bind1234:-none}" --arg b17800 "${bind17800:-none}" \
+    --arg b17801 "${bind17801:-none}" --arg bmag "${bindmag:-none}" --arg tok "$tokperm" \
+    --argjson secrets "${secrets:-0}" \
+    --arg worker "$( [ -f "$WORKER_PID" ] && kill -0 "$(cat "$WORKER_PID")" 2>/dev/null && echo running || echo stopped )" \
+    '{sip:$sip,filevault:$fv,application_firewall:$fw,lmstudio_bind:$b1234,dashboard_bind:$b17800,api_bind:$b17801,magnitude_bind:$bmag,token_permissions:$tok,secret_pattern_hits:$secrets,worker:$worker,loopback_only:((($b1234+$b17800+$b17801+$bmag)|test("0\\.0\\.0\\.0|\\*:"))|not)}' \
+    > "${STUDIO}/logs/security.json"
+
+  echo "SECURITY AUDIT"
+  hr
+  jq -r 'to_entries[] | "\(.key): \(.value)"' "${STUDIO}/logs/security.json"
+  echo ""
+  echo "Application firewall is a macOS setting: System Settings > Network > Firewall."
+  echo "It is reported, never changed, by this studio."
+}
+
+cmd_integrations() {
+  echo "INTEGRATIONS"
+  hr
+  find "${STUDIO}/integrations" -maxdepth 2 -type f 2>/dev/null | sed "s|${STUDIO}/||" | sort
+}
+
+cmd_mcp() {
+  local sub="${1:-serve}"
+  case "$sub" in
+    serve)
+      local mcp="${AI_STUDIO_MCP_SCRIPT:-${STUDIO}/integrations/mcp/studio_mcp.py}"
+      [ -f "$mcp" ] || { echo "MCP server missing"; return 2; }
+      exec python3 -I "$mcp"
+      ;;
+    status)
+      local f="${STUDIO}/config/mcp_client_token"
+      if [ ! -f "$f" ]; then echo "MCP credential: missing ($f)"; return 1; fi
+      local mode; mode=$(stat -f '%Lp' "$f")
+      echo "MCP credential: $f (mode $mode)"
+      local tok; tok=$(cat "$f")
+      curl -s -H "Authorization: Bearer $tok" http://127.0.0.1:${PORT}/api/whoami | jq '.' 2>/dev/null || {
+        echo "Studio API unavailable or credential rejected"; return 1; }
+      ;;
+    token-file)
+      echo "${STUDIO}/config/mcp_client_token"
+      ;;
+    *)
+      echo "usage: ai-studio mcp serve|status|token-file"
+      return 2
+      ;;
+  esac
+}
+
+cmd_transcribe() {
+  local src="${1:-}"
+  [ -f "$src" ] || { echo "usage: ai-studio transcribe <audio-file>"; return 2; }
+  local base dest
+  base=$(basename "$src")
+  case "$base" in *.wav|*.mp3|*.m4a|*.flac|*.ogg) ;; *) echo "unsupported audio extension"; return 2 ;; esac
+  dest="${STUDIO}/outputs/audio/stt-input-$(date +%s)-${base}"
+  cp "$src" "$dest"
+  local payload
+  payload=$(jq -cn --arg a "$dest" --arg l "${2:-en}" '{audio:$a,language:$l}')
+  local b64; b64=$(printf '%s' "$payload" | base64)
+  local id
+  id=$(dbt job-add --capability stt --model whisper --payload-b64 "$b64" | jq -r .id)
+  echo "queued stt job $id for $base"
+  dbt job-get --id "$id" | jq -r '.state'
+}
+
+cmd_calc() {
+  local MP="${STUDIO}/environments/math/bin/python"
+  [ -x "$MP" ] || { echo "math environment missing"; return 2; }
+  local arg="$*"
+  [ -z "$arg" ] && { echo "usage: ai-studio calc \"17*23+9\" | '<json request>'"; return 2; }
+  case "$arg" in
+    \{*) printf '%s' "$arg" | "$MP" -I "${SCRIPTS_DIR}/calc_engine.py" ;;
+    *) printf '%s' "{\"op\":\"eval\",\"expr\":$(printf '%s' "$arg" | jq -R -s .)}" | "$MP" -I "${SCRIPTS_DIR}/calc_engine.py" ;;
+  esac
+}
+
+cmd_calc_start() {
+  local cpid=""
+  [ -f "$RUN/calc.pid" ] && cpid=$(cat "$RUN/calc.pid" 2>/dev/null || true)
+  if [ -n "$cpid" ] && _pid_matches_cmd "$cpid" "calc_service.py"; then
+    echo "calc service already running -> 127.0.0.1:${CALC_PORT}"; return 0
+  fi
+  rm -f "$RUN/calc.pid"
+  local MP="${STUDIO}/environments/math/bin/python"
+  [ -x "$MP" ] || MP="${_DEFAULT_STUDIO}/environments/math/bin/python"
+  [ -x "$MP" ] || { echo "math environment missing (optional)"; return 0; }
+  AI_STUDIO_ROOT="$STUDIO" AI_STUDIO_CALC_PORT="$CALC_PORT" AI_STUDIO_CALC_TOKEN_FILE="${STUDIO}/config/api_token" nohup "$MP" -I "${SCRIPTS_DIR}/calc_service.py" > "${STUDIO}/logs/calc.log" 2>&1 &
+  echo $! > "$RUN/calc.pid"
+  sleep 1
+  if curl -s -m 3 "http://127.0.0.1:${CALC_PORT}/healthz" | grep -q '"ok": true'; then
+    echo "calc service started -> 127.0.0.1:${CALC_PORT}"
+    tlog START "calc-service" "port ${CALC_PORT} loopback"
+  else
+    rm -f "$RUN/calc.pid"
+    echo "calc service failed; see ${STUDIO}/logs/calc.log"; return 1
+  fi
+}
+
+cmd_calc_stop() {
+  if [ -f "$RUN/calc.pid" ] && kill -0 "$(cat "$RUN/calc.pid")" 2>/dev/null; then
+    kill "$(cat "$RUN/calc.pid")" 2>/dev/null && echo "calc service stopped"
+    rm -f "$RUN/calc.pid"; tlog STOP "calc-service" "stopped"
+  else
+    echo "calc service not running"; rm -f "$RUN/calc.pid"
+  fi
+}
+
+cmd_compute_start() {
+  if [ "${AI_STUDIO_CANDIDATE:-0}" != "1" ]; then echo "compute fabric is candidate-only"; return 2; fi
+  local CPID="${RUN}/compute.pid"
+  local CPORT="${AI_STUDIO_COMPUTE_PORT:-17810}"
+  local existing=""
+  [ -f "$CPID" ] && existing=$(cat "$CPID" 2>/dev/null || true)
+  if [ -n "$existing" ] && _pid_matches_cmd "$existing" "compute_fabric.py"; then
+    echo "compute fabric already running -> 127.0.0.1:${CPORT}"; return 0
+  fi
+  AI_STUDIO_CANDIDATE=1 AI_STUDIO_COMPUTE_ROOT="$STUDIO" AI_STUDIO_SCRIPTS_DIR="$SCRIPTS_DIR" AI_STUDIO_COMPUTE_PORT="$CPORT" \
+    nohup python3 "${SCRIPTS_DIR}/compute_fabric.py" > "${STUDIO}/logs/compute.log" 2>&1 &
+  echo $! > "$CPID"
+  sleep 1
+  if curl -s -m 3 "http://127.0.0.1:${CPORT}/healthz" | grep -q '"ok": true'; then
+    echo "compute fabric started -> 127.0.0.1:${CPORT} (pid $(cat "$CPID"))"
+    tlog START "compute-fabric" "port ${CPORT} loopback"
+  else
+    echo "compute fabric failed to start; see logs/compute.log"; return 1
+  fi
+}
+
+cmd_compute_stop() {
+  local CPID="${RUN}/compute.pid"
+  if [ -f "$CPID" ] && kill -0 "$(cat "$CPID")" 2>/dev/null; then
+    kill "$(cat "$CPID")" 2>/dev/null && echo "compute fabric stopped"
+    rm -f "$CPID"; tlog STOP "compute-fabric" "stopped"
+  else
+    echo "compute fabric not running"; rm -f "$CPID"
+  fi
+}
+
+cmd_gateway_start() {
+  local gport="${AI_STUDIO_GATEWAY_PORT:-17807}" pid existing_pid existing_cmd new_pid i
+  if [ -f "$RUN/gateway.pid" ]; then
+    pid=$(cat "$RUN/gateway.pid" 2>/dev/null)
+    if _pid_matches_cmd "$pid" "gateway.py"; then
+      echo "gateway already running -> 127.0.0.1:${gport} (pid ${pid})"; return 0
+    fi
+    rm -f "$RUN/gateway.pid"
+  fi
+  existing_pid=$(_port_listener_pid "$gport")
+  if [ -n "$existing_pid" ]; then
+    existing_cmd=$(ps -o command= -p "$existing_pid" 2>/dev/null || echo "unknown")
+    if _pid_matches_cmd "$existing_pid" "gateway.py"; then
+      echo "$existing_pid" > "$RUN/gateway.pid"
+      echo "gateway already running -> 127.0.0.1:${gport} (pid ${existing_pid})"; return 0
+    fi
+    echo "ERROR: port ${gport} is already in use by PID ${existing_pid} (${existing_cmd}); refusing to start gateway" >&2
+    return 1
+  fi
+  AI_STUDIO_ROOT="$STUDIO" AI_STUDIO_SCRIPTS_DIR="$SCRIPTS_DIR" AI_STUDIO_PORT="$PORT" AI_STUDIO_GATEWAY_PORT="$gport" AI_STUDIO_MAGNITUDE_PORT="$MAGNITUDE_PORT" nohup python3 -I "${SCRIPTS_DIR}/gateway.py" > "${STUDIO}/logs/gateway.log" 2>&1 &
+  new_pid=$!
+  echo "$new_pid" > "$RUN/gateway.pid"
+  for i in $(seq 1 16); do
+    if ! kill -0 "$new_pid" 2>/dev/null; then
+      rm -f "$RUN/gateway.pid"
+      echo "gateway exited during startup; see ${STUDIO}/logs/gateway.log" >&2
+      return 1
+    fi
+    if curl -fsS -m 2 "http://127.0.0.1:${gport}/healthz" 2>/dev/null | grep -q '"ok": true'; then
+      echo "gateway started -> http://127.0.0.1:${gport}/v1 (pid ${new_pid}, opt-in)"
+      tlog START "gateway" "port ${gport} loopback"
+      return 0
+    fi
+    sleep 0.25
+  done
+  rm -f "$RUN/gateway.pid"
+  echo "gateway failed readiness check; see ${STUDIO}/logs/gateway.log" >&2; return 1
+}
+
+cmd_gateway_stop() {
+  local gport="${AI_STUDIO_GATEWAY_PORT:-17807}" pid="" i
+  [ -f "$RUN/gateway.pid" ] && pid=$(cat "$RUN/gateway.pid" 2>/dev/null || true)
+  if [ -z "$pid" ] || ! _pid_matches_cmd "$pid" "gateway.py"; then
+    local lpid
+    lpid=$(_port_listener_pid "$gport")
+    if [ -n "$lpid" ] && _pid_matches_cmd "$lpid" "gateway.py"; then
+      pid="$lpid"
+    else
+      pid=""
+    fi
+  fi
+  if [ -n "$pid" ]; then
+    kill "$pid" 2>/dev/null || true
+    for i in $(seq 1 40); do
+      kill -0 "$pid" 2>/dev/null || break
+      sleep 0.25
+    done
+    if kill -0 "$pid" 2>/dev/null; then
+      kill -9 "$pid" 2>/dev/null || true
+      sleep 0.25
+    fi
+    rm -f "$RUN/gateway.pid"
+    echo "gateway stopped"
+    tlog STOP "gateway" "stopped"
+  else
+    echo "gateway not running"; rm -f "$RUN/gateway.pid"
+  fi
+}
+
+cmd_codegen() {
+  local task="${1:-}"
+  [ -z "$task" ] && { echo "usage: ai-studio codegen \"<task>\" [model] [tests-file] [rounds]"; return 2; }
+  shift
+  "${SCRIPTS_DIR}/codegen.sh" "$task" "$@"
+}
+
+ACESTEP_DIR="${STUDIO}/ACE-Step-1.5"
+[ -d "$ACESTEP_DIR" ] || ACESTEP_DIR="${_DEFAULT_STUDIO}/ACE-Step-1.5"
+ACESTEP_PY="${STUDIO}/environments/acestep/bin/python"
+[ -x "$ACESTEP_PY" ] || ACESTEP_PY="${_DEFAULT_STUDIO}/environments/acestep/bin/python"
+
+cmd_music_start() {
+  if curl -s -m 3 http://127.0.0.1:8001/health 2>/dev/null | grep -q '"status":"ok"'; then
+    echo "music service already running -> 127.0.0.1:8001"; return 0
+  fi
+  [ -x "$ACESTEP_PY" ] || { echo "ACE-Step environment missing"; return 1; }
+  nohup env ACESTEP_PROJECT_ROOT="$ACESTEP_DIR" ACESTEP_INIT_LLM=false HF_HUB_OFFLINE=1 \
+    PYTHONPATH="$ACESTEP_DIR" "$ACESTEP_PY" -m acestep.api_server \
+    --host 127.0.0.1 --port 8001 --lm-model-path acestep-5Hz-lm-0.6B \
+    > "${STUDIO}/logs/acestep_server.log" 2>&1 &
+  echo $! > "$RUN/music.pid"
+  for i in $(seq 1 30); do
+    sleep 2
+    if curl -s -m 3 http://127.0.0.1:8001/health 2>/dev/null | grep -q '"status":"ok"'; then
+      echo "music service started -> 127.0.0.1:8001 (pid $(cat "$RUN/music.pid"))"
+      tlog START "acestep" "port 8001 loopback"
+      return 0
+    fi
+  done
+  echo "music service did not become healthy; see logs/acestep_server.log"; return 1
+}
+
+cmd_music_stop() {
+  local pid=""
+  [ -f "$RUN/music.pid" ] && pid=$(cat "$RUN/music.pid")
+  if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+    kill "$pid" 2>/dev/null; echo "music service stopped"
+  else
+    pkill -f "acestep.api_server" 2>/dev/null && echo "music service stopped (by pattern)" || echo "music service not running"
+  fi
+  rm -f "$RUN/music.pid"; tlog STOP "acestep" "stopped"
+}
+
+cmd_music() {
+  [ "$(curl -s -m 3 http://127.0.0.1:8001/health 2>/dev/null | jq -r '.data.status // empty' 2>/dev/null)" = "ok" ] \
+    || { echo "music service not running; start it with: ai-studio music start"; return 2; }
+  local prompt="${1:-}"; [ -z "$prompt" ] && { echo "usage: ai-studio music \"<caption>\" [seconds] [steps]"; return 2; }
+  local out="${STUDIO}/outputs/music/manual-$(date +%s).wav"
+  "${SCRIPTS_DIR}/music_gen.sh" "$prompt" "${2:-15}" "${3:-8}" "$out"
+}
+
+_find_magnitude() {
+  if [ -x "${HOME}/.magnitude/bin/magnitude" ]; then
+    echo "${HOME}/.magnitude/bin/magnitude"
+  elif [ -x "/Applications/Magnitude.app/Contents/Resources/magnitude" ]; then
+    echo "/Applications/Magnitude.app/Contents/Resources/magnitude"
+  elif [ -x "/Applications/Magnitude.app/Contents/MacOS/magnitude" ]; then
+    echo "/Applications/Magnitude.app/Contents/MacOS/magnitude"
+  elif command -v magnitude >/dev/null 2>&1; then
+    command -v magnitude
+  elif [ -x "/opt/homebrew/bin/magnitude" ]; then
+    echo "/opt/homebrew/bin/magnitude"
+  elif [ -x "${HOME}/.local/bin/magnitude" ]; then
+    echo "${HOME}/.local/bin/magnitude"
+  elif [ -x "/usr/local/bin/magnitude" ]; then
+    echo "/usr/local/bin/magnitude"
+  else
+    return 1
+  fi
+}
+
+cmd_magnitude_install() {
+  local mbin
+  if mbin=$(_find_magnitude 2>/dev/null); then
+    echo "Magnitude already installed: ${mbin} ($("$mbin" --version 2>/dev/null | head -1))"
+    return 0
+  fi
+  echo "Installing Magnitude CLI to ${HOME}/.magnitude/bin/magnitude ..."
+  if ! curl -fsSL https://magnitude.dev/install.sh | sh; then
+    echo "ERROR: Magnitude CLI installation failed" >&2
+    return 1
+  fi
+  if mbin=$(_find_magnitude 2>/dev/null); then
+    tlog INSTALL "magnitude" "${mbin}"
+    echo "Magnitude installed: ${mbin} ($("$mbin" --version 2>/dev/null | head -1))"
+    return 0
+  fi
+  echo "ERROR: Magnitude binary not found after install" >&2
+  return 1
+}
+
+cmd_magnitude_start() {
+  local mbin pid new_pid i
+  if lsof -nP -iTCP:"${MAGNITUDE_PORT}" -sTCP:LISTEN >/dev/null 2>&1; then
+    echo "Magnitude already running -> http://127.0.0.1:${MAGNITUDE_PORT}"
+    return 0
+  fi
+  if [ -f "$RUN/magnitude.pid" ]; then
+    pid=$(cat "$RUN/magnitude.pid" 2>/dev/null || true)
+    if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+      echo "Magnitude already starting (pid ${pid})"
+      return 0
+    fi
+    rm -f "$RUN/magnitude.pid"
+  fi
+  if ! mbin=$(_find_magnitude 2>/dev/null); then
+    echo "Magnitude CLI not installed. Run: ai-studio magnitude install" >&2
+    return 1
+  fi
+  nohup "$mbin" serve </dev/null > "${STUDIO}/logs/magnitude.log" 2>&1 &
+  new_pid=$!
+  echo "$new_pid" > "$RUN/magnitude.pid"
+  for i in $(seq 1 25); do
+    if ! kill -0 "$new_pid" 2>/dev/null; then
+      rm -f "$RUN/magnitude.pid"
+      echo "Magnitude exited during startup; see ${STUDIO}/logs/magnitude.log" >&2
+      return 1
+    fi
+    if lsof -nP -iTCP:"${MAGNITUDE_PORT}" -sTCP:LISTEN >/dev/null 2>&1; then
+      echo "Magnitude started -> http://127.0.0.1:${MAGNITUDE_PORT} (pid ${new_pid})"
+      tlog START "magnitude" "port ${MAGNITUDE_PORT} loopback"
+      return 0
+    fi
+    sleep 0.5
+  done
+  echo "Magnitude did not bind port ${MAGNITUDE_PORT} in time; see ${STUDIO}/logs/magnitude.log" >&2
+  return 1
+}
+
+cmd_magnitude_stop() {
+  local pid="" i
+  [ -f "$RUN/magnitude.pid" ] && pid=$(cat "$RUN/magnitude.pid" 2>/dev/null || true)
+  if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+    kill "$pid" 2>/dev/null || true
+    for i in $(seq 1 20); do
+      kill -0 "$pid" 2>/dev/null || break
+      sleep 0.25
+    done
+    if kill -0 "$pid" 2>/dev/null; then
+      kill -9 "$pid" 2>/dev/null || true
+      sleep 0.25
+    fi
+    rm -f "$RUN/magnitude.pid"
+    echo "Magnitude stopped"
+    tlog STOP "magnitude" "stopped"
+    return 0
+  fi
+  rm -f "$RUN/magnitude.pid"
+  if pkill -f "magnitude serve" 2>/dev/null; then
+    echo "Magnitude stopped"
+    tlog STOP "magnitude" "stopped"
+  else
+    echo "Magnitude not running"
+  fi
+}
+
+cmd_magnitude_status() {
+  local mbin
+  if mbin=$(_find_magnitude 2>/dev/null); then
+    echo "binary : ${mbin}"
+    echo "version: $("$mbin" --version 2>/dev/null | head -1)"
+  else
+    echo "binary : not installed"
+  fi
+  if lsof -nP -iTCP:"${MAGNITUDE_PORT}" -sTCP:LISTEN >/dev/null 2>&1; then
+    echo "server : running -> http://127.0.0.1:${MAGNITUDE_PORT}"
+  else
+    echo "server : stopped"
+  fi
+  if [ -n "${mbin:-}" ]; then
+    "$mbin" status 2>&1 || true
+  fi
+}
+
+cmd_route() {
+  python3 -I "${SCRIPTS_DIR}/router.py" "$@"
+}
+
+cmd_storage_json() {
+  local hf lms studio used avail
+  hf=$(du -sh "${HOME}/.cache/huggingface" 2>/dev/null | cut -f1)
+  lms=$(du -sh "${HOME}/.lmstudio/models" 2>/dev/null | cut -f1)
+  studio=$(du -sh "$STUDIO" 2>/dev/null | cut -f1)
+  jq -n --arg hf "$hf" --arg lms "$lms" --arg st "$studio" \
+    '{hf_cache:$hf,lmstudio_models:$lms,studio_root:$st}' > "${STUDIO}/logs/storage.json"
+  cat "${STUDIO}/logs/storage.json"
+}
+
+usage() {
+  cat <<EOF
+ai-studio — local AI studio manager
+
+  status                      system + service + model status
+  models list                 LM Studio + HF cache inventory
+  models inspect <id>         registry detail for a model
+  models verify               verify cached HF models
+  models load <id> [ctx]      queue a model load
+  models unload               queue unloading all models
+  apps list                   engines/apps and presence
+  doctor                      environment + security checks
+  start | stop | restart      studio-owned services (stop --unload-external for LM Studio)
+  dashboard                   open http://127.0.0.1:${PORT} (interactive app)
+  token                       show/create the local API token
+  api start|stop              management API on ${PORT}
+  worker start|stop           job queue worker
+  jobs list | jobs cancel <id>
+  downloads [list|refresh]
+  transcribe <audio> [lang]   queue a speech-to-text job
+  benchmark [model]           load + run scripts/bench_llm.py
+  storage                     disk usage breakdown
+  security audit              write and print logs/security.json
+  route <task text>           show the model routing decision and reason
+  calc "<expr>" | '<json>'    deterministic calculation (no LLM)
+  codegen "<task>" [model] [tests] [rounds]   generate + verify + repair code
+  calc-service start|stop     local calculation service on ${CALC_PORT}
+  gateway start|stop|restart  opt-in managed inference gateway on 17807
+  music start|stop            ACE-Step music service on 8001
+  music "<caption>" [s] [steps]  generate a track (service must be running)
+  magnitude install|start|stop|restart|status  Magnitude local MoE engine on ${MAGNITUDE_PORT}
+  integrations                list integration adapters
+  mcp serve|status            consolidated MCP server (stdio) / credential status
+  cleanup --dry-run           preview HF prune (no deletion)
+  mode <eco|balanced|power|creative>
+  logs [n]                    transaction log tail
+  backup                      archive config/registry/scripts
+  rollback                    restore latest archive (prompts)
+EOF
+}
+
+case "${1:-}" in
+  status) cmd_status ;;
+  models) shift; case "${1:-}" in list) cmd_models_list;; inspect) shift; cmd_models_inspect "$@";; verify) cmd_models_verify;; load) shift; cmd_models_load "$@";; unload) cmd_models_unload;; *) usage;; esac ;;
+  apps) shift; cmd_apps_list ;;
+  doctor) cmd_doctor ;;
+  start) cmd_start ;;
+  stop) shift; cmd_stop "$@" ;;
+  restart) shift; cmd_restart "$@" ;;
+  dashboard) cmd_dashboard ;;
+  _refresh_loop) cmd_refresh_loop ;;
+  token) cmd_token ;;
+  api) shift; case "${1:-}" in start) cmd_api_start;; stop) cmd_api_stop;; *) usage;; esac ;;
+  worker) shift; case "${1:-}" in start) cmd_worker_start;; stop) cmd_worker_stop;; *) usage;; esac ;;
+  downloads) shift; cmd_downloads "$@" ;;
+  transcribe) shift; cmd_transcribe "$@" ;;
+  security) shift; case "${1:-}" in audit) cmd_security_audit;; *) cmd_security_audit;; esac ;;
+  integrations) shift; cmd_integrations ;;
+  mcp) shift; cmd_mcp "$@" ;;
+  route) shift; cmd_route "$@" ;;
+  calc) shift; cmd_calc "$@" ;;
+  codegen) shift; cmd_codegen "$@" ;;
+  calc-service) shift; case "${1:-}" in start) cmd_calc_start;; stop) cmd_calc_stop;; *) usage;; esac ;;
+  gateway) shift; case "${1:-}" in start) cmd_gateway_start;; stop) cmd_gateway_stop;; restart) cmd_gateway_stop; sleep 1; cmd_gateway_start;; *) usage;; esac ;;
+  music) shift; case "${1:-}" in start) cmd_music_start;; stop) cmd_music_stop;; generate) shift; cmd_music "$@";; *) cmd_music "$@";; esac ;;
+  magnitude) shift; case "${1:-}" in install) cmd_magnitude_install;; start) cmd_magnitude_start;; stop) cmd_magnitude_stop;; restart) cmd_magnitude_stop; sleep 1; cmd_magnitude_start;; status) cmd_magnitude_status;; *) echo "usage: ai-studio magnitude install|start|stop|restart|status";; esac ;;
+  storage-json) cmd_storage_json ;;
+  jobs) shift; case "${1:-}" in list) cmd_jobs_list;; cancel) shift; cmd_jobs_cancel "$@";; *) usage;; esac ;;
+  benchmark) shift; cmd_benchmark "$@" ;;
+  storage) cmd_storage ;;
+  cleanup) shift; cmd_cleanup "$@" ;;
+  mode) shift; cmd_mode "$@" ;;
+  logs) shift; cmd_logs "$@" ;;
+  backup) cmd_backup ;;
+  rollback) cmd_rollback ;;
+  compute) shift; case "${1:-}" in start) cmd_compute_start;; stop) cmd_compute_stop;; *) echo "usage: ai-studio compute start|stop";; esac ;;
+  *|help|-h|--help) usage ;;
+esac

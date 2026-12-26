@@ -22,7 +22,7 @@ private enum SidebarGroup: String, CaseIterable, Identifiable {
     var workspaces: [Workspace] {
         switch self {
         case .controlCenter:
-            return [.overview, .liveModels, .optimizationLab, .magnitude, .compute, .training, .datasets, .jobs, .apiServer]
+            return [.overview, .liveModels, .optimizationLab, .optimizationEngine, .compute, .training, .datasets, .jobs, .apiServer]
         case .aiWorkspace:
             return [.chat, .developer, .images, .video, .threeD, .voice, .transcription, .music, .library, .knowledge]
         case .management:
@@ -227,10 +227,10 @@ struct ContentView: View {
     private func badge(for workspace: Workspace) -> Int? {
         switch workspace {
         case .liveModels:
-            let total = state.loadedModels.count + state.magnitudeModels.count
+            let total = state.loadedModels.count
             return total == 0 ? nil : total
-        case .magnitude:
-            return state.magnitudeModels.isEmpty ? nil : state.magnitudeModels.count
+        case .optimizationEngine:
+            return state.loadedModels.isEmpty ? nil : state.loadedModels.count
         case .jobs: return state.activeJobs.isEmpty ? nil : state.activeJobs.count
         default: return nil
         }
@@ -297,7 +297,7 @@ struct ContentView: View {
                 Image(systemName: "memorychip").font(.system(size: 9.5))
                 Text(headroom.map { "Headroom \($0)%" } ?? "Headroom unknown")
                 Spacer(minLength: 4)
-                Text("\(state.loadedModels.count + state.magnitudeModels.count) loaded")
+                Text("\(state.loadedModels.count) loaded")
             }
             .font(.system(size: 9.5, weight: .medium))
             .monospacedDigit()
@@ -306,7 +306,7 @@ struct ContentView: View {
             .help("Backend admission headroom \(headroom.map { "\($0)%" } ?? "unknown"), pressure \(memory.pressure ?? "unknown"). This is not exact free RAM.")
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Memory headroom")
-            .accessibilityValue("\(headroom.map { "\($0) percent" } ?? "unknown"), pressure \(memory.pressure ?? "unknown"), \(state.loadedModels.count + state.magnitudeModels.count) models loaded")
+            .accessibilityValue("\(headroom.map { "\($0) percent" } ?? "unknown"), pressure \(memory.pressure ?? "unknown"), \(state.loadedModels.count) models loaded")
         } else {
             HStack(spacing: 5) {
                 Image(systemName: "memorychip").font(.system(size: 9.5))
@@ -337,7 +337,7 @@ struct ContentView: View {
         case .workflows: WorkflowStudioView()
         case .chat: ChatView()
         case .developer: DeveloperView()
-        case .magnitude: MagnitudeView()
+        case .optimizationEngine: OptimizationEngineView()
         case .images: ImageStudioView()
         case .video: VideoStudioView()
         case .threeD: ThreeDStudioView()
@@ -392,11 +392,6 @@ struct ContentView: View {
     }
 
     private var modelSummary: ModelSummary {
-        if let opt = state.magnitudeModels.first {
-            return ModelSummary(name: opt,
-                                readiness: "Optimized",
-                                color: Theme.vizAmber)
-        }
         if let resident = state.loadedModels.first {
             let ready = (resident.state ?? "").lowercased() == "loaded"
             return ModelSummary(name: resident.id,
@@ -419,24 +414,7 @@ struct ContentView: View {
     private var modelMenu: some View {
         let summary = modelSummary
         return Menu {
-            if !state.magnitudeModels.isEmpty {
-                Section("Optimized (VRAM · RAM · NVMe)") {
-                    ForEach(state.magnitudeModels, id: \.self) { modelID in
-                        Button {
-                            state.openInChat(modelID)
-                        } label: {
-                            Label("Chat · \(modelID)", systemImage: "square.stack.3d.up.fill")
-                        }
-                    }
-                    Button {
-                        let target = state.magnitudeModels.count == 1 ? state.magnitudeModels[0] : nil
-                        Task { await state.unloadOptimizedModel(target) }
-                    } label: {
-                        Label(state.magnitudeModels.count == 1 ? "Unload \(state.magnitudeModels[0])" : "Unload All Optimized Models", systemImage: "eject")
-                    }
-                }
-            }
-            if state.loadedModels.isEmpty && state.magnitudeModels.isEmpty {
+            if state.loadedModels.isEmpty {
                 Text("No model resident")
             } else if !state.loadedModels.isEmpty {
                 Section("Resident") {
@@ -469,7 +447,7 @@ struct ContentView: View {
             Button(state.optimizationEnabled ? "Turn Off Model Optimization" : "Turn On Model Optimization") {
                 Task { await state.setOptimizationEnabled(!state.optimizationEnabled) }
             }
-            Button("Open Model Optimization") { state.workspace = .magnitude }
+            Button("Open Model Optimization") { state.workspace = .optimizationEngine }
             Button("Open Live Models") { state.workspace = .liveModels }
         } label: {
             HStack(spacing: 5) {
@@ -759,7 +737,7 @@ private struct SidebarRow: View {
         case .usage, .performance: return Theme.vizBlue
         case .compute, .workflows: return Theme.vizGreen
         case .training, .developer: return Theme.vizPurple
-        case .magnitude: return Theme.vizAmber
+        case .optimizationEngine: return Theme.vizAmber
         case .images: return Theme.vizBlue
         case .video: return Theme.vizCyan
         case .threeD: return Theme.vizPurple
@@ -923,7 +901,7 @@ private struct ProcessesPopover: View {
                 section("Services") {
                     service("Studio API", port: "127.0.0.1:17802", running: state.connection.isReady)
                     service("Managed gateway", port: "127.0.0.1:17817", running: state.gatewayOn)
-                    service("Model Optimization", port: "127.0.0.1:\(StudioPortConfig.shared.magnitudePort)", running: state.magnitudeOn)
+                    service("Model Optimization", port: "Built-in Native Engine", running: state.optimizationEnabled)
                     service("LM Studio", port: "127.0.0.1:1234", running: nil)
                     Text("LM Studio on port 1234 bypasses Studio scheduling; its presence is not verified by the Studio API.")
                         .font(.system(size: 9))
@@ -1098,7 +1076,7 @@ struct StatusBar: View {
 
                 divider
 
-                Label("\(state.loadedModels.count + state.magnitudeModels.count) loaded", systemImage: "bolt.fill")
+                Label("\(state.loadedModels.count) loaded", systemImage: "bolt.fill")
                     .fixedSize(horizontal: true, vertical: false)
                     .layoutPriority(1)
                     .help("Models active in standard and optimized runtimes")
@@ -1139,21 +1117,17 @@ struct StatusBar: View {
                     .help("Managed gateway running on 127.0.0.1:17817")
                     .accessibilityLabel("Managed gateway running on port 17817")
                 }
-                if state.magnitudeOn || state.optimizationEnabled {
-                    Button { state.workspace = .magnitude } label: {
+                if state.optimizationEnabled {
+                    Button { state.workspace = .optimizationEngine } label: {
                         HStack(spacing: 3) {
                             Image(systemName: "square.stack.3d.up.fill")
-                            Text(state.magnitudeOn
-                                 ? (veryCompact ? "Opt" : "Optimized")
-                                 : (compact ? "Opt (Standby)" : "Optimized (Standby)"))
+                            Text(veryCompact ? "Opt" : "Optimized")
                         }
-                        .foregroundStyle(state.magnitudeOn ? Theme.vizAmber : Theme.textSecondary)
+                        .foregroundStyle(Theme.vizAmber)
                     }
                     .buttonStyle(.plain)
                     .fixedSize(horizontal: true, vertical: false)
-                    .help(state.magnitudeOn
-                          ? "Model Optimization engine active (tiered VRAM / RAM / NVMe)"
-                          : "Model Optimization enabled — click to manage runtime")
+                    .help("AI Studio Native Optimization Engine active (Low-RAM + 2x Context)")
                     .accessibilityLabel("Model Optimization")
                 }
 

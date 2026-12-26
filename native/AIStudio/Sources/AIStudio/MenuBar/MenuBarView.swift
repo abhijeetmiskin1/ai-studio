@@ -17,7 +17,7 @@ struct MenuBarView: View {
                     .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
             }
             if let memory = state.status?.memory {
-                Text("\(state.loadedModels.count + state.magnitudeModels.count) loaded · \(state.activeJobs.count) active · \(memory.freePct ?? 0)% free · \(memory.swapUsedMb ?? 0) MB swap")
+                Text("\(state.loadedModels.count) loaded · \(state.activeJobs.count) active · \(memory.freePct ?? 0)% free · \(memory.swapUsedMb ?? 0) MB swap")
                     .font(.system(size: 10)).monospacedDigit()
                     .foregroundStyle(Theme.textSecondary)
             }
@@ -45,7 +45,7 @@ struct MenuBarView: View {
                 openWindow(id: "main")
             }
             Button("Model Optimization") {
-                state.workspace = .magnitude
+                state.workspace = .optimizationEngine
                 NSApp.activate(ignoringOtherApps: true)
                 openWindow(id: "main")
             }
@@ -70,23 +70,7 @@ struct MenuBarView: View {
             Button(state.optimizationEnabled ? "Turn Off Model Optimization" : "Turn On Model Optimization") {
                 Task { await state.setOptimizationEnabled(!state.optimizationEnabled) }
             }
-            if !state.magnitudeModels.isEmpty {
-                Menu("Optimized Models (\(state.magnitudeModels.count))") {
-                    ForEach(state.magnitudeModels, id: \.self) { modelID in
-                        Button("Chat · \(modelID)") {
-                            state.openInChat(modelID)
-                            NSApp.activate(ignoringOtherApps: true)
-                            openWindow(id: "main")
-                        }
-                    }
-                    Divider()
-                    Button(state.magnitudeModels.count == 1 ? "Unload \(state.magnitudeModels[0])" : "Unload All Optimized Models") {
-                        let target = state.magnitudeModels.count == 1 ? state.magnitudeModels[0] : nil
-                        Task { await state.unloadOptimizedModel(target) }
-                    }
-                }
-            }
-            if state.loadedModels.isEmpty && state.magnitudeModels.isEmpty {
+            if state.loadedModels.isEmpty {
                 Text("No resident models").font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
             } else if !state.loadedModels.isEmpty {
                 Menu("Unload Resident Model") {

@@ -1,0 +1,19 @@
+{
+  "title" : "aistudio-411abc01-e62",
+  "enable_internet" : false,
+  "language" : "python",
+  "enable_gpu" : false,
+  "competition_sources" : [
+
+  ],
+  "kernel_type" : "script",
+  "dataset_sources" : [
+
+  ],
+  "kernel_sources" : [
+
+  ],
+  "code_file" : "run.py",
+  "is_private" : true,
+  "id" : "abhijeetmiskin1\/aistudio-411abc01-e62"
+}

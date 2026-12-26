@@ -4,7 +4,7 @@
 Collects real, live health telemetry across:
 - Apple Silicon hardware, OS, and disk headroom
 - SQLite database integrity, WAL/synchronous PRAGMAs, table counts, and stuck jobs
-- Loopback service availability (Studio API, Gateway, Calc, Compute, LM Studio, Music, Magnitude)
+- Loopback service availability (Studio API, Gateway, Calc, Compute, LM Studio, Music)
 - MCP server governance counts (registered, approved, unapproved)
 - Recent job failure categories (strictly secret-redacted)
 - Actionable recommendations
@@ -184,7 +184,7 @@ def collect_diagnostics(studio_root: str = None, db_path: str = None, probe_serv
             "compute_fabric": (17810, "/healthz"),
             "lmstudio": (1234, "/api/v0/models"),
             "music_acestep": (8001, "/health"),
-            "magnitude": (int(os.environ.get("AI_STUDIO_MAGNITUDE_PORT", "10100")), "/inference/v1/models"),
+
         }
         for name, (port, path) in ports.items():
             services[name] = {"port": port, "up": _probe_http(port, path)}

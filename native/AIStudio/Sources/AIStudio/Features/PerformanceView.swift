@@ -84,8 +84,8 @@ struct PerformanceView: View {
                 }
                 HStack(alignment: .top, spacing: 14) {
                     SectionCard(title: "Inference") {
-                        field("Loaded models", "\(state.loadedModels.count + state.magnitudeModels.count)")
-                        field("Optimization engine", state.magnitudeOn ? "Active (\(state.magnitudeModels.count) optimized)" : "Standby")
+                        field("Loaded models", "\(state.loadedModels.count)")
+                        field("Optimization engine", state.optimizationEnabled ? "Built-in Active (\(state.optimizationModeTitle))" : "Standard")
                         field("Active inference", "\(state.activeJobs.count)")
                         field("Waiting", "\(state.status?.jobsWaiting ?? 0)")
                         field("Leases", "\(state.leases.count)")
@@ -165,7 +165,7 @@ struct RuntimesView: View {
             Service(id: "calc", name: "Calculator", detail: "Deterministic math engine", running: services?.calc ?? false, owned: true, port: "17809"),
             Service(id: "compute", name: "Compute Fabric", detail: "Provider, node & quota service", running: up, owned: true, port: "17810"),
             Service(id: "gateway", name: "Managed Gateway", detail: "Opt-in streaming proxy", running: (services?.gateway ?? false) || state.gatewayOn, owned: true, port: "17817"),
-            Service(id: "magnitude", name: "Model Optimization", detail: "Tiered VRAM / RAM / NVMe sparse-MoE engine", running: state.magnitudeOn, owned: true, port: "\(StudioPortConfig.shared.magnitudePort)"),
+            Service(id: "engine", name: "Model Optimization", detail: "Built-in AI Studio Native Engine (Low-RAM + 2x Context)", running: state.optimizationEnabled, owned: true, port: "built-in"),
             Service(id: "music", name: "ACE-Step", detail: "On-demand music runtime", running: services?.music ?? false, owned: true, port: "8001"),
             Service(id: "mflux", name: "MFlux", detail: "On-demand image runtime", running: true, owned: false, port: "—"),
             Service(id: "mlxaudio", name: "MLX-Audio", detail: "On-demand speech runtime", running: true, owned: false, port: "—"),
@@ -224,12 +224,11 @@ struct RuntimesView: View {
                                             working = nil
                                         }
                                     }
-                                case "magnitude":
-                                    Button(service.running ? "Stop" : "Start") {
+                                case "engine":
+                                    Button(service.running ? "Disable" : "Enable") {
                                         Task {
                                             working = service.id
-                                            if service.running { _ = await ServiceManager.shared.stopMagnitude() }
-                                            else { _ = await ServiceManager.shared.startMagnitude() }
+                                            await state.setOptimizationEnabled(!service.running)
                                             await state.refresh()
                                             working = nil
                                         }
@@ -280,16 +279,9 @@ struct RuntimesView: View {
                 }
 
                 SectionCard(title: "Loaded models") {
-                    if state.loadedModels.isEmpty && state.magnitudeModels.isEmpty {
+                    if state.loadedModels.isEmpty {
                         Text("None loaded.").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                     } else {
-                        ForEach(state.magnitudeModels, id: \.self) { modelID in
-                            HStack {
-                                Text(modelID).font(.system(size: 11.5))
-                                Spacer()
-                                StatusPill(text: "OPTIMIZED", color: Theme.vizAmber)
-                            }
-                        }
                         ForEach(state.loadedModels) { model in
                             HStack {
                                 Text(model.id).font(.system(size: 11.5))

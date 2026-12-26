@@ -6,7 +6,7 @@ import SwiftUI
 
 struct AdvancedSnapshot: Decodable, Sendable {
     let hardware: DiscoveryHardware
-    let magnitude: MagnitudeDetection
+    let nativeEngine: NativeEngineDetection
     let backends: [BackendCapability]
     let optimizers: [OptimizationMethod]
     let moeModels: [MoEArchitecture]
@@ -15,12 +15,13 @@ struct AdvancedSnapshot: Decodable, Sendable {
     let recommendation: BackendRecommendation
 
     enum CodingKeys: String, CodingKey {
-        case hardware, magnitude, backends, optimizers, trending, lab, recommendation
+        case hardware, backends, optimizers, trending, lab, recommendation
+        case nativeEngine = "native_engine"
         case moeModels = "moe_models"
     }
 }
 
-struct MagnitudeDetection: Decodable, Sendable {
+struct NativeEngineDetection: Decodable, Sendable {
     let id: String
     let name: String
     let repo: String
@@ -400,7 +401,6 @@ final class OptimizationLabViewModel: ObservableObject {
                 var env = ProcessInfo.processInfo.environment
                 let extraPaths = [
                     "/opt/homebrew/bin",
-                    "\(home)/.magnitude/bin",
                     "\(home)/.lmstudio/bin",
                     "\(home)/.local/bin",
                     "/usr/local/bin",
@@ -460,7 +460,7 @@ struct OptimizationLabView: View {
     private var availableModelOptions: [String] {
         var seen = Set<String>()
         var result: [String] = []
-        for m in state.magnitudeModels + state.loadedModels.map(\.id) + state.models.map(\.id) {
+        for m in state.loadedModels.map(\.id) + state.models.map(\.id) {
             if seen.insert(m).inserted { result.append(m) }
         }
         for fallback in vm.sampleModels {
@@ -470,11 +470,11 @@ struct OptimizationLabView: View {
     }
 
     private var activeLoadedModelID: String? {
-        state.magnitudeModels.first ?? state.loadedModels.first?.id
+        state.loadedModels.first?.id
     }
 
     private var activeBenchmarkPort: Int {
-        state.magnitudeModels.isEmpty ? 1234 : StudioPortConfig.shared.magnitudePort
+        1234
     }
 
     var body: some View {
@@ -533,7 +533,7 @@ struct OptimizationLabView: View {
             }
         }
         .task {
-            if let firstLocal = state.magnitudeModels.first ?? state.loadedModels.first?.id ?? state.models.first?.id {
+            if let firstLocal = state.loadedModels.first?.id ?? state.models.first?.id {
                 vm.selectedModelID = firstLocal
             }
             await vm.load()
@@ -563,9 +563,9 @@ struct OptimizationLabView: View {
                 .onChange(of: vm.selectedModelID) { _, _ in Task { await vm.load() } }
 
                 Button {
-                    state.workspace = .magnitude
+                    state.workspace = .optimizationEngine
                 } label: {
-                    Label("Magnitude Runtime", systemImage: "square.stack.3d.up.fill")
+                    Label("Optimization Engine", systemImage: "square.stack.3d.up.fill")
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
@@ -658,17 +658,17 @@ struct OptimizationLabView: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Text("Magnitude Optional Adapter (\(snap.magnitude.license))")
+                    Text("AI Studio Native Engine (\(snap.nativeEngine.license))")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
                     Spacer()
-                    pill(snap.magnitude.installed ? "Installed" : "Not Installed (Optional)", color: snap.magnitude.installed ? Theme.success : Theme.textSecondary)
-                    pill(snap.magnitude.apiRunning ? "API Running" : "API Stopped", color: snap.magnitude.apiRunning ? Theme.success : Theme.warning)
+                    pill(snap.nativeEngine.installed ? "Installed" : "Not Installed (Optional)", color: snap.nativeEngine.installed ? Theme.success : Theme.textSecondary)
+                    pill(snap.nativeEngine.apiRunning ? "API Running" : "API Stopped", color: snap.nativeEngine.apiRunning ? Theme.success : Theme.warning)
                 }
-                Text("Repo: \(snap.magnitude.repo) · Hardware: \(snap.magnitude.hardwareSupported ? "Supported" : "Unsupported")")
+                Text("Repo: \(snap.nativeEngine.repo) · Hardware: \(snap.nativeEngine.hardwareSupported ? "Supported" : "Unsupported")")
                     .font(.system(size: 11))
                     .foregroundStyle(Theme.textSecondary)
-                ForEach(snap.magnitude.caveats, id: \.self) { c in
+                ForEach(snap.nativeEngine.caveats, id: \.self) { c in
                     Text("• \(c)")
                         .font(.system(size: 10.5))
                         .foregroundStyle(Theme.textSecondary)
@@ -857,7 +857,7 @@ struct OptimizationLabView: View {
             }
 
             ForEach(snap.lab.candidates) { cand in
-                let isLocalModel = state.models.contains(where: { $0.id == vm.selectedModelID }) || state.magnitudeAvailableModels.contains(vm.selectedModelID)
+                let isLocalModel = state.models.contains(where: { $0.id == vm.selectedModelID })
                 let canApplyNow = cand.runnableNow && isLocalModel
                 let isRecommended = cand.id.contains("low_ram_balanced")
                 VStack(alignment: .leading, spacing: 8) {
@@ -906,12 +906,12 @@ struct OptimizationLabView: View {
                             vm.errorMessage = nil
                             Task {
                                 defer { applyingCandidateID = nil }
-                                if cand.backend.lowercased().contains("magnitude") {
+                                if cand.backend.lowercased().contains("studio_native") {
                                     let detail = await state.launchOptimizedModel(vm.selectedModelID)
                                     if detail.lowercased().contains("failed") || detail.lowercased().contains("error") {
                                         vm.errorMessage = detail
                                     } else {
-                                        vm.statusBanner = detail.isEmpty ? "Requested Magnitude tiered load for \(vm.selectedModelID)." : detail
+                                        vm.statusBanner = detail.isEmpty ? "Loaded \(vm.selectedModelID) via AI Studio Native Engine." : detail
                                     }
                                 } else {
                                     state.lastError = nil
@@ -967,7 +967,7 @@ struct OptimizationLabView: View {
                                 Button("Apply") {
                                     Task {
                                         let ctx = prof.contextLength ?? 16384
-                                        if (prof.backend ?? "").lowercased().contains("magnitude") {
+                                        if (prof.backend ?? "").lowercased().contains("studio_native") {
                                             let detail = await state.launchOptimizedModel(mid)
                                             vm.statusBanner = detail.isEmpty ? "Applied saved profile \(prof.name)." : detail
                                         } else {

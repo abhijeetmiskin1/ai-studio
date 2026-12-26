@@ -6,18 +6,18 @@ from scripts import advanced_inference
 
 
 class TestAdvancedInference(unittest.TestCase):
-    def test_magnitude_adapter_schema(self):
-        mag = advanced_inference.MagnitudeAdapter().detect_installation()
-        self.assertEqual(mag["id"], "magnitude")
-        self.assertEqual(mag["license"], "Apache-2.0")
-        self.assertIn("tiered_vram_ram_ssd", mag["capabilities"])
+    def test_native_engine_adapter_schema(self):
+        mag = advanced_inference.StudioNativeEngineAdapter().detect_installation()
+        self.assertEqual(mag["id"], "studio_native_engine")
+        self.assertEqual(mag["license"], "Built-in")
+        self.assertIn("low_ram_memory_saver", mag["capabilities"])
         self.assertIsInstance(mag["supported_architectures"], list)
         self.assertGreaterEqual(len(mag["supported_architectures"]), 6)
 
     def test_apple_silicon_capability_matrix(self):
         matrix = advanced_inference.get_backend_capability_matrix()
         ids = {b["id"] for b in matrix}
-        for required in ("lm_studio", "mlx", "gmlx", "llama_cpp", "magnitude", "ollama"):
+        for required in ("lm_studio", "mlx", "gmlx", "llama_cpp", "studio_native_engine", "ollama"):
             self.assertIn(required, ids)
         for entry in matrix:
             self.assertIn("license", entry)

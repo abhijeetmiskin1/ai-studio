@@ -277,7 +277,7 @@ struct ModelDetailView: View {
                             .buttonStyle(GoldButtonStyle())
                         Button("Unload Optimized") { Task { await state.unloadOptimizedModel(model.id) } }
                             .buttonStyle(QuietButtonStyle())
-                            .disabled(state.busyLabels.contains("magnitude:unload") || state.busyLabels.contains("magnitude:unload:\(model.id)"))
+                            .disabled(state.busyLabels.contains("unload:\(model.id)"))
                         Text("Running in AI Studio's tiered VRAM / RAM / NVMe engine.")
                             .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
                     } else if ModelFacts.isResidentRuntime(model, registry: registry) {

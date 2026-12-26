@@ -1,0 +1,19 @@
+{
+  "title" : "aistudio-f50c9ecf-fe9",
+  "enable_internet" : false,
+  "language" : "python",
+  "enable_gpu" : false,
+  "competition_sources" : [
+
+  ],
+  "kernel_type" : "script",
+  "dataset_sources" : [
+
+  ],
+  "kernel_sources" : [
+
+  ],
+  "code_file" : "run.py",
+  "is_private" : true,
+  "id" : "abhijeetmiskin1\/aistudio-f50c9ecf-fe9"
+}
