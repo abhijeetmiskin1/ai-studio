@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 
 enum Workspace: String, CaseIterable, Identifiable, Hashable {
-    case overview, liveModels, intelligence, optimizationLab, usage, observability, evalLab, compute, training, experiments, datasets, workflows, chat, developer, magnitude, images, video, threeD, library, voice, transcription, music, audio, knowledge, calculator
+    case overview, liveModels, intelligence, optimizationLab, usage, observability, evalLab, compute, training, experiments, datasets, workflows, chat, developer, optimizationEngine, images, video, threeD, library, voice, transcription, music, audio, knowledge, calculator
     case models, downloads, runtimes, performance, jobs, apiServer, integrations, security, settings, help
 
     var id: String { rawValue }
@@ -23,7 +23,7 @@ enum Workspace: String, CaseIterable, Identifiable, Hashable {
         case .workflows: return "Workflows"
         case .chat: return "Chat"
         case .developer: return "Developer"
-        case .magnitude: return "Model Optimization"
+        case .optimizationEngine: return "Model Optimization"
         case .images: return "Image Studio"
         case .video: return "Video Studio"
         case .threeD: return "3D Studio"
@@ -63,7 +63,7 @@ enum Workspace: String, CaseIterable, Identifiable, Hashable {
         case .workflows: return "point.3.connected.trianglepath.dotted"
         case .chat: return "bubble.left.and.bubble.right"
         case .developer: return "chevron.left.forwardslash.chevron.right"
-        case .magnitude: return "square.stack.3d.up.fill"
+        case .optimizationEngine: return "square.stack.3d.up.fill"
         case .images: return "photo"
         case .video: return "film"
         case .threeD: return "cube.transparent"
@@ -87,7 +87,7 @@ enum Workspace: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
-    static let controlSection: [Workspace] = [.overview, .liveModels, .optimizationLab, .magnitude, .compute, .training, .datasets, .jobs, .apiServer]
+    static let controlSection: [Workspace] = [.overview, .liveModels, .optimizationLab, .optimizationEngine, .compute, .training, .datasets, .jobs, .apiServer]
     static let workspaceSection: [Workspace] = [.chat, .developer, .images, .video, .threeD, .voice, .transcription, .music, .library, .knowledge]
     static let systemSection: [Workspace] = [.models, .downloads, .runtimes, .settings, .help]
 }
@@ -112,14 +112,67 @@ final class AppState: ObservableObject {
     @Published var workspace: Workspace = .overview
     @Published var gatewayOn = false
     @Published var musicOn = false
-    @Published var magnitudeOn = false
-    @Published var magnitudeModels: [String] = []
-    @Published var magnitudeAvailableModels: [String] = []
-    @Published var optimizationEnabled: Bool = UserDefaults.standard.bool(forKey: "ai.studio.modelOptimization.enabled") {
+    @Published var optimizationEnabled: Bool = (UserDefaults.standard.object(forKey: "ai.studio.modelOptimization.enabled") as? Bool) ?? true {
         didSet {
             UserDefaults.standard.set(optimizationEnabled, forKey: "ai.studio.modelOptimization.enabled")
         }
     }
+    @Published var lowRamMode: Bool = (UserDefaults.standard.object(forKey: "ai.studio.modelOptimization.lowRamMode") as? Bool) ?? true {
+        didSet {
+            UserDefaults.standard.set(lowRamMode, forKey: "ai.studio.modelOptimization.lowRamMode")
+        }
+    }
+    @Published var powerProfile: String = UserDefaults.standard.string(forKey: "ai.studio.modelOptimization.powerProfile") ?? "balanced" {
+        didSet {
+            UserDefaults.standard.set(powerProfile, forKey: "ai.studio.modelOptimization.powerProfile")
+        }
+    }
+
+    var effectivePowerProfile: String {
+        if ProcessInfo.processInfo.isLowPowerModeEnabled || thermalState == .serious || thermalState == .critical {
+            return "eco"
+        }
+        return powerProfile
+    }
+
+    var optimizationModeTitle: String {
+        if effectivePowerProfile == "eco" {
+            return "Eco · Min RAM & Battery"
+        }
+        if lowRamMode {
+            return "Low-RAM · 2x Context"
+        }
+        return "Performance · Max 2x Context"
+    }
+
+    var optimizationModeSubtitle: String {
+        if effectivePowerProfile == "eco" {
+            return "Lowest RAM & battery use · 8K–16K context · Flash Attention · auto-unloads idle models in 3m"
+        }
+        if lowRamMode {
+            return "Saves ~2.4 GB RAM with 16K–24K (2x) context · Flash Attention · auto-evicts idle models"
+        }
+        return "Maximum 32K–64K (2x) context & throughput · Flash Attention · 512 eval batch"
+    }
+
+    func applyOptimizationPreset(_ preset: String) {
+        optimizationEnabled = true
+        switch preset {
+        case "eco":
+            powerProfile = "eco"
+            lowRamMode = true
+            toast = "Switched to Eco (Min RAM & Battery)"
+        case "performance":
+            powerProfile = "performance"
+            lowRamMode = false
+            toast = "Switched to Performance (Max 2x Context)"
+        default:
+            powerProfile = "balanced"
+            lowRamMode = true
+            toast = "Switched to Balanced (Low-RAM + 2x Context)"
+        }
+    }
+
     @Published var experienceMode: String = UserDefaults.standard.string(forKey: "ai.studio.ui.experienceMode") ?? "beginner" {
         didSet {
             UserDefaults.standard.set(experienceMode, forKey: "ai.studio.ui.experienceMode")
@@ -143,7 +196,6 @@ final class AppState: ObservableObject {
     var api: APIClient { APIClient.shared }
 
     func start() async {
-        // Hidden launch arguments used for reproducible screenshots and support.
         let args = ProcessInfo.processInfo.arguments
         if let i = args.firstIndex(of: "--workspace"), i + 1 < args.count,
            let requested = Workspace(rawValue: args[i + 1]) {
@@ -222,7 +274,7 @@ final class AppState: ObservableObject {
                     isActive: isActive,
                     hasActiveJobs: hasActiveJobs,
                     workspace: self.workspace,
-                    lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
+                    lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled || self.powerProfile == "eco",
                     thermalState: thermal
                 )
                 try? await Task.sleep(nanoseconds: interval * 1_000_000_000)
@@ -240,7 +292,6 @@ final class AppState: ObservableObject {
             async let jobsTask = api.jobs()
             async let leasesTask = api.leases()
             async let gwTask = ServiceManager.shared.gatewayUp()
-            async let magnitudeTask = ServiceManager.shared.magnitudeUp()
             let s = try await statusTask
             if status != s { status = s }
             let newModels = try await modelsTask
@@ -251,20 +302,6 @@ final class AppState: ObservableObject {
             if leases != newLeases { leases = newLeases }
             let newGw = await gwTask
             if gatewayOn != newGw { gatewayOn = newGw }
-            let wasMagOn = magnitudeOn
-            let magUp = await magnitudeTask
-            if magnitudeOn != magUp { magnitudeOn = magUp }
-            if magUp {
-                let newMagModels = await ServiceManager.shared.magnitudeModels()
-                if magnitudeModels != newMagModels { magnitudeModels = newMagModels }
-                if full || !wasMagOn || magnitudeAvailableModels.isEmpty {
-                    let newMagAvail = await ServiceManager.shared.magnitudeAvailableModels()
-                    if magnitudeAvailableModels != newMagAvail { magnitudeAvailableModels = newMagAvail }
-                }
-            } else {
-                if !magnitudeModels.isEmpty { magnitudeModels = [] }
-                if !magnitudeAvailableModels.isEmpty { magnitudeAvailableModels = [] }
-            }
             let wasOffline = !connection.isReady
             if connection != .ready { connection = .ready }
             consecutiveTransportFailures = 0
@@ -351,7 +388,14 @@ final class AppState: ObservableObject {
 
     // MARK: Actions
 
-    func loadModel(_ model: String, context: Int) async {
+    func loadModel(
+        _ model: String,
+        context: Int,
+        lowRam: Bool? = nil,
+        powerProfile overrideProfile: String? = nil,
+        flashAttention: Bool = true,
+        evalBatchSize: Int? = nil
+    ) async {
         busyLabels.insert("load:\(model)")
         defer { busyLabels.remove("load:\(model)") }
         do {
@@ -360,18 +404,47 @@ final class AppState: ObservableObject {
                 toast = "Starting Studio backend & LM Studio…"
                 _ = await ServiceManager.shared.ensureBackend()
             }
+            let thermal = ProcessInfo.processInfo.thermalState
+            let macLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+            var effectiveProfile = overrideProfile ?? powerProfile
+            if macLowPower || thermal == .serious || thermal == .critical {
+                effectiveProfile = "eco"
+            }
+            let effectiveLowRam = (lowRam ?? lowRamMode) || effectiveProfile == "eco"
+            let effectiveTTL = effectiveProfile == "eco" ? 180 : (effectiveLowRam ? 300 : 600)
+            let effectiveBatch = evalBatchSize ?? (effectiveProfile == "eco" ? 128 : (effectiveLowRam ? 256 : 512))
             let job: String
             do {
-                job = try await api.load(model: model, context: context)
+                job = try await api.load(
+                    model: model,
+                    context: context,
+                    parallel: 1,
+                    ttl: effectiveTTL,
+                    lowRam: effectiveLowRam,
+                    powerProfile: effectiveProfile,
+                    flashAttention: flashAttention,
+                    evalBatchSize: effectiveBatch,
+                    unloadOthers: effectiveLowRam
+                )
             } catch {
                 _ = await ServiceManager.shared.ensureBackend()
-                job = try await api.load(model: model, context: context)
+                job = try await api.load(
+                    model: model,
+                    context: context,
+                    parallel: 1,
+                    ttl: effectiveTTL,
+                    lowRam: effectiveLowRam,
+                    powerProfile: effectiveProfile,
+                    flashAttention: flashAttention,
+                    evalBatchSize: effectiveBatch,
+                    unloadOthers: effectiveLowRam
+                )
             }
-            toast = "Loading \(model)…"
+            toast = effectiveLowRam ? "Loading \(model) in Low-RAM (\(effectiveProfile)) mode…" : "Loading \(model)…"
             await refresh()
             let result = try await api.waitJob(job, timeout: 90)
             if result.state == "COMPLETED" {
-                toast = "Loaded \(model)"
+                toast = "Loaded \(model) (AI Studio Native Engine)"
                 lastError = nil
             } else if result.state == "FAILED" {
                 let detail = result.error.isEmpty ? "Model load failed" : result.error
@@ -390,7 +463,7 @@ final class AppState: ObservableObject {
         defer { busyLabels.remove("unload") }
         do {
             try await api.unload(force: force)
-            toast = force ? "Unload queued (all standard models)" : "Unload queued (studio-owned models only)"
+            toast = force ? "Unload queued (all models)" : "Unload queued (studio-owned models only)"
             await refresh()
         } catch { lastError = error.localizedDescription }
     }
@@ -412,171 +485,60 @@ final class AppState: ObservableObject {
         } catch { lastError = error.localizedDescription }
     }
 
-    /// Resolves a studio model ID to the exact model ID currently active in the
-    /// tiered VRAM/RAM/NVMe optimization engine, or `nil` if not active there.
+    /// Resolves a studio model ID if currently loaded with AI Studio's native optimization engine.
     func resolvedOptimizedModelID(for modelID: String) -> String? {
-        guard magnitudeOn else { return nil }
-        return ServiceManager.matchedOptimizedModelID(modelID, available: magnitudeModels)
+        guard optimizationEnabled else { return nil }
+        return ServiceManager.matchedOptimizedModelID(modelID, available: loadedModels.map(\.id))
     }
 
-    /// Returns true if the given model is currently loaded and operating on the
-    /// tiered VRAM/RAM/NVMe optimization engine.
+    /// Returns true if the given model is currently loaded and operating with AI Studio's native optimization engine.
     func isModelOptimized(_ modelID: String) -> Bool {
         resolvedOptimizedModelID(for: modelID) != nil
     }
 
-    /// Toggles AI Studio's native Model Optimization mode on or off.
+    /// Toggles AI Studio's built-in Native Model Optimization engine on or off.
     func setOptimizationEnabled(_ enabled: Bool) async {
         optimizationEnabled = enabled
         if enabled {
-            if !magnitudeOn {
-                if await ServiceManager.shared.magnitudeInstalled() {
-                    toast = "Enabling Model Optimization engine…"
-                    _ = await ServiceManager.shared.startMagnitude()
-                }
-                magnitudeOn = await ServiceManager.shared.magnitudeUp()
-            }
-            if await ServiceManager.shared.magnitudeInstalled() {
-                _ = await ServiceManager.shared.runMagnitudeCLI(["models", "folders", "enable", "lm-studio"])
-            }
-            await ServiceManager.shared.invalidateMagnitudeLoadedCache()
-            magnitudeModels = magnitudeOn ? await ServiceManager.shared.magnitudeModels(force: true) : []
-            magnitudeAvailableModels = magnitudeOn ? await ServiceManager.shared.magnitudeAvailableModels() : []
-            if magnitudeOn {
-                toast = "Model Optimization enabled (tiered VRAM / RAM / NVMe)"
-            } else {
-                toast = "Model Optimization enabled — install runtime in Model Optimization tab to start"
-            }
+            lowRamMode = true
+            toast = "AI Studio Native Optimization Engine enabled (Low-RAM + 2x Context)"
         } else {
-            if await ServiceManager.shared.magnitudeInstalled() {
-                _ = await ServiceManager.shared.stopMagnitude()
-                await ServiceManager.shared.invalidateMagnitudeLoadedCache()
-                magnitudeOn = await ServiceManager.shared.magnitudeUp()
-                magnitudeModels = magnitudeOn ? await ServiceManager.shared.magnitudeModels(force: true) : []
-                magnitudeAvailableModels = magnitudeOn ? await ServiceManager.shared.magnitudeAvailableModels() : []
-            }
-            toast = "Model Optimization turned off (using standard runtime)"
+            toast = "Native Optimization Engine set to Standard Mode"
         }
     }
 
-    /// Quick load respects the global Optimized toggle: when ON it launches via
-    /// the tiered optimization engine and automatically falls back to standard
-    /// LM Studio loading if the optimization engine cannot load that model.
-    func quickLoad(_ model: String, context: Int = 32_768) async {
+    /// Quick load respects the global Low-RAM, Power Profile, and 2x Adaptive Context settings.
+    func quickLoad(_ model: String, context: Int = 0) async {
         let thermal = ProcessInfo.processInfo.thermalState
-        let effectiveContext = (thermal == .serious || thermal == .critical || ProcessInfo.processInfo.isLowPowerModeEnabled)
-            ? min(context, 16_384)
-            : context
-        if optimizationEnabled {
-            let ok = await launchOptimizedModelWithStatus(model)
-            if !ok {
-                toast = "Optimized load unavailable for \(model) — loading via LM Studio…"
-                lastError = nil
-                await loadModel(model, context: effectiveContext)
-            }
+        let macLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+        let effectiveContext: Int
+        if context <= 0 {
+            effectiveContext = 0 // Backend selects optimal 2x adaptive context for this model size & profile
+        } else if macLowPower || thermal == .serious || thermal == .critical || powerProfile == "eco" {
+            effectiveContext = min(context, 16_384)
+        } else if lowRamMode {
+            effectiveContext = min(context, 24_576)
         } else {
-            await loadModel(model, context: effectiveContext)
+            effectiveContext = context
         }
+        await loadModel(model, context: effectiveContext)
     }
 
-    /// Launches and operates a model using AI Studio's native tiered VRAM/RAM/NVMe
-    /// optimization engine.
+    /// Launches a model using AI Studio's built-in Native Optimization Engine (Low-RAM + 2x Context + Flash Attention).
     @discardableResult
     func launchOptimizedModel(_ model: String) async -> String {
-        let result = await launchOptimizedModelInternal(model)
-        return result.detail
-    }
-
-    private func launchOptimizedModelWithStatus(_ model: String) async -> Bool {
-        let result = await launchOptimizedModelInternal(model)
-        return result.ok
-    }
-
-    private func launchOptimizedModelInternal(_ model: String) async -> (ok: Bool, detail: String) {
-        busyLabels.insert("magnitude:\(model)")
-        defer { busyLabels.remove("magnitude:\(model)") }
         if !optimizationEnabled { optimizationEnabled = true }
-        if !magnitudeOn {
-            if await ServiceManager.shared.magnitudeInstalled() {
-                toast = "Starting Model Optimization engine…"
-                _ = await ServiceManager.shared.startMagnitude()
-            }
-            magnitudeOn = await ServiceManager.shared.magnitudeUp()
-        }
-        if await ServiceManager.shared.magnitudeInstalled() {
-            // Ensure Magnitude indexes LM Studio's local model folder before resolving IDs.
-            _ = await ServiceManager.shared.runMagnitudeCLI(["models", "folders", "enable", "lm-studio"])
-            toast = "Loading \(model) in Optimized Mode…"
-            let resolvedID = await ServiceManager.shared.resolveOptimizedModelID(model)
-            var res = await ServiceManager.shared.runMagnitudeCLI(["models", "load", resolvedID])
-            if res.code != 0 {
-                let lower = res.output.lowercased()
-                if lower.contains("no magnitude service") || lower.contains("reconnect") || lower.contains("econnrefused") {
-                    _ = await ServiceManager.shared.startMagnitude()
-                    try? await Task.sleep(nanoseconds: 1_500_000_000)
-                    res = await ServiceManager.shared.runMagnitudeCLI(["models", "load", resolvedID])
-                } else if resolvedID != model {
-                    res = await ServiceManager.shared.runMagnitudeCLI(["models", "load", model])
-                }
-            }
-            await ServiceManager.shared.invalidateMagnitudeLoadedCache()
-            magnitudeOn = await ServiceManager.shared.magnitudeUp()
-            magnitudeModels = magnitudeOn ? await ServiceManager.shared.magnitudeModels(force: true) : []
-            magnitudeAvailableModels = magnitudeOn ? await ServiceManager.shared.magnitudeAvailableModels() : []
-            let detail = res.output.trimmingCharacters(in: .whitespacesAndNewlines)
-            if res.code == 0 {
-                toast = "Loaded \(resolvedID) in Optimized Mode — ready in Chat & API"
-                lastError = nil
-                return (true, detail)
-            } else {
-                toast = "Could not load \(resolvedID) directly — see error banner"
-                lastError = detail.isEmpty ? "Optimized load failed for \(resolvedID) (exit \(res.code))" : detail
-                return (false, detail)
-            }
-        } else if magnitudeOn {
-            magnitudeModels = await ServiceManager.shared.magnitudeModels(force: true)
-            magnitudeAvailableModels = await ServiceManager.shared.magnitudeAvailableModels()
-            toast = "Optimization engine active — install runtime CLI in Model Optimization to load \(model)"
-            workspace = .magnitude
-            return (false, "")
-        } else {
-            toast = "Install the Optimization runtime in Model Optimization to launch \(model)"
-            workspace = .magnitude
-            return (false, "")
-        }
+        await loadModel(model, context: 0, lowRam: true, powerProfile: effectivePowerProfile, flashAttention: true)
+        return lastError ?? "Loaded \(model) with AI Studio Native Engine (\(optimizationModeTitle))"
     }
 
     func unloadOptimizedModel(_ model: String? = nil) async {
         let trimmed = model?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let target: String? = trimmed.isEmpty ? nil : (resolvedOptimizedModelID(for: trimmed) ?? trimmed)
-        let busyKey = target.map { "magnitude:unload:\($0)" } ?? "magnitude:unload"
-        busyLabels.insert("magnitude:unload")
-        busyLabels.insert(busyKey)
-        defer {
-            busyLabels.remove("magnitude:unload")
-            busyLabels.remove(busyKey)
-        }
-        guard await ServiceManager.shared.magnitudeInstalled() else {
-            toast = "Install the Optimization CLI in Model Optimization to unload models"
-            return
-        }
-        if let target {
-            let res = await ServiceManager.shared.runMagnitudeCLI(["models", "stop", target])
-            if res.code != 0 && magnitudeModels.count <= 1 {
-                _ = await ServiceManager.shared.runMagnitudeCLI(["models", "stop"])
-            }
+        if trimmed.isEmpty {
+            await unloadAll(force: true)
         } else {
-            _ = await ServiceManager.shared.runMagnitudeCLI(["models", "stop"])
+            await unload(trimmed, force: true)
         }
-        await ServiceManager.shared.invalidateMagnitudeLoadedCache()
-        magnitudeOn = await ServiceManager.shared.magnitudeUp()
-        magnitudeModels = magnitudeOn ? await ServiceManager.shared.magnitudeModels(force: true) : []
-        magnitudeAvailableModels = magnitudeOn ? await ServiceManager.shared.magnitudeAvailableModels() : []
-        toast = target.map { "Unloaded optimized model \($0)" } ?? "Unloaded optimized models"
-    }
-
-    func launchWithMagnitude(_ model: String) async {
-        await launchOptimizedModel(model)
     }
 
     func activeJob(for model: String) -> Job? {

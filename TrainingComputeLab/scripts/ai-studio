@@ -11,14 +11,13 @@ export AI_STUDIO_SCRIPTS_DIR="${SCRIPTS_DIR}"
 STUDIO="${AI_STUDIO_ROOT:-${_DEFAULT_STUDIO}}"
 PORT="${AI_STUDIO_PORT:-17801}"
 CALC_PORT="${AI_STUDIO_CALC_PORT:-17806}"
-MAGNITUDE_PORT="${AI_STUDIO_MAGNITUDE_PORT:-10100}"
 CONFIG="${STUDIO}/config/studio.json"
 REGISTRY="${STUDIO}/registry/MODEL_INVENTORY.json"
 LOG="${STUDIO}/logs/transaction.log"
 RUN="${STUDIO}/logs/run"
 LMS="${HOME}/.lmstudio/bin/lms"
 if [ ! -x "$LMS" ] && command -v lms >/dev/null 2>&1; then LMS="$(command -v lms)"; fi
-export PATH="${HOME}/.magnitude/bin:${HOME}/.lmstudio/bin:${HOME}/.local/bin:/opt/homebrew/bin:/usr/local/bin:${PATH}"
+export PATH="${HOME}/.lmstudio/bin:${HOME}/.local/bin:/opt/homebrew/bin:/usr/local/bin:${PATH}"
 
 mkdir -p "$RUN" "$STUDIO/config" "$STUDIO/registry" "$STUDIO/logs" "$STUDIO/reports" "$STUDIO/backups" "$STUDIO/benchmarks" "$STUDIO/outputs/images" "$STUDIO/outputs/audio" "$STUDIO/outputs/music" "$STUDIO/outputs/video" "$STUDIO/outputs/documents" "$STUDIO/outputs/chat" "$STUDIO/outputs/receipts" "$STUDIO/ExternalModels"
 if [ ! -f "$CONFIG" ]; then
@@ -48,8 +47,7 @@ cmd_status() {
   hr
   printf 'LM Studio server: '
   if lsof -nP -iTCP:1234 -sTCP:LISTEN >/dev/null 2>&1; then echo "listening on 127.0.0.1:1234"; else echo "not running"; fi
-  printf 'Model Opt engine: '
-  if lsof -nP -iTCP:"${MAGNITUDE_PORT}" -sTCP:LISTEN >/dev/null 2>&1; then echo "listening on 127.0.0.1:${MAGNITUDE_PORT}"; else echo "not running"; fi
+  printf 'Studio Engine   : built-in (AI Studio Native Engine 2.0)\n'
   printf 'Loaded models   :\n'
   "$LMS" ps 2>/dev/null | sed -n '1,12p' | sed 's/^/  /'
   hr
@@ -122,11 +120,7 @@ cmd_apps_list() {
   else
     row "Whisper turbo STT" "absent" "optional"
   fi
-  if _find_magnitude >/dev/null 2>&1; then
-    row "Magnitude" "installed" "$("$(_find_magnitude)" --version 2>/dev/null | head -1 || echo 'cli')"
-  else
-    row "Magnitude" "absent" "optional, run: ai-studio magnitude install"
-  fi
+  row "Studio Engine" "built-in" "AI Studio Native Engine 2.0 (Low-RAM + 2x Context)"
   row "DeepFilterNet" "absent" "optional, not installed"
   row "Open WebUI" "absent" "not selected"
 }
@@ -215,7 +209,6 @@ cmd_stop() {
   cmd_api_stop
   cmd_calc_stop
   if [ "${AI_STUDIO_CANDIDATE:-0}" = "1" ]; then cmd_compute_stop; fi
-  if [ -f "$RUN/magnitude.pid" ]; then cmd_magnitude_stop; fi
   # dashboard (owned)
   if [ -f "$RUN/refresher.pid" ] && kill -0 "$(cat "$RUN/refresher.pid")" 2>/dev/null; then
     kill "$(cat "$RUN/refresher.pid")" 2>/dev/null && echo "status refresher stopped"
@@ -414,7 +407,6 @@ cmd_api_start() {
   AI_STUDIO_ROOT="$STUDIO" AI_STUDIO_SCRIPTS_DIR="$SCRIPTS_DIR" AI_STUDIO_PORT="$PORT" \
     AI_STUDIO_CALC_PORT="$CALC_PORT" \
     AI_STUDIO_GATEWAY_PORT="${AI_STUDIO_GATEWAY_PORT:-17807}" \
-    AI_STUDIO_MAGNITUDE_PORT="$MAGNITUDE_PORT" \
     nohup python3 -I "${SCRIPTS_DIR}/studio_api.py" > "${STUDIO}/logs/api.log" 2>&1 &
   new_pid=$!
   echo "$new_pid" > "$API_PID"
@@ -553,24 +545,23 @@ cmd_downloads() {
 cmd_downloads_list() { cmd_downloads list; }
 
 cmd_security_audit() {
-  local sip fv fw bind1234 bind17800 bind17801 bindmag tokperm secrets
+  local sip fv fw bind1234 bind17800 bind17801 tokperm secrets
   sip=$(csrutil status 2>/dev/null | grep -q "status: enabled" && echo enabled || echo disabled)
   fv=$(fdesetup status 2>/dev/null | grep -q "FileVault is On" && echo on || echo off)
   fw=$(/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate 2>/dev/null | grep -q "State = 1" && echo enabled || echo disabled)
   bind1234=$(lsof -nP -iTCP:1234 -sTCP:LISTEN 2>/dev/null | awk 'NR>1{print $9}' | head -1)
   bind17800=$(lsof -nP -iTCP:17800 -sTCP:LISTEN 2>/dev/null | awk 'NR>1{print $9}' | head -1)
   bind17801=$(lsof -nP -iTCP:${PORT} -sTCP:LISTEN 2>/dev/null | awk 'NR>1{print $9}' | head -1)
-  bindmag=$(lsof -nP -iTCP:${MAGNITUDE_PORT} -sTCP:LISTEN 2>/dev/null | awk 'NR>1{print $9}' | head -1)
   tokperm=$(stat -f '%Sp' "${STUDIO}/config/api_token" 2>/dev/null || echo absent)
   secrets=$(grep -rIl -E "sk-[A-Za-z0-9]{16,}|hf_[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}" "${STUDIO}/logs" 2>/dev/null | wc -l | tr -d ' ')
 
   jq -n \
     --arg sip "$sip" --arg fv "$fv" --arg fw "$fw" \
     --arg b1234 "${bind1234:-none}" --arg b17800 "${bind17800:-none}" \
-    --arg b17801 "${bind17801:-none}" --arg bmag "${bindmag:-none}" --arg tok "$tokperm" \
+    --arg b17801 "${bind17801:-none}" --arg tok "$tokperm" \
     --argjson secrets "${secrets:-0}" \
     --arg worker "$( [ -f "$WORKER_PID" ] && kill -0 "$(cat "$WORKER_PID")" 2>/dev/null && echo running || echo stopped )" \
-    '{sip:$sip,filevault:$fv,application_firewall:$fw,lmstudio_bind:$b1234,dashboard_bind:$b17800,api_bind:$b17801,magnitude_bind:$bmag,token_permissions:$tok,secret_pattern_hits:$secrets,worker:$worker,loopback_only:((($b1234+$b17800+$b17801+$bmag)|test("0\\.0\\.0\\.0|\\*:"))|not)}' \
+    '{sip:$sip,filevault:$fv,application_firewall:$fw,lmstudio_bind:$b1234,dashboard_bind:$b17800,api_bind:$b17801,token_permissions:$tok,secret_pattern_hits:$secrets,worker:$worker,loopback_only:((($b1234+$b17800+$b17801)|test("0\\.0\\.0\\.0|\\*:"))|not)}' \
     > "${STUDIO}/logs/security.json"
 
   echo "SECURITY AUDIT"
@@ -723,7 +714,7 @@ cmd_gateway_start() {
     echo "ERROR: port ${gport} is already in use by PID ${existing_pid} (${existing_cmd}); refusing to start gateway" >&2
     return 1
   fi
-  AI_STUDIO_ROOT="$STUDIO" AI_STUDIO_SCRIPTS_DIR="$SCRIPTS_DIR" AI_STUDIO_PORT="$PORT" AI_STUDIO_GATEWAY_PORT="$gport" AI_STUDIO_MAGNITUDE_PORT="$MAGNITUDE_PORT" nohup python3 -I "${SCRIPTS_DIR}/gateway.py" > "${STUDIO}/logs/gateway.log" 2>&1 &
+  AI_STUDIO_ROOT="$STUDIO" AI_STUDIO_SCRIPTS_DIR="$SCRIPTS_DIR" AI_STUDIO_PORT="$PORT" AI_STUDIO_GATEWAY_PORT="$gport" nohup python3 -I "${SCRIPTS_DIR}/gateway.py" > "${STUDIO}/logs/gateway.log" 2>&1 &
   new_pid=$!
   echo "$new_pid" > "$RUN/gateway.pid"
   for i in $(seq 1 16); do
@@ -825,127 +816,9 @@ cmd_music() {
   "${SCRIPTS_DIR}/music_gen.sh" "$prompt" "${2:-15}" "${3:-8}" "$out"
 }
 
-_find_magnitude() {
-  if [ -x "${HOME}/.magnitude/bin/magnitude" ]; then
-    echo "${HOME}/.magnitude/bin/magnitude"
-  elif [ -x "/Applications/Magnitude.app/Contents/Resources/magnitude" ]; then
-    echo "/Applications/Magnitude.app/Contents/Resources/magnitude"
-  elif [ -x "/Applications/Magnitude.app/Contents/MacOS/magnitude" ]; then
-    echo "/Applications/Magnitude.app/Contents/MacOS/magnitude"
-  elif command -v magnitude >/dev/null 2>&1; then
-    command -v magnitude
-  elif [ -x "/opt/homebrew/bin/magnitude" ]; then
-    echo "/opt/homebrew/bin/magnitude"
-  elif [ -x "${HOME}/.local/bin/magnitude" ]; then
-    echo "${HOME}/.local/bin/magnitude"
-  elif [ -x "/usr/local/bin/magnitude" ]; then
-    echo "/usr/local/bin/magnitude"
-  else
-    return 1
-  fi
-}
-
-cmd_magnitude_install() {
-  local mbin
-  if mbin=$(_find_magnitude 2>/dev/null); then
-    echo "Magnitude already installed: ${mbin} ($("$mbin" --version 2>/dev/null | head -1))"
-    return 0
-  fi
-  echo "Installing Magnitude CLI to ${HOME}/.magnitude/bin/magnitude ..."
-  if ! curl -fsSL https://magnitude.dev/install.sh | sh; then
-    echo "ERROR: Magnitude CLI installation failed" >&2
-    return 1
-  fi
-  if mbin=$(_find_magnitude 2>/dev/null); then
-    tlog INSTALL "magnitude" "${mbin}"
-    echo "Magnitude installed: ${mbin} ($("$mbin" --version 2>/dev/null | head -1))"
-    return 0
-  fi
-  echo "ERROR: Magnitude binary not found after install" >&2
-  return 1
-}
-
-cmd_magnitude_start() {
-  local mbin pid new_pid i
-  if lsof -nP -iTCP:"${MAGNITUDE_PORT}" -sTCP:LISTEN >/dev/null 2>&1; then
-    echo "Magnitude already running -> http://127.0.0.1:${MAGNITUDE_PORT}"
-    return 0
-  fi
-  if [ -f "$RUN/magnitude.pid" ]; then
-    pid=$(cat "$RUN/magnitude.pid" 2>/dev/null || true)
-    if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
-      echo "Magnitude already starting (pid ${pid})"
-      return 0
-    fi
-    rm -f "$RUN/magnitude.pid"
-  fi
-  if ! mbin=$(_find_magnitude 2>/dev/null); then
-    echo "Magnitude CLI not installed. Run: ai-studio magnitude install" >&2
-    return 1
-  fi
-  nohup "$mbin" serve </dev/null > "${STUDIO}/logs/magnitude.log" 2>&1 &
-  new_pid=$!
-  echo "$new_pid" > "$RUN/magnitude.pid"
-  for i in $(seq 1 25); do
-    if ! kill -0 "$new_pid" 2>/dev/null; then
-      rm -f "$RUN/magnitude.pid"
-      echo "Magnitude exited during startup; see ${STUDIO}/logs/magnitude.log" >&2
-      return 1
-    fi
-    if lsof -nP -iTCP:"${MAGNITUDE_PORT}" -sTCP:LISTEN >/dev/null 2>&1; then
-      echo "Magnitude started -> http://127.0.0.1:${MAGNITUDE_PORT} (pid ${new_pid})"
-      tlog START "magnitude" "port ${MAGNITUDE_PORT} loopback"
-      return 0
-    fi
-    sleep 0.5
-  done
-  echo "Magnitude did not bind port ${MAGNITUDE_PORT} in time; see ${STUDIO}/logs/magnitude.log" >&2
-  return 1
-}
-
-cmd_magnitude_stop() {
-  local pid="" i
-  [ -f "$RUN/magnitude.pid" ] && pid=$(cat "$RUN/magnitude.pid" 2>/dev/null || true)
-  if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
-    kill "$pid" 2>/dev/null || true
-    for i in $(seq 1 20); do
-      kill -0 "$pid" 2>/dev/null || break
-      sleep 0.25
-    done
-    if kill -0 "$pid" 2>/dev/null; then
-      kill -9 "$pid" 2>/dev/null || true
-      sleep 0.25
-    fi
-    rm -f "$RUN/magnitude.pid"
-    echo "Magnitude stopped"
-    tlog STOP "magnitude" "stopped"
-    return 0
-  fi
-  rm -f "$RUN/magnitude.pid"
-  if pkill -f "magnitude serve" 2>/dev/null; then
-    echo "Magnitude stopped"
-    tlog STOP "magnitude" "stopped"
-  else
-    echo "Magnitude not running"
-  fi
-}
-
-cmd_magnitude_status() {
-  local mbin
-  if mbin=$(_find_magnitude 2>/dev/null); then
-    echo "binary : ${mbin}"
-    echo "version: $("$mbin" --version 2>/dev/null | head -1)"
-  else
-    echo "binary : not installed"
-  fi
-  if lsof -nP -iTCP:"${MAGNITUDE_PORT}" -sTCP:LISTEN >/dev/null 2>&1; then
-    echo "server : running -> http://127.0.0.1:${MAGNITUDE_PORT}"
-  else
-    echo "server : stopped"
-  fi
-  if [ -n "${mbin:-}" ]; then
-    "$mbin" status 2>&1 || true
-  fi
+cmd_engine() {
+  AI_STUDIO_ROOT="$STUDIO" AI_STUDIO_SCRIPTS_DIR="$SCRIPTS_DIR" \
+    python3 -I "${SCRIPTS_DIR}/studio_engine.py" "$@"
 }
 
 cmd_route() {
@@ -992,7 +865,7 @@ ai-studio — local AI studio manager
   gateway start|stop|restart  opt-in managed inference gateway on 17807
   music start|stop            ACE-Step music service on 8001
   music "<caption>" [s] [steps]  generate a track (service must be running)
-  magnitude install|start|stop|restart|status  Magnitude local MoE engine on ${MAGNITUDE_PORT}
+  engine <cmd>       AI Studio Native Optimization Engine (status|hardware|recommend|load|benchmark)
   integrations                list integration adapters
   mcp serve|status            consolidated MCP server (stdio) / credential status
   cleanup --dry-run           preview HF prune (no deletion)
@@ -1027,7 +900,7 @@ case "${1:-}" in
   calc-service) shift; case "${1:-}" in start) cmd_calc_start;; stop) cmd_calc_stop;; *) usage;; esac ;;
   gateway) shift; case "${1:-}" in start) cmd_gateway_start;; stop) cmd_gateway_stop;; restart) cmd_gateway_stop; sleep 1; cmd_gateway_start;; *) usage;; esac ;;
   music) shift; case "${1:-}" in start) cmd_music_start;; stop) cmd_music_stop;; generate) shift; cmd_music "$@";; *) cmd_music "$@";; esac ;;
-  magnitude) shift; case "${1:-}" in install) cmd_magnitude_install;; start) cmd_magnitude_start;; stop) cmd_magnitude_stop;; restart) cmd_magnitude_stop; sleep 1; cmd_magnitude_start;; status) cmd_magnitude_status;; *) echo "usage: ai-studio magnitude install|start|stop|restart|status";; esac ;;
+  engine) shift; cmd_engine "$@" ;;
   storage-json) cmd_storage_json ;;
   jobs) shift; case "${1:-}" in list) cmd_jobs_list;; cancel) shift; cmd_jobs_cancel "$@";; *) usage;; esac ;;
   benchmark) shift; cmd_benchmark "$@" ;;

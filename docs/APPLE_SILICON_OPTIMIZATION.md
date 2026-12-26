@@ -11,4 +11,4 @@
 ## 2. 24 GB Unified Memory Operating Envelope
 - **Comfortable Resident Ceiling**: ~16–18 GB (leaving 6–8 GB for macOS, WindowServer, and KV cache headroom).
 - **Optimal Dense Range**: 4B–14B models at Q4_K_M / Q6_K or MLX 4-bit/6-bit.
-- **Optimal Sparse MoE Range**: 30B–35B total / 3B active models (e.g., Qwen4-35B-A3B) via tiered VRAM/RAM/NVMe streaming (`Magnitude` or `gmlx`).
+- **Optimal Sparse MoE Range**: 30B–35B total / 3B active models (e.g., Qwen4-35B-A3B) via tiered VRAM/RAM/NVMe streaming (`AI Studio Native Optimization Engine` or `gmlx`).

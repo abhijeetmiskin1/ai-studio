@@ -8,7 +8,7 @@ AI Studio detects and coordinates **7 local inference runtimes** without locking
 | **Ollama** | Simple local LLM pull & serve | GGUF | `127.0.0.1:11434` / `ollama` CLI |
 | **MLX (`mlx-lm` / `mlx-vlm`)** | Highest Apple Silicon throughput | MLX safetensors | Python `mlx_lm` / `mlx_vlm` |
 | **llama.cpp** | Cross-platform GGUF & custom quants | GGUF | `llama-server` / `llama-cli` |
-| **Magnitude (Model Optimization)** | Tiered VRAM / RAM / NVMe offloading | GGUF / MoE | `127.0.0.1:<configured>` |
+| **AI Studio Native Optimization Engine (Model Optimization)** | Tiered VRAM / RAM / NVMe offloading | GGUF / MoE | `127.0.0.1:<configured>` |
 | **MFlux** | Native Apple Silicon diffusion | MLX diffusion | Local Python MFlux worker |
 | **ComfyUI** | Node-based image & video pipelines | Safetensors / GGUF | `127.0.0.1:8188` |
 

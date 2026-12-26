@@ -107,7 +107,7 @@ pre{background:var(--panel2);padding:12px;border-radius:10px;overflow:auto;font-
 <nav>
   <a href="#home" class="active">Home</a>
   <a href="#models">Models</a>
-  <a href="#magnitude">Model Optimization</a>
+  <a href="#engine">Model Optimization</a>
   <a href="#chat">Chat</a>
   <a href="#calc">Calculator</a>
   <a href="#images">Images</a>
@@ -135,7 +135,7 @@ pre{background:var(--panel2);padding:12px;border-radius:10px;overflow:auto;font-
     <h3 style="margin-top:14px">Quick actions</h3>
     <div class="row" style="margin-top:6px">
       <button class="btn" onclick="go('chat')">Chat</button>
-      <button class="btn" onclick="go('magnitude')">Model Optimization</button>
+      <button class="btn" onclick="go('engine')">Model Optimization</button>
       <button class="btn" onclick="go('images')">Generate image</button>
       <button class="btn" onclick="go('voice')">Speak</button>
       <button class="btn" onclick="go('documents')">Search knowledge</button>
@@ -158,7 +158,7 @@ pre{background:var(--panel2);padding:12px;border-radius:10px;overflow:auto;font-
   </div>
 </section>
 
-<section id="magnitude">
+<section id="engine">
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
     <h2 style="margin:0">Model Optimization</h2>
     <span class="pill" id="magPill">checking…</span>
@@ -879,10 +879,10 @@ async function loadIntegrations() {
   } catch (e) { }
 }
 
-async function refreshMagnitude() {
+async function refreshEngine() {
   try {
-    const r = await api('/api/magnitude/status');
-    const m = r.magnitude || {};
+    const r = await api('/api/engine/status');
+    const m = r.engine || r || {};
     $('#magVer').textContent = m.version || '';
     const models = m.models || [];
     const avail = m.available_models || [];
@@ -913,10 +913,10 @@ async function refreshMagnitude() {
 async function magAct(action, model) {
   $('#magProg').classList.remove('hidden');
   try {
-    const r = await api('/api/magnitude/action', { method: 'POST', body: { action, model: model || '' } });
+    const r = await api('/api/engine/action', { method: 'POST', body: { action, model: model || '' } });
     if (r.output) { $('#magOut').textContent = r.output; $('#magOut').classList.remove('hidden'); }
     toast('Model Optimization ' + action + ' complete', 'ok');
-    await refreshMagnitude();
+    await refreshEngine();
   } catch (e) {
     $('#magOut').textContent = e.message;
     $('#magOut').classList.remove('hidden');
@@ -926,9 +926,9 @@ async function magAct(action, model) {
 }
 
 function init() {
-  refreshStatus(); refreshMagnitude(); loadModels(); loadJobs(); loadOutputs(); loadPerf(); loadStorage(); loadSecurity(); loadIntegrations();
+  refreshStatus(); refreshEngine(); loadModels(); loadJobs(); loadOutputs(); loadPerf(); loadStorage(); loadSecurity(); loadIntegrations();
   setInterval(refreshStatus, 3000);
-  setInterval(refreshMagnitude, 6000);
+  setInterval(refreshEngine, 6000);
   setInterval(loadJobs, 5000);
   const h = (location.hash || '#home').slice(1); go(h);
 }

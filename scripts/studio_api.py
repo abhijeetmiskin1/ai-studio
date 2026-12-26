@@ -694,7 +694,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         "/healthz", "/api/v1/requests", "/api/v1/activity/stream",
         "/api/status", "/api/models", "/api/jobs", "/api/leases",
         "/api/memory", "/api/usage", "/api/outputs", "/api/benchmarks",
-        "/api/engine/status", "/api/magnitude/status", "/api/whoami",
+        "/api/engine/status", "/api/whoami",
     })
 
     def _log_authenticated_request(self, method, path):
@@ -1174,7 +1174,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.send_json(200, {"ok": True,
                                         "security": read_json(STUDIO + "/logs/security.json", {})})
 
-        if path in ("/api/engine/status", "/api/magnitude/status"):
+        if path == "/api/engine/status":
             if self.scope_denied("status:read"): return
             st = studio_engine.engine_status()
             return self.send_json(200, {"ok": True, "engine": st, "studio_engine": st})
@@ -1561,7 +1561,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             c.close()
             return self.send_json(200, {"ok": True, "revoked": changed})
 
-        if path in ("/api/engine/action", "/api/magnitude/action"):
+        if path == "/api/engine/action":
             if self.scope_denied("models:manage"): return
             body = self.body() or {}
             action = str(body.get("action") or "").strip()

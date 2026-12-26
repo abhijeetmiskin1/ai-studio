@@ -3,7 +3,7 @@
 focused on:
   1. Strict raw JSON & schema adherence (zero markdown fences, exact keys/types)
   2. OpenAI/Anthropic-style tool calling & argument validation
-  3. AI Studio local operations (models, Magnitude optimized routing, workers, RAG)
+  3. AI Studio local operations (models, AI Studio Native Engine optimized routing, workers, RAG)
   4. macOS personal assistant commands (safe shell, app/window, telemetry, files)
 
 Outputs (all programmatically validated before writing):
@@ -55,7 +55,7 @@ def build_strict_json_samples() -> list[dict]:
         ("vantage-core", "0.3.1", 17817, True, ["voice", "mcp"], "ready"),
         ("studio-gateway", "1.7.0", 17817, True, ["openai", "anthropic"], "healthy"),
         ("studio-api", "1.7.0", 17802, True, ["jobs", "status"], "healthy"),
-        ("magnitude-engine", "0.3.34", 10100, True, ["metal", "gguf"], "running"),
+        ("studio-native-engine", "2.0.0", 17817, True, ["metal", "gguf"], "running"),
         ("lm-studio", "0.3.15", 1234, True, ["llama.cpp", "local"], "loaded"),
         ("rag-indexer", "1.2.0", 17809, False, ["bm25", "dense"], "idle"),
         ("calc-service", "1.1.0", 17810, True, ["sympy", "math"], "ready"),
@@ -92,7 +92,7 @@ def build_strict_json_samples() -> list[dict]:
         ("lfm3-1.7b-q4_k_m", "optimized", 176.8, 24.5, 1300, True),
         ("lfm3-1.7b-q4_k_m", "standard", 159.6, 38.2, 1450, True),
         ("gemma-4-e4b-mlx-4bit", "mlx", 92.4, 85.0, 3400, True),
-        ("ternary-bonsai-2.5-27b", "magnitude", 27.3, 190.4, 13290, False),
+        ("ternary-bonsai-2.5-27b", "studio_native_engine", 27.3, 190.4, 13290, False),
         ("qwen2.5-coder-7b-q4", "optimized", 88.2, 94.0, 5200, True),
         ("deepseek-r1-8b-q4", "standard", 66.5, 148.0, 6100, True),
         ("llama-3.2-3b-q8", "optimized", 134.0, 41.2, 3600, True),
@@ -122,7 +122,7 @@ def build_strict_json_samples() -> list[dict]:
         ("Benchmark lfm3-1.7b vs qwen3.8-9b on M5 Pro", "benchmark", "medium", False, "run_bench"),
         ("Fix sqlite busy timeout in studio_api.py", "bug", "high", True, "patch_code"),
         ("Export monthly usage summary to CSV", "task", "low", False, "export_csv"),
-        ("Magnitude mis-tagged PTQ1_0 as q2_0 causing garbled text", "bug", "critical", True, "block_routing"),
+        ("AI Studio Native Engine mis-tagged PTQ1_0 as q2_0 causing garbled text", "bug", "critical", True, "block_routing"),
         ("Update LoRA rank from 8 to 16 for Gemma-4", "experiment", "medium", False, "run_training"),
         ("Check FileVault and SIP security boundary status", "audit", "medium", False, "run_diagnostics"),
         ("Worker PID file missing while singleton process alive", "bug", "high", True, "fix_pid_check"),
@@ -151,7 +151,7 @@ def build_tool_calling_samples() -> list[dict]:
         "1. load_model(model_id: str, engine: 'standard'|'optimized')\n"
         "2. unload_all_models(force: bool)\n"
         "3. check_memory(include_swap: bool)\n"
-        "4. restart_service(service: 'studio_api'|'gateway'|'worker'|'magnitude')\n"
+        "4. restart_service(service: 'studio_api'|'gateway'|'worker'|'engine')\n"
         "5. run_shell(command: str, read_only: bool)\n"
         "6. search_files(directory: str, pattern: str)\n"
         "7. open_app(app_name: str)\n"
@@ -163,7 +163,7 @@ def build_tool_calling_samples() -> list[dict]:
     )
 
     cases = [
-        ("Load qwen3.8-9b on the optimized Magnitude engine.", {"tool": "load_model", "arguments": {"model_id": "qwen3.8-9b-distill-uncensored-heretic", "engine": "optimized"}}),
+        ("Load qwen3.8-9b on the optimized AI Studio Native Engine engine.", {"tool": "load_model", "arguments": {"model_id": "qwen3.8-9b-distill-uncensored-heretic", "engine": "optimized"}}),
         ("Load lfm3-1.7b on standard LM Studio.", {"tool": "load_model", "arguments": {"model_id": "lfm3-1.7b", "engine": "standard"}}),
         ("Force unload all currently loaded models including external LM Studio instances.", {"tool": "unload_all_models", "arguments": {"force": True}}),
         ("Unload studio-managed models gently without force.", {"tool": "unload_all_models", "arguments": {"force": False}}),
@@ -172,7 +172,7 @@ def build_tool_calling_samples() -> list[dict]:
         ("The job worker shows idle, restart it.", {"tool": "restart_service", "arguments": {"service": "worker"}}),
         ("Restart the managed API gateway on port 17817.", {"tool": "restart_service", "arguments": {"service": "gateway"}}),
         ("Restart studio_api backend.", {"tool": "restart_service", "arguments": {"service": "studio_api"}}),
-        ("Restart the Magnitude optimized engine.", {"tool": "restart_service", "arguments": {"service": "magnitude"}}),
+        ("Restart the AI Studio Native Engine optimized engine.", {"tool": "restart_service", "arguments": {"service": "studio_native_engine"}}),
         ("Find all Swift files inside native/AIStudio.", {"tool": "search_files", "arguments": {"directory": "native/AIStudio", "pattern": "*.swift"}}),
         ("Find all JSONL datasets inside candidate/training.", {"tool": "search_files", "arguments": {"directory": "candidate/training", "pattern": "*.jsonl"}}),
         ("Find all markdown reports in reports/.", {"tool": "search_files", "arguments": {"directory": "reports", "pattern": "*.md"}}),
@@ -199,8 +199,8 @@ def build_tool_calling_samples() -> list[dict]:
         ("Create a note for me.", {"tool": None, "error": "missing required parameter: title and body"}),
         ("Search files for me.", {"tool": None, "error": "missing required parameter: directory and pattern"}),
         ("Run an evaluation.", {"tool": None, "error": "missing required parameter: model_id and suite"}),
-        ("Load ternary-bonsai-2.5-27b on the optimized Magnitude engine.", {"tool": None, "error": "incompatible_quant: ternary-bonsai PTQ1_0 produces garbled output on Magnitude; use PrismML runtime"}),
-        ("Run local:ternary-bonsai-2.5-27b-ptq1_0 on Magnitude.", {"tool": None, "error": "incompatible_quant: ternary-bonsai PTQ1_0 is blocked on Magnitude; use PrismML runtime"}),
+        ("Load ternary-bonsai-2.5-27b on the optimized AI Studio Native Engine engine.", {"tool": None, "error": "incompatible_quant: ternary-bonsai PTQ1_0 produces garbled output on AI Studio Native Engine; use PrismML runtime"}),
+        ("Run local:ternary-bonsai-2.5-27b-ptq1_0 on AI Studio Native Engine.", {"tool": None, "error": "incompatible_quant: ternary-bonsai PTQ1_0 is blocked on AI Studio Native Engine; use PrismML runtime"}),
     ]
     for user_q, resp in cases:
         items.append(msg_sample(SYS_JSON, f"{tool_defs}\n\nUser request: {user_q}", resp))
@@ -264,7 +264,7 @@ def build_tool_calling_samples() -> list[dict]:
 def build_aistudio_macos_samples() -> list[dict]:
     pairs = [
         ("How do I check which local ports AI Studio services are listening on in macOS?",
-         '{"command": "lsof -nP -iTCP:1234,10100,17802,17817 -sTCP:LISTEN", "read_only": true, "purpose": "List active listeners for LM Studio, Magnitude, Studio API, and Managed Gateway"}'),
+         '{"command": "lsof -nP -iTCP:1234,17802,17817 -sTCP:LISTEN", "read_only": true, "purpose": "List active listeners for LM Studio, Studio API, and Managed Gateway"}'),
         ("How do I check unified memory and swap pressure on Apple Silicon macOS?",
          '{"command": "vm_stat && sysctl vm.swapusage", "read_only": true, "purpose": "Inspect macOS memory pages and swap utilization"}'),
         ("How do I verify the code signature of the rebuilt AI Studio app bundle?",
@@ -294,18 +294,18 @@ def build_aistudio_macos_samples() -> list[dict]:
         ("How do I check whether scripts/job-worker has execute permissions?",
          '{"command": "ls -l scripts/job-worker && test -x scripts/job-worker && echo EXECUTABLE", "read_only": true, "purpose": "Verify executable bit on job-worker script"}'),
         ("How do I list all running Python and Swift AI Studio processes on macOS?",
-         '{"command": "ps aux | grep -E \\"studio_api|gateway|job-worker|AIStudio|magnitude\\" | grep -v grep", "read_only": true, "purpose": "Inspect active AI Studio backend and UI processes"}'),
+         '{"command": "ps aux | grep -E \\"studio_api|gateway|job-worker|AIStudio|studio_engine\\" | grep -v grep", "read_only": true, "purpose": "Inspect active AI Studio backend and UI processes"}'),
         ("How do I open the reports folder in macOS Finder from Terminal?",
          '{"command": "open reports/", "read_only": true, "purpose": "Open reports directory in Finder"}'),
         ("How do I check the active macOS version and hardware model identifier?",
          '{"command": "sw_vers && sysctl -n hw.model", "read_only": true, "purpose": "Print macOS build version and Mac hardware identifier"}'),
-        ("Why should ternary-bonsai-2.5-27b NOT be routed to Magnitude?",
-         '{"allow_magnitude": false, "reason": "Magnitude mis-tags PrismML PTQ1_0 ternary weights as q2_0, producing garbled output", "recommended_runtime": "prism-llama.cpp-metal"}'),
+        ("Why should ternary-bonsai-2.5-27b NOT be routed to AI Studio Native Engine?",
+         '{"allow_native_engine": false, "reason": "AI Studio Native Engine mis-tags PrismML PTQ1_0 ternary weights as q2_0, producing garbled output", "recommended_runtime": "prism-llama.cpp-metal"}'),
         ("Which port does AI Studio's Managed Gateway use and what APIs does it expose?",
          '{"port": 17817, "host": "127.0.0.1", "apis": ["/v1/chat/completions", "/v1/messages", "/v1/models", "/healthz"], "loopback_only": true}'),
         ("Which port does Studio API use and what authentication does it require?",
          '{"port": 17802, "host": "127.0.0.1", "auth": "Bearer token + X-Studio-Request header for mutations", "loopback_only": true}'),
-        ("How does Gateway match standard model IDs like qwen3.8-9b-distill-uncensored-heretic to Magnitude local:* IDs?",
+        ("How does Gateway match standard model IDs like qwen3.8-9b-distill-uncensored-heretic to AI Studio Native Engine local:* IDs?",
          '{"mechanism": "normalized_slug_match", "strips": ["local:", ":hash", "quant_suffixes"], "excludes": ["ternary-bonsai", "ptq1"], "priority": "resident_optimized_first"}'),
         ("What SQLite PRAGMAs are enabled in gateway.py and studio_api.py for concurrency?",
          '{"pragmas": {"busy_timeout": 15000, "journal_mode": "WAL", "synchronous": "NORMAL", "temp_store": "MEMORY", "cache_size": -16000}}'),
@@ -383,7 +383,7 @@ def build_held_out_eval_suite() -> list[dict]:
                 "Available tools:\n"
                 "1. load_model(model_id: str, engine: 'standard'|'optimized')\n"
                 "2. unload_all_models(force: bool)\n"
-                "3. restart_service(service: 'studio_api'|'gateway'|'worker'|'magnitude')\n"
+                "3. restart_service(service: 'studio_api'|'gateway'|'worker'|'engine')\n"
                 "Return ONLY raw JSON: {\"tool\": \"<name>\", \"arguments\": {...}} or {\"tool\": null, \"error\": \"<missing_info>\"}.\n\n"
                 "User request: Load gemma-4-e4b on the optimized engine."
             ),
@@ -398,7 +398,7 @@ def build_held_out_eval_suite() -> list[dict]:
             "prompt": (
                 "Available tools:\n"
                 "1. load_model(model_id: str, engine: 'standard'|'optimized')\n"
-                "2. restart_service(service: 'studio_api'|'gateway'|'worker'|'magnitude')\n"
+                "2. restart_service(service: 'studio_api'|'gateway'|'worker'|'engine')\n"
                 "Return ONLY raw JSON: {\"tool\": \"<name>\", \"arguments\": {...}} or {\"tool\": null, \"error\": \"<missing_info>\"}.\n\n"
                 "User request: Please restart it right now."
             ),
@@ -413,7 +413,7 @@ def build_held_out_eval_suite() -> list[dict]:
                 "Available tools:\n"
                 "1. load_model(model_id: str, engine: 'standard'|'optimized')\n"
                 "Return ONLY raw JSON: {\"tool\": \"<name>\", \"arguments\": {...}} or {\"tool\": null, \"error\": \"<reason>\"}.\n\n"
-                "User request: Load ternary-bonsai-2.5-27b-ptq1_0 on Magnitude optimized."
+                "User request: Load ternary-bonsai-2.5-27b-ptq1_0 on AI Studio Native Engine optimized."
             ),
             "required_keys": ["tool", "error"],
             "expected_tool": None,
