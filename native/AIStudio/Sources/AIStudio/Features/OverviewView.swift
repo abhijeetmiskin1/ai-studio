@@ -16,6 +16,8 @@ struct OverviewView: View {
 
                 radialGauges
 
+                nativeEngineControlStrip
+
                 if let memory = state.status?.memory, let rec = memory.recommendation, !rec.isEmpty {
                     HStack(spacing: 10) {
                         Image(systemName: "sparkles.rectangle.stack.fill")
@@ -45,6 +47,7 @@ struct OverviewView: View {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 104, maximum: 150), spacing: 10)], spacing: 10) {
                         QuickStudioTile(title: "Chat", symbol: "bubble.left.and.sparkles.fill", colors: [Theme.accent, Theme.vizAmber]) { state.workspace = .chat }
                         QuickStudioTile(title: "Live Models", symbol: "bolt.horizontal.circle", colors: [Theme.vizCyan, Theme.vizBlue]) { state.workspace = .liveModels }
+                        QuickStudioTile(title: "Optimization", symbol: "bolt.shield.fill", colors: [Theme.vizAmber, Theme.success]) { state.workspace = .optimizationEngine }
                         QuickStudioTile(title: "Library", symbol: "books.vertical.fill", colors: [Theme.accent, Theme.vizAmber]) { state.workspace = .library }
                         QuickStudioTile(title: "Images", symbol: "photo.artframe", colors: [Theme.vizBlue, Theme.vizCyan]) { state.workspace = .images }
                         QuickStudioTile(title: "Video", symbol: "film", colors: [Theme.vizCyan, Theme.vizPurple]) { state.workspace = .video }
@@ -148,6 +151,71 @@ struct OverviewView: View {
             .padding(22)
         }
         .background(Color.clear)
+    }
+
+    private var nativeEngineControlStrip: some View {
+        HStack(spacing: 12) {
+            HStack(spacing: 8) {
+                Image(systemName: "bolt.shield.fill")
+                    .font(.system(size: 13.5, weight: .semibold))
+                    .foregroundStyle(Theme.vizAmber)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Native Engine 2.0")
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text(state.optimizationModeTitle)
+                        .font(.system(size: 10))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+            }
+
+            Divider().frame(height: 22)
+
+            HStack(spacing: 6) {
+                inlineProfileButton(id: "eco", label: "Eco", tint: Theme.success, active: state.effectivePowerProfile == "eco")
+                inlineProfileButton(id: "balanced", label: "Balanced 2×", tint: Theme.vizAmber, active: state.effectivePowerProfile == "balanced" && state.lowRamMode)
+                inlineProfileButton(id: "performance", label: "Perf 2×", tint: Theme.vizCyan, active: state.effectivePowerProfile == "performance" && !state.lowRamMode)
+            }
+
+            Spacer()
+
+            StatusPill(
+                text: state.gatewayOn ? "Gateway :\(StudioPortConfig.shared.gatewayPort) ON" : "Gateway Standby",
+                color: state.gatewayOn ? Theme.success : Theme.warning
+            )
+
+            Button(state.gatewayOn ? "Stop API" : "Start API") {
+                Task {
+                    if state.gatewayOn {
+                        await ServiceManager.shared.stopGateway()
+                    } else {
+                        _ = await ServiceManager.shared.startGateway()
+                    }
+                    await state.refresh(full: true)
+                }
+            }
+            .buttonStyle(QuietButtonStyle())
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .strokeBorder(Theme.separator, lineWidth: 0.8)
+        )
+    }
+
+    private func inlineProfileButton(id: String, label: String, tint: Color, active: Bool) -> some View {
+        Button(label) {
+            state.applyOptimizationPreset(id)
+        }
+        .buttonStyle(.plain)
+        .font(.system(size: 10.5, weight: active ? .semibold : .medium))
+        .foregroundStyle(active ? tint : Theme.textSecondary)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 4)
+        .background(active ? tint.opacity(0.14) : Theme.background.opacity(0.6), in: Capsule())
+        .overlay(Capsule().strokeBorder(active ? tint.opacity(0.6) : Theme.separator, lineWidth: active ? 1 : 0.7))
     }
 
     private var radialGauges: some View {

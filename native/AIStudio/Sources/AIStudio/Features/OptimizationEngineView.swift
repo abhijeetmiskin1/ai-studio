@@ -429,7 +429,7 @@ struct OptimizationEngineView: View {
                     Button {
                         runAPITest()
                     } label: {
-                        Label(apiTesting ? "Testing API…" : "Verify Optimized API (:\(gatewayPort))", systemImage: "checkmark.shield")
+                        Label(apiTesting ? "Running 3-Protocol Suite…" : "Verify 3-Protocol API (:\(gatewayPort))", systemImage: "checkmark.shield")
                     }
                     .buttonStyle(QuietButtonStyle())
                     .disabled(apiTesting)
@@ -543,16 +543,53 @@ struct OptimizationEngineView: View {
         }
     }
 
-    // MARK: - Managed API Endpoints
+    // MARK: - Managed API Endpoints & Agent Harness Setup
 
     private var apiEndpointsCard: some View {
         SectionCard(
-            title: "Optimized Local API Endpoints",
+            title: "Optimized Local API Endpoints & 1-Click Agent Harnesses",
             subtitle: "All OpenAI & Anthropic API clients automatically get Low-RAM cold loading and 2× adaptive context via the Managed Gateway"
         ) {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 10) {
                 endpointRow(label: "OpenAI-Compatible", value: openAIEndpoint)
                 endpointRow(label: "Anthropic-Compatible", value: anthropicEndpoint)
+
+                Divider().opacity(0.4)
+
+                HStack(spacing: 8) {
+                    Text("1-Click Agent Config:")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                    ForEach([
+                        ("claude-code", "Claude Code"),
+                        ("codex", "Codex CLI"),
+                        ("opencode", "OpenCode"),
+                        ("cline", "Cline / Cursor")
+                    ], id: \.0) { item in
+                        Button(copiedEndpoint == "harness:\(item.0)" ? "Copied \(item.1)" : "Copy \(item.1)") {
+                            copyHarnessConfig(item.0)
+                        }
+                        .buttonStyle(QuietButtonStyle())
+                    }
+                    Spacer()
+                }
+            }
+        }
+    }
+
+    private func copyHarnessConfig(_ harness: String) {
+        Task {
+            let res = await ServiceManager.shared.runEngineCLI(["harness_config", harness])
+            let text = res.output.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty else { return }
+            await MainActor.run {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(text, forType: .string)
+                copiedEndpoint = "harness:\(harness)"
+                cliOutput = text
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                    if copiedEndpoint == "harness:\(harness)" { copiedEndpoint = nil }
+                }
             }
         }
     }

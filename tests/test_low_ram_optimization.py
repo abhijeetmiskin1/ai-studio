@@ -209,3 +209,23 @@ class TestStudioNativeEngine(unittest.TestCase):
                 ok4, c4, _ = studio_engine.engine_action("set_profile", model="invalid_mode")
                 self.assertFalse(ok4)
                 self.assertEqual(c4, 400)
+
+    def test_studio_engine_hardware_metal_cap_and_harness_config(self):
+        import studio_engine
+
+        st = studio_engine.engine_status()
+        self.assertGreater(st["hardware"]["metal_wired_limit_gb"], 0)
+        ok_hw, _, out_hw = studio_engine.engine_action("hardware")
+        self.assertTrue(ok_hw)
+        self.assertIn("Metal GPU Cap:", out_hw)
+
+        for harness, expected in [
+            ("claude-code", "ANTHROPIC_BASE_URL"),
+            ("codex", "OPENAI_BASE_URL"),
+            ("opencode", "OPENAI_BASE_URL"),
+            ("cline", "Base URL:"),
+        ]:
+            ok, code, out = studio_engine.engine_action("harness_config", model=harness)
+            self.assertTrue(ok)
+            self.assertEqual(code, 0)
+            self.assertIn(expected, out)

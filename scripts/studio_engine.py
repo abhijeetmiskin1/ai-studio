@@ -166,12 +166,33 @@ def _api_token() -> str:
     return ""
 
 
+def _detect_metal_wired_limit_gb(ram_total_gb: float) -> Tuple[float, bool]:
+    """Return (wired_limit_gb, is_custom_override) from macOS sysctl iogpu.wired_limit_mb."""
+    try:
+        proc = subprocess.run(
+            ["sysctl", "-n", "iogpu.wired_limit_mb"],
+            capture_output=True,
+            text=True,
+            timeout=2,
+        )
+        if proc.returncode == 0 and proc.stdout.strip().isdigit():
+            mb = int(proc.stdout.strip())
+            if mb > 0:
+                return round(mb / 1024.0, 1), True
+    except Exception:
+        pass
+    ratio = 0.75 if ram_total_gb >= 24.0 else 0.67
+    return round(max(4.0, ram_total_gb * ratio), 1), False
+
+
 def engine_status() -> Dict[str, Any]:
     mode, power_profile, low_ram = _active_mode_and_profile()
     loaded = loaded_models()
     avail = available_models()
     gw_ok, _, _ = _probe_http(GATEWAY_PORT, "/healthz", timeout=1.0)
     hw = model_discovery.detect_hardware_profile()
+    ram_total = float(hw.get("ram_total_gb") or 0)
+    wired_gb, wired_custom = _detect_metal_wired_limit_gb(ram_total)
     base = _local_url(GATEWAY_PORT)
     return {
         "installed": True,
@@ -189,8 +210,10 @@ def engine_status() -> Dict[str, Any]:
             "cpu_model": hw.get("cpu_model", "Apple Silicon"),
             "gpu_model": hw.get("gpu_model", "Apple Silicon GPU"),
             "physical_cores": hw.get("physical_cores", 0),
-            "ram_total_gb": hw.get("ram_total_gb", 0),
+            "ram_total_gb": ram_total,
             "ram_available_gb": hw.get("ram_available_gb", 0),
+            "metal_wired_limit_gb": wired_gb,
+            "metal_wired_custom": wired_custom,
             "tier_label": hw.get("tier_label", "Local Mac"),
             "os": hw.get("os", "macOS"),
         },
@@ -207,12 +230,16 @@ def _format_hardware_report() -> str:
     gw_ok, _, _ = _probe_http(GATEWAY_PORT, "/healthz", timeout=1.0)
     lms_ok, _, _ = _probe_http(LMS_PORT, "/v1/models", timeout=1.0)
     accel = ", ".join(hw.get("accelerators") or ["Metal"])
+    ram_total = float(hw.get("ram_total_gb") or 0)
+    wired_gb, wired_custom = _detect_metal_wired_limit_gb(ram_total)
+    wired_note = "custom sysctl" if wired_custom else "macOS default ceiling"
     lines = [
         f"Engine:         {ENGINE_VERSION} (100% Built-in)",
         f"Chip / Arch:    {hw.get('cpu_model', 'Apple Silicon')} ({hw.get('arch', 'arm64')})",
         f"GPU:            {hw.get('gpu_model', 'Integrated Metal GPU')}",
         f"CPU Cores:      {hw.get('physical_cores', 0)} physical / {hw.get('logical_cores', 0)} logical",
-        f"Unified RAM:    {hw.get('ram_total_gb', 0)} GB total · {hw.get('ram_available_gb', 0)} GB available ({hw.get('tier_label', 'Local')})",
+        f"Unified RAM:    {ram_total} GB total · {hw.get('ram_available_gb', 0)} GB available ({hw.get('tier_label', 'Local')})",
+        f"Metal GPU Cap:  {wired_gb} GB wired limit ({wired_note})",
         f"Disk Free:      {hw.get('disk_free_gb', 0)} GB free / {hw.get('disk_total_gb', 0)} GB total",
         f"Accelerators:   {accel}",
         f"OS:             {hw.get('os', 'macOS')}",
@@ -221,6 +248,42 @@ def _format_hardware_report() -> str:
         f"Gateway API:    {'ONLINE' if gw_ok else 'OFFLINE'} ({_local_url(GATEWAY_PORT, '/v1')})",
     ]
     return "\n".join(lines)
+
+
+def _format_harness_config(harness: str) -> Tuple[bool, str]:
+    h = str(harness or "claude-code").strip().lower()
+    base = _local_url(GATEWAY_PORT)
+    tok_path = os.path.join(STUDIO, "config", "api_token")
+    if h in ("claude", "claude-code", "anthropic"):
+        return True, (
+            "# Claude Code -> AI Studio Managed Gateway (Anthropic Messages API)\n"
+            f'export ANTHROPIC_BASE_URL="{base}"\n'
+            f'export ANTHROPIC_AUTH_TOKEN="$(cat "{tok_path}")"\n'
+            'export ANTHROPIC_MODEL="local"\n'
+            "claude"
+        )
+    if h in ("codex", "codex-cli", "openai"):
+        return True, (
+            "# Codex CLI / OpenAI SDK -> AI Studio Managed Gateway (OpenAI API)\n"
+            f'export OPENAI_BASE_URL="{base}/v1"\n'
+            f'export OPENAI_API_KEY="$(cat "{tok_path}")"\n'
+            "codex"
+        )
+    if h in ("opencode", "open-code"):
+        return True, (
+            "# OpenCode -> AI Studio Managed Gateway (OpenAI-compatible)\n"
+            f'export OPENAI_BASE_URL="{base}/v1"\n'
+            f'export OPENAI_API_KEY="$(cat "{tok_path}")"\n'
+            "opencode"
+        )
+    if h in ("cline", "cursor", "continue"):
+        return True, (
+            f"# {h.capitalize()} -> AI Studio Managed Gateway\n"
+            f"Base URL: {base}/v1\n"
+            f'API Key:  $(cat "{tok_path}")\n'
+            "Model:    local  (auto-routes to loaded model with 2x Low-RAM context)"
+        )
+    return False, f"Unknown harness '{harness}'. Supported: claude-code, codex, opencode, cline."
 
 
 def estimate_profiles_for_model(model_id: str) -> Dict[str, Any]:
@@ -289,53 +352,152 @@ def _run_api_test(model_id: str = "") -> Tuple[bool, int, str]:
         return True, 0, f"Gateway healthz OK (HTTP {gw_code}) on 127.0.0.1:{GATEWAY_PORT}, but no local models are installed to test completion."
 
     tok = _api_token()
-    headers = {"Content-Type": "application/json"}
+    results: List[str] = [f"3-Protocol Managed Gateway Verification (127.0.0.1:{GATEWAY_PORT} · model={target})"]
+    all_ok = True
+    first_err = 0
+
+    # 1. OpenAI Chat Completions (non-streaming)
+    oai_headers = {"Content-Type": "application/json"}
     if tok:
-        headers["Authorization"] = f"Bearer {tok}"
-    payload = json.dumps({
+        oai_headers["Authorization"] = f"Bearer {tok}"
+    oai_payload = json.dumps({
         "model": target,
         "messages": [{"role": "user", "content": "Reply with only: OK"}],
         "max_tokens": 8,
         "temperature": 0.0,
         "stream": False,
     }).encode("utf-8")
-
     t0 = time.monotonic()
     conn = None
     try:
         conn = http.client.HTTPConnection(HOST, GATEWAY_PORT, timeout=45)
-        conn.request("POST", "/v1/chat/completions", body=payload, headers=headers)
+        conn.request("POST", "/v1/chat/completions", body=oai_payload, headers=oai_headers)
         resp = conn.getresponse()
         raw = resp.read().decode("utf-8", "replace")
         dt_ms = int((time.monotonic() - t0) * 1000)
         hdrs = {k.lower(): v for k, v in resp.getheaders()}
-        eng_hdr = hdrs.get("x-studio-engine", "unknown")
-        opt_hdr = hdrs.get("x-studio-optimization", "unknown")
-        ctx_hdr = hdrs.get("x-studio-context-length", "unknown")
         if 200 <= resp.status < 300:
             reply = ""
             try:
-                parsed = json.loads(raw)
-                reply = str(parsed.get("choices", [{}])[0].get("message", {}).get("content", "")).strip()
+                reply = str(json.loads(raw).get("choices", [{}])[0].get("message", {}).get("content", "")).strip()
             except Exception:
-                reply = raw[:80]
-            return True, 0, (
-                f"API Test PASSED (HTTP {resp.status} in {dt_ms} ms)\n"
-                f"  Model:                 {target}\n"
-                f"  X-Studio-Engine:       {eng_hdr}\n"
-                f"  X-Studio-Optimization: {opt_hdr}\n"
-                f"  X-Studio-Context:      {ctx_hdr}\n"
-                f"  Reply:                 {reply[:80]}"
+                reply = raw[:60]
+            results.append(
+                f"  [PASS] 1/3 OpenAI /v1/chat/completions: HTTP {resp.status} ({dt_ms} ms) | "
+                f"engine={hdrs.get('x-studio-engine', '?')} | opt={hdrs.get('x-studio-optimization', '?')} | "
+                f"ctx={hdrs.get('x-studio-context-length', '?')} | reply={reply[:40]}"
             )
-        return False, resp.status, f"API Test FAILED (HTTP {resp.status} in {dt_ms} ms): {raw[:200]}"
+        else:
+            all_ok = False
+            first_err = first_err or resp.status
+            results.append(f"  [FAIL] 1/3 OpenAI /v1/chat/completions: HTTP {resp.status} ({dt_ms} ms): {raw[:140]}")
     except Exception as exc:
-        return False, 502, f"API Test error: {exc}"
+        all_ok = False
+        first_err = first_err or 502
+        results.append(f"  [FAIL] 1/3 OpenAI /v1/chat/completions: {exc}")
     finally:
         if conn is not None:
             try:
                 conn.close()
             except Exception:
                 pass
+
+    # 2. OpenAI Streaming SSE (measures TTFT)
+    sse_payload = json.dumps({
+        "model": target,
+        "messages": [{"role": "user", "content": "Reply with only: OK"}],
+        "max_tokens": 8,
+        "temperature": 0.0,
+        "stream": True,
+    }).encode("utf-8")
+    t1 = time.monotonic()
+    ttft_ms = None
+    saw_done = False
+    conn = None
+    try:
+        conn = http.client.HTTPConnection(HOST, GATEWAY_PORT, timeout=45)
+        conn.request("POST", "/v1/chat/completions", body=sse_payload, headers=oai_headers)
+        resp = conn.getresponse()
+        if 200 <= resp.status < 300:
+            while True:
+                line = resp.readline()
+                if not line:
+                    break
+                text_line = line.decode("utf-8", "replace").strip()
+                if text_line == "data: [DONE]":
+                    saw_done = True
+                    break
+                if ttft_ms is None and text_line.startswith("data:") and ('"content"' in text_line or '"reasoning' in text_line):
+                    ttft_ms = int((time.monotonic() - t1) * 1000)
+            total_ms = int((time.monotonic() - t1) * 1000)
+            results.append(
+                f"  [PASS] 2/3 OpenAI SSE Stream: HTTP {resp.status} (TTFT {ttft_ms if ttft_ms is not None else total_ms} ms · total {total_ms} ms · done={saw_done})"
+            )
+        else:
+            raw = resp.read().decode("utf-8", "replace")
+            all_ok = False
+            first_err = first_err or resp.status
+            results.append(f"  [FAIL] 2/3 OpenAI SSE Stream: HTTP {resp.status}: {raw[:140]}")
+    except Exception as exc:
+        all_ok = False
+        first_err = first_err or 502
+        results.append(f"  [FAIL] 2/3 OpenAI SSE Stream: {exc}")
+    finally:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+
+    # 3. Anthropic Messages API (/v1/messages for Claude Code)
+    anth_headers = {
+        "Content-Type": "application/json",
+        "anthropic-version": "2023-06-01",
+    }
+    if tok:
+        anth_headers["x-api-key"] = tok
+    anth_payload = json.dumps({
+        "model": target,
+        "max_tokens": 8,
+        "messages": [{"role": "user", "content": "Reply with only: OK"}],
+    }).encode("utf-8")
+    t2 = time.monotonic()
+    conn = None
+    try:
+        conn = http.client.HTTPConnection(HOST, GATEWAY_PORT, timeout=45)
+        conn.request("POST", "/v1/messages", body=anth_payload, headers=anth_headers)
+        resp = conn.getresponse()
+        raw = resp.read().decode("utf-8", "replace")
+        dt_ms = int((time.monotonic() - t2) * 1000)
+        hdrs = {k.lower(): v for k, v in resp.getheaders()}
+        if 200 <= resp.status < 300:
+            msg_type = "?"
+            try:
+                msg_type = str(json.loads(raw).get("type") or "?")
+            except Exception:
+                pass
+            results.append(
+                f"  [PASS] 3/3 Anthropic /v1/messages: HTTP {resp.status} ({dt_ms} ms) | "
+                f"type={msg_type} | opt={hdrs.get('x-studio-optimization', '?')} | ctx={hdrs.get('x-studio-context-length', '?')}"
+            )
+        else:
+            all_ok = False
+            first_err = first_err or resp.status
+            results.append(f"  [FAIL] 3/3 Anthropic /v1/messages: HTTP {resp.status} ({dt_ms} ms): {raw[:140]}")
+    except Exception as exc:
+        all_ok = False
+        first_err = first_err or 502
+        results.append(f"  [FAIL] 3/3 Anthropic /v1/messages: {exc}")
+    finally:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+
+    verdict = "API Suite PASSED (3/3 protocols verified)" if all_ok else "API Suite FAILED (one or more protocols failed)"
+    results.append(verdict)
+    return all_ok, (0 if all_ok else (first_err or 502)), "\n".join(results)
 
 
 def engine_action(action: str, model: str = "", extra: str = "") -> Tuple[bool, int, str]:
@@ -359,6 +521,10 @@ def engine_action(action: str, model: str = "", extra: str = "") -> Tuple[bool, 
     if act == "hardware":
         return True, 0, _format_hardware_report()
 
+    if act == "harness_config":
+        ok, msg = _format_harness_config(model or extra or "claude-code")
+        return ok, (0 if ok else 400), msg
+
     if act == "recommend":
         return True, 0, _format_recommendations()
 
@@ -375,7 +541,7 @@ def engine_action(action: str, model: str = "", extra: str = "") -> Tuple[bool, 
             return False, 400, "Model ID required"
         return True, 0, json.dumps(estimate_profiles_for_model(model.strip()), indent=2)
 
-    if act == "api_test":
+    if act in ("api_test", "api_suite"):
         return _run_api_test(model)
 
     if act == "search":
