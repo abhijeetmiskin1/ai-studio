@@ -99,6 +99,26 @@ final class AppState: ObservableObject {
         var isReady: Bool { if case .ready = self { return true }; return false }
     }
 
+    struct ModelOperationStatus: Equatable {
+        enum Action: Equatable {
+            case loading
+            case unloading
+
+            var verb: String {
+                switch self {
+                case .loading: return "Loading"
+                case .unloading: return "Unloading"
+                }
+            }
+        }
+
+        let action: Action
+        let modelName: String
+        let startedAt: Date
+        let estimatedSeconds: Int
+        var phase: String
+    }
+
     @Published var connection: Connection = .connecting
     @Published var status: StudioStatus?
     @Published var models: [StudioModel] = []
@@ -197,6 +217,7 @@ final class AppState: ObservableObject {
     }
     @Published var showOnboarding: Bool = !UserDefaults.standard.bool(forKey: "ai.studio.onboarding.completed")
     @Published var busyLabels: Set<String> = []
+    @Published var activeModelOperation: ModelOperationStatus?
     @Published var toast: String?
     @Published var usageModelFilter: String?
     @Published var usageClientFilter: String?
@@ -414,8 +435,21 @@ final class AppState: ObservableObject {
         flashAttention: Bool = true,
         evalBatchSize: Int? = nil
     ) async {
+        let estSec = estimatedLoadSeconds(for: model)
         busyLabels.insert("load:\(model)")
-        defer { busyLabels.remove("load:\(model)") }
+        activeModelOperation = ModelOperationStatus(
+            action: .loading,
+            modelName: model,
+            startedAt: Date(),
+            estimatedSeconds: estSec,
+            phase: "Preparing model…"
+        )
+        defer {
+            busyLabels.remove("load:\(model)")
+            if activeModelOperation?.modelName == model && activeModelOperation?.action == .loading {
+                activeModelOperation = nil
+            }
+        }
         do {
             let isAPIUp = await ServiceManager.shared.apiUp()
             if status?.worker == false || !isAPIUp {
@@ -458,7 +492,7 @@ final class AppState: ObservableObject {
                     unloadOthers: effectiveLowRam
                 )
             }
-            toast = effectiveLowRam ? "Loading \(model) in Low-RAM (\(effectiveProfile)) mode…" : "Loading \(model)…"
+            activeModelOperation?.phase = effectiveLowRam ? "Loading weights (Low-RAM)…" : "Loading weights into memory…"
             await refresh()
             let result = try await api.waitJob(job, timeout: 90)
             if result.state == "COMPLETED" {
@@ -478,17 +512,41 @@ final class AppState: ObservableObject {
 
     func unloadAll(force: Bool = false) async {
         busyLabels.insert("unload")
-        defer { busyLabels.remove("unload") }
+        activeModelOperation = ModelOperationStatus(
+            action: .unloading,
+            modelName: "all models",
+            startedAt: Date(),
+            estimatedSeconds: 3,
+            phase: "Releasing memory…"
+        )
+        defer {
+            busyLabels.remove("unload")
+            if activeModelOperation?.action == .unloading && activeModelOperation?.modelName == "all models" {
+                activeModelOperation = nil
+            }
+        }
         do {
             try await api.unload(force: force)
-            toast = force ? "Unload queued (all models)" : "Unload queued (studio-owned models only)"
+            toast = force ? "All models unloaded" : "Studio models unloaded"
             await refresh()
         } catch { lastError = error.localizedDescription }
     }
 
     func unload(_ model: String, force: Bool = false) async {
         busyLabels.insert("unload:\(model)")
-        defer { busyLabels.remove("unload:\(model)") }
+        activeModelOperation = ModelOperationStatus(
+            action: .unloading,
+            modelName: model,
+            startedAt: Date(),
+            estimatedSeconds: 3,
+            phase: "Releasing memory…"
+        )
+        defer {
+            busyLabels.remove("unload:\(model)")
+            if activeModelOperation?.modelName == model && activeModelOperation?.action == .unloading {
+                activeModelOperation = nil
+            }
+        }
         do {
             let job = try await api.unload(model: model, force: force)
             let result = try await api.waitJob(job, timeout: 25)
@@ -582,6 +640,22 @@ final class AppState: ObservableObject {
             toast = "Mode change queued: \(mode)"
             await refresh()
         } catch { lastError = error.localizedDescription }
+    }
+
+    private func estimatedLoadSeconds(for modelID: String) -> Int {
+        if let peakMb = usage.first(where: { $0.model == modelID })?.peakMemoryMb, peakMb > 0 {
+            if peakMb < 3_000 { return 3 }
+            if peakMb < 8_000 { return 6 }
+            if peakMb < 18_000 { return 12 }
+            return 20
+        }
+        let lower = modelID.lowercased()
+        if lower.contains("70b") || lower.contains("72b") { return 22 }
+        if lower.contains("32b") || lower.contains("27b") || lower.contains("30b") { return 14 }
+        if lower.contains("14b") || lower.contains("12b") || lower.contains("13b") { return 9 }
+        if lower.contains("7b") || lower.contains("8b") || lower.contains("9b") { return 6 }
+        if lower.contains("1b") || lower.contains("2b") || lower.contains("3b") || lower.contains("4b") { return 3 }
+        return 5
     }
 
     var loadedModels: [StudioStatus.LoadedModel] { status?.modelsLoaded ?? [] }

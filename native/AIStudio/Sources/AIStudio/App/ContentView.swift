@@ -77,8 +77,18 @@ struct ContentView: View {
         .preferredColorScheme(theme.colorScheme)
         .sheet(isPresented: $showPalette) { CommandPalette(isPresented: $showPalette) }
         .sheet(isPresented: $state.showOnboarding) { OnboardingWizardView().environmentObject(state) }
-        .overlay(alignment: .bottom) { toast }
+        .overlay(alignment: .bottom) {
+            VStack(spacing: 8) {
+                toast
+                if let op = state.activeModelOperation {
+                    ModelOperationHUD(operation: op)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .padding(.bottom, 38)
+        }
         .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.86), value: state.toast)
+        .animation(reduceMotion ? nil : .spring(response: 0.30, dampingFraction: 0.84), value: state.activeModelOperation)
         .environmentObject(theme)
         .id(theme.rebuildKey)
         .onReceive(NotificationCenter.default.publisher(for: .aiStudioToggleCommandPalette)) { _ in
@@ -393,6 +403,13 @@ struct ContentView: View {
     }
 
     private var modelSummary: ModelSummary {
+        if let op = state.activeModelOperation {
+            return ModelSummary(
+                name: "\(op.action.verb) \(op.modelName)…",
+                readiness: op.phase,
+                color: op.action == .loading ? Theme.accent : Theme.warning
+            )
+        }
         if let resident = state.loadedModels.first {
             let ready = (resident.state ?? "").lowercased() == "loaded"
             return ModelSummary(name: resident.id,
@@ -452,7 +469,13 @@ struct ContentView: View {
             Button("Open Live Models") { state.workspace = .liveModels }
         } label: {
             HStack(spacing: 5) {
-                Circle().fill(summary.color).frame(width: 6, height: 6)
+                if state.activeModelOperation != nil {
+                    ProgressView()
+                        .controlSize(.mini)
+                        .scaleEffect(0.75)
+                } else {
+                    Circle().fill(summary.color).frame(width: 6, height: 6)
+                }
                 Text(summary.name)
                     .font(.system(size: 12.5, weight: .medium))
                     .lineLimit(1)
@@ -650,7 +673,6 @@ struct ContentView: View {
             .background(.regularMaterial, in: Capsule())
             .overlay(Capsule().strokeBorder(Theme.separator.opacity(0.8), lineWidth: 0.7))
             .shadow(color: Color.black.opacity(0.18), radius: 12, y: 4)
-            .padding(.bottom, 40)
             .transition(.move(edge: .bottom).combined(with: .opacity))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Notice")
@@ -1067,6 +1089,11 @@ struct StatusBar: View {
                     .layoutPriority(1)
                     .help("Models active in standard and optimized runtimes")
 
+                if let op = state.activeModelOperation {
+                    StatusBarModelOpBadge(operation: op)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+
                 if !state.leases.isEmpty && !veryCompact {
                     HStack(spacing: 3) {
                         Image(systemName: "lock.fill").foregroundStyle(Theme.accent)
@@ -1335,5 +1362,120 @@ private struct WorkspaceFadeContainer<Content: View>: View {
                     opacity = 1.0
                 }
             }
+    }
+}
+
+// MARK: - Live Model Loading / Unloading HUD
+
+private struct ModelOperationHUD: View {
+    let operation: AppState.ModelOperationStatus
+
+    private var accentColor: Color {
+        operation.action == .loading ? Theme.accent : Theme.warning
+    }
+
+    var body: some View {
+        TimelineView(.periodic(from: operation.startedAt, by: 0.25)) { context in
+            let elapsed = max(0.0, context.date.timeIntervalSince(operation.startedAt))
+            let remaining = max(0, operation.estimatedSeconds - Int(elapsed.rounded(.down)))
+            let progress = min(0.92, elapsed / max(1.0, Double(operation.estimatedSeconds)))
+            let countdownText = remaining > 0
+                ? "~\(remaining)s remaining"
+                : "Almost ready… (\(Int(elapsed))s)"
+
+            VStack(alignment: .leading, spacing: 7) {
+                HStack(spacing: 10) {
+                    ZStack {
+                        Circle()
+                            .fill(accentColor.opacity(0.16))
+                            .frame(width: 28, height: 28)
+                        ProgressView()
+                            .controlSize(.small)
+                            .scaleEffect(0.75)
+                    }
+
+                    VStack(alignment: .leading, spacing: 1.5) {
+                        HStack(spacing: 6) {
+                            Text("\(operation.action.verb) \(operation.modelName)")
+                                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                                .foregroundStyle(Theme.textPrimary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
+                        HStack(spacing: 6) {
+                            Text(operation.phase)
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(Theme.textSecondary)
+                            Text("·")
+                                .foregroundStyle(Theme.textTertiary)
+                            Text(countdownText)
+                                .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                                .monospacedDigit()
+                                .foregroundStyle(accentColor)
+                        }
+                    }
+
+                    Spacer(minLength: 10)
+
+                    Text("\(Int(elapsed))s")
+                        .font(.system(size: 11.5, weight: .medium, design: .monospaced))
+                        .foregroundStyle(Theme.textTertiary)
+                }
+
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule()
+                            .fill(Theme.separator.opacity(0.55))
+                        Capsule()
+                            .fill(
+                                LinearGradient(
+                                    colors: [accentColor, accentColor.opacity(0.72)],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
+                            .frame(width: max(18, geo.size.width * progress))
+                            .animation(.linear(duration: 0.25), value: progress)
+                    }
+                }
+                .frame(height: 4)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .frame(minWidth: 320, maxWidth: 440)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(accentColor.opacity(0.35), lineWidth: 0.9)
+            )
+            .shadow(color: Color.black.opacity(0.22), radius: 14, y: 5)
+        }
+    }
+}
+
+private struct StatusBarModelOpBadge: View {
+    let operation: AppState.ModelOperationStatus
+
+    private var color: Color {
+        operation.action == .loading ? Theme.accent : Theme.warning
+    }
+
+    var body: some View {
+        TimelineView(.periodic(from: operation.startedAt, by: 0.5)) { context in
+            let elapsed = max(0, Int(context.date.timeIntervalSince(operation.startedAt)))
+            let remaining = max(0, operation.estimatedSeconds - elapsed)
+            let label = remaining > 0
+                ? "\(operation.action.verb)… ~\(remaining)s"
+                : "\(operation.action.verb)… \(elapsed)s"
+            HStack(spacing: 4) {
+                ProgressView()
+                    .controlSize(.mini)
+                    .scaleEffect(0.65)
+                Text(label)
+                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(color)
+            }
+        }
     }
 }
