@@ -587,6 +587,9 @@ struct OptimizationLabView: View {
                 .toggleStyle(.switch)
                 .controlSize(.small)
                 .help("Enables Flash Attention, smaller eval batch size, shorter idle TTL, adaptive context, and auto-eviction of other models")
+                .onChange(of: state.lowRamMode) { _, _ in
+                    state.syncOptimizationConfig()
+                }
 
                 Divider().frame(height: 16)
 
@@ -606,6 +609,9 @@ struct OptimizationLabView: View {
                     .pickerStyle(.segmented)
                     .frame(width: 220)
                     .controlSize(.small)
+                    .onChange(of: state.powerProfile) { _, newValue in
+                        state.applyOptimizationPreset(newValue)
+                    }
                 }
 
                 if ProcessInfo.processInfo.isLowPowerModeEnabled || state.thermalState == .serious || state.thermalState == .critical {

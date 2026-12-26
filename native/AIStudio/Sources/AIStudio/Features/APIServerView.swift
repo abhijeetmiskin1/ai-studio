@@ -92,16 +92,34 @@ struct APIServerView: View {
                                 .foregroundStyle(Theme.textSecondary)
                         }
                         Spacer()
-                        Button("Eco") { state.applyOptimizationPreset("eco") }
-                            .buttonStyle(QuietButtonStyle())
-                        Button("Balanced 2x") { state.applyOptimizationPreset("balanced") }
-                            .buttonStyle(GoldButtonStyle())
-                        Button("Max Speed") { state.applyOptimizationPreset("performance") }
-                            .buttonStyle(QuietButtonStyle())
+                        if state.powerProfile == "eco" {
+                            Button("Eco") { state.applyOptimizationPreset("eco") }
+                                .buttonStyle(GoldButtonStyle())
+                        } else {
+                            Button("Eco") { state.applyOptimizationPreset("eco") }
+                                .buttonStyle(QuietButtonStyle())
+                        }
+                        if state.powerProfile == "balanced" {
+                            Button("Balanced 2x") { state.applyOptimizationPreset("balanced") }
+                                .buttonStyle(GoldButtonStyle())
+                        } else {
+                            Button("Balanced 2x") { state.applyOptimizationPreset("balanced") }
+                                .buttonStyle(QuietButtonStyle())
+                        }
+                        if state.powerProfile == "performance" {
+                            Button("Max Speed") { state.applyOptimizationPreset("performance") }
+                                .buttonStyle(GoldButtonStyle())
+                        } else {
+                            Button("Max Speed") { state.applyOptimizationPreset("performance") }
+                                .buttonStyle(QuietButtonStyle())
+                        }
                         Toggle("Low-RAM", isOn: $state.lowRamMode)
                             .toggleStyle(.switch)
                             .controlSize(.small)
                             .font(.system(size: 10.5))
+                            .onChange(of: state.lowRamMode) { _, _ in
+                                state.syncOptimizationConfig()
+                            }
                     }
                     Text("Gateway responses include X-Studio-Optimization and X-Studio-Context-Length headers. Cold API calls auto-load with Flash Attention, 2x adaptive context, and reduced eval batch.")
                         .font(.system(size: 10))
@@ -211,8 +229,10 @@ struct APIServerView: View {
                                 await state.refresh()
                             }
                         }.buttonStyle(QuietButtonStyle())
-                        Button("Test connection") { testGateway() }
+                        Button("Test Stream") { testGateway() }
                             .buttonStyle(QuietButtonStyle()).disabled(testing)
+                        Button("Verify 3-Protocol Suite") { runThreeProtocolSuite() }
+                            .buttonStyle(GoldButtonStyle()).disabled(testing)
                         if testing { ProgressView().controlSize(.small) }
                         Spacer()
                     }
@@ -822,8 +842,9 @@ struct APIServerView: View {
             var chars = 0
             var firstToken: TimeInterval?
             do {
+                let targetModel = state.loadedModels.first?.id ?? state.models.first?.id ?? "local"
                 let stream = await APIClient.shared.streamChat(
-                    model: state.models.first(where: { $0.isLoaded })?.id ?? "qwen3.8-9b-distill",
+                    model: targetModel,
                     messages: [ChatMessage(role: .user, content: "Reply with: connection ok")],
                     maxTokens: 24, reasoning: "none")
                 for try await token in stream {
@@ -831,9 +852,35 @@ struct APIServerView: View {
                     chars += token.count
                 }
                 let elapsed = Date().timeIntervalSince(started)
-                testResult = String(format: "Streamed %d characters in %.2f s (first token %.2f s).", chars, elapsed, firstToken ?? 0)
+                testResult = String(format: "Streamed %d characters from %@ in %.2f s (first token %.2f s).", chars, targetModel, elapsed, firstToken ?? 0)
             } catch {
                 testResult = error.localizedDescription
+            }
+            testing = false
+        }
+    }
+
+    private func runThreeProtocolSuite() {
+        testing = true
+        testResult = nil
+        Task {
+            let targetModel = state.loadedModels.first?.id ?? state.models.first?.id ?? "local"
+            let res = await ServiceManager.shared.runEngineCLI(["api_test", targetModel])
+            if let data = res.output.data(using: .utf8),
+               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                let ok = (json["ok"] as? Bool) ?? false
+                let passed = (json["protocols_passed"] as? Int) ?? 0
+                let total = (json["protocols_total"] as? Int) ?? 3
+                let opt = (json["optimization_header"] as? String) ?? "active"
+                let ctx = (json["context_header"] as? String) ?? "2x"
+                let lat = (json["latency_ms"] as? Double) ?? 0
+                let sseTtft = (json["sse_ttft_ms"] as? Double) ?? 0
+                testResult = String(
+                    format: "%@ %d/%d protocols (OpenAI + SSE + Anthropic) on %@ · %.0f ms chat · %.0f ms SSE TTFT · %@ · ctx %@",
+                    ok ? "PASS" : "FAIL", passed, total, targetModel, lat, sseTtft, opt, ctx
+                )
+            } else {
+                testResult = res.output.isEmpty ? "3-protocol verification failed." : res.output
             }
             testing = false
         }

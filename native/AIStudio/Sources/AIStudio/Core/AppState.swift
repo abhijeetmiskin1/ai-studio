@@ -176,6 +176,20 @@ final class AppState: ObservableObject {
         }
     }
 
+    func syncOptimizationConfig() {
+        let effective: String
+        if powerProfile == "eco" {
+            effective = "eco"
+        } else if powerProfile == "performance" && !lowRamMode {
+            effective = "performance"
+        } else {
+            effective = "balanced"
+        }
+        Task {
+            _ = await ServiceManager.shared.runEngineCLI(["set_profile", effective])
+        }
+    }
+
     @Published var experienceMode: String = UserDefaults.standard.string(forKey: "ai.studio.ui.experienceMode") ?? "beginner" {
         didSet {
             UserDefaults.standard.set(experienceMode, forKey: "ai.studio.ui.experienceMode")
