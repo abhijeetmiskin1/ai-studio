@@ -16,7 +16,7 @@ struct AdvancedSnapshot: Decodable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case hardware, backends, optimizers, trending, lab, recommendation
-        case nativeEngine = "native_engine"
+        case nativeEngine = "studio_engine"
         case moeModels = "moe_models"
     }
 }

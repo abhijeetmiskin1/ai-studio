@@ -45,7 +45,7 @@ struct OverviewView: View {
 
                 SectionCard(title: "Quick launch studios", subtitle: "Jump directly to any workspace — every run uses the local scheduler & leases") {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 104, maximum: 150), spacing: 10)], spacing: 10) {
-                        QuickStudioTile(title: "Chat", symbol: "bubble.left.and.sparkles.fill", colors: [Theme.accent, Theme.vizAmber]) { state.workspace = .chat }
+                        QuickStudioTile(title: "Chat", symbol: "bubble.left.and.bubble.right.fill", colors: [Theme.accent, Theme.vizAmber]) { state.workspace = .chat }
                         QuickStudioTile(title: "Live Models", symbol: "bolt.horizontal.circle", colors: [Theme.vizCyan, Theme.vizBlue]) { state.workspace = .liveModels }
                         QuickStudioTile(title: "Optimization", symbol: "bolt.shield.fill", colors: [Theme.vizAmber, Theme.success]) { state.workspace = .optimizationEngine }
                         QuickStudioTile(title: "Library", symbol: "books.vertical.fill", colors: [Theme.accent, Theme.vizAmber]) { state.workspace = .library }
@@ -180,7 +180,7 @@ struct OverviewView: View {
             Spacer()
 
             StatusPill(
-                text: state.gatewayOn ? "Gateway :\(StudioPortConfig.shared.gatewayPort) ON" : "Gateway Standby",
+                text: state.gatewayOn ? "Gateway :\(String(StudioPortConfig.shared.gatewayPort)) ON" : "Gateway Standby",
                 color: state.gatewayOn ? Theme.success : Theme.warning
             )
 

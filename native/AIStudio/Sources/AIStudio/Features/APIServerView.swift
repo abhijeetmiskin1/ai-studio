@@ -588,12 +588,15 @@ struct APIServerView: View {
 
                 SectionCard(title: "Operational activity & request attribution", subtitle: "Verified client, device, model & status ledger from /api/v1/requests (zero secrets/prompts)") {
                     HStack(spacing: 8) {
+                        Text("Status:")
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(Theme.textSecondary)
                         Picker("Status", selection: $requestStatusFilter) {
                             Text("All").tag("all")
                             Text("Completed").tag("completed")
                             Text("Denied").tag("denied")
                             Text("Failed").tag("failed")
-                        }.pickerStyle(.segmented).frame(width: 280)
+                        }.labelsHidden().pickerStyle(.segmented).frame(width: 280)
                         Spacer()
                         if requestsLoading { ProgressView().controlSize(.small) }
                         Button {

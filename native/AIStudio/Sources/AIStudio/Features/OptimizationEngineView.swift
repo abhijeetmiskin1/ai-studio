@@ -33,7 +33,7 @@ struct OptimizationEngineView: View {
     @State private var copiedEndpoint: String?
 
     private let mac = LocalMacProfile.current
-    private var gatewayPort: Int { StudioPortConfig.shared.gatewayPort }
+    private var gatewayPort: String { String(StudioPortConfig.shared.gatewayPort) }
     private var openAIEndpoint: String { StudioPortConfig.shared.gatewayOpenAIURL.absoluteString }
     private var anthropicEndpoint: String { StudioPortConfig.shared.gatewayAnthropicURL.absoluteString }
 
