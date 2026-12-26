@@ -50,13 +50,14 @@ struct ContentView: View {
             sidebar
                 .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
                 .clipped()
-                .navigationSplitViewColumnWidth(min: 184, ideal: 210, max: 280)
+                .navigationSplitViewColumnWidth(min: 192, ideal: 218, max: 280)
         } detail: {
             VStack(spacing: 0) {
                 ZStack {
                     PremiumBackground()
                     detail
                         .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.14), value: state.workspace)
                 }
                 .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
                 .clipped()
@@ -582,32 +583,6 @@ struct ContentView: View {
 
     private var appearanceMenu: some View {
         Menu {
-            Section("Theme") {
-                ForEach(ThemePreset.allCases) { preset in
-                    Button {
-                        theme.preset = preset
-                    } label: {
-                        if theme.preset == preset {
-                            Label(preset.title, systemImage: "checkmark")
-                        } else {
-                            Text(preset.title)
-                        }
-                    }
-                }
-            }
-            Section("Background Visuals") {
-                ForEach(BackgroundVisualStyle.allCases) { bg in
-                    Button {
-                        theme.backgroundStyle = bg
-                    } label: {
-                        if theme.backgroundStyle == bg {
-                            Label(bg.title, systemImage: "checkmark")
-                        } else {
-                            Label(bg.title, systemImage: bg.symbol)
-                        }
-                    }
-                }
-            }
             Section("Appearance") {
                 ForEach(ThemeAppearance.allCases) { mode in
                     Button {
@@ -637,13 +612,13 @@ struct ContentView: View {
             }
         } label: {
             Image(systemName: "circle.lefthalf.filled")
-                .font(.system(size: 11))
+                .font(.system(size: 11.5))
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
-        .help("Theme: \(theme.preset.title) · Background: \(theme.backgroundStyle.title) · Appearance: \(theme.appearance.title)")
-        .accessibilityLabel("Theme, background visuals and appearance")
-        .accessibilityValue("\(theme.preset.title), \(theme.backgroundStyle.title), \(theme.appearance.title)")
+        .help("Appearance: \(theme.appearance.title)")
+        .accessibilityLabel("Appearance")
+        .accessibilityValue(theme.appearance.title)
     }
 
     private var refreshButton: some View {
@@ -759,7 +734,7 @@ private struct SidebarRow: View {
                     .foregroundStyle(isSelected ? iconAccent
                                      : (hovering ? iconAccent.opacity(0.9) : Theme.textSecondary))
                 Text(workspace.title)
-                    .font(.system(size: 12.5, weight: isSelected ? .semibold : .medium, design: .rounded))
+                    .font(.system(size: 13, weight: isSelected ? .semibold : .medium, design: .rounded))
                     .foregroundStyle(isSelected ? Theme.textPrimary
                                      : (hovering ? Theme.textPrimary : Theme.textSecondary))
                     .lineLimit(1)
@@ -775,14 +750,16 @@ private struct SidebarRow: View {
                         .background(iconAccent.opacity(0.16), in: Capsule())
                 }
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 5.5)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 6.5)
             .contentShape(Rectangle())
             .background(
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(isSelected ? Theme.sidebarSelection
                           : (hovering ? Theme.sidebarSelection.opacity(0.55) : Color.clear))
             )
+            .animation(.easeOut(duration: 0.12), value: hovering)
+            .animation(.easeOut(duration: 0.14), value: isSelected)
             .overlay(alignment: .leading) {
                 if isSelected {
                     RoundedRectangle(cornerRadius: 1.5, style: .continuous)
@@ -1132,38 +1109,13 @@ struct StatusBar: View {
                 }
 
                 if !compact {
-                    Menu {
-                        ForEach(BackgroundVisualStyle.allCases) { bg in
-                            Button {
-                                theme.backgroundStyle = bg
-                            } label: {
-                                if theme.backgroundStyle == bg {
-                                    Label(bg.title, systemImage: "checkmark")
-                                } else {
-                                    Label(bg.title, systemImage: bg.symbol)
-                                }
-                            }
-                        }
-                    } label: {
-                        Label(theme.backgroundStyle.title, systemImage: theme.backgroundStyle.symbol)
-                            .foregroundStyle(Theme.textSecondary)
-                            .lineLimit(1)
-                    }
-                    .menuStyle(.borderlessButton)
-                    .menuIndicator(.hidden)
-                    .help("Background visuals: \(theme.backgroundStyle.title) — click to switch (Galaxy, Aurora, Cosmic Nebula, Deep Starfield, Cyber Grid, or Plain)")
-                    .accessibilityLabel("Background visuals")
-                    .accessibilityValue(theme.backgroundStyle.title)
-
-                    divider
-
-                    Label("\(theme.preset.title) · \(theme.appearance.shortTitle)",
+                    Label(theme.appearance.shortTitle,
                           systemImage: "circle.lefthalf.filled")
                         .foregroundStyle(Theme.textSecondary)
                         .lineLimit(1)
-                        .help("\(theme.preset.title), \(theme.appearance.title). \(theme.effectiveDescription)")
-                        .accessibilityLabel("Theme")
-                        .accessibilityValue("\(theme.preset.title), \(theme.appearance.title)")
+                        .help("Appearance: \(theme.appearance.title). \(theme.effectiveDescription)")
+                        .accessibilityLabel("Appearance")
+                        .accessibilityValue(theme.appearance.title)
                 }
 
                 if state.workspace != .chat {
@@ -1195,14 +1147,14 @@ struct StatusBar: View {
                     .layoutPriority(2)
                     .help("AI Studio version")
             }
-            .font(.system(size: 10.5))
+            .font(.system(size: 11))
             .lineLimit(1)
             .foregroundStyle(Theme.textSecondary)
             .padding(.horizontal, 12)
-            .frame(width: geo.size.width, height: 24, alignment: .leading)
+            .frame(width: geo.size.width, height: 26, alignment: .leading)
         }
-        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: 24)
-        .frame(height: 24)
+        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: 26)
+        .frame(height: 26)
         .background(Theme.sidebar)
         .clipped()
         .help("Loopback-only studio — no cloud routing")

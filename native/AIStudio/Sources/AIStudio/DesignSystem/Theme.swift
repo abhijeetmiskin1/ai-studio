@@ -140,17 +140,17 @@ enum Theme {
 enum ThemeFont {
     static let heroTitle     = Font.system(size: 24, weight: .bold, design: .rounded)
     static let pageTitle     = Font.system(size: 22, weight: .bold, design: .rounded)
-    static let cardTitle     = Font.system(size: 14.5, weight: .semibold, design: .rounded)
-    static let cardSubtitle  = Font.system(size: 12, weight: .regular)
-    static let body          = Font.system(size: 13, weight: .regular)
-    static let bodyMedium    = Font.system(size: 13, weight: .medium)
-    static let caption       = Font.system(size: 11.5, weight: .regular)
-    static let micro         = Font.system(size: 10.5, weight: .medium)
-    static let metricLabel   = Font.system(size: 10, weight: .semibold)
-    static let metricValue   = Font.system(size: 22, weight: .bold, design: .rounded)
-    static let metricDetail  = Font.system(size: 11.5, weight: .regular)
-    static let mono          = Font.system(size: 11, weight: .regular, design: .monospaced)
-    static let monoSmall     = Font.system(size: 10, weight: .medium, design: .monospaced)
+    static let cardTitle     = Font.system(size: 15, weight: .semibold, design: .rounded)
+    static let cardSubtitle  = Font.system(size: 12.5, weight: .regular)
+    static let body          = Font.system(size: 13.5, weight: .regular)
+    static let bodyMedium    = Font.system(size: 13.5, weight: .medium)
+    static let caption       = Font.system(size: 12, weight: .regular)
+    static let micro         = Font.system(size: 11, weight: .medium)
+    static let metricLabel   = Font.system(size: 10.5, weight: .semibold)
+    static let metricValue   = Font.system(size: 23, weight: .bold, design: .rounded)
+    static let metricDetail  = Font.system(size: 12, weight: .regular)
+    static let mono          = Font.system(size: 11.5, weight: .regular, design: .monospaced)
+    static let monoSmall     = Font.system(size: 10.5, weight: .medium, design: .monospaced)
 }
 
 // MARK: - Shared components
@@ -161,15 +161,16 @@ struct SectionCard<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 13) {
             if let title {
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(title)
                         .font(ThemeFont.cardTitle)
                         .foregroundStyle(Theme.textPrimary)
                     if let subtitle {
                         Text(subtitle)
                             .font(ThemeFont.cardSubtitle)
+                            .lineSpacing(2)
                             .foregroundStyle(Theme.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -178,10 +179,11 @@ struct SectionCard<Content: View>: View {
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+        .padding(18)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
             .strokeBorder(Theme.separator, lineWidth: 0.8))
+        .shadow(color: Theme.cardShadow.opacity(0.18), radius: 8, y: 2)
     }
 }
 
@@ -253,10 +255,11 @@ struct Metric: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous)
-            .strokeBorder(Theme.separator, lineWidth: 0.75))
+        .padding(16)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous)
+            .strokeBorder(Theme.separator, lineWidth: 0.8))
+        .shadow(color: Theme.cardShadow.opacity(0.14), radius: 6, y: 2)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(label)
         .accessibilityValue(detail.map { "\(value), \($0)" } ?? value)
@@ -309,32 +312,58 @@ struct ErrorBanner: View {
 
 struct GoldButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 13, weight: .semibold, design: .rounded))
-            .padding(.horizontal, 15).padding(.vertical, 7.5)
-            .foregroundStyle(Theme.onAccent)
-            .background(
-                configuration.isPressed ? Theme.accentHover : Theme.accent,
-                in: RoundedRectangle(cornerRadius: 9, style: .continuous)
-            )
-            .opacity(configuration.isPressed ? 0.92 : 1.0)
-            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+        GoldButtonBody(configuration: configuration)
+    }
+
+    private struct GoldButtonBody: View {
+        let configuration: Configuration
+        @State private var hovering = false
+
+        var body: some View {
+            configuration.label
+                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .padding(.horizontal, 16).padding(.vertical, 8)
+                .foregroundStyle(Theme.onAccent)
+                .background(
+                    configuration.isPressed ? Theme.accentHover : (hovering ? Theme.accentHover : Theme.accent),
+                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                )
+                .scaleEffect(configuration.isPressed ? 0.975 : 1.0)
+                .shadow(color: Theme.accent.opacity(hovering ? 0.25 : 0.12), radius: hovering ? 6 : 3, y: 1)
+                .animation(.easeOut(duration: 0.14), value: configuration.isPressed)
+                .animation(.easeOut(duration: 0.14), value: hovering)
+                .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .onHover { hovering = $0 }
+        }
     }
 }
 
 struct QuietButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 12.5, weight: .medium, design: .rounded))
-            .padding(.horizontal, 12).padding(.vertical, 6.5)
-            .foregroundStyle(Theme.textPrimary)
-            .background(
-                configuration.isPressed ? Theme.surfaceRaised : Theme.surface,
-                in: RoundedRectangle(cornerRadius: 9, style: .continuous)
-            )
-            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .strokeBorder(Theme.separator, lineWidth: 0.8))
-            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+        QuietButtonBody(configuration: configuration)
+    }
+
+    private struct QuietButtonBody: View {
+        let configuration: Configuration
+        @State private var hovering = false
+
+        var body: some View {
+            configuration.label
+                .font(.system(size: 12.5, weight: .medium, design: .rounded))
+                .padding(.horizontal, 13).padding(.vertical, 7)
+                .foregroundStyle(Theme.textPrimary)
+                .background(
+                    configuration.isPressed ? Theme.surfaceSunken : (hovering ? Theme.surfaceRaised : Theme.surface),
+                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                )
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(hovering ? Theme.accent.opacity(0.4) : Theme.separator, lineWidth: 0.85))
+                .scaleEffect(configuration.isPressed ? 0.98 : 1.0)
+                .animation(.easeOut(duration: 0.14), value: configuration.isPressed)
+                .animation(.easeOut(duration: 0.14), value: hovering)
+                .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .onHover { hovering = $0 }
+        }
     }
 }
 

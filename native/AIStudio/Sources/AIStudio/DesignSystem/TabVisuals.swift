@@ -33,45 +33,53 @@ struct WorkspaceHeroHeader<Trailing: View>: View {
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 14) {
+        HStack(alignment: .center, spacing: 15) {
             ZStack {
                 RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    .fill(colors.first ?? Theme.accent)
-                    .frame(width: 44, height: 44)
-
+                    .fill(
+                        LinearGradient(
+                            colors: colors.count >= 2 ? [colors[0], colors[1]] : [colors.first ?? Theme.accent, (colors.first ?? Theme.accent).opacity(0.78)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: 46, height: 46)
+                    .shadow(color: (colors.first ?? Theme.accent).opacity(0.26), radius: 6, y: 2)
 
                 Image(systemName: symbol)
                     .font(.system(size: 19, weight: .semibold))
                     .foregroundStyle(.white)
             }
 
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 9) {
                     Text(title)
-                        .font(.system(size: 22, weight: .bold, design: .rounded))
+                        .font(ThemeFont.pageTitle)
                         .foregroundStyle(Theme.textPrimary)
                     if let badge, !badge.isEmpty {
                         StatusPill(text: badge, color: colors.first ?? Theme.accent)
                     }
                 }
                 Text(subtitle)
-                    .font(.system(size: 12.5))
+                    .font(.system(size: 13))
+                    .lineSpacing(2)
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            Spacer(minLength: 10)
+            Spacer(minLength: 12)
 
             trailing
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .strokeBorder(Theme.separator, lineWidth: 0.8)
         )
+        .shadow(color: Theme.cardShadow.opacity(0.18), radius: 8, y: 2)
     }
 }
 
