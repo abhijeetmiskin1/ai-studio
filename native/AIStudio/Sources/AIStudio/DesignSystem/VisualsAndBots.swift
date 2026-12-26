@@ -412,7 +412,7 @@ struct HeroNeuralWaveBanner: View {
                 Button {
                     state.workspace = .chat
                 } label: {
-                    Label("Start Chat", systemImage: "bubble.left.and.sparkles.fill")
+                    Label("Start Chat", systemImage: "bubble.left.and.bubble.right.fill")
                 }
                 .buttonStyle(GoldButtonStyle())
 
