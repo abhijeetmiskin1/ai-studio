@@ -76,6 +76,38 @@ struct APIServerView: View {
                     ]
                 )
 
+                SectionCard(
+                    title: "API RAM Saver, 2x Context & Power Mode",
+                    subtitle: "Applies automatically to Managed Gateway (:17817) OpenAI & Anthropic requests — including cold unloaded models"
+                ) {
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: 6) {
+                                Image(systemName: "bolt.shield.fill").foregroundStyle(Theme.vizGreen)
+                                Text(state.optimizationModeTitle)
+                                    .font(.system(size: 12, weight: .semibold))
+                            }
+                            Text(state.optimizationModeSubtitle)
+                                .font(.system(size: 10))
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        Spacer()
+                        Button("Eco") { state.applyOptimizationPreset("eco") }
+                            .buttonStyle(QuietButtonStyle())
+                        Button("Balanced 2x") { state.applyOptimizationPreset("balanced") }
+                            .buttonStyle(GoldButtonStyle())
+                        Button("Max Speed") { state.applyOptimizationPreset("performance") }
+                            .buttonStyle(QuietButtonStyle())
+                        Toggle("Low-RAM", isOn: $state.lowRamMode)
+                            .toggleStyle(.switch)
+                            .controlSize(.small)
+                            .font(.system(size: 10.5))
+                    }
+                    Text("Gateway responses include X-Studio-Optimization and X-Studio-Context-Length headers. Cold API calls auto-load with Flash Attention, 2x adaptive context, and reduced eval batch.")
+                        .font(.system(size: 10))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+
                 SectionCard(title: "Endpoints") {
                     ForEach(endpoints) { endpoint in
                         HStack(spacing: 10) {

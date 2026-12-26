@@ -2589,7 +2589,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 power_profile = str(body.get("power_profile") or "balanced").strip().lower()
                 if power_profile not in ("eco", "balanced", "performance"):
                     power_profile = "balanced"
-                low_ram = bool(body.get("low_ram", power_profile == "eco"))
+                low_ram = bool(body.get("low_ram", power_profile != "performance"))
                 raw_ctx = body.get("context")
                 if raw_ctx is None or int(raw_ctx) <= 0:
                     ctx = model_est.recommended_context_for_model(

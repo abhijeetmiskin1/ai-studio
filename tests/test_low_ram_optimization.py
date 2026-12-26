@@ -117,6 +117,43 @@ class LowRamOptimizationTests(unittest.TestCase):
         self.assertTrue(captured["body"]["flash_attention"])
         self.assertTrue(captured["body"]["offload_kv_cache_to_gpu"])
 
+    def test_gateway_api_optimization_profile_and_cold_preload(self):
+        import gateway
+
+        with mock.patch("builtins.open", mock.mock_open(read_data=json.dumps({"mode": "eco"}))):
+            self.assertEqual(gateway._active_api_optimization_profile(), ("eco", True))
+        with mock.patch("builtins.open", mock.mock_open(read_data=json.dumps({"mode": "balanced"}))):
+            self.assertEqual(gateway._active_api_optimization_profile(), ("balanced", True))
+        with mock.patch("builtins.open", mock.mock_open(read_data=json.dumps({"mode": "power"}))):
+            self.assertEqual(gateway._active_api_optimization_profile(), ("performance", False))
+
+        # Already loaded model skips cold preload
+        with mock.patch.object(gateway, "load_model_optimized") as mock_load:
+            with mock.patch.object(gateway, "_active_api_optimization_profile", return_value=("balanced", True)):
+                did_load, ctx, label = gateway._ensure_api_model_optimized_loaded(
+                    "gemma-4-12b-q4", {"gemma-4-12b-q4": "loaded"}, use_optimized=False
+                )
+        self.assertFalse(did_load)
+        self.assertEqual(ctx, 16384)
+        self.assertEqual(label, "balanced-low-ram")
+        mock_load.assert_not_called()
+
+        # Cold unloaded model triggers load_model_optimized with 2x context & flash_attention
+        with mock.patch.object(gateway, "load_model_optimized", return_value=(True, "ok")) as mock_load:
+            with mock.patch.object(gateway, "_active_api_optimization_profile", return_value=("balanced", True)):
+                did_load, ctx, label = gateway._ensure_api_model_optimized_loaded(
+                    "gemma-4-12b-q4", {}, use_optimized=False
+                )
+        self.assertTrue(did_load)
+        self.assertEqual(ctx, 16384)
+        self.assertEqual(label, "balanced-low-ram")
+        mock_load.assert_called_once()
+        kwargs = mock_load.call_args.kwargs
+        self.assertEqual(kwargs["context"], 16384)
+        self.assertEqual(kwargs["eval_batch_size"], 256)
+        self.assertTrue(kwargs["flash_attention"])
+        self.assertTrue(kwargs["offload_kv_cache_to_gpu"])
+
 
 if __name__ == "__main__":
     unittest.main()

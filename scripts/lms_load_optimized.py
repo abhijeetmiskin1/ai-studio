@@ -99,6 +99,28 @@ def _try_rest_load(
         return False, str(exc)
 
 
+def load_model_optimized(
+    model: str,
+    context: int,
+    eval_batch_size: int = 256,
+    flash_attention: bool = True,
+    offload_kv_cache_to_gpu: bool = True,
+    host: str = "127.0.0.1",
+    port: int = 1234,
+    lms_exec: str = "",
+) -> tuple[bool, str]:
+    resolved = _resolve_model_key(lms_exec, model)
+    return _try_rest_load(
+        host=host,
+        port=port,
+        model=resolved,
+        context=int(context),
+        eval_batch_size=int(eval_batch_size),
+        flash_attention=bool(flash_attention),
+        offload_kv_cache_to_gpu=bool(offload_kv_cache_to_gpu),
+    )
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True)

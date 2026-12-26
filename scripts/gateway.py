@@ -38,7 +38,8 @@ _DEFAULT_STUDIO = os.path.dirname(_SCRIPT_DIR)
 STUDIO = os.environ.get("AI_STUDIO_ROOT", _DEFAULT_STUDIO)
 if _SCRIPT_DIR not in sys.path:
     sys.path.insert(0, _SCRIPT_DIR)
-from model_estimation import estimate_model
+from model_estimation import estimate_model, recommended_context_for_model
+from lms_load_optimized import load_model_optimized
 
 HOST = "127.0.0.1"
 UPSTREAM_HOST = os.environ.get("AI_STUDIO_UPSTREAM_HOST", HOST)
@@ -648,6 +649,40 @@ def match_optimized_model(model_id, opt_ids):
             if _normalize_opt_slug(oid) == t_slug:
                 return oid
     return None
+
+
+def _active_api_optimization_profile():
+    try:
+        with open(STUDIO + "/config/studio.json", encoding="utf-8") as _cf:
+            mode = str(json.load(_cf).get("mode", "balanced") or "balanced").strip().lower()
+    except Exception:
+        mode = "balanced"
+    if mode == "eco":
+        return "eco", True
+    if mode == "power":
+        return "performance", False
+    return "balanced", True
+
+
+def _ensure_api_model_optimized_loaded(model, loaded, use_optimized=False):
+    power_profile, low_ram = _active_api_optimization_profile()
+    target_ctx = recommended_context_for_model(model, low_ram=low_ram, power_profile=power_profile)
+    opt_label = f"{power_profile}-low-ram" if low_ram else power_profile
+    if use_optimized:
+        return False, target_ctx, f"tiered-{opt_label}"
+    if loaded.get(model) == "loaded":
+        return False, target_ctx, opt_label
+    eval_batch = 128 if power_profile == "eco" else (256 if low_ram else 512)
+    ok, _detail = load_model_optimized(
+        model=model,
+        context=target_ctx,
+        eval_batch_size=eval_batch,
+        flash_attention=True,
+        offload_kv_cache_to_gpu=True,
+        host=UPSTREAM_HOST,
+        port=UPSTREAM_PORT,
+    )
+    return bool(ok), target_ctx, opt_label
 
 
 def loaded_models(info=None):
@@ -1686,7 +1721,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def _check_admission(self, model, loaded, anthropic_errors=False):
         m = mem()
-        est_mb = estimate_model(model, 8192, 1)["estimate_mb"]
+        power_profile, low_ram = _active_api_optimization_profile()
+        rec_ctx = recommended_context_for_model(model, low_ram=low_ram, power_profile=power_profile)
+        est_mb = estimate_model(
+            model, rec_ctx, 1,
+            flash_attention=True, low_ram=low_ram, power_profile=power_profile, kv_quant="q8_0"
+        )["estimate_mb"]
         if loaded.get(model) != "loaded":
             admission = int(m.get("admission_mb", 0) or 0)
             if int(m.get("free_pct", 0) or 0) < 10:
@@ -2132,7 +2172,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
         ttft = None
         captured_usage = None
 
-        n_ctx = loaded_model_context(model, models_info)
+        did_preload, target_ctx, opt_label = _ensure_api_model_optimized_loaded(model, loaded, use_optimized=use_optimized)
+        if did_preload:
+            models_info = loaded_models_info(force=True)
+        n_ctx = loaded_model_context(model, models_info) or target_ctx
         oai_req, compacted = fit_openai_request_to_context(oai_req, n_ctx, aggressive=False)
         est_in_tok = estimate_anthropic_input_tokens(anth_req)
         try:
@@ -2145,7 +2188,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
             if is_stream:
                 ttft, captured_usage = self._stream_anthropic_sse(
-                    resp, response_model, model, t0, collected, est_input_tokens=est_in_tok, use_optimized=use_optimized
+                    resp, response_model, model, t0, collected, est_input_tokens=est_in_tok, use_optimized=use_optimized,
+                    opt_label=opt_label, context_length=n_ctx
                 )
             else:
                 raw_body = resp.read()
@@ -2157,6 +2201,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.send_json(200, anth_resp, extra={
                     "X-Studio-Resolved-Model": model,
                     "X-Studio-Engine": "optimized" if use_optimized else "standard",
+                    "X-Studio-Optimization": opt_label,
+                    "X-Studio-Context-Length": str(n_ctx),
                 })
             state = "COMPLETED"
         except (BrokenPipeError, ConnectionResetError):
@@ -2186,7 +2232,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.wfile.write(data.encode("utf-8"))
         self.wfile.flush()
 
-    def _stream_anthropic_sse(self, resp, response_model, resolved_model, t0, collected, est_input_tokens=0, use_optimized=False):
+    def _stream_anthropic_sse(self, resp, response_model, resolved_model, t0, collected, est_input_tokens=0, use_optimized=False, opt_label="balanced-low-ram", context_length=0):
         """Convert an upstream OpenAI SSE stream into Anthropic Messages SSE events."""
         try:
             self.request.settimeout(UPSTREAM_IDLE_TIMEOUT)
@@ -2200,6 +2246,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("X-Request-Id", self.request_id)
         self.send_header("X-Studio-Resolved-Model", resolved_model)
         self.send_header("X-Studio-Engine", "optimized" if use_optimized else "standard")
+        self.send_header("X-Studio-Optimization", opt_label)
+        if context_length:
+            self.send_header("X-Studio-Context-Length", str(context_length))
         self.end_headers()
         self.close_connection = True
 
@@ -2420,7 +2469,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             opts = req.get("stream_options") or {}
             opts["include_usage"] = True
             req["stream_options"] = opts
-        n_ctx = loaded_model_context(model, models_info)
+        did_preload, target_ctx, opt_label = _ensure_api_model_optimized_loaded(model, loaded, use_optimized=use_optimized)
+        if did_preload:
+            models_info = loaded_models_info(force=True)
+        n_ctx = loaded_model_context(model, models_info) or target_ctx
         req, compacted = fit_openai_request_to_context(req, n_ctx, aggressive=False)
         try:
             upstream, resp, detail = self._send_upstream_chat(req, is_stream, n_ctx, use_optimized=use_optimized)
@@ -2445,6 +2497,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.send_header("X-Request-Id", self.request_id)
                 self.send_header("X-Studio-Resolved-Model", model)
                 self.send_header("X-Studio-Engine", "optimized" if use_optimized else "standard")
+                self.send_header("X-Studio-Optimization", opt_label)
+                self.send_header("X-Studio-Context-Length", str(n_ctx))
                 self.end_headers()
                 self.close_connection = True
                 while True:
@@ -2477,6 +2531,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.send_header("X-Request-Id", self.request_id)
                 self.send_header("X-Studio-Resolved-Model", model)
                 self.send_header("X-Studio-Engine", "optimized" if use_optimized else "standard")
+                self.send_header("X-Studio-Optimization", opt_label)
+                self.send_header("X-Studio-Context-Length", str(n_ctx))
                 self.end_headers()
                 self.wfile.write(body)
             state = "COMPLETED"
