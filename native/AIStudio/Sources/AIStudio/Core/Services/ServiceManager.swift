@@ -23,6 +23,7 @@ actor ServiceManager {
     private var cli: URL { StudioPaths.cliURL }
     private let apiHealth = StudioPortConfig.shared.apiHealthURL
     private let calcHealth = StudioPortConfig.loopbackURL(port: StudioPortConfig.shared.calcPort, path: "/healthz")
+    private let computeHealth = StudioPortConfig.loopbackURL(port: StudioPortConfig.shared.computePort, path: "/healthz")
     private let gatewayHealth = StudioPortConfig.shared.gatewayHealthURL
     private let musicHealth = StudioPortConfig.shared.musicHealthURL
 
@@ -163,6 +164,7 @@ actor ServiceManager {
     }
 
     func calcUp() async -> Bool { await healthy(calcHealth, timeout: 1.5) }
+    func computeUp() async -> Bool { await healthy(computeHealth, timeout: 1.5) }
     func gatewayUp() async -> Bool { await healthy(gatewayHealth, timeout: 1.5) }
 
     func musicUp() async -> Bool {
@@ -206,6 +208,19 @@ actor ServiceManager {
     }
 
     func stopCalc() async { _ = await run(["calc-service", "stop"]) }
+
+    @discardableResult
+    func startCompute() async -> Bool {
+        if await computeUp() { return true }
+        _ = await run(["compute", "start"])
+        for _ in 0..<12 {
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            if await computeUp() { return true }
+        }
+        return false
+    }
+
+    func stopCompute() async { _ = await run(["compute", "stop"]) }
 
     func startGateway() async -> Bool {
         if await gatewayUp() { return true }

@@ -208,7 +208,7 @@ struct ComputeImportEnvelope: Decodable {
 actor ComputeClient {
     static let shared = ComputeClient()
 
-    private let base = URL(string: "http://127.0.0.1:17810")!
+    private let base = StudioPortConfig.loopbackURL(port: StudioPortConfig.shared.computePort)
     private let session: URLSession
     private let tokenFile = StudioPaths.computeTokenURL
 

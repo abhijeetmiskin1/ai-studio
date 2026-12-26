@@ -145,6 +145,7 @@ struct RuntimesView: View {
     @State private var working: String?
     @State private var message: String?
     @State private var lmStudioUp = false
+    @State private var computeUp = false
 
     private struct Service: Identifiable {
         let id: String
@@ -159,14 +160,14 @@ struct RuntimesView: View {
         let up = state.connection.isReady
         let services = state.status?.services
         return [
-            Service(id: "api", name: "AI Studio API", detail: "Management API & dashboard", running: up, owned: true, port: "17802"),
+            Service(id: "api", name: "AI Studio API", detail: "Management API & dashboard", running: up, owned: true, port: "\(StudioPortConfig.shared.apiPort)"),
             Service(id: "worker", name: "Dual-Lane Worker", detail: "Control & main queue lanes", running: state.status?.worker ?? false, owned: true, port: "—"),
             Service(id: "lmstudio", name: "LM Studio", detail: "llama.cpp & MLX engines", running: lmStudioUp, owned: false, port: "1234"),
-            Service(id: "calc", name: "Calculator", detail: "Deterministic math engine", running: services?.calc ?? false, owned: true, port: "17809"),
-            Service(id: "compute", name: "Compute Fabric", detail: "Provider, node & quota service", running: up, owned: true, port: "17810"),
-            Service(id: "gateway", name: "Managed Gateway", detail: "Opt-in streaming proxy", running: (services?.gateway ?? false) || state.gatewayOn, owned: true, port: "17817"),
+            Service(id: "calc", name: "Calculator", detail: "Deterministic math engine", running: services?.calc ?? false, owned: true, port: "\(StudioPortConfig.shared.calcPort)"),
+            Service(id: "compute", name: "Compute Fabric", detail: "Provider, node & quota service", running: computeUp, owned: true, port: "\(StudioPortConfig.shared.computePort)"),
+            Service(id: "gateway", name: "Managed Gateway", detail: "Opt-in streaming proxy", running: (services?.gateway ?? false) || state.gatewayOn, owned: true, port: "\(StudioPortConfig.shared.gatewayPort)"),
             Service(id: "engine", name: "Model Optimization", detail: "Built-in AI Studio Native Engine (Low-RAM + 2x Context)", running: state.optimizationEnabled, owned: true, port: "built-in"),
-            Service(id: "music", name: "ACE-Step", detail: "On-demand music runtime", running: services?.music ?? false, owned: true, port: "8001"),
+            Service(id: "music", name: "ACE-Step", detail: "On-demand music runtime", running: services?.music ?? false, owned: true, port: "\(StudioPortConfig.shared.musicPort)"),
             Service(id: "mflux", name: "MFlux", detail: "On-demand image runtime", running: true, owned: false, port: "—"),
             Service(id: "mlxaudio", name: "MLX-Audio", detail: "On-demand speech runtime", running: true, owned: false, port: "—"),
             Service(id: "mcp", name: "MCP Server", detail: "Stdio, started by clients", running: false, owned: false, port: "—"),
@@ -210,6 +211,17 @@ struct RuntimesView: View {
                                             working = service.id
                                             if service.running { await ServiceManager.shared.stopCalc() }
                                             else { _ = await ServiceManager.shared.startCalc() }
+                                            await state.refresh()
+                                            working = nil
+                                        }
+                                    }
+                                case "compute":
+                                    Button(service.running ? "Stop" : "Start") {
+                                        Task {
+                                            working = service.id
+                                            if service.running { await ServiceManager.shared.stopCompute() }
+                                            else { _ = await ServiceManager.shared.startCompute() }
+                                            await probeCompute()
                                             await state.refresh()
                                             working = nil
                                         }
@@ -263,6 +275,7 @@ struct RuntimesView: View {
                                 working = "all"
                                 await ServiceManager.shared.stopStudioOwned()
                                 message = "Studio services stopped. LM Studio was left running."
+                                await probeCompute()
                                 await state.refresh(full: true)
                                 working = nil
                             }
@@ -271,6 +284,7 @@ struct RuntimesView: View {
                             Task {
                                 await state.refresh(full: true)
                                 await probeLMStudio()
+                                await probeCompute()
                                 message = state.connection.isReady ? "Backend healthy." : "Backend unreachable."
                             }
                         }.buttonStyle(QuietButtonStyle())
@@ -296,7 +310,14 @@ struct RuntimesView: View {
             .padding(20)
         }
         .background(Color.clear)
-        .task { await probeLMStudio() }
+        .task {
+            await probeLMStudio()
+            await probeCompute()
+        }
+    }
+
+    private func probeCompute() async {
+        computeUp = await ServiceManager.shared.computeUp()
     }
 
     private func probeLMStudio() async {

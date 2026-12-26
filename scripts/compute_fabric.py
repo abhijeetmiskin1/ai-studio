@@ -6,6 +6,11 @@ import compute_scheduler_v4 as sched
 
 _DEFAULT_ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT=os.environ.get("AI_STUDIO_COMPUTE_ROOT") or os.environ.get("AI_STUDIO_ROOT") or (os.path.join(_DEFAULT_ROOT,"candidate") if os.environ.get("AI_STUDIO_CANDIDATE")=="1" else _DEFAULT_ROOT)
+DB=os.path.join(ROOT,"registry","compute.db")
+PROVIDERS=os.path.join(ROOT,"config","compute_providers.json")
+INVENTORY=os.path.join(ROOT,"config","remote_model_inventory.json")
+TOKEN_FILE=os.path.join(ROOT,"config","compute_token")
+OUT=os.path.join(ROOT,"outputs","compute")
 HOST,PORT="127.0.0.1",int(os.environ.get("AI_STUDIO_COMPUTE_PORT","17808")); MAX_BODY=1_048_576
 ALLOWED_HOSTS={"127.0.0.1:%d"%PORT,"localhost:%d"%PORT,"[::1]:%d"%PORT}
 ALLOWED_ORIGINS={"http://127.0.0.1:%d"%PORT,"http://localhost:%d"%PORT}
