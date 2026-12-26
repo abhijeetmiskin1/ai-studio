@@ -56,15 +56,15 @@ struct JobsView: View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 11))
+                    .font(.system(size: 12.5))
                     .foregroundStyle(Theme.textSecondary)
                 TextField("Search jobs by ID, capability, or model…", text: $search)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 11.5))
+                    .font(.system(size: 13))
                 if !search.isEmpty {
                     Button { search = "" } label: {
                         Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 11))
+                            .font(.system(size: 12.5))
                             .foregroundStyle(Theme.textSecondary)
                     }
                     .buttonStyle(.plain)
@@ -81,7 +81,7 @@ struct JobsView: View {
                 Text("STATE").frame(width: 84, alignment: .trailing)
                 Text("PEAK").frame(width: 52, alignment: .trailing)
             }
-            .font(.system(size: 9.5, weight: .semibold)).tracking(0.5)
+            .font(.system(size: 11, weight: .semibold)).tracking(0.5)
             .foregroundStyle(Theme.textSecondary)
             .padding(.horizontal, 14).padding(.vertical, 7)
             Divider()
@@ -95,34 +95,34 @@ struct JobsView: View {
                             HStack(spacing: 8) {
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(job.id)
-                                        .font(.system(size: 11.5, weight: .medium))
+                                        .font(.system(size: 13, weight: .medium))
                                         .monospacedDigit()
                                         .foregroundStyle(Theme.textPrimary)
                                         .lineLimit(1)
                                         .truncationMode(.middle)
                                     Text(job.createdAt ?? "")
-                                        .font(.system(size: 9.5))
+                                        .font(.system(size: 11))
                                         .foregroundStyle(Theme.textSecondary)
                                         .lineLimit(1)
                                         .truncationMode(.tail)
                                 }
                                 .frame(minWidth: 120, maxWidth: .infinity, alignment: .leading)
-                                Text(job.capability ?? "—").font(.system(size: 10.5))
+                                Text(job.capability ?? "—").font(.system(size: 12))
                                     .foregroundStyle(Theme.textSecondary)
                                     .lineLimit(1)
                                     .frame(width: 78, alignment: .leading)
-                                Text(job.model ?? "—").font(.system(size: 10.5))
+                                Text(job.model ?? "—").font(.system(size: 12))
                                     .foregroundStyle(Theme.textPrimary)
                                     .lineLimit(1)
                                     .truncationMode(.tail)
                                     .frame(width: 108, alignment: .leading)
                                 Text(job.state ?? "")
-                                    .font(.system(size: 10, weight: .medium))
+                                    .font(.system(size: 11.5, weight: .medium))
                                     .foregroundStyle(Theme.stateColor(job.state))
                                     .lineLimit(1)
                                     .frame(width: 84, alignment: .trailing)
                                 Text(job.peakMemoryMb.map { "\($0) MB" } ?? "—")
-                                    .font(.system(size: 9.5)).monospacedDigit()
+                                    .font(.system(size: 11)).monospacedDigit()
                                     .foregroundStyle(Theme.textSecondary)
                                     .lineLimit(1)
                                     .frame(width: 52, alignment: .trailing)
@@ -168,11 +168,11 @@ struct JobsView: View {
                         SectionCard(title: "Events") {
                             ForEach(events) { event in
                                 HStack(alignment: .top, spacing: 6) {
-                                    Text(event.at ?? "").font(.system(size: 9.5)).monospacedDigit()
+                                    Text(event.at ?? "").font(.system(size: 11)).monospacedDigit()
                                         .foregroundStyle(Theme.textSecondary).frame(width: 130, alignment: .leading)
-                                    Text(event.kind ?? "").font(.system(size: 10, weight: .medium))
+                                    Text(event.kind ?? "").font(.system(size: 11.5, weight: .medium))
                                         .frame(width: 110, alignment: .leading)
-                                    Text(event.detail ?? "").font(.system(size: 10))
+                                    Text(event.detail ?? "").font(.system(size: 11.5))
                                         .foregroundStyle(Theme.textSecondary)
                                 }
                             }
@@ -209,9 +209,9 @@ struct JobsView: View {
 
     private func row(_ label: String, _ value: String) -> some View {
         HStack(alignment: .top) {
-            Text(label).font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+            Text(label).font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                 .frame(width: 88, alignment: .leading)
-            Text(value).font(.system(size: 10.5)).textSelection(.enabled)
+            Text(value).font(.system(size: 12)).textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }

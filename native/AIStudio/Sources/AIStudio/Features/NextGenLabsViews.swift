@@ -80,7 +80,7 @@ struct EvaluationLabView: View {
                                             .font(.system(size: 12.5, weight: .semibold, design: .rounded))
                                             .foregroundStyle(Theme.textPrimary)
                                         Text("\(run.framework) · \(run.startedAt) · \(run.totalTokens ?? 0) tok · P50 \(Int(run.p50LatencyMs ?? 0)) ms")
-                                            .font(.system(size: 10.5))
+                                            .font(.system(size: 12))
                                             .foregroundStyle(Theme.textSecondary)
                                     }
                                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -104,7 +104,7 @@ struct EvaluationLabView: View {
                         }
                     } else {
                         Text("No evaluation runs recorded yet. Select a model and click Run Suite.")
-                            .font(.system(size: 12))
+                            .font(.system(size: 13))
                             .foregroundStyle(Theme.textSecondary)
                     }
                 }
@@ -114,7 +114,7 @@ struct EvaluationLabView: View {
                         if let path = detail.rawArtifactPath, !path.isEmpty {
                             HStack {
                                 Text(URL(fileURLWithPath: path).lastPathComponent)
-                                    .font(.system(size: 10.5, design: .monospaced))
+                                    .font(.system(size: 12, design: .monospaced))
                                     .foregroundStyle(Theme.textSecondary)
                                 Spacer()
                                 Button("Reveal Report JSON") {
@@ -128,17 +128,17 @@ struct EvaluationLabView: View {
                                 StatusPill(text: sample.passed != 0 ? "PASS" : "FAIL", color: sample.passed != 0 ? Theme.success : Theme.failure)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text("\(sample.sampleId) · scorer: \(sample.scorerName ?? "default")")
-                                        .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
+                                        .font(.system(size: 13, weight: .semibold, design: .monospaced))
                                     Text("\(Int(sample.latencyMs ?? 0)) ms · \(sample.inputTokens ?? 0) in / \(sample.outputTokens ?? 0) out · trace \(sample.traceId.map { String($0.prefix(12)) } ?? "—")")
-                                        .font(.system(size: 10, design: .monospaced))
+                                        .font(.system(size: 11.5, design: .monospaced))
                                         .foregroundStyle(Theme.textSecondary)
                                     if let err = sample.errorMessage, !err.isEmpty {
-                                        Text(err).font(.system(size: 10)).foregroundStyle(Theme.failure).lineLimit(2)
+                                        Text(err).font(.system(size: 11.5)).foregroundStyle(Theme.failure).lineLimit(2)
                                     }
                                 }
                                 Spacer()
                                 Text(String(format: "%.2f", sample.score))
-                                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                                    .font(.system(size: 13, weight: .semibold, design: .monospaced))
                             }
                             .padding(.vertical, 3)
                         }
@@ -240,11 +240,11 @@ struct ObservabilityLabView: View {
                                 HStack(spacing: 10) {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(tr.userRequestPreview?.isEmpty == false ? (tr.userRequestPreview ?? "") : tr.traceId)
-                                            .font(.system(size: 12, weight: .semibold))
+                                            .font(.system(size: 13, weight: .semibold))
                                             .foregroundStyle(Theme.textPrimary)
                                             .lineLimit(1)
                                         Text("\(tr.source) · \(tr.selectedModelId ?? "—") · \(tr.totalInputTokens ?? 0) in / \(tr.totalOutputTokens ?? 0) out · \(Int(tr.durationMs ?? 0)) ms")
-                                            .font(.system(size: 10.5))
+                                            .font(.system(size: 12))
                                             .foregroundStyle(Theme.textSecondary)
                                     }
                                     Spacer()
@@ -258,7 +258,7 @@ struct ObservabilityLabView: View {
                         }
                     } else {
                         Text("No OTel traces recorded yet. Run an evaluation or traced inference to populate the waterfall.")
-                            .font(.system(size: 12))
+                            .font(.system(size: 13))
                             .foregroundStyle(Theme.textSecondary)
                     }
                 }
@@ -271,14 +271,14 @@ struct ObservabilityLabView: View {
                                     .foregroundStyle(Theme.accent)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(sp.name)
-                                        .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                                        .font(.system(size: 13, weight: .semibold, design: .monospaced))
                                     Text("\(sp.spanType) · \(sp.modelId ?? "internal") · \(sp.inputTokens ?? 0) in / \(sp.outputTokens ?? 0) out")
-                                        .font(.system(size: 10.5))
+                                        .font(.system(size: 12))
                                         .foregroundStyle(Theme.textSecondary)
                                 }
                                 Spacer()
                                 Text(String(format: "%.1f ms", sp.durationMs ?? 0))
-                                    .font(.system(size: 11, design: .monospaced))
+                                    .font(.system(size: 12.5, design: .monospaced))
                                     .foregroundStyle(Theme.textSecondary)
                                 StatusPill(text: sp.statusCode, color: sp.statusCode == "OK" ? Theme.success : Theme.failure)
                             }
@@ -389,7 +389,7 @@ struct DatasetLabView: View {
                                 StatusPill(text: prog.status.uppercased(), color: Theme.vizCyan, symbol: "arrow.down.circle.fill")
                                 if prog.totalFiles > 0 {
                                     Text("File \(prog.fileIndex) of \(prog.totalFiles)")
-                                        .font(.system(size: 11, design: .monospaced))
+                                        .font(.system(size: 12.5, design: .monospaced))
                                         .foregroundStyle(Theme.textSecondary)
                                 }
                                 Spacer()
@@ -418,7 +418,7 @@ struct DatasetLabView: View {
                                 Text(DatasetDownloadProgressDTO.formatETA(prog.etaSeconds))
                                     .foregroundStyle(Theme.vizGreen)
                             }
-                            .font(.system(size: 11, design: .monospaced))
+                            .font(.system(size: 12.5, design: .monospaced))
                             .foregroundStyle(Theme.textSecondary)
                         }
                     }
@@ -451,10 +451,10 @@ struct DatasetLabView: View {
                             Image(systemName: "folder.fill")
                                 .foregroundStyle(Theme.vizCyan)
                             Text("Save to Mac:")
-                                .font(.system(size: 11.5, weight: .semibold))
+                                .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(Theme.textSecondary)
                             Text(downloadFolder)
-                                .font(.system(size: 11, design: .monospaced))
+                                .font(.system(size: 12.5, design: .monospaced))
                                 .foregroundStyle(Theme.textPrimary)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
@@ -489,7 +489,7 @@ struct DatasetLabView: View {
                                         }
                                     }
                                     Text("\(ds.totalRows) rows · sha256: \(String(ds.contentSha256.prefix(16)))… · \(ds.localCachePath ?? ds.sourceUri)")
-                                        .font(.system(size: 10.5, design: .monospaced))
+                                        .font(.system(size: 12, design: .monospaced))
                                         .foregroundStyle(Theme.textSecondary)
                                         .lineLimit(1)
                                         .truncationMode(.middle)
@@ -517,7 +517,7 @@ struct DatasetLabView: View {
                         }
                     } else {
                         Text("No datasets registered yet. Paste a link above and click Download to Mac, or click Import Local…")
-                            .font(.system(size: 12))
+                            .font(.system(size: 13))
                             .foregroundStyle(Theme.textSecondary)
                     }
                 }
@@ -707,12 +707,12 @@ struct ExperimentsLabView: View {
                         HStack(spacing: 10) {
                             StatusPill(text: v.ok ? "VALIDATED" : v.code, color: v.ok ? Theme.success : Theme.failure)
                             Text(v.message)
-                                .font(.system(size: 12))
+                                .font(.system(size: 13))
                                 .foregroundStyle(Theme.textPrimary)
                         }
                         if let rem = v.remediation, !rem.isEmpty {
                             Text("Fix: \(rem)")
-                                .font(.system(size: 11))
+                                .font(.system(size: 12.5))
                                 .foregroundStyle(Theme.warning)
                         }
                     }
@@ -730,7 +730,7 @@ struct ExperimentsLabView: View {
                                             .font(.system(size: 12.5, weight: .semibold, design: .rounded))
                                             .foregroundStyle(Theme.textPrimary)
                                         Text("\(run.backend) · \(run.kaggleKernelRef ?? run.runId) · \(run.startedAt)")
-                                            .font(.system(size: 10.5))
+                                            .font(.system(size: 12))
                                             .foregroundStyle(Theme.textSecondary)
                                     }
                                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -753,7 +753,7 @@ struct ExperimentsLabView: View {
                         }
                     } else {
                         Text("No tracked training runs yet. Ingest a Kaggle telemetry bundle or run a local MLX training job.")
-                            .font(.system(size: 12))
+                            .font(.system(size: 13))
                             .foregroundStyle(Theme.textSecondary)
                     }
                 }
@@ -762,18 +762,18 @@ struct ExperimentsLabView: View {
                     SectionCard(title: "Run Inspector · \(detail.runId)", subtitle: "\(detail.baseModelId) · \(detail.kaggleKernelRef ?? detail.backend)") {
                         if let dsSha = detail.datasetSha256, !dsSha.isEmpty {
                             Text("Dataset provenance: \(detail.datasetId ?? "inline") · sha256 \(String(dsSha.prefix(16)))…")
-                                .font(.system(size: 10.5, design: .monospaced))
+                                .font(.system(size: 12, design: .monospaced))
                                 .foregroundStyle(Theme.textSecondary)
                         }
                         if !detail.metrics.isEmpty {
                             Text("Recorded Metrics (\(detail.metrics.count))")
-                                .font(.system(size: 11.5, weight: .semibold))
+                                .font(.system(size: 13, weight: .semibold))
                                 .padding(.top, 4)
                             LazyVGrid(columns: [GridItem(.adaptive(minimum: 155), spacing: 8)], spacing: 8) {
                                 ForEach(detail.metrics.prefix(12)) { m in
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text("step \(m.step) · \(m.key)")
-                                            .font(.system(size: 10, design: .monospaced))
+                                            .font(.system(size: 11.5, design: .monospaced))
                                             .foregroundStyle(Theme.textSecondary)
                                         Text(String(format: "%.4g", m.value))
                                             .font(.system(size: 13, weight: .semibold, design: .monospaced))
@@ -786,16 +786,16 @@ struct ExperimentsLabView: View {
                         }
                         if !detail.artifacts.isEmpty {
                             Text("Artifacts & LoRA Adapter Checkpoints (\(detail.artifacts.count))")
-                                .font(.system(size: 11.5, weight: .semibold))
+                                .font(.system(size: 13, weight: .semibold))
                                 .padding(.top, 6)
                             ForEach(detail.artifacts) { art in
                                 HStack(spacing: 8) {
                                     StatusPill(text: art.kind, color: art.kind == "adapter_checkpoint" ? Theme.vizPurple : Theme.vizCyan)
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(URL(fileURLWithPath: art.localPath).lastPathComponent)
-                                            .font(.system(size: 11.5, weight: .medium, design: .monospaced))
+                                            .font(.system(size: 13, weight: .medium, design: .monospaced))
                                         Text("\(ByteCountFormatter.string(fromByteCount: Int64(art.sizeBytes), countStyle: .file)) · sha256 \(String(art.sha256.prefix(12)))…")
-                                            .font(.system(size: 10, design: .monospaced))
+                                            .font(.system(size: 11.5, design: .monospaced))
                                             .foregroundStyle(Theme.textSecondary)
                                     }
                                     Spacer()
@@ -819,7 +819,7 @@ struct ExperimentsLabView: View {
                                 symbol: comfy.online ? "checkmark.circle.fill" : "bolt.slash"
                             )
                             Text(comfy.baseUrl)
-                                .font(.system(size: 11, design: .monospaced))
+                                .font(.system(size: 12.5, design: .monospaced))
                                 .foregroundStyle(Theme.textSecondary)
                             Spacer()
                             if comfy.online {
@@ -834,7 +834,7 @@ struct ExperimentsLabView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 ForEach(guide, id: \.self) { step in
                                     Text(LocalizedStringKey("• \(step)"))
-                                        .font(.system(size: 11))
+                                        .font(.system(size: 12.5))
                                         .foregroundStyle(Theme.textSecondary)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
@@ -849,13 +849,13 @@ struct ExperimentsLabView: View {
                                 VStack(alignment: .leading, spacing: 4) {
                                     HStack {
                                         Text(tpl.name)
-                                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                            .font(.system(size: 13, weight: .semibold, design: .rounded))
                                         Spacer()
                                         StatusPill(text: tpl.modality.uppercased(), color: Theme.vizBlue)
                                     }
                                     if let desc = tpl.description {
                                         Text(desc)
-                                            .font(.system(size: 10.5))
+                                            .font(.system(size: 12))
                                             .foregroundStyle(Theme.textSecondary)
                                             .lineLimit(2)
                                     }

@@ -68,14 +68,14 @@ struct KnowledgeView: View {
                     HStack(spacing: 10) {
                         HStack(spacing: 6) {
                             Text("Collection")
-                                .font(.system(size: 11, weight: .medium))
+                                .font(.system(size: 12.5, weight: .medium))
                                 .foregroundStyle(Theme.textSecondary)
                             TextField("studio", text: $collection)
                                 .textFieldStyle(.roundedBorder)
                                 .frame(width: 120)
                         }
                         Text(filePath.isEmpty ? "No file selected" : filePath.replacingOccurrences(of: NSHomeDirectory(), with: "~"))
-                            .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                             .lineLimit(1).truncationMode(.middle)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Button("Choose file…") { chooseFile() }.buttonStyle(QuietButtonStyle())
@@ -87,7 +87,7 @@ struct KnowledgeView: View {
                     }
                     JobStatusLine(runner: ingestRunner) { ingestRunner.cancel() }
                     Text("Credentials, keys and .env files are refused by the backend.")
-                        .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                 }
 
                 SectionCard(title: "Ask", subtitle: "Grounded answer with citations; reports when no source matches") {
@@ -105,18 +105,18 @@ struct KnowledgeView: View {
                     }
                     JobStatusLine(runner: queryRunner) { queryRunner.cancel() }
                     if let answer {
-                        Text(answer).font(.system(size: 12)).textSelection(.enabled)
+                        Text(answer).font(.system(size: 13)).textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(9)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(Theme.background, in: RoundedRectangle(cornerRadius: 7))
                         ForEach(Array(citations.enumerated()), id: \.offset) { _, cite in
                             HStack(alignment: .top, spacing: 6) {
-                                Text("[\(cite.1)]").font(.system(size: 10, weight: .semibold))
+                                Text("[\(cite.1)]").font(.system(size: 11.5, weight: .semibold))
                                     .foregroundStyle(Theme.gold)
                                 VStack(alignment: .leading, spacing: 1) {
-                                    Text(cite.0).font(.system(size: 10)).lineLimit(1)
-                                    Text(cite.2).font(.system(size: 9.5))
+                                    Text(cite.0).font(.system(size: 11.5)).lineLimit(1)
+                                    Text(cite.2).font(.system(size: 11))
                                         .foregroundStyle(Theme.textSecondary).lineLimit(2)
                                 }
                             }
@@ -183,26 +183,26 @@ struct CalculatorView: View {
                             .buttonStyle(GoldButtonStyle()).disabled(working)
                     }
                     TextField("Extra JSON (optional), e.g. {\"to\":\"miles\"}", text: $extra)
-                        .textFieldStyle(.roundedBorder).font(.system(size: 11))
+                        .textFieldStyle(.roundedBorder).font(.system(size: 12.5))
                         .onSubmit { if !working { compute() } }
                     if !result.isEmpty {
-                        Text(result).font(.system(size: 12, design: .monospaced))
+                        Text(result).font(.system(size: 13, design: .monospaced))
                             .textSelection(.enabled)
                             .padding(9)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(Theme.background, in: RoundedRectangle(cornerRadius: 7))
                     }
                     Text("Examples: 17*23+9 · 20% of 50 · 1/3+1/6 · 5 km to miles · 72 F to C")
-                        .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                 }
 
                 if !history.isEmpty {
                     SectionCard(title: "History") {
                         ForEach(Array(history.enumerated()), id: \.offset) { _, entry in
                             HStack {
-                                Text(entry.0).font(.system(size: 10.5, design: .monospaced))
+                                Text(entry.0).font(.system(size: 12, design: .monospaced))
                                 Spacer()
-                                Text(entry.1).font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                                Text(entry.1).font(.system(size: 12, weight: .medium, design: .monospaced))
                                     .foregroundStyle(Theme.gold)
                                 Button {
                                     NSPasteboard.general.clearContents()
@@ -350,7 +350,7 @@ struct DeveloperView: View {
                 }
 
                 SectionCard {
-                    TextEditor(text: $task).font(.system(size: 12)).frame(height: 70)
+                    TextEditor(text: $task).font(.system(size: 13)).frame(height: 70)
                         .scrollContentBackground(.hidden).padding(7)
                         .background(Theme.background, in: RoundedRectangle(cornerRadius: 7))
                         .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Theme.separator))
@@ -373,7 +373,7 @@ struct DeveloperView: View {
                         }.buttonStyle(GoldButtonStyle()).disabled(runner.isRunning)
                     }
                     Text(tests.replacingOccurrences(of: NSHomeDirectory(), with: "~"))
-                        .font(.system(size: 9.5, design: .monospaced))
+                        .font(.system(size: 11, design: .monospaced))
                         .foregroundStyle(Theme.textSecondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -385,29 +385,29 @@ struct DeveloperView: View {
                         ForEach(["Generating", "Static review", "Restricted execution", "Verification", "Repair"], id: \.self) { stage in
                             HStack(spacing: 7) {
                                 Circle().fill(Theme.stateColor(runner.job?.state)).frame(width: 5, height: 5)
-                                Text(stage).font(.system(size: 10.5))
+                                Text(stage).font(.system(size: 12))
                                 Spacer()
                             }
                         }
                         Text("Actual state: \(runner.job?.state ?? "—")")
-                            .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                     }
                 }
                 if let report {
                     SectionCard(title: "Result") {
                         Text("passed: \(String(describing: report["passed"] ?? "—"))")
-                            .font(.system(size: 11, weight: .medium))
+                            .font(.system(size: 12.5, weight: .medium))
                         if let staticInfo = report["static"] as? [String: Any],
                            let findings = staticInfo["findings"] as? [String] {
                             Text(findings.isEmpty ? "Static: no findings" : "Static: \(findings.joined(separator: "; "))")
-                                .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                                .font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                         }
                         if let runtime = report["runtime"] as? [String: Any] {
                             Text("Runtime: \(runtime["passed"] as? Bool == true ? "tests passed" : "tests failed")")
-                                .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                                .font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                         }
                         if let code = report["code"] as? String {
-                            Text(code).font(.system(size: 10, design: .monospaced))
+                            Text(code).font(.system(size: 11.5, design: .monospaced))
                                 .textSelection(.enabled)
                                 .padding(9)
                                 .frame(maxWidth: .infinity, alignment: .leading)

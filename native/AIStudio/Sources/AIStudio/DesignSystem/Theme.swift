@@ -211,10 +211,10 @@ struct StatusPill: View {
     var body: some View {
         HStack(spacing: 4) {
             if let symbol {
-                Image(systemName: symbol).font(.system(size: 9.5, weight: .semibold))
+                Image(systemName: symbol).font(.system(size: 11, weight: .semibold))
             }
             Text(text)
-                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .font(.system(size: 12.5, weight: .semibold, design: .rounded))
                 .lineLimit(1)
         }
         .padding(.horizontal, 8.5).padding(.vertical, 3)
@@ -299,7 +299,7 @@ struct ErrorBanner: View {
             Spacer()
             if let retry {
                 Button("Retry", action: retry).buttonStyle(.borderless)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .help("Try the operation again")
             }
         }

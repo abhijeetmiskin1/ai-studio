@@ -42,7 +42,7 @@ struct ColabComputeView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Google Colab").font(.system(size: 18, weight: .semibold))
                         Text("Managed free-tier compute. Fresh VM per run, automatic release.")
-                            .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                     }
                     Spacer()
                     Button("Close") { dismiss() }.buttonStyle(QuietButtonStyle())
@@ -52,7 +52,7 @@ struct ColabComputeView: View {
                     HStack(spacing: 8) {
                         StatusPill(text: mcpState.displayLabel, color: colabStateColor)
                         Text(mcpState.detailDescription)
-                            .font(.system(size: 10))
+                            .font(.system(size: 11.5))
                             .foregroundStyle(Theme.textSecondary)
                             .lineLimit(2)
                         Spacer()
@@ -70,13 +70,13 @@ struct ColabComputeView: View {
                             Button("Disconnect") { disconnectBridge() }.buttonStyle(QuietButtonStyle())
                         }
                     }
-                    if !mcpStatus.isEmpty { Text(mcpStatus).font(.system(size: 10)) }
+                    if !mcpStatus.isEmpty { Text(mcpStatus).font(.system(size: 11.5)) }
                     if !mcpTools.isEmpty {
                         Text("Tools: " + mcpTools.joined(separator: ", "))
-                            .font(.system(size: 9.5, design: .monospaced)).lineLimit(8)
+                            .font(.system(size: 11, design: .monospaced)).lineLimit(8)
                     }
                     if let mcpResult {
-                        Text(Self.pretty(mcpResult)).font(.system(size: 10, design: .monospaced))
+                        Text(Self.pretty(mcpResult)).font(.system(size: 11.5, design: .monospaced))
                             .textSelection(.enabled)
                     }
                 }
@@ -95,11 +95,11 @@ struct ColabComputeView: View {
                         }
                     }
                     if !usage.isEmpty {
-                        Text(usage).font(.system(size: 9.5, design: .monospaced)).lineLimit(12)
+                        Text(usage).font(.system(size: 11, design: .monospaced)).lineLimit(12)
                     }
                     if !sessions.isEmpty {
                         Text("Active sessions: " + sessions.joined(separator: ", "))
-                            .font(.system(size: 9.5))
+                            .font(.system(size: 11))
                     }
                 }
                 SectionCard(title: "Workload", subtitle: "One authorized free CPU run and one authorized free T4 run; no paid fallback") {
@@ -117,18 +117,18 @@ struct ColabComputeView: View {
                 }
                 if let job {
                     SectionCard(title: "Submitted", subtitle: job.jobID) {
-                        Text(job.response).font(.system(size: 10, design: .monospaced))
-                        Text("Session: \(job.session)").font(.system(size: 10, design: .monospaced))
+                        Text(job.response).font(.system(size: 11.5, design: .monospaced))
+                        Text("Session: \(job.session)").font(.system(size: 11.5, design: .monospaced))
                         HStack(spacing: 8) {
                             Button("Refresh Status") { Task { await poll() } }.buttonStyle(QuietButtonStyle())
                             Button("Release Session") { Task { await release() } }.buttonStyle(QuietButtonStyle())
                         }
-                        if !status.isEmpty { Text(status).font(.system(size: 10)) }
+                        if !status.isEmpty { Text(status).font(.system(size: 11.5)) }
                     }
                 }
                 if let result {
                     SectionCard(title: "Verified result", subtitle: artifact.isEmpty ? "Matched to the submitted job" : "SHA-256 \(artifact)") {
-                        Text(Self.pretty(result)).font(.system(size: 10, design: .monospaced))
+                        Text(Self.pretty(result)).font(.system(size: 11.5, design: .monospaced))
                             .textSelection(.enabled)
                     }
                 }
@@ -136,11 +136,11 @@ struct ColabComputeView: View {
                     SectionCard(title: "Job history", subtitle: "Persisted across application restarts") {
                         ForEach(history) { item in
                             HStack(spacing: 8) {
-                                Text(item.jobID).font(.system(size: 10.5, design: .monospaced))
+                                Text(item.jobID).font(.system(size: 12, design: .monospaced))
                                 Spacer()
-                                Text(item.lastStatus ?? "RUNNING").font(.system(size: 9.5))
-                                Text(item.accelerator).font(.system(size: 9.5))
-                                Text(item.session).font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                                Text(item.lastStatus ?? "RUNNING").font(.system(size: 11))
+                                Text(item.accelerator).font(.system(size: 11))
+                                Text(item.session).font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                             }
                         }
                     }

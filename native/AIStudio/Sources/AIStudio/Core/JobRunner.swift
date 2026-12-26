@@ -243,30 +243,30 @@ struct JobStatusLine: View {
             if runner.isRunning {
                 ProgressView().controlSize(.small)
                 Text(runner.job?.state ?? "QUEUED")
-                    .font(.system(size: 11, weight: .medium)).monospacedDigit()
+                    .font(.system(size: 12.5, weight: .medium)).monospacedDigit()
                 if let reason = runner.job?.waitReason, !reason.isEmpty {
-                    Text(reason).font(.system(size: 10.5))
+                    Text(reason).font(.system(size: 12))
                         .foregroundStyle(Theme.textSecondary).lineLimit(1)
                 }
                 Spacer()
                 Button("Cancel") { onCancel?() }.buttonStyle(.borderless)
-                    .font(.system(size: 11))
+                    .font(.system(size: 12.5))
             } else if let error = runner.error {
                 Image(systemName: "exclamationmark.circle.fill").foregroundStyle(Theme.failure)
-                Text(error).font(.system(size: 11)).lineLimit(2)
+                Text(error).font(.system(size: 12.5)).lineLimit(2)
             } else if let job = runner.job, job.state == "COMPLETED" {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.success)
-                Text("Completed · \(job.id)").font(.system(size: 11)).monospacedDigit()
+                Text("Completed · \(job.id)").font(.system(size: 12.5)).monospacedDigit()
                 Spacer()
                 if let out = job.outputPath, !out.isEmpty, !out.hasPrefix("db:") {
                     Button("Reveal") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: out)]) }
-                        .buttonStyle(.borderless).font(.system(size: 11))
+                        .buttonStyle(.borderless).font(.system(size: 12.5))
                 }
             } else if let job = runner.job {
                 Image(systemName: "exclamationmark.circle.fill")
                     .foregroundStyle(Theme.stateColor(job.state))
                 Text("\(job.state ?? "ENDED") · \(job.id)")
-                    .font(.system(size: 11)).monospacedDigit()
+                    .font(.system(size: 12.5)).monospacedDigit()
             }
         }
     }

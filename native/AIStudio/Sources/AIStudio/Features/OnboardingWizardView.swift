@@ -30,7 +30,7 @@ struct OnboardingWizardView: View {
                         .font(.system(size: 20, weight: .bold))
                         .foregroundStyle(Theme.textPrimary)
                     Text("Step \(step + 1) of 4 · Local-first, open-source AI workstation for macOS")
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 13))
                         .foregroundStyle(Theme.textSecondary)
                 }
                 Spacer()
@@ -83,7 +83,7 @@ struct OnboardingWizardView: View {
             Text("Private, Local-First AI on Your Own Mac")
                 .font(.system(size: 15, weight: .semibold))
             Text("AI Studio runs open-weight language, coding, image, video, voice, transcription, and music models locally on your Apple Silicon Mac. No account or cloud API key is required to get started.")
-                .font(.system(size: 12))
+                .font(.system(size: 13))
                 .foregroundStyle(Theme.textSecondary)
 
             VStack(alignment: .leading, spacing: 8) {
@@ -110,7 +110,7 @@ struct OnboardingWizardView: View {
             .background(Theme.surfaceSunken, in: RoundedRectangle(cornerRadius: 10))
 
             Text("You can inspect all local runtimes (MLX, llama.cpp, LM Studio, Ollama, ComfyUI) anytime in the Runtimes or Optimization Lab tab.")
-                .font(.system(size: 11))
+                .font(.system(size: 12.5))
                 .foregroundStyle(Theme.textSecondary)
         }
     }
@@ -130,10 +130,10 @@ struct OnboardingWizardView: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 Text("Custom Model Download Folder (Optional)")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                 HStack {
                     Text(downloader.customDestinationPath.isEmpty ? "Default (~/Library/Application Support/AIStudio & ~/.lmstudio/models)" : downloader.customDestinationPath)
-                        .font(.system(size: 10.5, design: .monospaced))
+                        .font(.system(size: 12, design: .monospaced))
                         .foregroundStyle(Theme.textSecondary)
                         .lineLimit(1)
                     Spacer()
@@ -153,7 +153,7 @@ struct OnboardingWizardView: View {
             Text("Recommended Starter Model for Your Mac")
                 .font(.system(size: 15, weight: .semibold))
             Text("Download a verified starter model now, or skip and explore the full 11-size-range catalog in Downloads & Model Intelligence.")
-                .font(.system(size: 11.5))
+                .font(.system(size: 13))
                 .foregroundStyle(Theme.textSecondary)
 
             if let starter = recommendedStarterModel {
@@ -176,17 +176,17 @@ struct OnboardingWizardView: View {
                 .foregroundStyle(Theme.gold)
                 .frame(width: 18)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 12, weight: .semibold))
-                Text(desc).font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                Text(title).font(.system(size: 13, weight: .semibold))
+                Text(desc).font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
             }
         }
     }
 
     private func infoRow(_ label: String, _ value: String) -> some View {
         HStack {
-            Text(label).font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
+            Text(label).font(.system(size: 13)).foregroundStyle(Theme.textSecondary)
             Spacer()
-            Text(value).font(.system(size: 11.5, weight: .semibold, design: .monospaced))
+            Text(value).font(.system(size: 13, weight: .semibold, design: .monospaced))
         }
     }
 }

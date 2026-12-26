@@ -258,7 +258,7 @@ struct TopHFRecommendationsSection: View {
                     Text(store.browseMode == .byCategory
                          ? "\(store.categoryRankings.count) task & modality leaderboards"
                          : "11 granular size buckets · Dec 25, 2026")
-                        .font(.system(size: 10))
+                        .font(.system(size: 11.5))
                         .foregroundStyle(Theme.textSecondary)
                 }
 
@@ -272,10 +272,10 @@ struct TopHFRecommendationsSection: View {
                                 } label: {
                                     HStack(spacing: 4) {
                                         if let sym = cat.symbol, !sym.isEmpty {
-                                            Image(systemName: sym).font(.system(size: 9.5))
+                                            Image(systemName: sym).font(.system(size: 11))
                                         }
                                         Text(cat.label)
-                                            .font(.system(size: 10.5, weight: selected ? .semibold : .medium))
+                                            .font(.system(size: 12, weight: selected ? .semibold : .medium))
                                     }
                                     .padding(.horizontal, 9)
                                     .padding(.vertical, 4.5)
@@ -296,10 +296,10 @@ struct TopHFRecommendationsSection: View {
                     if let active = store.activeCategoryRanking, let sub = active.subtitle, !sub.isEmpty {
                         HStack(spacing: 6) {
                             Image(systemName: active.symbol ?? "trophy.fill")
-                                .font(.system(size: 10.5))
+                                .font(.system(size: 12))
                                 .foregroundStyle(Theme.gold)
                             Text(sub)
-                                .font(.system(size: 10.5, weight: .medium))
+                                .font(.system(size: 12, weight: .medium))
                                 .foregroundStyle(Theme.textSecondary)
                         }
                         .padding(.horizontal, 8)
@@ -314,7 +314,7 @@ struct TopHFRecommendationsSection: View {
                                 Button(cat.label) {
                                     store.selectedCategory = cat.id
                                 }
-                                .font(.system(size: 10.5, weight: selected ? .semibold : .medium))
+                                .font(.system(size: 12, weight: selected ? .semibold : .medium))
                                 .padding(.horizontal, 9)
                                 .padding(.vertical, 4)
                                 .background(
@@ -337,7 +337,7 @@ struct TopHFRecommendationsSection: View {
                                 Button(bucket.label) {
                                     store.selectedBucket = bucket.id
                                 }
-                                .font(.system(size: 10.5, weight: selected ? .semibold : .medium))
+                                .font(.system(size: 12, weight: selected ? .semibold : .medium))
                                 .padding(.horizontal, 9)
                                 .padding(.vertical, 4)
                                 .background(
@@ -360,10 +360,10 @@ struct TopHFRecommendationsSection: View {
                     .controlSize(.small)
                     .padding(.vertical, 8)
             } else if let note = store.statusNote, store.models.isEmpty {
-                Text(note).font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                Text(note).font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
             } else if store.displayedEntries.isEmpty {
                 Text("No models in this filter. Switch Size Bucket to Top Picks or another range.")
-                    .font(.system(size: 11))
+                    .font(.system(size: 12.5))
                     .foregroundStyle(Theme.textSecondary)
                     .padding(.vertical, 6)
             } else {
@@ -413,25 +413,25 @@ struct TopHFRecommendationsSection: View {
                     HStack(spacing: 6) {
                         if let rank {
                             Text("#\(rank)")
-                                .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                                .font(.system(size: 11, weight: .bold, design: .monospaced))
                                 .foregroundStyle(Color.black)
                                 .padding(.horizontal, 5.5)
                                 .padding(.vertical, 2)
                                 .background(rankBadgeColor(rank), in: Capsule())
                         }
                         Text(model.name)
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(Theme.textPrimary)
                         if let badge = model.recommendationLabel, !badge.isEmpty {
                             Text(badge)
-                                .font(.system(size: 9.5, weight: .semibold))
+                                .font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(Theme.accent)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
                                 .background(Theme.accent.opacity(0.14), in: Capsule())
                         }
                         Text(model.license)
-                            .font(.system(size: 9.5))
+                            .font(.system(size: 11))
                             .foregroundStyle(Theme.textSecondary)
                             .padding(.horizontal, 5)
                             .padding(.vertical, 1.5)
@@ -441,19 +441,19 @@ struct TopHFRecommendationsSection: View {
                         }
                     }
                     Text("\(model.repo) · File: \(String(format: "%.1f", model.sizeGB)) GB · Runtime RAM: ~\(String(format: "%.1f", ramGB)) GB · \(model.architecture ?? model.sizeBucket)")
-                        .font(.system(size: 10, design: .monospaced))
+                        .font(.system(size: 11.5, design: .monospaced))
                         .foregroundStyle(Theme.textSecondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
                     if let hint = model.performanceHint ?? model.compatibility?.explanation, !hint.isEmpty {
                         Text(hint)
-                            .font(.system(size: 10))
+                            .font(.system(size: 11.5))
                             .foregroundStyle(Theme.textSecondary)
                             .lineLimit(2)
                     }
                     if let extras = model.optionalComponents, !extras.isEmpty {
                         Text("Optional add-ons: \(extras)")
-                            .font(.system(size: 9.5))
+                            .font(.system(size: 11))
                             .foregroundStyle(Theme.vizCyan)
                             .lineLimit(1)
                     }
@@ -526,13 +526,13 @@ struct TopHFRecommendationsSection: View {
                     .controlSize(.small)
                 if !taskState.lastLine.isEmpty {
                     Text(taskState.lastLine)
-                        .font(.system(size: 9.5, design: .monospaced))
+                        .font(.system(size: 11, design: .monospaced))
                         .foregroundStyle(Theme.textSecondary)
                         .lineLimit(1)
                 }
             } else if !taskState.lastLine.isEmpty && taskState.phase != .idle {
                 Text(taskState.lastLine)
-                    .font(.system(size: 9.5, design: .monospaced))
+                    .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle({
                         if case .failed = taskState.phase { return Theme.failure }
                         return Theme.success

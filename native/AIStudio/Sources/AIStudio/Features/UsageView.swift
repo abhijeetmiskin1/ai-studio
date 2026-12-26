@@ -130,7 +130,7 @@ struct UsageView: View {
                 if range == .custom {
                     DatePicker("", selection: $customStart, displayedComponents: [.date])
                         .labelsHidden().frame(width: 105)
-                    Text("to").font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                    Text("to").font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                     DatePicker("", selection: $customEnd, displayedComponents: [.date])
                         .labelsHidden().frame(width: 105)
                 }
@@ -139,7 +139,7 @@ struct UsageView: View {
                 }.labelsHidden().frame(width: 100)
                 Spacer()
                 Text("\(UsageFormat.localDay(fromISO)) → \(UsageFormat.localDay(toISO))")
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 12.5, weight: .medium))
                     .monospacedDigit()
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
@@ -161,7 +161,7 @@ struct UsageView: View {
                 if !modelFilter.isEmpty || !clientFilter.isEmpty || !capabilityFilter.isEmpty {
                     Button("Clear filters") {
                         modelFilter = ""; clientFilter = ""; capabilityFilter = ""
-                    }.buttonStyle(.borderless).font(.system(size: 11.5, weight: .medium))
+                    }.buttonStyle(.borderless).font(.system(size: 13, weight: .medium))
                 }
                 Spacer()
             }
@@ -207,7 +207,7 @@ struct UsageView: View {
             }
             if points.isEmpty {
                 Text("No events in this range.")
-                    .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                    .font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                     .frame(maxWidth: .infinity, minHeight: 160)
             } else {
                 switch chartMode {
@@ -266,7 +266,7 @@ struct UsageView: View {
         SectionCard(title: "By model", subtitle: "click a row to filter") {
             if models.isEmpty {
                 Text("No model activity in this range.")
-                    .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                    .font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
             } else {
                 VStack(spacing: 0) {
@@ -279,7 +279,7 @@ struct UsageView: View {
                         Text("TOK/S").frame(width: 62, alignment: .trailing)
                         Text("OK").frame(width: 46, alignment: .trailing)
                     }
-                    .font(.system(size: 9, weight: .semibold)).tracking(0.4)
+                    .font(.system(size: 10.5, weight: .semibold)).tracking(0.4)
                     .foregroundStyle(Theme.textSecondary)
                     .padding(.bottom, 5)
                     .overlay(alignment: .bottom) { Divider() }
@@ -288,7 +288,7 @@ struct UsageView: View {
                             modelFilter = row.model
                         } label: {
                             HStack {
-                                Text(shortModel(row.model)).font(.system(size: 11, weight: .medium))
+                                Text(shortModel(row.model)).font(.system(size: 12.5, weight: .medium))
                                     .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                                 Text("\(row.requests ?? 0)").frame(width: 44, alignment: .trailing)
                                 Text(UsageFormat.tokens(row.inputTokens)).frame(width: 58, alignment: .trailing)
@@ -298,7 +298,7 @@ struct UsageView: View {
                                 Text(UsageFormat.percent(row.successRate)).frame(width: 46, alignment: .trailing)
                                     .foregroundStyle((row.successRate ?? 1) < 0.9 ? Theme.warning : Theme.textSecondary)
                             }
-                            .font(.system(size: 10.5)).monospacedDigit()
+                            .font(.system(size: 12)).monospacedDigit()
                             .padding(.vertical, 4)
                             .contentShape(Rectangle())
                         }
@@ -313,17 +313,17 @@ struct UsageView: View {
     private var capabilityCard: some View {
         SectionCard(title: "By capability") {
             if capabilities.isEmpty {
-                Text("No capability activity.").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                Text("No capability activity.").font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
             } else {
                 VStack(spacing: 7) {
                     ForEach(capabilities) { row in
                         HStack(spacing: 6) {
                             Circle().fill(Theme.capabilityColor(row.capability)).frame(width: 7, height: 7)
                             Button(row.capability) { capabilityFilter = row.capability }
-                                .buttonStyle(.plain).font(.system(size: 10.5))
+                                .buttonStyle(.plain).font(.system(size: 12))
                             Spacer()
-                            Text("\(row.requests ?? 0)").font(.system(size: 10.5, weight: .medium)).monospacedDigit()
-                            Text(UsageFormat.duration(row.inferMs)).font(.system(size: 9.5))
+                            Text("\(row.requests ?? 0)").font(.system(size: 12, weight: .medium)).monospacedDigit()
+                            Text(UsageFormat.duration(row.inferMs)).font(.system(size: 11))
                                 .foregroundStyle(Theme.textSecondary)
                         }
                     }
@@ -342,7 +342,7 @@ struct UsageView: View {
         ) {
             if events.isEmpty {
                 Text("No requests recorded.")
-                    .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                    .font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
             } else {
                 LazyVStack(spacing: 0) {
                     HStack {
@@ -355,7 +355,7 @@ struct UsageView: View {
                         Text("INFER").frame(width: 58, alignment: .trailing)
                         Text("SOURCE").frame(width: 62, alignment: .trailing)
                     }
-                    .font(.system(size: 9, weight: .semibold)).tracking(0.4)
+                    .font(.system(size: 10.5, weight: .semibold)).tracking(0.4)
                     .foregroundStyle(Theme.textSecondary)
                     .padding(.bottom, 5)
                     .overlay(alignment: .bottom) { Divider() }
@@ -363,22 +363,22 @@ struct UsageView: View {
                     ForEach(visibleEvents) { event in
                         HStack {
                             Text(UsageFormat.localTimestamp(event.startedAt))
-                                .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                                .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                                 .frame(width: 116, alignment: .leading)
                             StatusPill(text: event.status ?? "—", color: Theme.stateColor(event.status))
                                 .frame(width: 74, alignment: .leading)
-                            Text(event.capability ?? "—").font(.system(size: 9.5))
+                            Text(event.capability ?? "—").font(.system(size: 11))
                                 .frame(width: 88, alignment: .leading)
-                            Text(shortModel(event.model)).font(.system(size: 9.5))
+                            Text(shortModel(event.model)).font(.system(size: 11))
                                 .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                            Text(event.client ?? "—").font(.system(size: 9.5))
+                            Text(event.client ?? "—").font(.system(size: 11))
                                 .foregroundStyle(Theme.textSecondary).lineLimit(1)
                                 .frame(width: 120, alignment: .leading)
-                            Text(UsageFormat.tokens(event.totalTokens)).font(.system(size: 9.5)).monospacedDigit()
+                            Text(UsageFormat.tokens(event.totalTokens)).font(.system(size: 11)).monospacedDigit()
                                 .frame(width: 58, alignment: .trailing)
-                            Text(UsageFormat.ms(event.inferMs)).font(.system(size: 9.5)).monospacedDigit()
+                            Text(UsageFormat.ms(event.inferMs)).font(.system(size: 11)).monospacedDigit()
                                 .frame(width: 58, alignment: .trailing)
-                            Text(event.measurement ?? "—").font(.system(size: 8.5))
+                            Text(event.measurement ?? "—").font(.system(size: 10.5))
                                 .foregroundStyle(Theme.textSecondary)
                                 .frame(width: 62, alignment: .trailing)
                         }
@@ -400,10 +400,10 @@ struct UsageView: View {
 
     private var coverageNote: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text("Coverage").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.textSecondary)
-            Text(coverageText).font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+            Text("Coverage").font(.system(size: 11.5, weight: .semibold)).foregroundStyle(Theme.textSecondary)
+            Text(coverageText).font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
             Text("Port 1234 calls made directly to LM Studio are not seen by this ledger. Managed gateway and Studio requests are attributed by client. Token counts marked “partial” come from jobs that did not report runtime usage; they are never estimated.")
-                .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
         }
     }
 

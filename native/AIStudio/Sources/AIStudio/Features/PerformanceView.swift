@@ -56,7 +56,7 @@ struct PerformanceView: View {
                 }
                 SectionCard(title: "Memory free %", subtitle: "Bounded history, newest last") {
                     if points.count < 2 {
-                        Text("Collecting samples…").font(.system(size: 11))
+                        Text("Collecting samples…").font(.system(size: 12.5))
                             .foregroundStyle(Theme.textSecondary).frame(height: 140)
                     } else {
                         Chart(points) { point in
@@ -72,7 +72,7 @@ struct PerformanceView: View {
                 }
                 SectionCard(title: "Swap used (MB)", subtitle: "Growth indicates pressure") {
                     if points.count < 2 {
-                        Text("Collecting samples…").font(.system(size: 11))
+                        Text("Collecting samples…").font(.system(size: 12.5))
                             .foregroundStyle(Theme.textSecondary).frame(height: 120)
                     } else {
                         Chart(points) { point in
@@ -95,10 +95,10 @@ struct PerformanceView: View {
                     }
                     SectionCard(title: "Top processes") {
                         Text(state.status?.memory?.top ?? "Not available")
-                            .font(.system(size: 10.5)).monospaced()
+                            .font(.system(size: 12)).monospaced()
                             .foregroundStyle(Theme.textSecondary)
                         Text("GPU utilization is not exposed by the runtimes, so it is omitted.")
-                            .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                             .padding(.top, 4)
                     }
                 }
@@ -110,9 +110,9 @@ struct PerformanceView: View {
 
     private func field(_ label: String, _ value: String) -> some View {
         HStack {
-            Text(label).font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+            Text(label).font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
             Spacer()
-            Text(value).font(.system(size: 11, weight: .medium)).monospacedDigit()
+            Text(value).font(.system(size: 12.5, weight: .medium)).monospacedDigit()
         }
     }
 
@@ -191,15 +191,15 @@ struct RuntimesView: View {
                             Circle().fill(service.running ? Theme.success : Theme.textSecondary)
                                 .frame(width: 7, height: 7)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(service.name).font(.system(size: 12, weight: .medium))
-                                Text(service.detail).font(.system(size: 10))
+                                Text(service.name).font(.system(size: 13, weight: .medium))
+                                Text(service.detail).font(.system(size: 11.5))
                                     .foregroundStyle(Theme.textSecondary)
                             }
                             Spacer()
-                            Text(service.port).font(.system(size: 10)).monospacedDigit()
+                            Text(service.port).font(.system(size: 11.5)).monospacedDigit()
                                 .foregroundStyle(Theme.textSecondary).frame(width: 54, alignment: .trailing)
                             Text(service.owned ? "Studio" : "External")
-                                .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                                .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                                 .frame(width: 58, alignment: .trailing)
                             StatusPill(text: service.running ? "UP" : "DOWN",
                                        color: service.running ? Theme.success : Theme.textSecondary)
@@ -259,7 +259,7 @@ struct RuntimesView: View {
                                     Color.clear.frame(width: 44, height: 1)
                                 }
                             }
-                            .buttonStyle(.borderless).font(.system(size: 11))
+                            .buttonStyle(.borderless).font(.system(size: 12.5))
                             .disabled(working == service.id)
                             .frame(width: 44, alignment: .trailing)
                         }
@@ -267,7 +267,7 @@ struct RuntimesView: View {
                         Divider()
                     }
                     if let message {
-                        Text(message).font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                        Text(message).font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                     }
                     HStack(spacing: 8) {
                         Button("Stop Studio Services") {
@@ -294,13 +294,13 @@ struct RuntimesView: View {
 
                 SectionCard(title: "Loaded models") {
                     if state.loadedModels.isEmpty {
-                        Text("None loaded.").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                        Text("None loaded.").font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                     } else {
                         ForEach(state.loadedModels) { model in
                             HStack {
-                                Text(model.id).font(.system(size: 11.5))
+                                Text(model.id).font(.system(size: 13))
                                 Spacer()
-                                Text(model.quantization ?? "").font(.system(size: 10))
+                                Text(model.quantization ?? "").font(.system(size: 11.5))
                                     .foregroundStyle(Theme.textSecondary)
                             }
                         }

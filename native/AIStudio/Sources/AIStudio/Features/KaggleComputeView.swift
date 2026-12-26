@@ -516,7 +516,7 @@ struct KaggleComputeView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Kaggle GPU Compute").font(.system(size: 19, weight: .bold, design: .rounded))
                         Text("Managed batch GPU T4 x2 & Unsloth training with exact HF checkpoints, 2× T4 feasibility gating, loops & logs.")
-                            .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 13)).foregroundStyle(Theme.textSecondary)
                     }
                     Spacer()
                     Button("Close") { dismiss() }.buttonStyle(QuietButtonStyle())
@@ -536,7 +536,7 @@ struct KaggleComputeView: View {
                         }
                     }
                     if let quotaText, !quotaText.isEmpty {
-                        Text(quotaText).font(.system(size: 10.5, design: .monospaced)).foregroundStyle(Theme.textSecondary)
+                        Text(quotaText).font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.textSecondary)
                     }
                 }
 
@@ -573,20 +573,20 @@ struct KaggleComputeView: View {
                         }
                     } else if modelState.mode == .localMapping {
                         HStack(spacing: 8) {
-                            Text("Local GGUF / MLX").font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
+                            Text("Local GGUF / MLX").font(.system(size: 13)).foregroundStyle(Theme.textSecondary)
                             TextField("Local model path or GGUF repo", text: $modelState.localModelPath)
                                 .textFieldStyle(.roundedBorder)
-                                .font(.system(size: 11, design: .monospaced))
+                                .font(.system(size: 12.5, design: .monospaced))
                         }
                     }
 
                     // Exact HF Model ID field (editable in Custom HF mode; displays exact resolved ID in other modes)
                     HStack(spacing: 8) {
-                        Text("HF Model ID").font(.system(size: 11.5, weight: .medium)).foregroundStyle(Theme.textSecondary)
+                        Text("HF Model ID").font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.textSecondary)
                         if modelState.mode == .customHF {
                             TextField("org/repo (e.g. nurdich/Qwen3.8-9B-Distill-uncensored-heretic)", text: $modelState.customHFModelID)
                                 .textFieldStyle(.roundedBorder)
-                                .font(.system(size: 11.5, design: .monospaced))
+                                .font(.system(size: 13, design: .monospaced))
                         } else {
                             TextField(
                                 "Exact Hugging Face org/repo",
@@ -598,7 +598,7 @@ struct KaggleComputeView: View {
                                 )
                             )
                             .textFieldStyle(.roundedBorder)
-                            .font(.system(size: 11.5, design: .monospaced))
+                            .font(.system(size: 13, design: .monospaced))
                         }
                     }
 
@@ -608,7 +608,7 @@ struct KaggleComputeView: View {
                             Image(systemName: modelBlockReason == nil ? "checkmark.shield.fill" : "exclamationmark.triangle.fill")
                                 .foregroundStyle(modelBlockReason == nil ? Theme.vizCyan : Theme.failure)
                             Text("Resolved Checkpoint & Lineage")
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.system(size: 12.5, weight: .semibold))
                                 .foregroundStyle(Theme.textPrimary)
                             Spacer()
                             if resolvedCheckpoint.requiresFeasibilityProbe {
@@ -623,15 +623,15 @@ struct KaggleComputeView: View {
                             }
                         }
                         Text("Repository: \(resolvedCheckpoint.repo)")
-                            .font(.system(size: 10.5, design: .monospaced)).foregroundStyle(Theme.textPrimary).textSelection(.enabled)
+                            .font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.textPrimary).textSelection(.enabled)
                         Text("Architecture: \(resolvedCheckpoint.architecture)")
-                            .font(.system(size: 10.5, design: .monospaced)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.textSecondary)
                         Text("Precision: \(resolvedCheckpoint.precision)")
-                            .font(.system(size: 10.5, design: .monospaced)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.textSecondary)
                         Text("Lineage: \(resolvedCheckpoint.lineage)")
-                            .font(.system(size: 10.5, design: .monospaced)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.textSecondary)
                         Text("Parallelism: \(resolvedCheckpoint.shardingMode)")
-                            .font(.system(size: 10.5, design: .monospaced)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.textSecondary)
                     }
                     .padding(8)
                     .background(Theme.background.opacity(0.65), in: RoundedRectangle(cornerRadius: 6))
@@ -640,7 +640,7 @@ struct KaggleComputeView: View {
                     if let blockReason = modelBlockReason {
                         HStack(spacing: 8) {
                             Image(systemName: "xmark.octagon.fill").foregroundStyle(Theme.failure)
-                            Text(blockReason).font(.system(size: 11, weight: .medium)).foregroundStyle(Theme.failure)
+                            Text(blockReason).font(.system(size: 12.5, weight: .medium)).foregroundStyle(Theme.failure)
                                 .fixedSize(horizontal: false, vertical: true)
                             Spacer()
                         }
@@ -648,7 +648,7 @@ struct KaggleComputeView: View {
                         HStack(spacing: 8) {
                             Image(systemName: "lock.shield.fill").foregroundStyle(Theme.warning)
                             Text("Full training is gated until '\(baseModel)' passes the 2× T4 Feasibility Probe (verifies Safetensors, transformers >= 5, FP16 cast, and finite LoRA gradients).")
-                                .font(.system(size: 11))
+                                .font(.system(size: 12.5))
                                 .foregroundStyle(Theme.warning)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -663,10 +663,10 @@ struct KaggleComputeView: View {
                     }
 
                     HStack(spacing: 8) {
-                        Text("Local Folder / File").font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
+                        Text("Local Folder / File").font(.system(size: 13)).foregroundStyle(Theme.textSecondary)
                         TextField("Pick a single dataset file or full folder of datasets (recursive)", text: $localDatasetPath)
                             .textFieldStyle(.roundedBorder)
-                            .font(.system(size: 11, design: .monospaced))
+                            .font(.system(size: 12.5, design: .monospaced))
                             .onChange(of: localDatasetPath) { _, newVal in
                                 if !newVal.trimmingCharacters(in: .whitespaces).isEmpty {
                                     selectedDatasetID = ""
@@ -692,29 +692,29 @@ struct KaggleComputeView: View {
 
                     HStack(spacing: 14) {
                         Stepper("Loops: \(loops)", value: $loops, in: 1...20)
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 13))
                         Stepper("Steps / Loop: \(maxSteps)", value: $maxSteps, in: 5...2000, step: 5)
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 13))
                         Picker("LR", selection: $learningRate) {
                             ForEach(["5e-5", "1e-4", "2e-4", "5e-4"], id: \.self) { lr in
                                 Text(lr).tag(lr)
                             }
                         }
                         .frame(maxWidth: 120)
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 13))
                         Stepper("Timeout \(timeout) s", value: $timeout, in: 60...3600, step: 60)
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 13))
                     }
 
                     HStack(spacing: 14) {
                         Stepper("Batch: \(batchSize)", value: $batchSize, in: 1...4)
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 13))
                         Stepper("Grad Accum: \(gradAccum)", value: $gradAccum, in: 1...32)
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 13))
                         Stepper("LoRA r: \(loraR)", value: $loraR, in: 4...32, step: 4)
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 13))
                         Stepper("Alpha: \(loraAlpha)", value: $loraAlpha, in: 8...64, step: 8)
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 13))
                     }
 
                     HStack(spacing: 14) {
@@ -724,16 +724,16 @@ struct KaggleComputeView: View {
                             Text("2048").tag(2048)
                         }
                         .frame(maxWidth: 135)
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 13))
                         Stepper("Save Every: \(saveEvery)", value: $saveEvery, in: 10...500, step: 10)
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 13))
                         Stepper("Seed: \(seed)", value: $seed, in: 1...9999)
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 13))
                         Stepper("Max Rows: \(maxRows == 0 ? "Auto (5k)" : "\(maxRows)")", value: $maxRows, in: 0...5000, step: 500)
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 13))
                         Spacer()
                         Text("Total: \(totalSteps) steps")
-                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                            .font(.system(size: 12.5, weight: .semibold, design: .monospaced))
                             .foregroundStyle(Theme.vizCyan)
                     }
 
@@ -788,7 +788,7 @@ struct KaggleComputeView: View {
                             HStack(spacing: 8) {
                                 StatusPill(text: badgeText, color: badgeColor, symbol: badgeSymbol)
                                 Text(currentStage)
-                                    .font(.system(size: 12, weight: .semibold))
+                                    .font(.system(size: 13, weight: .semibold))
                                     .foregroundStyle(Theme.textPrimary)
                                     .lineLimit(2)
                                 Spacer()
@@ -809,7 +809,7 @@ struct KaggleComputeView: View {
                                 HStack(spacing: 8) {
                                     Image(systemName: "clock.arrow.circlepath").foregroundStyle(Theme.vizCyan)
                                     Text("Showing previous run (\(job.jobID)) from history — run a 2× T4 Feasibility Probe or Start Training above with \(baseModel).")
-                                        .font(.system(size: 11))
+                                        .font(.system(size: 12.5))
                                         .foregroundStyle(Theme.vizCyan)
                                         .fixedSize(horizontal: false, vertical: true)
                                     Spacer()
@@ -823,13 +823,13 @@ struct KaggleComputeView: View {
                             VStack(alignment: .leading, spacing: 3) {
                                 if !isHistoricalJob {
                                     Text("Model: \(baseModel)   ·   Dataset: \(selectedDatasetLabel)")
-                                        .font(.system(size: 10.5, design: .monospaced))
+                                        .font(.system(size: 12, design: .monospaced))
                                         .foregroundStyle(Theme.textSecondary)
                                         .lineLimit(2)
                                         .textSelection(.enabled)
                                 }
                                 Text("Completed Output Location: \(expectedOutDir)   (Adapter: studio_telemetry/adapter)")
-                                    .font(.system(size: 10.5, design: .monospaced))
+                                    .font(.system(size: 12, design: .monospaced))
                                     .foregroundStyle(isComplete ? Theme.success : Theme.textSecondary)
                                     .textSelection(.enabled)
                             }
@@ -837,10 +837,10 @@ struct KaggleComputeView: View {
                             if isFailed, let errBox = extractedErrorSnippet, !errBox.isEmpty {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text("Failure / Traceback from Kaggle Logs")
-                                        .font(.system(size: 11, weight: .semibold))
+                                        .font(.system(size: 12.5, weight: .semibold))
                                         .foregroundStyle(Theme.failure)
                                     Text(errBox)
-                                        .font(.system(size: 10, design: .monospaced))
+                                        .font(.system(size: 11.5, design: .monospaced))
                                         .foregroundStyle(Theme.failure)
                                         .textSelection(.enabled)
                                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -922,13 +922,13 @@ struct KaggleComputeView: View {
                             }
 
                             if !telemetryNote.isEmpty {
-                                Text(telemetryNote).font(.system(size: 11)).foregroundStyle(Theme.success)
+                                Text(telemetryNote).font(.system(size: 12.5)).foregroundStyle(Theme.success)
                             }
 
                             if showFullLogs {
                                 ScrollView {
                                     Text(logs.isEmpty ? "No Kaggle logs fetched yet. Click 'Fetch Logs' or 'Refresh Status & Logs'." : logs)
-                                        .font(.system(size: 10, design: .monospaced))
+                                        .font(.system(size: 11.5, design: .monospaced))
                                         .foregroundStyle(Theme.textPrimary)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .textSelection(.enabled)
@@ -940,7 +940,7 @@ struct KaggleComputeView: View {
                             } else if !logs.isEmpty {
                                 let tail = logs.components(separatedBy: .newlines).suffix(8).joined(separator: "\n")
                                 Text(tail)
-                                    .font(.system(size: 9.5, design: .monospaced))
+                                    .font(.system(size: 11, design: .monospaced))
                                     .foregroundStyle(Theme.textSecondary)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .textSelection(.enabled)
@@ -954,7 +954,7 @@ struct KaggleComputeView: View {
 
                 if let result {
                     SectionCard(title: "Verified Output & GPU Hardware", subtitle: "Downloaded and matched to submitted job_id & challenge") {
-                        Text(Self.pretty(result)).font(.system(size: 10, design: .monospaced)).textSelection(.enabled)
+                        Text(Self.pretty(result)).font(.system(size: 11.5, design: .monospaced)).textSelection(.enabled)
                     }
                 }
 
@@ -971,11 +971,11 @@ struct KaggleComputeView: View {
                                 Task { await readLogs() }
                             } label: {
                                 HStack(spacing: 8) {
-                                    Text(item.jobID).font(.system(size: 10.5, design: .monospaced))
+                                    Text(item.jobID).font(.system(size: 12, design: .monospaced))
                                     Spacer()
                                     StatusPill(text: cleanState, color: Theme.stateColor(cleanState))
-                                    Text(item.accelerator).font(.system(size: 10))
-                                    Text(item.kernel).font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                                    Text(item.accelerator).font(.system(size: 11.5))
+                                    Text(item.kernel).font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                                 }
                             }
                             .buttonStyle(.plain)

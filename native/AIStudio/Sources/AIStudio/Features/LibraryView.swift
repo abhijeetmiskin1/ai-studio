@@ -74,7 +74,7 @@ struct LibraryView: View {
                     ForEach(ViewMode.allCases) { Text($0.rawValue).tag($0) }
                 }.pickerStyle(.segmented).labelsHidden().frame(width: 110)
                 Spacer()
-                Text("\(filtered.count) shown").font(.system(size: 11))
+                Text("\(filtered.count) shown").font(.system(size: 12.5))
                     .foregroundStyle(Theme.textSecondary)
                 Button("Refresh") { reload() }.buttonStyle(QuietButtonStyle())
             }
@@ -118,12 +118,12 @@ struct LibraryView: View {
                                 .frame(width: 18)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.name)
-                                    .font(.system(size: 11.5, weight: .medium))
+                                    .font(.system(size: 13, weight: .medium))
                                     .foregroundStyle(Theme.textPrimary)
                                     .lineLimit(1)
                                     .truncationMode(.middle)
                                 Text("\(item.kind.rawValue) · \(item.sourceGroup) · \(byteString(item.size)) · \(item.modified.formatted(date: .abbreviated, time: .shortened))")
-                                    .font(.system(size: 9.5))
+                                    .font(.system(size: 11))
                                     .foregroundStyle(Theme.textSecondary)
                                     .lineLimit(1)
                                     .truncationMode(.tail)
@@ -163,9 +163,9 @@ struct LibraryView: View {
                                         .font(.system(size: 26)).foregroundStyle(Theme.accent)
                                 }
                             }
-                            Text(item.name).font(.system(size: 10.5, weight: .medium)).lineLimit(1)
+                            Text(item.name).font(.system(size: 12, weight: .medium)).lineLimit(1)
                             Text("\(item.kind.rawValue) · \(byteString(item.size))")
-                                .font(.system(size: 9)).foregroundStyle(Theme.textSecondary)
+                                .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
                         }
                         .padding(6)
                         .background(
@@ -190,16 +190,16 @@ struct LibraryView: View {
                         StatusPill(text: selection.kind.rawValue.uppercased(), color: Theme.accent)
                     }
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(selection.url.path).font(.system(size: 9.5, design: .monospaced))
+                        Text(selection.url.path).font(.system(size: 11, design: .monospaced))
                             .foregroundStyle(Theme.textSecondary).textSelection(.enabled)
                         HStack(spacing: 12) {
                             Text("Size: \(byteString(selection.size))")
                             Text("Source: \(selection.sourceGroup)")
                         }
-                        .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                         if let digest = selectedSha256 {
                             Text("SHA-256: \(digest)")
-                                .font(.system(size: 9, design: .monospaced))
+                                .font(.system(size: 10.5, design: .monospaced))
                                 .foregroundStyle(Theme.textSecondary)
                                 .textSelection(.enabled)
                         }
@@ -216,7 +216,7 @@ struct LibraryView: View {
                         }.buttonStyle(QuietButtonStyle())
                         Button("Save to Downloads") { save(selection) }.buttonStyle(GoldButtonStyle())
                     }
-                    if !status.isEmpty { Text(status).font(.system(size: 10)).foregroundStyle(Theme.textSecondary) }
+                    if !status.isEmpty { Text(status).font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary) }
                 } else {
                     EmptyState(symbol: "tray", title: "Nothing selected",
                                message: "Pick an asset from the list or grid to inspect its preview and SHA-256 digest.")
@@ -258,7 +258,7 @@ struct LibraryView: View {
             .frame(maxWidth: .infinity, minHeight: 160)
         case .text:
             if let text = selectedTextPreview {
-                Text(text).font(.system(size: 10, design: .monospaced))
+                Text(text).font(.system(size: 11.5, design: .monospaced))
                     .textSelection(.enabled)
             }
         case .all:

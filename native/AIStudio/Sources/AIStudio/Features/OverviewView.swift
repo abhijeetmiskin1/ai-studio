@@ -24,7 +24,7 @@ struct OverviewView: View {
                             .font(.system(size: 13))
                             .foregroundStyle(Theme.accent)
                         Text(formatRecommendation(rec))
-                            .font(.system(size: 11.5, weight: .medium))
+                            .font(.system(size: 13, weight: .medium))
                             .foregroundStyle(Theme.textPrimary)
                         Spacer()
                     }
@@ -65,7 +65,7 @@ struct OverviewView: View {
                                     .font(.system(size: 18, weight: .light))
                                     .foregroundStyle(Theme.textTertiary)
                                 Text("No models loaded. Load one from Live Models, Model Library, or Model Optimization.")
-                                    .font(.system(size: 11.5))
+                                    .font(.system(size: 13))
                                     .foregroundStyle(Theme.textSecondary)
                             }
                             .padding(.vertical, 4)
@@ -74,7 +74,7 @@ struct OverviewView: View {
                                 HStack(spacing: 8) {
                                     Circle().fill(Theme.success).frame(width: 7, height: 7)
                                     Text(model.id)
-                                        .font(.system(size: 12, weight: .semibold))
+                                        .font(.system(size: 13, weight: .semibold))
                                         .foregroundStyle(Theme.textPrimary)
                                         .lineLimit(1)
                                         .truncationMode(.middle)
@@ -84,16 +84,16 @@ struct OverviewView: View {
                                     }
                                     if let ctx = model.maxContext, ctx > 0 {
                                         Text(formatContext(ctx))
-                                            .font(.system(size: 10.5, design: .monospaced))
+                                            .font(.system(size: 12, design: .monospaced))
                                             .foregroundStyle(Theme.textSecondary)
                                     }
                                     Button("Chat") { state.openInChat(model.id) }
                                         .buttonStyle(.borderless)
-                                        .font(.system(size: 10.5, weight: .semibold))
+                                        .font(.system(size: 12, weight: .semibold))
                                         .foregroundStyle(Theme.accent)
                                     Button("Unload") { Task { await state.unload(model.id) } }
                                         .buttonStyle(.borderless)
-                                        .font(.system(size: 10.5, weight: .medium))
+                                        .font(.system(size: 12, weight: .medium))
                                         .foregroundStyle(Theme.textSecondary)
                                 }
                                 .padding(.vertical, 2)
@@ -115,7 +115,7 @@ struct OverviewView: View {
                     SectionCard(title: "Recent jobs", subtitle: "Dual-lane scheduler activity") {
                         if state.jobs.isEmpty {
                             Text("No jobs yet.")
-                                .font(.system(size: 11.5))
+                                .font(.system(size: 13))
                                 .foregroundStyle(Theme.textSecondary)
                         } else {
                             ForEach(state.jobs.prefix(5)) { job in
@@ -124,10 +124,10 @@ struct OverviewView: View {
                                         .fill(Theme.stateColor(job.state))
                                         .frame(width: 7, height: 7)
                                     Text(job.capability ?? "job")
-                                        .font(.system(size: 11.5, weight: .medium))
+                                        .font(.system(size: 13, weight: .medium))
                                         .foregroundStyle(Theme.textPrimary)
                                     Text(job.model ?? "")
-                                        .font(.system(size: 10.5))
+                                        .font(.system(size: 12))
                                         .foregroundStyle(Theme.textSecondary)
                                         .lineLimit(1)
                                     Spacer()
@@ -161,10 +161,10 @@ struct OverviewView: View {
                     .foregroundStyle(Theme.vizAmber)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Native Engine 2.0")
-                        .font(.system(size: 11.5, weight: .semibold))
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
                     Text(state.optimizationModeTitle)
-                        .font(.system(size: 10))
+                        .font(.system(size: 11.5))
                         .foregroundStyle(Theme.textSecondary)
                 }
             }
@@ -210,7 +210,7 @@ struct OverviewView: View {
             state.applyOptimizationPreset(id)
         }
         .buttonStyle(.plain)
-        .font(.system(size: 10.5, weight: active ? .semibold : .medium))
+        .font(.system(size: 12, weight: active ? .semibold : .medium))
         .foregroundStyle(active ? tint : Theme.textSecondary)
         .padding(.horizontal, 9)
         .padding(.vertical, 4)
@@ -322,7 +322,7 @@ private struct QuickStudioTile: View {
                 }
 
                 Text(title)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
             }

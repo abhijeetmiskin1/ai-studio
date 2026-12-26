@@ -151,7 +151,7 @@ struct ContentView: View {
                     .fill(Theme.brandGradient)
                     .frame(width: 18, height: 18)
                 Image(systemName: "sparkles")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.system(size: 10.5, weight: .bold))
                     .foregroundStyle(Theme.onAccent)
             }
             VStack(alignment: .leading, spacing: 1) {
@@ -159,7 +159,7 @@ struct ContentView: View {
                     .font(.system(size: 13.5, weight: .bold, design: .rounded))
                     .foregroundStyle(Theme.textPrimary)
                 Text("Local inference")
-                    .font(.system(size: 10))
+                    .font(.system(size: 11.5))
                     .foregroundStyle(Theme.textSecondary)
             }
             Spacer(minLength: 4)
@@ -194,15 +194,15 @@ struct ContentView: View {
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 8.5, weight: .semibold))
+                    .font(.system(size: 10.5, weight: .semibold))
                     .rotationEffect(.degrees(isOpen.wrappedValue ? 90 : 0))
                 Text(group.title.uppercased())
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.system(size: 11.5, weight: .semibold))
                     .tracking(0.5)
                 Spacer(minLength: 4)
                 if !isOpen.wrappedValue {
                     Text("\(group.workspaces.count)")
-                        .font(.system(size: 9.5, weight: .medium))
+                        .font(.system(size: 11, weight: .medium))
                         .monospacedDigit()
                 }
             }
@@ -266,7 +266,7 @@ struct ContentView: View {
                         focusedWorkspace = .help
                     } label: {
                         Label("Help", systemImage: "questionmark.circle")
-                            .font(.system(size: 11, weight: state.workspace == .help ? .semibold : .medium))
+                            .font(.system(size: 12.5, weight: state.workspace == .help ? .semibold : .medium))
                             .padding(.horizontal, 6)
                             .padding(.vertical, 4)
                             .background(
@@ -295,12 +295,12 @@ struct ContentView: View {
         if let memory = state.status?.memory {
             let headroom = memory.freePct
             HStack(spacing: 5) {
-                Image(systemName: "memorychip").font(.system(size: 9.5))
+                Image(systemName: "memorychip").font(.system(size: 11))
                 Text(headroom.map { "Headroom \($0)%" } ?? "Headroom unknown")
                 Spacer(minLength: 4)
                 Text("\(state.loadedModels.count) loaded")
             }
-            .font(.system(size: 9.5, weight: .medium))
+            .font(.system(size: 11, weight: .medium))
             .monospacedDigit()
             .lineLimit(1)
             .foregroundStyle(headroom != nil ? pressureColor(memory.pressure) : Theme.textSecondary)
@@ -310,11 +310,11 @@ struct ContentView: View {
             .accessibilityValue("\(headroom.map { "\($0) percent" } ?? "unknown"), pressure \(memory.pressure ?? "unknown"), \(state.loadedModels.count) models loaded")
         } else {
             HStack(spacing: 5) {
-                Image(systemName: "memorychip").font(.system(size: 9.5))
+                Image(systemName: "memorychip").font(.system(size: 11))
                 Text("Memory headroom unavailable")
                 Spacer(minLength: 0)
             }
-            .font(.system(size: 9.5, weight: .medium))
+            .font(.system(size: 11, weight: .medium))
             .foregroundStyle(Theme.textSecondary)
             .lineLimit(1)
         }
@@ -454,7 +454,7 @@ struct ContentView: View {
             HStack(spacing: 5) {
                 Circle().fill(summary.color).frame(width: 6, height: 6)
                 Text(summary.name)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 12.5, weight: .medium))
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .frame(maxWidth: 150, alignment: .leading)
@@ -483,7 +483,7 @@ struct ContentView: View {
         } label: {
             Label((state.status?.mode ?? "—").capitalized,
                   systemImage: "gauge.with.dots.needle.33percent")
-                .font(.system(size: 11, weight: .medium))
+                .font(.system(size: 12.5, weight: .medium))
                 .lineLimit(1)
         }
         .help("Operating mode — the backend enforces memory admission and leases")
@@ -498,7 +498,7 @@ struct ContentView: View {
                 Image(systemName: "memorychip")
                 Text(headroom.map { "Headroom \($0)%" } ?? "Headroom unknown").monospacedDigit()
             }
-            .font(.system(size: 10.5, weight: .medium))
+            .font(.system(size: 12, weight: .medium))
             .lineLimit(1)
             .padding(.horizontal, 4)
             .foregroundStyle(headroom != nil ? pressureColor(memory.pressure) : Theme.textSecondary)
@@ -524,7 +524,7 @@ struct ContentView: View {
                         .foregroundStyle(Theme.warning)
                 }
             }
-            .font(.system(size: 10.5, weight: .medium))
+            .font(.system(size: 12, weight: .medium))
             .foregroundStyle(active > 0 ? Theme.textPrimary : Theme.textSecondary)
             .lineLimit(1)
         }
@@ -553,7 +553,7 @@ struct ContentView: View {
                     .fill(state.gatewayOn ? Theme.success : Theme.textTertiary)
                     .frame(width: 5, height: 5)
                 Image(systemName: "network")
-                Text("GW").font(.system(size: 10, weight: .semibold))
+                Text("GW").font(.system(size: 11.5, weight: .semibold))
             }
             .foregroundStyle(state.gatewayOn ? Theme.success : Theme.textSecondary)
         }
@@ -569,7 +569,7 @@ struct ContentView: View {
     private var processesButton: some View {
         Button { showProcesses.toggle() } label: {
             Image(systemName: "list.bullet.rectangle")
-                .font(.system(size: 11))
+                .font(.system(size: 12.5))
         }
         .buttonStyle(.plain)
         .foregroundStyle(Theme.textSecondary)
@@ -612,7 +612,7 @@ struct ContentView: View {
             }
         } label: {
             Image(systemName: "circle.lefthalf.filled")
-                .font(.system(size: 11.5))
+                .font(.system(size: 13))
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
@@ -638,10 +638,10 @@ struct ContentView: View {
         if let text = state.toast {
             HStack(spacing: 6) {
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Theme.success)
                 Text(text)
-                    .font(.system(size: 11.5, weight: .medium))
+                    .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(Theme.textPrimary)
             }
             .padding(.horizontal, 13).padding(.vertical, 7.5)
@@ -742,7 +742,7 @@ private struct SidebarRow: View {
                 Spacer(minLength: 4)
                 if let badgeCount, badgeCount > 0 {
                     Text("\(badgeCount)")
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                        .font(.system(size: 11.5, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(iconAccent)
                         .padding(.horizontal, 6)
@@ -782,7 +782,7 @@ private struct SidebarProcessesButton: View {
     var body: some View {
         Button { presented.toggle() } label: {
             Label("Processes", systemImage: "list.bullet.rectangle")
-                .font(.system(size: 10.5))
+                .font(.system(size: 12))
         }
         .buttonStyle(.plain)
         .foregroundStyle(Theme.textSecondary)
@@ -813,7 +813,7 @@ private struct ProcessesPopover: View {
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
                     Text("Loopback-only; nothing is routed to a cloud service.")
-                        .font(.system(size: 10))
+                        .font(.system(size: 11.5))
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -824,7 +824,7 @@ private struct ProcessesPopover: View {
                             Task { await runDiagnostics(export: false) }
                         } label: {
                             Label(diagLoading ? "Checking…" : "Run Check", systemImage: "stethoscope")
-                                .font(.system(size: 10.5, weight: .medium))
+                                .font(.system(size: 12, weight: .medium))
                         }
                         .buttonStyle(.bordered)
                         .controlSize(.small)
@@ -834,7 +834,7 @@ private struct ProcessesPopover: View {
                             Task { await runDiagnostics(export: true) }
                         } label: {
                             Label("Export JSON", systemImage: "square.and.arrow.up")
-                                .font(.system(size: 10.5, weight: .medium))
+                                .font(.system(size: 12, weight: .medium))
                         }
                         .buttonStyle(.bordered)
                         .controlSize(.small)
@@ -843,7 +843,7 @@ private struct ProcessesPopover: View {
 
                     if let diagError {
                         Text(diagError)
-                            .font(.system(size: 9.5))
+                            .font(.system(size: 11))
                             .foregroundStyle(Theme.failure)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -859,7 +859,7 @@ private struct ProcessesPopover: View {
                         if let recs = d.recommendations, !recs.isEmpty {
                             ForEach(recs, id: \.self) { rec in
                                 Text("• \(rec)")
-                                    .font(.system(size: 9.5))
+                                    .font(.system(size: 11))
                                     .foregroundStyle(Theme.textSecondary)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
@@ -868,7 +868,7 @@ private struct ProcessesPopover: View {
 
                     if let exported = diagExportPath, !exported.isEmpty {
                         Text("Saved (0600): \(URL(fileURLWithPath: exported).lastPathComponent)")
-                            .font(.system(size: 9.5, design: .monospaced))
+                            .font(.system(size: 11, design: .monospaced))
                             .foregroundStyle(Theme.success)
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
@@ -881,7 +881,7 @@ private struct ProcessesPopover: View {
                     service("Model Optimization", port: "Built-in Native Engine", running: state.optimizationEnabled)
                     service("LM Studio", port: "127.0.0.1:1234", running: nil)
                     Text("LM Studio on port 1234 bypasses Studio scheduling; its presence is not verified by the Studio API.")
-                        .font(.system(size: 9))
+                        .font(.system(size: 10.5))
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -897,7 +897,7 @@ private struct ProcessesPopover: View {
                         fact("Pressure", (memory.pressure ?? "unknown").capitalized)
                         if let recommendation = memory.recommendation, !recommendation.isEmpty {
                             Text(recommendation)
-                                .font(.system(size: 9.5))
+                                .font(.system(size: 11))
                                 .foregroundStyle(Theme.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -907,7 +907,7 @@ private struct ProcessesPopover: View {
                 if let top = state.status?.memory?.top, !top.isEmpty {
                     section("Top memory process") {
                         Text(top)
-                            .font(.system(size: 10, design: .monospaced))
+                            .font(.system(size: 11.5, design: .monospaced))
                             .foregroundStyle(Theme.textPrimary)
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
@@ -928,7 +928,7 @@ private struct ProcessesPopover: View {
                         Task { await state.restartBackend() }
                     } label: {
                         Label("Restart Studio Backend & Workers", systemImage: "arrow.triangle.2.circlepath")
-                            .font(.system(size: 10.5, weight: .medium))
+                            .font(.system(size: 12, weight: .medium))
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
@@ -961,7 +961,7 @@ private struct ProcessesPopover: View {
                                         @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title.uppercased())
-                .font(.system(size: 9, weight: .semibold))
+                .font(.system(size: 10.5, weight: .semibold))
                 .tracking(0.5)
                 .foregroundStyle(Theme.textSecondary)
             content()
@@ -975,15 +975,15 @@ private struct ProcessesPopover: View {
                 .frame(width: 6, height: 6)
             VStack(alignment: .leading, spacing: 1) {
                 Text(name)
-                    .font(.system(size: 10.5, weight: .medium))
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Theme.textPrimary)
                 Text(port)
-                    .font(.system(size: 9, design: .monospaced))
+                    .font(.system(size: 10.5, design: .monospaced))
                     .foregroundStyle(Theme.textSecondary)
             }
             Spacer(minLength: 6)
             Text(running == true ? "Running" : (running == false ? "Stopped" : "Not verified"))
-                .font(.system(size: 9.5, weight: .medium))
+                .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(running == true ? Theme.success : Theme.textSecondary)
         }
         .accessibilityElement(children: .combine)
@@ -992,11 +992,11 @@ private struct ProcessesPopover: View {
     private func fact(_ label: String, _ value: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(label)
-                .font(.system(size: 10.5))
+                .font(.system(size: 12))
                 .foregroundStyle(Theme.textSecondary)
             Spacer(minLength: 8)
             Text(value)
-                .font(.system(size: 10.5, weight: .medium))
+                .font(.system(size: 12, weight: .medium))
                 .monospacedDigit()
                 .foregroundStyle(Theme.textPrimary)
                 .multilineTextAlignment(.trailing)
@@ -1025,13 +1025,13 @@ struct StatusBar: View {
             HStack(spacing: compact ? 6 : 8) {
                 HStack(spacing: 4) {
                     Circle().fill(connectionColor).frame(width: 6, height: 6)
-                    Text(connectionText).font(.system(size: 9.5, weight: .medium))
+                    Text(connectionText).font(.system(size: 11, weight: .medium))
                     if case .offline = state.connection {
                         Button("Restart") {
                             Task { await state.restartBackend() }
                         }
                         .buttonStyle(.borderless)
-                        .font(.system(size: 9.5, weight: .semibold))
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Theme.accent)
                         .help("Restart the local Studio backend")
                     } else if state.connection.isReady && state.status?.worker == false {
@@ -1039,7 +1039,7 @@ struct StatusBar: View {
                             Task { await state.restartBackend() }
                         }
                         .buttonStyle(.borderless)
-                        .font(.system(size: 9.5, weight: .semibold))
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Theme.warning)
                         .help("Studio worker is idle — click to restart backend workers")
                     }
@@ -1123,10 +1123,10 @@ struct StatusBar: View {
                     Button { showAssistant.toggle() } label: {
                         HStack(spacing: 4) {
                             Image(systemName: "sparkles")
-                                .font(.system(size: 9.5, weight: .semibold))
+                                .font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(Theme.accent)
                             Text("Assist")
-                                .font(.system(size: 10, weight: .semibold))
+                                .font(.system(size: 11.5, weight: .semibold))
                                 .foregroundStyle(Theme.textPrimary)
                         }
                     }
@@ -1147,7 +1147,7 @@ struct StatusBar: View {
                     .layoutPriority(2)
                     .help("AI Studio version")
             }
-            .font(.system(size: 11))
+            .font(.system(size: 12.5))
             .lineLimit(1)
             .foregroundStyle(Theme.textSecondary)
             .padding(.horizontal, 12)
@@ -1272,15 +1272,15 @@ struct CommandPalette: View {
                                     Circle()
                                         .fill(state.isModelOptimized(model.id) ? Theme.vizAmber : (model.isLoaded ? Theme.success : Theme.textTertiary))
                                         .frame(width: 6, height: 6)
-                                    Text(model.id).font(.system(size: 12)).lineLimit(1)
+                                    Text(model.id).font(.system(size: 13)).lineLimit(1)
                                     Spacer()
                                     if let quant = model.quantization, !quant.isEmpty {
                                         Text(quant)
-                                            .font(.system(size: 10))
+                                            .font(.system(size: 11.5))
                                             .foregroundStyle(Theme.textTertiary)
                                     }
                                     Text(isReady ? "Chat" : "Load")
-                                        .font(.system(size: 10, weight: .semibold))
+                                        .font(.system(size: 11.5, weight: .semibold))
                                         .foregroundStyle(isReady ? Theme.success : Theme.accent)
                                         .padding(.horizontal, 6)
                                         .padding(.vertical, 2)

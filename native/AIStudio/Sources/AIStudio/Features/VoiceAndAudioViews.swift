@@ -30,7 +30,7 @@ struct VoiceStudioView: View {
                 )
 
                 SectionCard {
-                    Text("Text").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                    Text("Text").font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                     TextEditor(text: $text).font(.system(size: 12.5)).frame(height: 90)
                         .scrollContentBackground(.hidden).padding(7)
                         .background(Theme.background, in: RoundedRectangle(cornerRadius: 7))
@@ -65,13 +65,13 @@ struct VoiceStudioView: View {
                     }
                     JobStatusLine(runner: runner) { runner.cancel() }
                     Text("Only English pronunciation has been verified; other languages are selectable but untested.")
-                        .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                 }
 
                 if let url = runner.outputFileURL, OutputKind.isAudio(url.lastPathComponent) {
                     SectionCard(title: "Output") {
                         AudioPlayerView(url: url)
-                        Text(url.path).font(.system(size: 9)).foregroundStyle(Theme.textSecondary)
+                        Text(url.path).font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
                             .textSelection(.enabled)
                     }
                 }
@@ -84,16 +84,16 @@ struct VoiceStudioView: View {
                 SectionCard(title: "Recent studio audio") {
                     let audio = state.outputs.filter { $0.group == "audio" && OutputKind.isAudio($0.name) }.prefix(10)
                     if audio.isEmpty {
-                        Text("No audio yet.").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                        Text("No audio yet.").font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                     } else {
                         ForEach(Array(audio)) { item in
                             HStack {
-                                Text(item.name).font(.system(size: 10.5)).lineLimit(1)
+                                Text(item.name).font(.system(size: 12)).lineLimit(1)
                                 Spacer()
                                 Button("Play") {
                                     NSWorkspace.shared.open(StudioFiles.outputs
                                         .appendingPathComponent("audio").appendingPathComponent(item.name))
-                                }.buttonStyle(.borderless).font(.system(size: 10))
+                                }.buttonStyle(.borderless).font(.system(size: 11.5))
                             }
                         }
                     }
@@ -151,12 +151,12 @@ struct TranscriptionView: View {
                     }
                     JobStatusLine(runner: runner) { runner.cancel() }
                     Text("Only English transcription has been verified. Other languages are untested.")
-                        .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                 }
 
                 if !transcript.isEmpty {
                     SectionCard(title: "Transcript") {
-                        TextEditor(text: $transcript).font(.system(size: 12)).frame(minHeight: 160)
+                        TextEditor(text: $transcript).font(.system(size: 13)).frame(minHeight: 160)
                             .scrollContentBackground(.hidden).padding(8)
                             .background(Theme.background, in: RoundedRectangle(cornerRadius: 7))
                             .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Theme.separator))
@@ -236,7 +236,7 @@ struct MusicStudioView: View {
                         Text(state.musicOn
                              ? "Models are loaded; generation is ready."
                              : "Starting loads several GB. The runtime stays stopped until you ask for it.")
-                            .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                         Spacer()
                         Button(state.musicOn ? "Stop engine" : "Start engine") {
                             Task {
@@ -249,8 +249,8 @@ struct MusicStudioView: View {
                 }
 
                 SectionCard(title: "Generate", subtitle: "Original instrumental only") {
-                    Text("Style").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
-                    TextEditor(text: $caption).font(.system(size: 12)).frame(height: 60)
+                    Text("Style").font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
+                    TextEditor(text: $caption).font(.system(size: 13)).frame(height: 60)
                         .scrollContentBackground(.hidden).padding(7)
                         .background(Theme.background, in: RoundedRectangle(cornerRadius: 7))
                         .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Theme.separator))
@@ -271,12 +271,12 @@ struct MusicStudioView: View {
                     }
                     if !state.musicOn {
                         Text("Start the music engine above to enable generation. The engine stays stopped at launch to conserve RAM.")
-                            .font(.system(size: 10)).foregroundStyle(Theme.warning)
+                            .font(.system(size: 11.5)).foregroundStyle(Theme.warning)
                     }
                     JobStatusLine(runner: runner) { runner.cancel() }
                     if runner.isRunning {
                         Text("First generation includes model warm-up; no fabricated percentage is shown.")
-                            .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                     }
                 }
 
@@ -292,16 +292,16 @@ struct MusicStudioView: View {
                 SectionCard(title: "History") {
                     let tracks = state.outputs.filter { $0.group == "music" && OutputKind.isAudio($0.name) }
                     if tracks.isEmpty {
-                        Text("No tracks yet.").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                        Text("No tracks yet.").font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                     } else {
                         ForEach(tracks) { item in
                             HStack {
-                                Text(item.name).font(.system(size: 10.5))
+                                Text(item.name).font(.system(size: 12))
                                 Spacer()
                                 Button("Play") {
                                     NSWorkspace.shared.open(StudioFiles.outputs
                                         .appendingPathComponent("music").appendingPathComponent(item.name))
-                                }.buttonStyle(.borderless).font(.system(size: 10))
+                                }.buttonStyle(.borderless).font(.system(size: 11.5))
                             }
                         }
                     }
@@ -404,7 +404,7 @@ struct AudioEditorView: View {
                         } else if OutputKind.isImage(url.lastPathComponent) {
                             AsyncImageFile(url: url, maxHeight: 260)
                         }
-                        Text(url.path).font(.system(size: 9)).foregroundStyle(Theme.textSecondary)
+                        Text(url.path).font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
                             .textSelection(.enabled)
                     }
                 }

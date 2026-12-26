@@ -61,7 +61,7 @@ struct PluginDiscoverSection: View {
                 .textFieldStyle(.roundedBorder)
             if filtered.isEmpty {
                 Text("No matching plugins found in the local catalog.")
-                    .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                    .font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
             } else {
                 ForEach(filtered) { item in
                     VStack(alignment: .leading, spacing: 6) {
@@ -83,7 +83,7 @@ struct PluginDiscoverSection: View {
                             }
                         }
                         Text(item.description)
-                            .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 12) {
                             Text("Category: \(formatSnakeLabel(item.category))")
@@ -93,7 +93,7 @@ struct PluginDiscoverSection: View {
                                 Text("· \(caps.count) \(caps.count == 1 ? "tool" : "tools")")
                             }
                         }
-                        .font(.system(size: 10))
+                        .font(.system(size: 11.5))
                         .foregroundStyle(Theme.textSecondary)
                     }
                     .padding(.vertical, 6)
@@ -115,13 +115,13 @@ struct PluginInstalledSection: View {
                     subtitle: "Active integrations registered with the Unified Tool Gateway.") {
             if installed.isEmpty {
                 Text("No marketplace plugins installed yet. Use the Discover tab to install Web Fetch, Web Search, GitHub, Filesystem, Terminal, or SQLite.")
-                    .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                    .font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
             } else {
                 ForEach(installed) { item in
                     HStack(spacing: 8) {
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(spacing: 6) {
-                                Text(item.name).font(.system(size: 12, weight: .medium))
+                                Text(item.name).font(.system(size: 13, weight: .medium))
                                 StatusPill(text: item.enabled ? "ENABLED" : "DISABLED",
                                            color: item.enabled ? Theme.success : Theme.warning)
                                 if item.needsPermissionReapproval == true {
@@ -129,7 +129,7 @@ struct PluginInstalledSection: View {
                                 }
                             }
                             Text("v\(item.installedVersion ?? item.version) · \(item.id) · \((item.capabilities ?? []).count) tools")
-                                .font(.system(size: 9.5, design: .monospaced))
+                                .font(.system(size: 11, design: .monospaced))
                                 .foregroundStyle(Theme.textSecondary)
                         }
                         Spacer()
@@ -164,9 +164,9 @@ struct PluginAccountsSection: View {
                 let stored = PluginKeychainStore.shared.exists(pluginID: acct.plugin, envKey: acct.key)
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(acct.label).font(.system(size: 11.5, weight: .medium))
+                        Text(acct.label).font(.system(size: 13, weight: .medium))
                         Text("Plugin: \(acct.plugin) · Key: \(acct.key) · Backend: macOS Keychain")
-                            .font(.system(size: 9.5, design: .monospaced)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 11, design: .monospaced)).foregroundStyle(Theme.textSecondary)
                     }
                     Spacer()
                     StatusPill(text: stored ? "IN KEYCHAIN" : "NOT CONFIGURED",
@@ -212,7 +212,7 @@ struct PluginAccountsSection: View {
             }
             if let statusMessage {
                 Text(PluginKeychainStore.redactSecrets(statusMessage))
-                    .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                    .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
             }
         }
     }
@@ -228,15 +228,15 @@ struct PluginPermissionsSection: View {
             ForEach(plugins) { plugin in
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Text(plugin.name).font(.system(size: 11.5, weight: .semibold))
+                        Text(plugin.name).font(.system(size: 13, weight: .semibold))
                         Spacer()
-                        Text(plugin.id).font(.system(size: 9.5, design: .monospaced)).foregroundStyle(Theme.textSecondary)
+                        Text(plugin.id).font(.system(size: 11, design: .monospaced)).foregroundStyle(Theme.textSecondary)
                     }
                     ForEach(plugin.permissions, id: \.self) { perm in
                         let currentRaw = plugin.permissionsState?[perm] ?? "denied"
                         let current = PluginApprovalLevel(rawValue: currentRaw) ?? .denied
                         HStack {
-                            Text(perm).font(.system(size: 10.5, design: .monospaced))
+                            Text(perm).font(.system(size: 12, design: .monospaced))
                             Spacer()
                             Picker("", selection: Binding(
                                 get: { current },
@@ -267,23 +267,23 @@ struct PluginActivitySection: View {
                     subtitle: "Redacted audit trail attributed by request ID, model, plugin, permission decision, and execution status.") {
             if activity.isEmpty {
                 Text("No tool executions recorded yet.")
-                    .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                    .font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
             } else {
                 ForEach(activity) { row in
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(spacing: 8) {
-                            Text(row.toolName).font(.system(size: 11.5, weight: .semibold, design: .monospaced))
+                            Text(row.toolName).font(.system(size: 13, weight: .semibold, design: .monospaced))
                             StatusPill(text: row.status.uppercased(),
                                        color: row.status == "ok" ? Theme.success : (row.status == "denied" ? Theme.warning : Color.red))
                             StatusPill(text: row.policyDecision, color: Theme.textSecondary)
                             Spacer()
-                            Text("\(row.durationMS) ms").font(.system(size: 9.5)).monospacedDigit().foregroundStyle(Theme.textSecondary)
+                            Text("\(row.durationMS) ms").font(.system(size: 11)).monospacedDigit().foregroundStyle(Theme.textSecondary)
                         }
                         Text("Plugin: \(row.pluginID) · Model: \(row.modelID ?? "—") · Perm: \(row.permissionCategory) · Req: \(row.requestID ?? "—")")
-                            .font(.system(size: 9.5, design: .monospaced)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 11, design: .monospaced)).foregroundStyle(Theme.textSecondary)
                         if let err = row.errorMessage, !err.isEmpty {
                             Text(PluginKeychainStore.redactSecrets(err))
-                                .font(.system(size: 9.5)).foregroundStyle(Color.red)
+                                .font(.system(size: 11)).foregroundStyle(Color.red)
                         }
                     }
                     .padding(.vertical, 4)
@@ -316,7 +316,7 @@ struct PluginDeveloperSection: View {
         SectionCard(title: "Developer Manifest Inspector & Validator",
                     subtitle: "Validate local plugin manifests against schema 1.0 before registration. Shell wrappers and plaintext secrets are rejected.") {
             TextEditor(text: $manifestText)
-                .font(.system(size: 10.5, design: .monospaced))
+                .font(.system(size: 12, design: .monospaced))
                 .frame(height: 170)
                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.separator, lineWidth: 0.7))
             HStack(spacing: 8) {
@@ -329,7 +329,7 @@ struct PluginDeveloperSection: View {
                 }.buttonStyle(GoldButtonStyle())
                 if let validationResult {
                     StatusPill(text: validationOK ? "VALID" : "REJECTED", color: validationOK ? Theme.success : Color.red)
-                    Text(validationResult).font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                    Text(validationResult).font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                 }
                 Spacer()
             }

@@ -217,7 +217,7 @@ struct ComputeFabricView: View {
                 }
                 importSection
                 Text("Provider state is derived from registry facts, quota records and real test outcomes only. Remote GPU/CPU notebooks are not connected in this candidate; a hosted job requires explicit external-data approval and no paid resource is started automatically.")
-                    .font(.system(size: 9.5))
+                    .font(.system(size: 11))
                     .foregroundStyle(Theme.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -273,13 +273,13 @@ struct ComputeFabricView: View {
         HStack(spacing: 8) {
             Image(systemName: "info.circle").foregroundStyle(Theme.info)
             Text(note ?? "")
-                .font(.system(size: 10.5))
+                .font(.system(size: 12))
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer()
             Button("Dismiss") { note = nil }
                 .buttonStyle(.borderless)
-                .font(.system(size: 10.5, weight: .medium))
+                .font(.system(size: 12, weight: .medium))
         }
         .padding(9)
         .background(Theme.info.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
@@ -330,15 +330,15 @@ struct ComputeFabricView: View {
                 StatusPill(text: resolvedState.label, color: resolvedState.tint, symbol: resolvedState.symbol)
             }
             Text(formatProviderKind(provider.kind))
-                .font(.system(size: 11, weight: .medium))
+                .font(.system(size: 12.5, weight: .medium))
                 .foregroundStyle(Theme.textSecondary)
             if let notes = provider.notes, !notes.isEmpty {
-                Text(notes).font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                Text(notes).font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                     .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let result = testResults[provider.id] {
-                Text(result).font(.system(size: 10.5, design: .monospaced)).foregroundStyle(Theme.textSecondary)
+                Text(result).font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
             }
             providerActions(provider, state: resolvedState)
@@ -403,12 +403,12 @@ struct ComputeFabricView: View {
         SectionCard(title: "Resource snapshot", subtitle: "Only imported or last-heartbeat measurements, with timestamp and stale status; nothing here is live") {
             if nodes.isEmpty {
                 Text("No node measurements imported.")
-                    .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                    .font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
             } else {
                 ForEach(nodes) { node in
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(spacing: 6) {
-                            Text(node.displayName).font(.system(size: 11, weight: .medium))
+                            Text(node.displayName).font(.system(size: 12.5, weight: .medium))
                             if isManual(node) {
                                 StatusPill(text: "manually linked", color: Theme.vizBlue, symbol: "link")
                             }
@@ -449,7 +449,7 @@ struct ComputeFabricView: View {
         if let vram = node.vramMb { parts.append("\(vram) MB VRAM") }
         if let storage = node.persistentStorage { parts.append(storage) }
         return Text(parts.isEmpty ? "No imported measurements" : parts.joined(separator: " · "))
-            .font(.system(size: 9.5))
+            .font(.system(size: 11))
             .foregroundStyle(Theme.textSecondary)
             .lineLimit(2)
     }
@@ -488,12 +488,12 @@ struct ComputeFabricView: View {
                 }
                 DisclosureGroup("Advanced JSON payload") {
                     TextEditor(text: $payloadText)
-                        .font(.system(size: 10.5, design: .monospaced))
+                        .font(.system(size: 12, design: .monospaced))
                         .frame(minHeight: 92)
                         .padding(6)
                         .background(Theme.surfaceSunken, in: RoundedRectangle(cornerRadius: 6))
                 }
-                .font(.system(size: 10.5))
+                .font(.system(size: 12))
                 HStack(spacing: 8) {
                     Button(busy ? "Submitting…" : "Run") { Task { await submitSimple() } }
                         .buttonStyle(GoldButtonStyle())
@@ -514,26 +514,26 @@ struct ComputeFabricView: View {
     private var nodesSection: some View {
         SectionCard(title: "Nodes", subtitle: "Only nodes registered by the service are shown") {
             if nodes.isEmpty {
-                Text("No nodes registered.").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                Text("No nodes registered.").font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
             } else {
                 ForEach(nodes) { node in
                     HStack(spacing: 8) {
                         Circle().fill(node.status == "available" ? Theme.success : Theme.warning)
                             .frame(width: 6, height: 6)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(node.displayName).font(.system(size: 11, weight: .medium))
+                            Text(node.displayName).font(.system(size: 12.5, weight: .medium))
                             Text(node.gpuName.map { "\($0) · \(node.vramMb.map { "\($0) MB" } ?? "—")" }
                                      ?? (node.id.contains("gpu") ? "GPU requested · hardware unverified"
                                          : node.providerId.contains("hosted") ? "Hosted API service · no physical node"
                                          : "CPU node"))
-                                .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                                .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                             if let version = node.workerVersion, !version.isEmpty {
                                 Text("worker \(version) · \(node.instanceID ?? "identity unknown")")
-                                    .font(.system(size: 9)).foregroundStyle(Theme.textTertiary)
+                                    .font(.system(size: 10.5)).foregroundStyle(Theme.textTertiary)
                             }
                         }
                         Spacer()
-                        Text(node.verification).font(.system(size: 9.5))
+                        Text(node.verification).font(.system(size: 11))
                             .foregroundStyle(node.verification == "verified" ? Theme.success : Theme.warning)
                     }
                     .padding(.vertical, 3)
@@ -546,18 +546,18 @@ struct ComputeFabricView: View {
         SectionCard(title: "Remote models", subtitle: "Inventory only. Nothing here is loaded, downloaded or claimed reachable.") {
             if remoteInventory.nodes.allSatisfy({ $0.models.isEmpty }) {
                 Text("No remote models registered. Imported notebooks can report their model inventory later.")
-                    .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                    .font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
             } else {
                 ForEach(remoteInventory.nodes, id: \.nodeId) { node in
                     if !node.models.isEmpty {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("\(node.nodeId) · \(node.runtime) · \(node.memoryClass)")
-                                .font(.system(size: 10.5, weight: .medium))
+                                .font(.system(size: 12, weight: .medium))
                                 .foregroundStyle(Theme.textSecondary)
                             ForEach(node.models) { model in
                                 HStack(spacing: 6) {
-                                    Text(model.id).font(.system(size: 11))
-                                    Text(model.revision).font(.system(size: 9.5))
+                                    Text(model.id).font(.system(size: 12.5))
+                                    Text(model.revision).font(.system(size: 11))
                                         .foregroundStyle(Theme.textSecondary)
                                     Spacer()
                                     StatusPill(text: "unverified", color: Theme.warning)
@@ -577,22 +577,22 @@ struct ComputeFabricView: View {
                     StatusPill(text: "filtered: \(jobFilter)", color: Theme.info, symbol: "line.horizontal.3.decrease.circle")
                     Button("Show all") { self.jobFilter = nil }
                         .buttonStyle(.borderless)
-                        .font(.system(size: 10.5, weight: .medium))
+                        .font(.system(size: 12, weight: .medium))
                 }
             }
             if filteredJobs.isEmpty {
-                Text("No compute jobs yet.").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                Text("No compute jobs yet.").font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
             } else {
                 ForEach(filteredJobs.prefix(20)) { job in
                     HStack(spacing: 8) {
                         Circle().fill(Theme.stateColor(job.state)).frame(width: 6, height: 6)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(job.id).font(.system(size: 11, weight: .medium)).monospacedDigit()
+                            Text(job.id).font(.system(size: 12.5, weight: .medium)).monospacedDigit()
                             Text("\(job.capability) · \(job.providerId)")
-                                .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                                .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                         }
                         Spacer()
-                        Text(job.state).font(.system(size: 9.5, weight: .medium))
+                        Text(job.state).font(.system(size: 11, weight: .medium))
                             .foregroundStyle(Theme.stateColor(job.state))
                         if !job.isTerminal {
                             Button("Cancel") { Task { await cancel(job) } }
@@ -610,14 +610,14 @@ struct ComputeFabricView: View {
     private var quotaSection: some View {
         SectionCard(title: "Quota", subtitle: "Manual values are unverified and never start paid resources") {
             if quota.isEmpty {
-                Text("No quota record.").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                Text("No quota record.").font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
             } else {
                 ForEach(quota) { q in
                     HStack(spacing: 8) {
-                        Text(q.providerId).font(.system(size: 10.5))
+                        Text(q.providerId).font(.system(size: 12))
                         Spacer()
                         Text(String(format: "%.1f / %.1f h", q.gpuHoursUsed, q.gpuHoursTotal))
-                            .font(.system(size: 10.5)).monospacedDigit()
+                            .font(.system(size: 12)).monospacedDigit()
                             .foregroundStyle(Theme.textSecondary)
                     }
                 }
@@ -628,13 +628,13 @@ struct ComputeFabricView: View {
     private var usageSection: some View {
         SectionCard(title: "Usage", subtitle: "Completed and interrupted remote jobs") {
             if usage.isEmpty {
-                Text("No remote usage recorded.").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                Text("No remote usage recorded.").font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
             } else {
                 ForEach(usage.prefix(12)) { u in
                     HStack(spacing: 8) {
-                        Text(u.capability).font(.system(size: 10.5))
+                        Text(u.capability).font(.system(size: 12))
                         Spacer()
-                        Text(u.state).font(.system(size: 9.5))
+                        Text(u.state).font(.system(size: 11))
                             .foregroundStyle(Theme.stateColor(u.state))
                     }
                 }
@@ -649,14 +649,14 @@ struct ComputeFabricView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     TextField("Job id", text: $importJobID)
                         .textFieldStyle(.roundedBorder)
-                        .font(.system(size: 11, design: .monospaced))
+                        .font(.system(size: 12.5, design: .monospaced))
                     Picker("State", selection: $importState) {
                         ForEach(["COMPLETED", "FAILED", "INCOMPLETE", "INTERRUPTED"], id: \.self) { Text($0).tag($0) }
                     }
-                    Text("Result JSON").font(.system(size: 10, weight: .medium))
+                    Text("Result JSON").font(.system(size: 11.5, weight: .medium))
                         .foregroundStyle(Theme.textSecondary)
                     TextEditor(text: $importResultText)
-                        .font(.system(size: 10.5, design: .monospaced))
+                        .font(.system(size: 12, design: .monospaced))
                         .frame(minHeight: 70)
                         .padding(6)
                         .background(Theme.surfaceSunken, in: RoundedRectangle(cornerRadius: 6))
@@ -673,7 +673,7 @@ struct ComputeFabricView: View {
                         .buttonStyle(QuietButtonStyle())
                     }
                     if let importError {
-                        Text(importError).font(.system(size: 9.5)).foregroundStyle(Theme.failure)
+                        Text(importError).font(.system(size: 11)).foregroundStyle(Theme.failure)
                     }
                 }
             }

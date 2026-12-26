@@ -499,7 +499,7 @@ struct OptimizationLabView: View {
             if let err = vm.errorMessage {
                 HStack(spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warning)
-                    Text(err).font(.system(size: 11.5)).foregroundStyle(Theme.textPrimary)
+                    Text(err).font(.system(size: 13)).foregroundStyle(Theme.textPrimary)
                     Spacer()
                 }
                 .padding(.horizontal, 16)
@@ -510,7 +510,7 @@ struct OptimizationLabView: View {
             if let banner = vm.statusBanner {
                 HStack(spacing: 8) {
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.success)
-                    Text(banner).font(.system(size: 11.5)).foregroundStyle(Theme.textPrimary)
+                    Text(banner).font(.system(size: 13)).foregroundStyle(Theme.textPrimary)
                     Spacer()
                 }
                 .padding(.horizontal, 16)
@@ -563,7 +563,7 @@ struct OptimizationLabView: View {
                         .foregroundStyle(Theme.textPrimary)
                     if let hw = vm.snapshot?.hardware {
                         Text("\(hw.cpuModel) · \(hw.physicalCores) cores · \(String(format: "%.0f", hw.ramTotalGB)) GB unified RAM · \(hw.tierLabel)")
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 13))
                             .foregroundStyle(Theme.textSecondary)
                     }
                 }
@@ -596,7 +596,7 @@ struct OptimizationLabView: View {
             HStack(spacing: 12) {
                 Toggle(isOn: $state.lowRamMode) {
                     Label("Low-RAM Memory Saver", systemImage: "memorychip")
-                        .font(.system(size: 11.5, weight: .semibold))
+                        .font(.system(size: 13, weight: .semibold))
                 }
                 .toggleStyle(.switch)
                 .controlSize(.small)
@@ -609,10 +609,10 @@ struct OptimizationLabView: View {
 
                 HStack(spacing: 6) {
                     Image(systemName: "bolt.fill")
-                        .font(.system(size: 11))
+                        .font(.system(size: 12.5))
                         .foregroundStyle(state.powerProfile == "eco" ? Theme.success : (state.powerProfile == "performance" ? Theme.vizAmber : Theme.accent))
                     Text("Power:")
-                        .font(.system(size: 11.5, weight: .medium))
+                        .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(Theme.textSecondary)
                     Picker("Power Profile", selection: $state.powerProfile) {
                         Text("Eco").tag("eco")
@@ -686,11 +686,11 @@ struct OptimizationLabView: View {
                     pill(snap.nativeEngine.apiRunning ? "API Running" : "API Stopped", color: snap.nativeEngine.apiRunning ? Theme.success : Theme.warning)
                 }
                 Text("Repo: \(snap.nativeEngine.repo) · Hardware: \(snap.nativeEngine.hardwareSupported ? "Supported" : "Unsupported")")
-                    .font(.system(size: 11))
+                    .font(.system(size: 12.5))
                     .foregroundStyle(Theme.textSecondary)
                 ForEach(snap.nativeEngine.caveats, id: \.self) { c in
                     Text("• \(c)")
-                        .font(.system(size: 10.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Theme.textSecondary)
                 }
             }
@@ -712,7 +712,7 @@ struct OptimizationLabView: View {
                              color: b.running ? Theme.success : (b.installed ? Theme.accent : Theme.textTertiary))
                     }
                     Text("\(b.performanceProfile) · macOS \(b.requiredMacosVersion) · KV Quant: \(b.kvCacheQuantSupport ? "Yes" : "No") · Speculative: \(b.speculativeDecoding ? "Yes" : "No")")
-                        .font(.system(size: 11))
+                        .font(.system(size: 12.5))
                         .foregroundStyle(Theme.textSecondary)
                     HStack(spacing: 8) {
                         if b.promptCaching { pill("Prompt Cache", color: Theme.vizGreen) }
@@ -743,7 +743,7 @@ struct OptimizationLabView: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     Image(systemName: symbol)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(tint)
                     Text(title)
                         .font(.system(size: 12.5, weight: .semibold))
@@ -758,11 +758,11 @@ struct OptimizationLabView: View {
                     }
                 }
                 Text(summary)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 12.5, weight: .medium))
                     .foregroundStyle(Theme.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(detail)
-                    .font(.system(size: 10))
+                    .font(.system(size: 11.5))
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -786,7 +786,7 @@ struct OptimizationLabView: View {
                             .font(.system(size: 13.5, weight: .semibold))
                             .foregroundStyle(Theme.textPrimary)
                         Text("Choose your default mode for all model loads — no technical setup needed.")
-                            .font(.system(size: 11))
+                            .font(.system(size: 12.5))
                             .foregroundStyle(Theme.textSecondary)
                     }
                     Spacer()
@@ -834,7 +834,7 @@ struct OptimizationLabView: View {
                         .font(.system(size: 13.5, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
                     Text("Click Apply & Load on any card to load this model immediately with its RAM and 2x context settings.")
-                        .font(.system(size: 11))
+                        .font(.system(size: 12.5))
                         .foregroundStyle(Theme.textSecondary)
                 }
                 Spacer()
@@ -863,13 +863,13 @@ struct OptimizationLabView: View {
             if let br = vm.benchmarkResult {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Latest Speed Test (\(br.status))")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(br.status == "PASS" ? Theme.success : Theme.warning)
                     if let tps = br.medianDecodeTokS, let ttft = br.medianTtftMs {
                         Text("Model: \(br.modelID ?? "—") · Decode: \(String(format: "%.2f", tps)) tok/s · First Token: \(String(format: "%.1f", ttft)) ms")
-                            .font(.system(size: 11, design: .monospaced))
+                            .font(.system(size: 12.5, design: .monospaced))
                     } else if let reason = br.reason {
-                        Text(reason).font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                        Text(reason).font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                     }
                 }
                 .padding(10)
@@ -908,11 +908,11 @@ struct OptimizationLabView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             if let note = cand.note, !note.isEmpty {
                                 Text(note)
-                                    .font(.system(size: 11))
+                                    .font(.system(size: 12.5))
                                     .foregroundStyle(cand.runnableNow ? Theme.textSecondary : Theme.warning)
                             }
                             Text("Engine: \(cand.backend) · Quant: \(cand.quantization) · KV: \(cand.kvCache) · Batch: \(cand.evalBatchSize ?? 256)")
-                                .font(.system(size: 10))
+                                .font(.system(size: 11.5))
                                 .foregroundStyle(Theme.textTertiary)
                         }
                         Spacer()
@@ -976,10 +976,10 @@ struct OptimizationLabView: View {
                         HStack(spacing: 10) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(prof.name)
-                                    .font(.system(size: 12, weight: .semibold))
+                                    .font(.system(size: 13, weight: .semibold))
                                     .foregroundStyle(Theme.textPrimary)
                                 Text("Backend: \(prof.backend ?? "auto") · Quant: \(prof.quantization ?? "default") · Context: \(prof.contextLength ?? 16384) · KV: \(prof.kvCache ?? "default")")
-                                    .font(.system(size: 10.5))
+                                    .font(.system(size: 12))
                                     .foregroundStyle(Theme.textSecondary)
                             }
                             Spacer()
@@ -1003,7 +1003,7 @@ struct OptimizationLabView: View {
                                 Task { await vm.deleteProfile(name: prof.name) }
                             }
                             .buttonStyle(.plain)
-                            .font(.system(size: 11))
+                            .font(.system(size: 12.5))
                             .foregroundStyle(Theme.failure)
                         }
                         .padding(10)
@@ -1021,7 +1021,7 @@ struct OptimizationLabView: View {
                 .font(.system(size: 13.5, weight: .semibold))
                 .foregroundStyle(Theme.textPrimary)
             Text("Distinguishes Download vs. Convert vs. Quantize vs. Fine-tune vs. Distill vs. Prune, and gates CUDA/XPU-only workflows on Apple Silicon.")
-                .font(.system(size: 11))
+                .font(.system(size: 12.5))
                 .foregroundStyle(Theme.textSecondary)
 
             ForEach(snap.optimizers) { opt in
@@ -1035,13 +1035,13 @@ struct OptimizationLabView: View {
                              color: opt.supportedOnThisDevice ? Theme.success : Theme.warning)
                     }
                     Text("Framework: \(opt.framework) · Requirement: \(opt.hardwareRequirement)")
-                        .font(.system(size: 11))
+                        .font(.system(size: 12.5))
                         .foregroundStyle(Theme.textSecondary)
                     Text("Methods: \(opt.methods.joined(separator: ", "))")
-                        .font(.system(size: 11, design: .monospaced))
+                        .font(.system(size: 12.5, design: .monospaced))
                         .foregroundStyle(Theme.textPrimary)
                     Text("Quality Impact: \(opt.expectedQualityImpact) · Temp RAM: \(opt.tempMemoryRequirement) · Disk: \(opt.storageOverhead)")
-                        .font(.system(size: 10.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Theme.textSecondary)
                 }
                 .padding(12)
@@ -1057,7 +1057,7 @@ struct OptimizationLabView: View {
                 .font(.system(size: 13.5, weight: .semibold))
                 .foregroundStyle(Theme.textPrimary)
             Text("Grounds total vs. active parameters, expert routing, and 24 GB Apple Silicon VRAM/RAM/SSD tier placement from model configs.")
-                .font(.system(size: 11))
+                .font(.system(size: 12.5))
                 .foregroundStyle(Theme.textSecondary)
 
             ForEach(snap.moeModels) { moe in
@@ -1069,13 +1069,13 @@ struct OptimizationLabView: View {
                         pill(moe.quantization, color: Theme.vizCyan)
                     }
                     Text("Experts: \(moe.numExperts) total · \(moe.activeExpertsPerToken) active/token · \(moe.sharedExperts) shared · Routing: \(moe.routingArchitecture)")
-                        .font(.system(size: 11))
+                        .font(.system(size: 12.5))
                         .foregroundStyle(Theme.textPrimary)
                     Text("24 GB Mac Placement: \(moe.memoryPlacement24GB)")
-                        .font(.system(size: 11))
+                        .font(.system(size: 12.5))
                         .foregroundStyle(Theme.accent)
                     Text("Download: ~\(String(format: "%.1f", moe.estimatedDownloadGB)) GB · Min VRAM/Tier: \(String(format: "%.1f", moe.estimatedVramMinGB)) GB · Full RAM: \(String(format: "%.1f", moe.estimatedRamFullGB)) GB · Runtimes: \(moe.compatibleRuntimes.joined(separator: ", "))")
-                        .font(.system(size: 10.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Theme.textSecondary)
                 }
                 .padding(12)
@@ -1091,7 +1091,7 @@ struct OptimizationLabView: View {
                 .font(.system(size: 13.5, weight: .semibold))
                 .foregroundStyle(Theme.textPrimary)
             Text("Maintainable discovery feed with license & security review gates. Auto-install is strictly disabled.")
-                .font(.system(size: 11))
+                .font(.system(size: 12.5))
                 .foregroundStyle(Theme.textSecondary)
 
             ForEach(snap.trending) { item in
@@ -1105,10 +1105,10 @@ struct OptimizationLabView: View {
                         pill("Auto-Install: OFF", color: Theme.textSecondary)
                     }
                     Text("\(item.category) · Platforms: \(item.platforms) · Status: \(item.reviewStatus)")
-                        .font(.system(size: 11))
+                        .font(.system(size: 12.5))
                         .foregroundStyle(Theme.textSecondary)
                     Text(item.notes)
-                        .font(.system(size: 11))
+                        .font(.system(size: 12.5))
                         .foregroundStyle(Theme.textPrimary)
                 }
                 .padding(12)
@@ -1120,7 +1120,7 @@ struct OptimizationLabView: View {
 
     private func pill(_ text: String, color: Color) -> some View {
         Text(text)
-            .font(.system(size: 10, weight: .semibold))
+            .font(.system(size: 11.5, weight: .semibold))
             .foregroundStyle(color)
             .padding(.horizontal, 7)
             .padding(.vertical, 2.5)

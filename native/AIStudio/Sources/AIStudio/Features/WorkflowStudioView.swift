@@ -36,13 +36,13 @@ struct WorkflowStudioView: View {
                 } else {
                     SectionCard(title: "Contract", subtitle: "No stage selected") {
                         Text("Select a workflow card above to read its inputs, outputs and dependencies.")
-                            .font(.system(size: 11))
+                            .font(.system(size: 12.5))
                             .foregroundStyle(Theme.textSecondary)
                     }
                 }
 
                 Text("Workflow Studio documents a pipeline. It does not run any stage, and no card reports progress.")
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 12))
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -75,12 +75,12 @@ struct WorkflowStudioView: View {
             labeled("Outputs", stage.outputs.joined(separator: ", "))
             labeled("Produces", stage.produces)
             HStack(alignment: .top, spacing: 6) {
-                Text("Depends on").font(.system(size: 10.5))
+                Text("Depends on").font(.system(size: 12))
                     .foregroundStyle(Theme.textSecondary)
                     .frame(width: 88, alignment: .leading)
                 if stage.dependsOn.isEmpty {
                     Text("Nothing — this is the entry stage.")
-                        .font(.system(size: 10.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Theme.textSecondary)
                 } else {
                     HStack(spacing: 5) {
@@ -91,7 +91,7 @@ struct WorkflowStudioView: View {
                 }
             }
             HStack(alignment: .top, spacing: 6) {
-                Text("State").font(.system(size: 10.5))
+                Text("State").font(.system(size: 12))
                     .foregroundStyle(Theme.textSecondary)
                     .frame(width: 88, alignment: .leading)
                 StatusPill(text: "Not executed", color: Theme.warning, symbol: "hand.raised")
@@ -101,10 +101,10 @@ struct WorkflowStudioView: View {
 
     private func labeled(_ label: String, _ value: String) -> some View {
         HStack(alignment: .top, spacing: 6) {
-            Text(label).font(.system(size: 10.5))
+            Text(label).font(.system(size: 12))
                 .foregroundStyle(Theme.textSecondary)
                 .frame(width: 88, alignment: .leading)
-            Text(value).font(.system(size: 10.5))
+            Text(value).font(.system(size: 12))
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -136,16 +136,16 @@ private struct WorkflowCard: View {
             }
 
             Text(stage.summary)
-                .font(.system(size: 11))
+                .font(.system(size: 12.5))
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack(spacing: 5) {
-                Text("Depends on").font(.system(size: 9.5, weight: .semibold))
+                Text("Depends on").font(.system(size: 11, weight: .semibold))
                     .tracking(0.4)
                     .foregroundStyle(Theme.textSecondary)
                 if stage.dependsOn.isEmpty {
-                    Text("—").font(.system(size: 10))
+                    Text("—").font(.system(size: 11.5))
                         .foregroundStyle(Theme.textSecondary)
                 } else {
                     ForEach(stage.dependsOn, id: \.self) { dependency in
@@ -154,7 +154,7 @@ private struct WorkflowCard: View {
                 }
                 Spacer()
                 Text(stage.produces)
-                    .font(.system(size: 9.5))
+                    .font(.system(size: 11))
                     .foregroundStyle(Theme.textTertiary)
                     .lineLimit(1)
             }
@@ -182,8 +182,8 @@ private struct DependencyChip: View {
 
     var body: some View {
         HStack(spacing: 3) {
-            Image(systemName: "arrow.turn.down.right").font(.system(size: 7.5, weight: .semibold))
-            Text(title).font(.system(size: 9.5, weight: .medium)).lineLimit(1)
+            Image(systemName: "arrow.turn.down.right").font(.system(size: 10.5, weight: .semibold))
+            Text(title).font(.system(size: 11, weight: .medium)).lineLimit(1)
         }
         .padding(.horizontal, 6).padding(.vertical, 2.5)
         .foregroundStyle(Theme.textSecondary)

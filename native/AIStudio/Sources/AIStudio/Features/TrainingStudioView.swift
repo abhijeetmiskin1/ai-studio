@@ -401,7 +401,7 @@ struct TrainingStudioView: View {
                 manifestCard
 
                 Text(resource.footerNote)
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 12))
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -489,7 +489,7 @@ struct TrainingStudioView: View {
                         symbol: runningNow ? "bolt.fill" : "pause.circle"
                     )
                     Text(runningNow ? "Kaggle training job \(latestKaggleJob?.jobID ?? "") is active" : "No model is currently training")
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 13))
                         .foregroundStyle(Theme.textSecondary)
                     Spacer()
                     if let kj = latestKaggleJob {
@@ -612,35 +612,35 @@ struct TrainingStudioView: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Model: \(URL(fileURLWithPath: tp.model).lastPathComponent)   ·   Dataset: \(tp.dataset)")
-                        .font(.system(size: 10.5, design: .monospaced))
+                        .font(.system(size: 12, design: .monospaced))
                         .foregroundStyle(Theme.textSecondary)
                         .lineLimit(2)
                         .truncationMode(.middle)
                         .textSelection(.enabled)
                     Text("Saved Adapter Location: \(tp.adapterPath)   (Size: \(adapterSizeStr))")
-                        .font(.system(size: 10.5, design: .monospaced))
+                        .font(.system(size: 12, design: .monospaced))
                         .foregroundStyle(succeeded ? Theme.success : Theme.textSecondary)
                         .textSelection(.enabled)
                     if let beforeVal = tp.initialValLoss, let afterVal = tp.valLoss, beforeVal > 0 {
                         let pctDrop = ((beforeVal - afterVal) / beforeVal) * 100.0
                         let bestPart = tp.bestValLoss.map { String(format: " · Best %.4f", $0) } ?? ""
                         Text(String(format: "Before -> After Val Loss: %.4f -> %.4f (%+.1f%%%@)", beforeVal, afterVal, -pctDrop, bestPart))
-                            .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                            .font(.system(size: 12, weight: .semibold, design: .monospaced))
                             .foregroundStyle(afterVal < beforeVal ? Theme.success : Theme.warning)
                     }
                     if tp.trainRows != nil || tp.datasetFilesCount != nil {
                         Text("Dataset Summary: \(tp.datasetFilesCount ?? 1) file(s) · \(tp.trainRows ?? 0) train / \(tp.validRows ?? 0) valid · \(tp.rowsRepaired ?? 0) repaired · \(tp.rowsDeduped ?? 0) deduped · \(tp.rowsSkipped ?? 0) skipped")
-                            .font(.system(size: 10.5, design: .monospaced))
+                            .font(.system(size: 12, design: .monospaced))
                             .foregroundStyle(Theme.textSecondary)
                     }
                     if let started = tp.startedAt {
                         Text("Started: \(started)" + (tp.finishedAt.map { "   ·   Finished: \($0)" } ?? ""))
-                            .font(.system(size: 10, design: .monospaced))
+                            .font(.system(size: 11.5, design: .monospaced))
                             .foregroundStyle(Theme.textSecondary)
                     }
                     if let err = tp.error, !err.isEmpty {
                         Text("Error: \(err)")
-                            .font(.system(size: 11, weight: .medium))
+                            .font(.system(size: 12.5, weight: .medium))
                             .foregroundStyle(Theme.failure)
                             .textSelection(.enabled)
                     }
@@ -701,7 +701,7 @@ struct TrainingStudioView: View {
                 if showFullLogs {
                     ScrollView {
                         Text(fullLogText.isEmpty ? LocalTrainingProgressDTO.readFullLog(path: resolvedLogPath) : fullLogText)
-                            .font(.system(size: 10, design: .monospaced))
+                            .font(.system(size: 11.5, design: .monospaced))
                             .foregroundStyle(Theme.textPrimary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .textSelection(.enabled)
@@ -714,7 +714,7 @@ struct TrainingStudioView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(Array(tail.suffix(6).enumerated()), id: \.offset) { _, line in
                             Text(line)
-                                .font(.system(size: 10, design: .monospaced))
+                                .font(.system(size: 11.5, design: .monospaced))
                                 .foregroundStyle(Theme.textSecondary)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
@@ -736,7 +736,7 @@ struct TrainingStudioView: View {
                     StatusPill(text: prog.status.uppercased(), color: Theme.vizCyan, symbol: "arrow.down.circle.fill")
                     if prog.totalFiles > 0 {
                         Text("File \(prog.fileIndex) of \(prog.totalFiles)")
-                            .font(.system(size: 11, design: .monospaced))
+                            .font(.system(size: 12.5, design: .monospaced))
                             .foregroundStyle(Theme.textSecondary)
                     }
                     Spacer()
@@ -763,7 +763,7 @@ struct TrainingStudioView: View {
                     Text(DatasetDownloadProgressDTO.formatETA(prog.etaSeconds))
                         .foregroundStyle(Theme.vizGreen)
                 }
-                .font(.system(size: 11, design: .monospaced))
+                .font(.system(size: 12.5, design: .monospaced))
                 .foregroundStyle(Theme.textSecondary)
             }
         }
@@ -830,7 +830,7 @@ struct TrainingStudioView: View {
                          "Custom"], id: \.self) { Text($0).tag($0) }
             }
             Text("Fine-tuning is best for style, format and task behavior. Use Knowledge for changing factual data.")
-                .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                .font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
         }
     }
 
@@ -855,7 +855,7 @@ struct TrainingStudioView: View {
             HStack(spacing: 8) {
                 StatusPill(text: resource.hardwareLabel, color: resource.pillColor, symbol: resource.symbol)
                 Text(resourceStatusMessage)
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 12))
                     .foregroundStyle(resourceStatusColor)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -880,7 +880,7 @@ struct TrainingStudioView: View {
                     )
                     if let msg = hfStatusMessage, !msg.isEmpty {
                         Text(PluginKeychainStore.redactSecrets(msg))
-                            .font(.system(size: 10.5))
+                            .font(.system(size: 12))
                             .foregroundStyle(Theme.success)
                             .lineLimit(1)
                     }
@@ -896,7 +896,7 @@ struct TrainingStudioView: View {
                 HStack(spacing: 8) {
                     SecureField("Paste Hugging Face Read Token (hf_...)", text: $hfTokenInput)
                         .textFieldStyle(.roundedBorder)
-                        .font(.system(size: 12, design: .monospaced))
+                        .font(.system(size: 13, design: .monospaced))
 
                     Button(hfVerifying ? "Connecting…" : "Connect Hugging Face") {
                         Task { await connectHuggingFaceAccount() }
@@ -921,7 +921,7 @@ struct TrainingStudioView: View {
 
                 if let err = hfError, !err.isEmpty {
                     Text(PluginKeychainStore.redactSecrets(err))
-                        .font(.system(size: 10.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Theme.failure)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -1053,15 +1053,15 @@ struct TrainingStudioView: View {
                               systemImage: !datasetPath.isEmpty ? "checkmark.circle.fill" : "exclamationmark.circle")
                             .foregroundStyle(!datasetPath.isEmpty ? Theme.success : Theme.warning)
                     }
-                    .font(.system(size: 11.5))
+                    .font(.system(size: 13))
                     HStack(spacing: 14) {
                         Stepper("Loops: \(trainLoops)", value: $trainLoops, in: 1...20)
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 13))
                         Stepper("Steps / Loop: \(trainSteps)", value: $trainSteps, in: 5...2000, step: 5)
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 13))
                         Spacer()
                         Text("Total: \(trainLoops * trainSteps) steps")
-                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                            .font(.system(size: 12.5, weight: .semibold, design: .monospaced))
                             .foregroundStyle(Theme.vizCyan)
                     }
                     HStack(spacing: 8) {
@@ -1070,7 +1070,7 @@ struct TrainingStudioView: View {
                         }
                         .buttonStyle(GoldButtonStyle())
                         Text("Opens Kaggle Compute with your selected model, folder/dataset, loops & steps.")
-                            .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                     }
                 }
             } else if resource.isColab {
@@ -1083,7 +1083,7 @@ struct TrainingStudioView: View {
                     }
                     .buttonStyle(GoldButtonStyle())
                     Text("Opens Google Colab Compute to pair a notebook or submit a managed CLI session.")
-                        .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                 }
             } else if resource == .thisMac {
                 VStack(alignment: .leading, spacing: 10) {
@@ -1098,34 +1098,34 @@ struct TrainingStudioView: View {
                               systemImage: (!datasetPath.isEmpty && !datasetLooksLikeURL) ? "checkmark.circle.fill" : "exclamationmark.circle")
                             .foregroundStyle((!datasetPath.isEmpty && !datasetLooksLikeURL) ? Theme.success : Theme.warning)
                     }
-                    .font(.system(size: 11.5))
+                    .font(.system(size: 13))
 
                     HStack(spacing: 14) {
                         Stepper("Loops: \(trainLoops)", value: $trainLoops, in: 1...20)
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 13))
                         Stepper("Steps / Loop: \(trainSteps)", value: $trainSteps, in: 10...5000, step: 10)
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 13))
                         Picker("LR", selection: $learningRate) {
                             ForEach(["5e-6", "1e-5", "2e-5", "5e-5", "1e-4"], id: \.self) { lr in
                                 Text(lr).tag(lr)
                             }
                         }
                         .frame(maxWidth: 130)
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 13))
                         Stepper("Save Every: \(saveEvery)", value: $saveEvery, in: 10...1000, step: 10)
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 13))
                     }
 
                     HStack(spacing: 14) {
                         Stepper("Batch: \(batchSize)", value: $batchSize, in: 1...8)
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 13))
                         Stepper("LoRA Layers: \(loraLayers)", value: $loraLayers, in: 2...32, step: 2)
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 13))
                         Stepper("Max Rows: \(maxRows == 0 ? "All" : "\(maxRows)")", value: $maxRows, in: 0...100000, step: 1000)
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 13))
                         Spacer()
                         Text("Total: \(trainLoops * trainSteps) steps")
-                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                            .font(.system(size: 12.5, weight: .semibold, design: .monospaced))
                             .foregroundStyle(Theme.vizCyan)
                     }
 
@@ -1151,17 +1151,17 @@ struct TrainingStudioView: View {
 
                     if datasetLooksLikeURL {
                         Text("Click 'Download' in the Dataset card above first so the dataset is saved locally before starting training.")
-                            .font(.system(size: 10.5))
+                            .font(.system(size: 12))
                             .foregroundStyle(Theme.warning)
                     }
                 }
             } else {
                 VStack(alignment: .leading, spacing: 8) {
                     Label("Compute target: \(resource.title)", systemImage: "cloud")
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 13))
                         .foregroundStyle(Theme.warning)
                     Text("ModelScope remote execution is manual-only in this release. Validate your dataset above and use Build Manifest below to export a reviewed training manifest.")
-                        .font(.system(size: 11))
+                        .font(.system(size: 12.5))
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -1398,7 +1398,7 @@ struct TrainingStudioView: View {
         ) {
             HStack(spacing: 8) {
                 TextField("e.g. ExternalModels/LLM/Gemma-4-E4B-IT-MLX-4bit or mlx-community/...", text: $baseModel)
-                    .font(.system(size: 12))
+                    .font(.system(size: 13))
                 Menu {
                     if !localMLXModels.isEmpty {
                         Section("Local Trainable MLX Models (\(localMLXModels.count) · Ready on Mac)") {
@@ -1478,7 +1478,7 @@ struct TrainingStudioView: View {
                     HStack(spacing: 4) {
                         Text("Choose…")
                         Image(systemName: "chevron.down")
-                            .font(.system(size: 9, weight: .semibold))
+                            .font(.system(size: 10.5, weight: .semibold))
                     }
                 }
                 .menuStyle(.borderlessButton)
@@ -1493,7 +1493,7 @@ struct TrainingStudioView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
                         Text("Local:")
-                            .font(.system(size: 10.5))
+                            .font(.system(size: 12))
                             .foregroundStyle(Theme.textSecondary)
                         ForEach(discoveredLocalModels) { entry in
                             let selected = baseModel == entry.path
@@ -1501,7 +1501,7 @@ struct TrainingStudioView: View {
                                 baseModel = entry.path
                             } label: {
                                 Text("\(entry.name) · \(entry.format)")
-                                    .font(.system(size: 10.5, weight: selected ? .semibold : .medium))
+                                    .font(.system(size: 12, weight: selected ? .semibold : .medium))
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 3.5)
                                     .background(selected ? Theme.accent.opacity(0.18) : Theme.surface, in: Capsule())
@@ -1518,7 +1518,7 @@ struct TrainingStudioView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     Text("\(resource.shortBadge) Presets:")
-                        .font(.system(size: 10.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Theme.textSecondary)
                     ForEach(resource.recommendedBaseModels, id: \.self) { modelID in
                         let selected = baseModel == modelID
@@ -1526,7 +1526,7 @@ struct TrainingStudioView: View {
                             baseModel = modelID
                         } label: {
                             Text(modelID.components(separatedBy: "/").last ?? modelID)
-                                .font(.system(size: 10.5, weight: selected ? .semibold : .medium))
+                                .font(.system(size: 12, weight: selected ? .semibold : .medium))
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 3.5)
                                 .background(selected ? Theme.accent.opacity(0.18) : Theme.surface, in: Capsule())
@@ -1541,18 +1541,18 @@ struct TrainingStudioView: View {
 
             if resource == .thisMac && selectedModelIsMappableHeretic9B {
                 Text("Exact Heretic 9B detected — AI Studio will convert nurdich/Qwen3.8-9B-Distill-uncensored-heretic once into a private local 4-bit MLX checkpoint and train on Apple Silicon Metal GPU with gradient checkpointing (your original GGUF is never modified).")
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 12))
                     .foregroundStyle(Theme.vizCyan)
                     .fixedSize(horizontal: false, vertical: true)
             } else if resource == .thisMac && selectedModelIsGGUF {
                 Text("GGUF files are inference-only and cannot be fine-tuned directly with Apple Silicon MLX LoRA. Pick a local MLX model (green border), select nurdich/Qwen3.8-9B-Distill-uncensored-heretic, or switch to Kaggle GPU.")
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 12))
                     .foregroundStyle(Theme.warning)
                     .fixedSize(horizontal: false, vertical: true)
             } else if resource.isCloudRunner && (baseModel.hasPrefix("/") || baseModel.hasPrefix("~")) {
                 HStack(spacing: 8) {
                     Text("Cloud runners cannot read local Mac paths. Pick a green HF Repo chip above, paste an org/repo ID, or train locally on Mac.")
-                        .font(.system(size: 10.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Theme.warning)
                         .fixedSize(horizontal: false, vertical: true)
                     if !selectedModelIsGGUF {
@@ -1563,14 +1563,14 @@ struct TrainingStudioView: View {
             }
 
             HStack(spacing: 8) {
-                Text("Revision").font(.system(size: 11))
+                Text("Revision").font(.system(size: 12.5))
                     .foregroundStyle(Theme.textSecondary)
                 TextField("main", text: $revision)
-                    .font(.system(size: 12))
+                    .font(.system(size: 13))
                     .frame(maxWidth: 220, alignment: .leading)
                 Spacer()
                 Text("A tag, branch or commit hash.")
-                    .font(.system(size: 10))
+                    .font(.system(size: 11.5))
                     .foregroundStyle(Theme.textSecondary)
             }
         }
@@ -1680,7 +1680,7 @@ struct TrainingStudioView: View {
         SectionCard(title: "Dataset", subtitle: "Pick a single file, an entire folder of datasets (recursive), or a Hugging Face / Kaggle link — then repair & audit") {
             HStack(spacing: 8) {
                 TextField("Local dataset file, full folder of datasets, or HF/Kaggle URL", text: $datasetPath)
-                    .font(.system(size: 12))
+                    .font(.system(size: 13))
 
                 if datasetLooksLikeURL {
                     Button(downloadingDataset ? "Downloading…" : "Download") {
@@ -1719,7 +1719,7 @@ struct TrainingStudioView: View {
                     HStack(spacing: 4) {
                         Text("Dataset Lab")
                         Image(systemName: "chevron.down")
-                            .font(.system(size: 9, weight: .semibold))
+                            .font(.system(size: 10.5, weight: .semibold))
                     }
                 }
                 .menuStyle(.borderlessButton)
@@ -1742,7 +1742,7 @@ struct TrainingStudioView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
                         Text("Downloaded:")
-                            .font(.system(size: 10.5))
+                            .font(.system(size: 12))
                             .foregroundStyle(Theme.textSecondary)
                         ForEach(registeredDatasets) { ds in
                             let p = ds.localCachePath ?? ds.sourceUri
@@ -1755,7 +1755,7 @@ struct TrainingStudioView: View {
                             } label: {
                                 let shortName = ds.name.components(separatedBy: "/").last ?? ds.name
                                 Text("\(shortName) (\(ds.totalRows) rows)")
-                                    .font(.system(size: 10.5, weight: selected ? .semibold : .medium))
+                                    .font(.system(size: 12, weight: selected ? .semibold : .medium))
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 3.5)
                                     .background(selected ? Theme.accent.opacity(0.18) : Theme.surface, in: Capsule())
@@ -1770,7 +1770,7 @@ struct TrainingStudioView: View {
             }
             if preparing || repairingDataset {
                 Text(repairingDataset ? "Scanning folder, repairing broken lines & deduplicating…" : "Validating dataset…")
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 12))
                     .foregroundStyle(Theme.vizCyan)
             }
             if let rep = repairReport {
@@ -1788,7 +1788,7 @@ struct TrainingStudioView: View {
                     if let rDir = rep["repaired_dir"] as? String, !rDir.isEmpty {
                         HStack(spacing: 8) {
                             Text("Repaired copy: \(rDir)")
-                                .font(.system(size: 10, design: .monospaced))
+                                .font(.system(size: 11.5, design: .monospaced))
                                 .foregroundStyle(Theme.success)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
@@ -1813,10 +1813,10 @@ struct TrainingStudioView: View {
                 }
             }
             HStack(spacing: 8) {
-                Text("SHA-256").font(.system(size: 11))
+                Text("SHA-256").font(.system(size: 12.5))
                     .foregroundStyle(Theme.textSecondary)
                 TextField("Hash recorded in the manifest", text: $datasetHash)
-                    .font(.system(size: 12, design: .monospaced))
+                    .font(.system(size: 13, design: .monospaced))
                     .frame(maxWidth: 320, alignment: .leading)
                 Spacer()
                 if datasetHash.isEmpty {
@@ -1849,22 +1849,22 @@ struct TrainingStudioView: View {
             .labelsHidden()
 
             Text(preset.detail)
-                .font(.system(size: 11))
+                .font(.system(size: 12.5))
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack(spacing: 12) {
-                Text("Split").font(.system(size: 11))
+                Text("Split").font(.system(size: 12.5))
                     .foregroundStyle(Theme.textSecondary)
                 Slider(value: $split.toDouble, in: 50...100, step: 1)
                     .frame(width: 180)
                 Text("\(split)% train / \(100 - split)% eval")
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 12))
                     .monospacedDigit()
                     .foregroundStyle(Theme.textSecondary)
                 Spacer()
                 Stepper("Seed \(seed)", value: $seed, in: 0...999_999)
-                    .font(.system(size: 11))
+                    .font(.system(size: 12.5))
             }
         }
     }
@@ -1889,7 +1889,7 @@ struct TrainingStudioView: View {
     private var manifestCard: some View {
         SectionCard(title: "Manifest", subtitle: "Validated by the reviewed training workflow builder") {
             TextField("Adapter output path", text: $adapterPath)
-                .font(.system(size: 12))
+                .font(.system(size: 13))
             HStack(spacing: 8) {
                 Button("Build Manifest") { Task { await buildManifest() } }
                     .buttonStyle(GoldButtonStyle())
@@ -1904,7 +1904,7 @@ struct TrainingStudioView: View {
                 Spacer()
                 if let builtAt {
                     Text("Built \(builtAt.formatted(date: .omitted, time: .standard))")
-                        .font(.system(size: 10))
+                        .font(.system(size: 11.5))
                         .monospacedDigit()
                         .foregroundStyle(Theme.textSecondary)
                 }
@@ -1912,14 +1912,14 @@ struct TrainingStudioView: View {
 
             if !validationErrors.isEmpty {
                 Text("To enable Build Manifest: \(validationErrors.joined(separator: " · "))")
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 12))
                     .foregroundStyle(Theme.warning)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             if let builtManifest {
                 Text(builtManifest)
-                    .font(.system(size: 10.5, design: .monospaced))
+                    .font(.system(size: 12, design: .monospaced))
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(10)
@@ -1927,7 +1927,7 @@ struct TrainingStudioView: View {
                     .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Theme.separator))
             } else if validationErrors.isEmpty {
                 Text("All required manifest fields are valid. Click Build Manifest to generate.")
-                    .font(.system(size: 11))
+                    .font(.system(size: 12.5))
                     .foregroundStyle(Theme.textSecondary)
             }
         }

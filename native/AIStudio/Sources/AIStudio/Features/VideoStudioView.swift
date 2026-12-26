@@ -48,7 +48,7 @@ struct VideoStudioView: View {
                             Text(fastMetalReady
                                  ? "FastMetal 5B INT8 is installed and verified."
                                  : "Weights are still downloading; Generate unlocks when complete.")
-                                .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                                .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                         }
                     } else if engine == .ltx {
                         HStack(spacing: 8) {
@@ -57,7 +57,7 @@ struct VideoStudioView: View {
                             Text(ltxReady
                                  ? "LTX-Video 0.9.5 diffusers weights are present."
                                  : "LTX needs its transformer and VAE weights; Generate stays disabled.")
-                                .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                                .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                         }
                     }
                 }
@@ -70,7 +70,7 @@ struct VideoStudioView: View {
 
                 SectionCard(title: "Prompt", subtitle: "Describe motion, subject and camera") {
                     TextEditor(text: $prompt)
-                        .font(.system(size: 12))
+                        .font(.system(size: 13))
                         .frame(minHeight: 80)
                         .scrollContentBackground(.hidden)
                         .padding(7)
@@ -83,7 +83,7 @@ struct VideoStudioView: View {
                         if engine != .fastmetal {
                             Stepper("Steps \(steps)", value: $steps, in: 10...60, step: 5)
                         } else {
-                            Text("3-step DMD").font(.system(size: 10.5))
+                            Text("3-step DMD").font(.system(size: 12))
                                 .foregroundStyle(Theme.textSecondary)
                         }
                     }
@@ -96,10 +96,10 @@ struct VideoStudioView: View {
                     if engine == .fastmetal {
                         Toggle("Fast mode (RIFE interpolation)", isOn: $fast)
                         Text("Standard/High use FastMetal's native 704×1280 (720p) grid.")
-                            .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                     } else {
                         Text("High (448×704) wants ~10 GB free; the engine holds the job until memory fits.")
-                            .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                     }
                     HStack(spacing: 8) {
                         Button(busy ? "Generating…" : "Generate video") { Task { await generate() } }
@@ -122,9 +122,9 @@ struct VideoStudioView: View {
 
                 if !status.isEmpty || output != nil {
                     SectionCard(title: "Job", subtitle: jobID ?? "") {
-                        if !status.isEmpty { Text(status).font(.system(size: 11)) }
+                        if !status.isEmpty { Text(status).font(.system(size: 12.5)) }
                         if let output {
-                            Text(output).font(.system(size: 10, design: .monospaced)).textSelection(.enabled)
+                            Text(output).font(.system(size: 11.5, design: .monospaced)).textSelection(.enabled)
                         }
                     }
                 }
@@ -273,7 +273,7 @@ struct ThreeDStudioView: View {
                 if items.isEmpty {
                     SectionCard(title: "No 3D models", subtitle: "Install Hunyuan3D or TRELLIS") {
                         Text("No image-to-3D models are registered.")
-                            .font(.system(size: 11))
+                            .font(.system(size: 12.5))
                             .foregroundStyle(Theme.textSecondary)
                     }
                 }
@@ -281,16 +281,16 @@ struct ThreeDStudioView: View {
                     SectionCard(title: model.id, subtitle: model.source ?? "") {
                         HStack {
                             Text("\(model.quant ?? "—") · \(String(format: "%.2f", model.sizeGB ?? 0)) GB")
-                                .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                                .font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                             Spacer()
                             StatusPill(text: model.runtimeSupported == true ? "Available" : "Remote GPU Only",
                                        color: model.runtimeSupported == true ? Theme.success : Theme.warning)
                         }
                         if let limits = model.knownLimitations, !limits.isEmpty {
-                            ForEach(limits, id: \.self) { Text("• \($0)").font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary) }
+                            ForEach(limits, id: \.self) { Text("• \($0)").font(.system(size: 12)).foregroundStyle(Theme.textSecondary) }
                         } else {
                             Text("Requires a remote NVIDIA GPU node; no local MPS path.")
-                                .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                                .font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                         }
                     }
                 }

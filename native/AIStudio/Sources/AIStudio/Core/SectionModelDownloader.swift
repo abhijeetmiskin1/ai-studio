@@ -2555,7 +2555,7 @@ struct DownloadableModelRowCard: View {
                         if let rankPosition {
                             let rankColor: Color = rankPosition == 1 ? Theme.gold : (rankPosition == 2 ? Theme.textPrimary : (rankPosition == 3 ? Theme.vizAmber : Theme.vizCyan))
                             Text("#\(rankPosition)")
-                                .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                                .font(.system(size: 11, weight: .bold, design: .monospaced))
                                 .foregroundStyle(rankPosition == 1 ? Color.black : rankColor)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
@@ -2563,7 +2563,7 @@ struct DownloadableModelRowCard: View {
                         }
                         if showCategoryBadge {
                             Label(model.category.rawValue, systemImage: model.category.symbol)
-                                .font(.system(size: 9.5, weight: .semibold))
+                                .font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(Theme.vizCyan)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
@@ -2579,7 +2579,7 @@ struct DownloadableModelRowCard: View {
                         }
                     }
                     Text(model.summary)
-                        .font(.system(size: 11))
+                        .font(.system(size: 12.5))
                         .foregroundStyle(Theme.textSecondary)
                 }
 
@@ -2663,18 +2663,18 @@ struct DownloadableModelRowCard: View {
             HStack(spacing: 14) {
                 HStack(spacing: 4) {
                     Image(systemName: "speedometer")
-                        .font(.system(size: 9.5))
+                        .font(.system(size: 11))
                         .foregroundStyle(Theme.vizAmber)
                     Text("Performance: \(model.performanceHint)")
-                        .font(.system(size: 10))
+                        .font(.system(size: 11.5))
                         .foregroundStyle(Theme.textSecondary)
                 }
                 HStack(spacing: 4) {
                     Image(systemName: "laptopcomputer")
-                        .font(.system(size: 9.5))
+                        .font(.system(size: 11))
                         .foregroundStyle(Theme.vizCyan)
                     Text("Laptop: \(model.bestLaptopHint)")
-                        .font(.system(size: 10))
+                        .font(.system(size: 11.5))
                         .foregroundStyle(Theme.textSecondary)
                 }
                 Spacer(minLength: 0)
@@ -2688,7 +2688,7 @@ struct DownloadableModelRowCard: View {
                         .controlSize(.small)
                     if !taskState.lastLine.isEmpty {
                         Text(taskState.lastLine)
-                            .font(.system(size: 9.5, design: .monospaced))
+                            .font(.system(size: 11, design: .monospaced))
                             .foregroundStyle(Theme.textSecondary)
                             .lineLimit(2)
                     }
@@ -2696,7 +2696,7 @@ struct DownloadableModelRowCard: View {
                 .padding(.top, 2)
             } else if !taskState.lastLine.isEmpty && taskState.phase != .idle {
                 Text(taskState.lastLine)
-                    .font(.system(size: 9.5, design: .monospaced))
+                    .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(isError(taskState.phase) ? Theme.failure : Theme.success)
                     .lineLimit(2)
             }
@@ -2716,13 +2716,13 @@ struct DownloadableModelRowCard: View {
     private func specBadge(icon: String, label: String, value: String) -> some View {
         HStack(spacing: 4) {
             Image(systemName: icon)
-                .font(.system(size: 9))
+                .font(.system(size: 10.5))
                 .foregroundStyle(Theme.textTertiary)
             Text("\(label):")
-                .font(.system(size: 9.5))
+                .font(.system(size: 11))
                 .foregroundStyle(Theme.textTertiary)
             Text(value)
-                .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
+                .font(.system(size: 11, weight: .semibold, design: .monospaced))
                 .foregroundStyle(Theme.textPrimary)
         }
         .padding(.horizontal, 7)
@@ -2821,10 +2821,10 @@ struct SectionModelDownloadCard: View {
             HStack(spacing: 8) {
                 HStack(spacing: 5) {
                     Image(systemName: "laptopcomputer")
-                        .font(.system(size: 10.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Theme.vizCyan)
                     Text("\(mac.chipName) · \(mac.ramGB) GB RAM · \(mac.freeDiskGB) GB free")
-                        .font(.system(size: 10.5, weight: .medium))
+                        .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(Theme.textPrimary)
                         .lineLimit(1)
                 }
@@ -2863,7 +2863,7 @@ struct SectionModelDownloadCard: View {
 
                         Spacer()
                         Text("Your Mac tier: \(mac.tierLabel)")
-                            .font(.system(size: 10))
+                            .font(.system(size: 11.5))
                             .foregroundStyle(Theme.textSecondary)
                     }
                     .padding(.top, 2)
@@ -2873,7 +2873,7 @@ struct SectionModelDownloadCard: View {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 6) {
                                 Text("Category Rank:")
-                                    .font(.system(size: 10, weight: .semibold))
+                                    .font(.system(size: 11.5, weight: .semibold))
                                     .foregroundStyle(Theme.textSecondary)
                                 ForEach(SectionModelCategory.llmTaskCategories) { cat in
                                     let selected = (activeCategory == cat)
@@ -2884,9 +2884,9 @@ struct SectionModelDownloadCard: View {
                                     } label: {
                                         HStack(spacing: 4) {
                                             Image(systemName: cat.symbol)
-                                                .font(.system(size: 9.5))
+                                                .font(.system(size: 11))
                                             Text(cat == .llm ? "All (By Size)" : cat.rawValue)
-                                                .font(.system(size: 10, weight: selected ? .semibold : .medium))
+                                                .font(.system(size: 11.5, weight: selected ? .semibold : .medium))
                                         }
                                         .foregroundStyle(selected ? Color.black : Theme.textPrimary)
                                         .padding(.horizontal, 9)
@@ -2905,7 +2905,7 @@ struct SectionModelDownloadCard: View {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 6) {
                                 Text("Category Rank:")
-                                    .font(.system(size: 10, weight: .semibold))
+                                    .font(.system(size: 11.5, weight: .semibold))
                                     .foregroundStyle(Theme.textSecondary)
                                 let allSelected = (selectedSubRankID == nil)
                                 Button {
@@ -2914,9 +2914,9 @@ struct SectionModelDownloadCard: View {
                                 } label: {
                                     HStack(spacing: 4) {
                                         Image(systemName: category.symbol)
-                                            .font(.system(size: 9.5))
+                                            .font(.system(size: 11))
                                         Text("All (By Rank)")
-                                            .font(.system(size: 10, weight: allSelected ? .semibold : .medium))
+                                            .font(.system(size: 11.5, weight: allSelected ? .semibold : .medium))
                                     }
                                     .foregroundStyle(allSelected ? Color.black : Theme.textPrimary)
                                     .padding(.horizontal, 9)
@@ -2934,9 +2934,9 @@ struct SectionModelDownloadCard: View {
                                     } label: {
                                         HStack(spacing: 4) {
                                             Image(systemName: sub.symbol)
-                                                .font(.system(size: 9.5))
+                                                .font(.system(size: 11))
                                             Text(sub.label)
-                                                .font(.system(size: 10, weight: selected ? .semibold : .medium))
+                                                .font(.system(size: 11.5, weight: selected ? .semibold : .medium))
                                         }
                                         .foregroundStyle(selected ? Color.black : Theme.textPrimary)
                                         .padding(.horizontal, 9)
@@ -2951,10 +2951,10 @@ struct SectionModelDownloadCard: View {
                         if let sub = activeSubRank {
                             HStack(spacing: 5) {
                                 Image(systemName: sub.symbol)
-                                    .font(.system(size: 10))
+                                    .font(.system(size: 11.5))
                                     .foregroundStyle(Theme.vizCyan)
                                 Text("\(sub.label): \(sub.subtitle)")
-                                    .font(.system(size: 10))
+                                    .font(.system(size: 11.5))
                                     .foregroundStyle(Theme.textSecondary)
                             }
                         }
@@ -2965,7 +2965,7 @@ struct SectionModelDownloadCard: View {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 6) {
                                 Text("Size Range:")
-                                    .font(.system(size: 10, weight: .semibold))
+                                    .font(.system(size: 11.5, weight: .semibold))
                                     .foregroundStyle(Theme.textSecondary)
                                 ForEach(availableSizeRanges) { range in
                                     let selected = (sizeRange == range)
@@ -2973,7 +2973,7 @@ struct SectionModelDownloadCard: View {
                                         sizeRange = range
                                     } label: {
                                         Text(range.rawValue)
-                                            .font(.system(size: 10, weight: selected ? .semibold : .medium))
+                                            .font(.system(size: 11.5, weight: selected ? .semibold : .medium))
                                             .foregroundStyle(selected ? Color.black : Theme.textPrimary)
                                             .padding(.horizontal, 9)
                                             .padding(.vertical, 4)
@@ -2990,7 +2990,7 @@ struct SectionModelDownloadCard: View {
                         Text(fitFilter == .installed
                              ? "No \(category.rawValue.lowercased()) models installed in this size range yet — switch to All or Best for My Mac to download."
                              : "No models match this combination of size range and RAM filter.")
-                            .font(.system(size: 11))
+                            .font(.system(size: 12.5))
                             .foregroundStyle(Theme.textSecondary)
                             .padding(.vertical, 6)
                     } else {
@@ -3009,12 +3009,12 @@ struct SectionModelDownloadCard: View {
                     // Custom Hugging Face Repo downloader
                     VStack(alignment: .leading, spacing: 5) {
                         Text("Download Any Custom Hugging Face Model")
-                            .font(.system(size: 10.5, weight: .semibold))
+                            .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(Theme.textSecondary)
                         HStack(spacing: 8) {
                             TextField(category.customPlaceholder, text: $customRepo)
                                 .textFieldStyle(.roundedBorder)
-                                .font(.system(size: 11, design: .monospaced))
+                                .font(.system(size: 12.5, design: .monospaced))
                             Button {
                                 let repo = customRepo
                                 customRepo = ""
@@ -3109,10 +3109,10 @@ struct AllModelsDownloadHubView: View {
                 HStack(spacing: 8) {
                     HStack(spacing: 5) {
                         Image(systemName: "laptopcomputer")
-                            .font(.system(size: 11))
+                            .font(.system(size: 12.5))
                             .foregroundStyle(Theme.vizCyan)
                         Text("\(mac.chipName) · \(mac.ramGB) GB RAM · \(mac.freeDiskGB) GB free · \(mac.tierLabel)")
-                            .font(.system(size: 10.5, weight: .medium))
+                            .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(Theme.textPrimary)
                             .lineLimit(1)
                     }
@@ -3147,7 +3147,7 @@ struct AllModelsDownloadHubView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
                         Text("Size Range:")
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.system(size: 11.5, weight: .semibold))
                             .foregroundStyle(Theme.textSecondary)
                         ForEach(ModelSizeRange.allCases) { range in
                             let selected = (sizeRange == range)
@@ -3155,7 +3155,7 @@ struct AllModelsDownloadHubView: View {
                                 sizeRange = range
                             } label: {
                                 Text(range.rawValue)
-                                    .font(.system(size: 10, weight: selected ? .semibold : .medium))
+                                    .font(.system(size: 11.5, weight: selected ? .semibold : .medium))
                                     .foregroundStyle(selected ? Color.black : Theme.textPrimary)
                                     .padding(.horizontal, 9)
                                     .padding(.vertical, 4)
@@ -3179,15 +3179,15 @@ struct AllModelsDownloadHubView: View {
 
                     HStack(spacing: 5) {
                         Image(systemName: "magnifyingglass")
-                            .font(.system(size: 10))
+                            .font(.system(size: 11.5))
                             .foregroundStyle(Theme.textSecondary)
                         TextField("Filter by model, params, or task…", text: $searchQuery)
                             .textFieldStyle(.plain)
-                            .font(.system(size: 11))
+                            .font(.system(size: 12.5))
                         if !searchQuery.isEmpty {
                             Button { searchQuery = "" } label: {
                                 Image(systemName: "xmark.circle.fill")
-                                    .font(.system(size: 10))
+                                    .font(.system(size: 11.5))
                                     .foregroundStyle(Theme.textSecondary)
                             }
                             .buttonStyle(.borderless)
@@ -3199,13 +3199,13 @@ struct AllModelsDownloadHubView: View {
                     .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Theme.separator.opacity(0.8)))
 
                     Text("\(filteredItems.count) shown")
-                        .font(.system(size: 10))
+                        .font(.system(size: 11.5))
                         .foregroundStyle(Theme.textSecondary)
                 }
 
                 if filteredItems.isEmpty {
                     Text("No models match your current category, size range, and RAM filter. Try switching Size Range to All Sizes.")
-                        .font(.system(size: 11))
+                        .font(.system(size: 12.5))
                         .foregroundStyle(Theme.textSecondary)
                         .padding(.vertical, 8)
                 } else {
@@ -3223,7 +3223,7 @@ struct AllModelsDownloadHubView: View {
                 // Custom Hugging Face repo downloader with category picker
                 VStack(alignment: .leading, spacing: 5) {
                     Text("Download Any Custom Hugging Face Model")
-                        .font(.system(size: 10.5, weight: .semibold))
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Theme.textSecondary)
                     HStack(spacing: 8) {
                         Picker("", selection: $customCategory) {
@@ -3236,7 +3236,7 @@ struct AllModelsDownloadHubView: View {
 
                         TextField(customCategory.customPlaceholder, text: $customRepo)
                             .textFieldStyle(.roundedBorder)
-                            .font(.system(size: 11, design: .monospaced))
+                            .font(.system(size: 12.5, design: .monospaced))
 
                         Button {
                             let repo = customRepo
@@ -3260,9 +3260,9 @@ struct AllModelsDownloadHubView: View {
         Button(action: action) {
             HStack(spacing: 4) {
                 Image(systemName: symbol)
-                    .font(.system(size: 10))
+                    .font(.system(size: 11.5))
                 Text(title)
-                    .font(.system(size: 10.5, weight: isSelected ? .semibold : .medium))
+                    .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
             }
             .foregroundStyle(isSelected ? Color.black : Theme.textPrimary)
             .padding(.horizontal, 10)

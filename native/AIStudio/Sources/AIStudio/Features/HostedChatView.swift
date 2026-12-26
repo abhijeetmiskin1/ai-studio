@@ -125,7 +125,7 @@ struct HostedChatView: View {
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
                 Text("One short ModelScope request through \(Self.apiBase)")
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 12))
                     .foregroundStyle(Theme.textSecondary)
             }
             Spacer()
@@ -155,12 +155,12 @@ struct HostedChatView: View {
 
             HStack(alignment: .top, spacing: 6) {
                 Image(systemName: privacy == .localOnly ? "lock.shield.fill" : "network")
-                    .font(.system(size: 10))
+                    .font(.system(size: 11.5))
                     .foregroundStyle(privacy == .localOnly ? Theme.success : Theme.warning)
                 Text(privacy == .localOnly
                      ? "Local Only — the adapter is not launched and no prompt is sent."
                      : "Explicit Hosted — only the current prompt is sent. Earlier turns stay on this Mac.")
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 12))
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -191,12 +191,12 @@ struct HostedChatView: View {
 
             HStack(alignment: .top, spacing: 6) {
                 Image(systemName: modelIDIsValid ? "checkmark.circle.fill" : "xmark.circle.fill")
-                    .font(.system(size: 10))
+                    .font(.system(size: 11.5))
                     .foregroundStyle(modelIDIsValid ? Theme.success : Theme.failure)
                 Text(modelIDIsValid
                      ? "Model id accepted."
                      : "Model id must match ^[A-Za-z0-9._/-]{1,120}$.")
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 12))
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -210,7 +210,7 @@ struct HostedChatView: View {
         SectionCard(title: "Prompt",
                     subtitle: "Only this text is sent. Earlier turns are never included.") {
             TextEditor(text: $prompt)
-                .font(.system(size: 12))
+                .font(.system(size: 13))
                 .frame(minHeight: 88)
                 .padding(8)
                 .background(Theme.surfaceSunken,
@@ -221,7 +221,7 @@ struct HostedChatView: View {
 
             HStack(spacing: 10) {
                 Text("\(prompt.count) / \(HostedChatClient.promptCharacterLimit)")
-                    .font(.system(size: 10, design: .monospaced))
+                    .font(.system(size: 11.5, design: .monospaced))
                     .foregroundStyle(Theme.textTertiary)
 
                 Spacer(minLength: 8)
@@ -229,7 +229,7 @@ struct HostedChatView: View {
                 Stepper(value: $maxTokens,
                         in: 1...HostedChatClient.maxTokensLimit) {
                     Text("Max tokens: \(maxTokens)")
-                        .font(.system(size: 11))
+                        .font(.system(size: 12.5))
                         .foregroundStyle(Theme.textSecondary)
                 }
                 .accessibilityLabel("Maximum tokens")
@@ -248,7 +248,7 @@ struct HostedChatView: View {
                     subtitle: "This session only. The adapter returns status, model and usage, not generated text.") {
             if transcript.isEmpty {
                 Text("No messages yet. Choose Explicit Hosted, then Send.")
-                    .font(.system(size: 11))
+                    .font(.system(size: 12.5))
                     .foregroundStyle(Theme.textTertiary)
                     .frame(maxWidth: .infinity, minHeight: 56)
             } else {
@@ -265,22 +265,22 @@ struct HostedChatView: View {
     private func turnRow(_ turn: Turn) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: turn.role == .you ? "person.fill" : "sparkles")
-                .font(.system(size: 9.5))
+                .font(.system(size: 11))
                 .foregroundStyle(turn.role == .you ? Theme.textSecondary : Theme.accent)
                 .frame(width: 14)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(turn.role == .you ? "You" : "Hosted")
-                    .font(.system(size: 9.5, weight: .semibold))
+                    .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Theme.textSecondary)
                 Text(turn.text)
-                    .font(.system(size: 11.5))
+                    .font(.system(size: 13))
                     .foregroundStyle(Theme.textPrimary)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
                 if let detail = turn.detail {
                     Text(detail)
-                        .font(.system(size: 10, design: .monospaced))
+                        .font(.system(size: 11.5, design: .monospaced))
                         .foregroundStyle(Theme.textTertiary)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
@@ -310,7 +310,7 @@ struct HostedChatView: View {
                                symbol: result.ok ? "checkmark.circle.fill" : "xmark.octagon.fill")
                     if let status = result.status {
                         Text("HTTP \(status)")
-                            .font(.system(size: 10, design: .monospaced))
+                            .font(.system(size: 11.5, design: .monospaced))
                             .foregroundStyle(Theme.textSecondary)
                     }
                     if result.streaming {
@@ -325,13 +325,13 @@ struct HostedChatView: View {
                 }
                 if let error = result.error, !result.ok {
                     Text(error)
-                        .font(.system(size: 10.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Theme.failure)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
                 Text("No request has run yet.")
-                    .font(.system(size: 11))
+                    .font(.system(size: 12.5))
                     .foregroundStyle(Theme.textTertiary)
             }
         }
@@ -344,10 +344,10 @@ struct HostedChatView: View {
             if let notice {
                 HStack(alignment: .top, spacing: 6) {
                     Image(systemName: "info.circle.fill")
-                        .font(.system(size: 10))
+                        .font(.system(size: 11.5))
                         .foregroundStyle(Theme.info)
                     Text(notice)
-                        .font(.system(size: 10.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -384,7 +384,7 @@ struct HostedChatView: View {
             Text(privacy == .localOnly
                  ? "Local Only is selected. Choose Explicit Hosted to enable Connect and Send."
                  : "Only the current prompt is sent. The transcript is never included.")
-                .font(.system(size: 9.5))
+                .font(.system(size: 11))
                 .foregroundStyle(Theme.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -485,11 +485,11 @@ struct HostedChatView: View {
     private func infoRow(_ label: String, _ value: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(label)
-                .font(.system(size: 10, weight: .medium))
+                .font(.system(size: 11.5, weight: .medium))
                 .foregroundStyle(Theme.textSecondary)
                 .frame(width: 72, alignment: .leading)
             Text(value)
-                .font(.system(size: 11, design: .monospaced))
+                .font(.system(size: 12.5, design: .monospaced))
                 .foregroundStyle(Theme.textPrimary)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)

@@ -146,10 +146,10 @@ struct LiveModelsView: View {
                 HStack(spacing: 6) {
                     HStack(spacing: 5) {
                         Image(systemName: "square.stack.3d.up.fill")
-                            .font(.system(size: 10))
+                            .font(.system(size: 11.5))
                             .foregroundStyle(state.optimizationEnabled ? Theme.vizAmber : Theme.textSecondary)
                         Text("Optimized")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.system(size: 12.5, weight: .semibold))
                             .foregroundStyle(state.optimizationEnabled ? Theme.vizAmber : Theme.textSecondary)
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
@@ -189,7 +189,7 @@ struct LiveModelsView: View {
                         .textFieldStyle(.roundedBorder)
                         .frame(minWidth: 96, idealWidth: 140, maxWidth: 175)
                     Toggle("On-demand", isOn: $showOnDemand).toggleStyle(.checkbox)
-                        .font(.system(size: 11))
+                        .font(.system(size: 12.5))
                         .fixedSize(horizontal: true, vertical: false)
                     Button { Task { await state.refresh(full: true) } } label: {
                         Image(systemName: "arrow.clockwise")
@@ -219,14 +219,14 @@ struct LiveModelsView: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(state.optimizationModeTitle)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
                     if ProcessInfo.processInfo.isLowPowerModeEnabled || state.thermalState == .serious || state.thermalState == .critical {
                         StatusPill(text: "AUTO-ECO", color: Theme.warning)
                     }
                 }
                 Text(state.optimizationModeSubtitle)
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 12))
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
             }
@@ -239,7 +239,7 @@ struct LiveModelsView: View {
             Toggle("Low-RAM", isOn: $state.lowRamMode)
                 .toggleStyle(.switch)
                 .controlSize(.mini)
-                .font(.system(size: 10.5, weight: .medium))
+                .font(.system(size: 12, weight: .medium))
                 .fixedSize(horizontal: true, vertical: false)
             Button("Lab") {
                 state.workspace = .optimizationLab
@@ -258,7 +258,7 @@ struct LiveModelsView: View {
             state.applyOptimizationPreset(id)
         }
         .buttonStyle(.plain)
-        .font(.system(size: 10.5, weight: .semibold))
+        .font(.system(size: 12, weight: .semibold))
         .foregroundStyle(active ? tint : Theme.textSecondary)
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
@@ -294,7 +294,7 @@ struct LiveModelsView: View {
                     HStack(spacing: 9) {
                         Image(systemName: "moon.zzz").foregroundStyle(Theme.textSecondary)
                         Text("No chat, vision or embedding model is resident. Loading is queued through the scheduler.")
-                            .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 13)).foregroundStyle(Theme.textSecondary)
                     }
                 }
             } else {
@@ -351,17 +351,17 @@ struct LiveModelsView: View {
                         }
                     }
                     Text("\(ModelFacts.runtimeLabel(model, registry: registry)) · \(model.quantization ?? reg?.quant ?? "quant unknown") · ctx \(model.maxContext ?? 0)")
-                        .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                     if let job {
                         Text("\(job.capability ?? "job") \(job.id)\(job.waitReason.map { " · \($0)" } ?? "")")
-                            .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                             .textSelection(.enabled)
                     } else if let first = leases.first {
                         Text("leased by \(first.jobId ?? "job") until \(UsageFormat.localTimestamp(first.expiresAt))")
-                            .font(.system(size: 10)).foregroundStyle(Theme.gold)
+                            .font(.system(size: 11.5)).foregroundStyle(Theme.gold)
                     }
                     if let line = activityLine(model) {
-                        Text(line).font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                        Text(line).font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                     }
                 }
                 Spacer()
@@ -430,14 +430,14 @@ Button("Details") { detailModel = model }
                     ForEach(waiting.prefix(8)) { job in
                         HStack(spacing: 8) {
                             StatusPill(text: job.state ?? "—", color: Theme.stateColor(job.state))
-                            Text(job.capability ?? "job").font(.system(size: 11, weight: .medium))
-                            Text(job.model ?? "—").font(.system(size: 10.5))
+                            Text(job.capability ?? "job").font(.system(size: 12.5, weight: .medium))
+                            Text(job.model ?? "—").font(.system(size: 12))
                                 .foregroundStyle(Theme.textSecondary).lineLimit(1)
                             Spacer()
-                            Text(job.waitReason ?? job.id).font(.system(size: 10))
+                            Text(job.waitReason ?? job.id).font(.system(size: 11.5))
                                 .foregroundStyle(Theme.textSecondary).lineLimit(1)
                             Button("Cancel") { Task { await state.cancel(job) } }
-                                .buttonStyle(.borderless).font(.system(size: 10.5))
+                                .buttonStyle(.borderless).font(.system(size: 12))
                         }
                         .padding(.vertical, 5)
                         if job.id != waiting.prefix(8).last?.id { Divider() }
@@ -455,18 +455,18 @@ Button("Details") { detailModel = model }
                     ForEach(residentAvailable) { model in
                         HStack(spacing: 9) {
                             Image(systemName: ModelFacts.kind(model, registry: registry).symbol)
-                                .font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
+                                .font(.system(size: 13)).foregroundStyle(Theme.textSecondary)
                                 .frame(width: 18)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(model.id).font(.system(size: 11.5, weight: .medium)).lineLimit(1)
+                                Text(model.id).font(.system(size: 13, weight: .medium)).lineLimit(1)
                                 Text("\(ModelFacts.runtimeLabel(model, registry: registry)) · \(model.quantization ?? "—")")
-                                    .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                                    .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                             }
                             Spacer()
                             if let busy = state.activeJob(for: model.id), busy.capability == "model_load" {
                                 StatusPill(text: busy.state ?? "LOADING", color: Theme.gold)
                                 Button("Cancel") { Task { await state.cancel(busy) } }
-                                    .buttonStyle(.borderless).font(.system(size: 10.5))
+                                    .buttonStyle(.borderless).font(.system(size: 12))
                             } else {
                                 if !loaded.isEmpty {
                                     Button("Switch") {
@@ -481,7 +481,7 @@ Button("Details") { detailModel = model }
                                         }
                                     }
                                     .buttonStyle(.borderless)
-                                    .font(.system(size: 10.5, weight: .medium))
+                                    .font(.system(size: 12, weight: .medium))
                                     .foregroundStyle(Theme.accent)
                                     .help("Safely unload other resident models and load \(model.id)")
                                 }
@@ -492,14 +492,14 @@ Button("Details") { detailModel = model }
                                     Task { await state.quickLoad(model.id) }
                                 }
                                 .buttonStyle(.borderless)
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.system(size: 12.5, weight: .semibold))
                                 .foregroundStyle(state.optimizationEnabled ? Theme.vizAmber : (state.effectivePowerProfile == "eco" ? Theme.success : Theme.accent))
                                 .disabled(state.busyLabels.contains("load:\(model.id)"))
                                 .help(state.optimizationEnabled
                                       ? "Load \(model.id) with tiered VRAM / RAM / NVMe optimization"
                                       : "Load \(model.id) with \(state.optimizationModeTitle)")
                                 Button("Details") { detailModel = model }
-                                    .buttonStyle(.borderless).font(.system(size: 10.5))
+                                    .buttonStyle(.borderless).font(.system(size: 12))
                                     .foregroundStyle(Theme.textSecondary)
                             }
                         }
@@ -508,7 +508,7 @@ Button("Details") { detailModel = model }
                     }
                     if residentAvailable.isEmpty {
                         Text("Every resident-runtime model is already loaded.")
-                            .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
@@ -525,15 +525,15 @@ Button("Details") { detailModel = model }
                     ForEach(onDemand) { model in
                         HStack(spacing: 9) {
                             Image(systemName: ModelFacts.kind(model, registry: registry).symbol)
-                                .font(.system(size: 12)).foregroundStyle(Theme.capabilityColor(ModelFacts.kind(model, registry: registry).rawValue))
+                                .font(.system(size: 13)).foregroundStyle(Theme.capabilityColor(ModelFacts.kind(model, registry: registry).rawValue))
                                 .frame(width: 18)
-                            Text(model.id).font(.system(size: 11.5, weight: .medium)).lineLimit(1)
+                            Text(model.id).font(.system(size: 13, weight: .medium)).lineLimit(1)
                             Spacer()
                             Text(ModelFacts.runtimeLabel(model, registry: registry))
-                                .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                                .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                             StatusPill(text: "ON DEMAND", color: Theme.textSecondary)
                             Button("Details") { detailModel = model }
-                                .buttonStyle(.borderless).font(.system(size: 10.5))
+                                .buttonStyle(.borderless).font(.system(size: 12))
                         }
                         .padding(.vertical, 5)
                         if model.id != onDemand.last?.id { Divider() }
@@ -547,16 +547,16 @@ Button("Details") { detailModel = model }
 
     private var footnote: some View {
         Text("Unload never stops a generation. A model held by a lease is left resident until the job releases it; creative runtimes are stopped from their own workspace or Settings.")
-            .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+            .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
     }
 
     private func sectionTitle(_ title: String, count: Int, note: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 7) {
             Text(title).font(.system(size: 12.5, weight: .semibold))
-            Text("\(count)").font(.system(size: 10, weight: .medium))
+            Text("\(count)").font(.system(size: 11.5, weight: .medium))
                 .padding(.horizontal, 5).padding(.vertical, 1)
                 .background(Theme.goldSoft, in: Capsule())
-            Text(note).font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+            Text(note).font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
         }
     }
 }
@@ -574,10 +574,10 @@ private struct ModelActivitySheet: View {
                 if let error { ErrorBanner(message: error) }
                 if let activity = activityData {
                     Text(activity.studioOwned ? "Studio-owned" : "External model (not studio-owned)")
-                        .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                     if let last = activity.lastUsedAt {
                         Text("Last used \(UsageFormat.localTimestamp(last))")
-                            .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                     }
                     HStack(spacing: 8) {
                         Button("Unload") { Task { _ = try? await api.unload(model: model.id); activityData = try? await api.activity(model: model.id) } }
@@ -587,27 +587,27 @@ private struct ModelActivitySheet: View {
                     }
                     if activity.leases.isEmpty && activity.users.isEmpty {
                         Text("No active lease or job. This model is idle.")
-                            .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                     }
                     if !activity.leases.isEmpty {
-                        Text("Active leases").font(.system(size: 12, weight: .semibold))
+                        Text("Active leases").font(.system(size: 13, weight: .semibold))
                         ForEach(activity.leases, id: \.id) { lease in
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("owner \(lease.owner) · job \(lease.jobID)")
-                                    .font(.system(size: 11, design: .monospaced))
+                                    .font(.system(size: 12.5, design: .monospaced))
                                 Text("since \(lease.acquiredAt) · expires \(lease.expiresAt)")
-                                    .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                                    .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                             }
                         }
                     }
                     if !activity.users.isEmpty {
-                        Text("Running / queued jobs").font(.system(size: 12, weight: .semibold))
+                        Text("Running / queued jobs").font(.system(size: 13, weight: .semibold))
                         ForEach(activity.users, id: \.id) { user in
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("\(user.capability) · \(user.state) · client \(user.client)")
-                                    .font(.system(size: 11))
+                                    .font(.system(size: 12.5))
                                 Text("owner \(user.owner) · \(user.createdAt)")
-                                    .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                                    .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                             }
                         }
                     }
@@ -649,7 +649,7 @@ private struct ImportLocalModelSheet: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Add Downloaded Model").font(.system(size: 16, weight: .semibold))
                     Text("Import a .gguf file or MLX / Safetensors folder into ~/.lmstudio/models/local-imports")
-                        .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                 }
                 Spacer()
             }
@@ -664,16 +664,16 @@ private struct ImportLocalModelSheet: View {
                     .buttonStyle(GoldButtonStyle())
                     if let url = selectedURL {
                         Text(url.lastPathComponent)
-                            .font(.system(size: 11, weight: .medium))
+                            .font(.system(size: 12.5, weight: .medium))
                             .lineLimit(1)
                     } else {
                         Text("No file or folder selected")
-                            .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                     }
                 }
                 if let url = selectedURL {
                     Text(url.path)
-                        .font(.system(size: 9.5, design: .monospaced))
+                        .font(.system(size: 11, design: .monospaced))
                         .foregroundStyle(Theme.textSecondary)
                         .textSelection(.enabled)
                 }
@@ -681,13 +681,13 @@ private struct ImportLocalModelSheet: View {
 
             SectionCard(title: "2. Model name & import method") {
                 HStack {
-                    Text("Folder name").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                    Text("Folder name").font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                         .frame(width: 110, alignment: .leading)
                     TextField("e.g. qwen3-8b-q4", text: $customName)
                         .textFieldStyle(.roundedBorder)
                 }
                 HStack {
-                    Text("Import method").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                    Text("Import method").font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                         .frame(width: 110, alignment: .leading)
                     Picker("", selection: $mode) {
                         ForEach(LocalModelManager.ImportMode.allCases) { m in
@@ -697,7 +697,7 @@ private struct ImportLocalModelSheet: View {
                     .labelsHidden()
                 }
                 Text("Destination: \(LocalModelManager.localImportsRoot.path)/\(customName.isEmpty ? "<name>" : customName)")
-                    .font(.system(size: 9.5, design: .monospaced))
+                    .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(Theme.textSecondary)
                     .textSelection(.enabled)
             }
@@ -712,9 +712,9 @@ private struct ImportLocalModelSheet: View {
                         Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.success)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Model imported (\(loc.format) · \(loc.formattedSize))")
-                                .font(.system(size: 11.5, weight: .semibold))
+                                .font(.system(size: 13, weight: .semibold))
                             Text(loc.displayPath)
-                                .font(.system(size: 9.5, design: .monospaced))
+                                .font(.system(size: 11, design: .monospaced))
                                 .foregroundStyle(Theme.textSecondary)
                         }
                         Spacer()

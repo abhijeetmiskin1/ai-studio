@@ -395,7 +395,7 @@ struct HeroNeuralWaveBanner: View {
                             .fill(connectionColor)
                             .frame(width: 7, height: 7)
                         Text(connectionText)
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.system(size: 12.5, weight: .semibold))
                             .foregroundStyle(connectionColor)
                     }
 
@@ -491,7 +491,7 @@ struct RadialGaugeCard: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(title.uppercased())
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.system(size: 11.5, weight: .semibold))
                     .tracking(0.55)
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
@@ -503,7 +503,7 @@ struct RadialGaugeCard: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                 Text(subtitle)
-                    .font(.system(size: 11.5))
+                    .font(.system(size: 13))
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
@@ -648,12 +648,12 @@ struct ArchitectureDiagramView: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .font(.system(size: 13, weight: .semibold, design: .rounded))
                         .foregroundStyle(Theme.textPrimary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                     Text(subtitle)
-                        .font(.system(size: 10, design: .monospaced))
+                        .font(.system(size: 11.5, design: .monospaced))
                         .foregroundStyle(Theme.textSecondary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
@@ -893,7 +893,7 @@ struct FloatingBotHub: View {
                         .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
                     Text("Jump directly to your active workflows or launch a local model session.")
-                        .font(.system(size: 11))
+                        .font(.system(size: 12.5))
                         .foregroundStyle(Theme.textSecondary)
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 7) {
                         botAction("Chat", "bubble.left.fill", Theme.accent) { state.workspace = .chat; expanded = false }
@@ -929,7 +929,7 @@ struct FloatingBotHub: View {
                         .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
                     Text("Launch on-device image, speech, music, code, or knowledge studios.")
-                        .font(.system(size: 11))
+                        .font(.system(size: 12.5))
                         .foregroundStyle(Theme.textSecondary)
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 7) {
                         botAction("Images", "photo.artframe", Theme.vizBlue) { state.workspace = .images; expanded = false }
@@ -959,7 +959,7 @@ struct FloatingBotHub: View {
 
             HStack {
                 Text("Loopback · Private")
-                    .font(.system(size: 9.5, design: .monospaced))
+                    .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(Theme.textTertiary)
                 Spacer()
                 Button("Hide bot") {
@@ -967,7 +967,7 @@ struct FloatingBotHub: View {
                     expanded = false
                 }
                 .buttonStyle(.plain)
-                .font(.system(size: 10, weight: .medium))
+                .font(.system(size: 11.5, weight: .medium))
                 .foregroundStyle(Theme.textSecondary)
             }
         }
@@ -996,9 +996,9 @@ struct FloatingBotHub: View {
     private func botTabLabel(bot: StudioBotPersona, selected: Bool) -> some View {
         HStack(spacing: 5) {
             Image(systemName: bot.symbol)
-                .font(.system(size: 10.5, weight: .semibold))
+                .font(.system(size: 12, weight: .semibold))
             Text(bot.name)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: 12.5, weight: .semibold))
         }
         .padding(.horizontal, 9)
         .padding(.vertical, 5)
@@ -1016,10 +1016,10 @@ struct FloatingBotHub: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Image(systemName: symbol)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(color)
                 Text(title)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 12.5, weight: .medium))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer(minLength: 0)
             }
@@ -1037,7 +1037,7 @@ struct FloatingBotHub: View {
     private func miniStat(_ label: String, _ value: String, _ color: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label.uppercased())
-                .font(.system(size: 8.5, weight: .semibold))
+                .font(.system(size: 10.5, weight: .semibold))
                 .foregroundStyle(Theme.textSecondary)
             Text(value)
                 .font(.system(size: 15, weight: .bold, design: .rounded))
@@ -1076,7 +1076,7 @@ struct DualLanePipelineDiagram: View {
                 color: Theme.vizCyan
             )
             Image(systemName: "arrow.right")
-                .font(.system(size: 11, weight: .bold))
+                .font(.system(size: 12.5, weight: .bold))
                 .foregroundStyle(Theme.textTertiary)
             laneCard(
                 title: "Main Execution Lane",
@@ -1086,7 +1086,7 @@ struct DualLanePipelineDiagram: View {
                 color: Theme.vizPurple
             )
             Image(systemName: "arrow.right")
-                .font(.system(size: 11, weight: .bold))
+                .font(.system(size: 12.5, weight: .bold))
                 .foregroundStyle(Theme.textTertiary)
             laneCard(
                 title: "SQLite Ledger & Receipts",
@@ -1105,17 +1105,17 @@ struct DualLanePipelineDiagram: View {
                     .fill(color.opacity(0.16))
                     .frame(width: 28, height: 28)
                 Image(systemName: symbol)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(color)
             }
             VStack(alignment: .leading, spacing: 1.5) {
                 Text(title)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                 Text(detail)
-                    .font(.system(size: 9.5))
+                    .font(.system(size: 11))
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -1149,8 +1149,8 @@ struct BotHubPopoverContent: View {
                         activeBot = bot
                     } label: {
                         HStack(spacing: 4) {
-                            Image(systemName: bot.symbol).font(.system(size: 10, weight: .semibold))
-                            Text(bot.name).font(.system(size: 10.5, weight: .semibold))
+                            Image(systemName: bot.symbol).font(.system(size: 11.5, weight: .semibold))
+                            Text(bot.name).font(.system(size: 12, weight: .semibold))
                         }
                         .padding(.horizontal, 8).padding(.vertical, 5)
                         .foregroundStyle(selected ? Color.white : Theme.textSecondary)
@@ -1170,7 +1170,7 @@ struct BotHubPopoverContent: View {
             switch activeBot {
             case .nova:
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Nova · Studio Copilot").font(.system(size: 12, weight: .semibold))
+                    Text("Nova · Studio Copilot").font(.system(size: 13, weight: .semibold))
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 7) {
                         actionTile("Chat", "bubble.left.fill", Theme.accent) { state.workspace = .chat; dismiss() }
                         actionTile("Models", "cpu.fill", Theme.vizBlue) { state.workspace = .liveModels; dismiss() }
@@ -1181,7 +1181,7 @@ struct BotHubPopoverContent: View {
             case .pulse:
                 let mem = state.status?.memory
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Pulse · System Sentinel").font(.system(size: 12, weight: .semibold))
+                    Text("Pulse · System Sentinel").font(.system(size: 13, weight: .semibold))
                     HStack(spacing: 8) {
                         statBox("Headroom", "\(mem?.freePct ?? 0)%", Theme.vizCyan)
                         statBox("Loaded", "\(state.loadedModels.count)", Theme.success)
@@ -1194,7 +1194,7 @@ struct BotHubPopoverContent: View {
                 }
             case .spark:
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Spark · Creative Studio").font(.system(size: 12, weight: .semibold))
+                    Text("Spark · Creative Studio").font(.system(size: 13, weight: .semibold))
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 7) {
                         actionTile("Images", "photo.artframe", Theme.vizBlue) { state.workspace = .images; dismiss() }
                         actionTile("Voice", "waveform", Theme.vizCyan) { state.workspace = .voice; dismiss() }
@@ -1204,7 +1204,7 @@ struct BotHubPopoverContent: View {
                 }
             case .arch:
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Arch · Diagnostics Radar").font(.system(size: 12, weight: .semibold))
+                    Text("Arch · Diagnostics Radar").font(.system(size: 13, weight: .semibold))
                     HStack(spacing: 6) {
                         StatusPill(text: "API :17802", color: state.connection.isReady ? Theme.success : Theme.failure)
                         StatusPill(text: "GW :17817", color: state.gatewayOn ? Theme.vizCyan : Theme.textTertiary)
@@ -1224,8 +1224,8 @@ struct BotHubPopoverContent: View {
     private func actionTile(_ title: String, _ symbol: String, _ color: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                Image(systemName: symbol).font(.system(size: 11, weight: .semibold)).foregroundStyle(color)
-                Text(title).font(.system(size: 11, weight: .medium)).foregroundStyle(Theme.textPrimary)
+                Image(systemName: symbol).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(color)
+                Text(title).font(.system(size: 12.5, weight: .medium)).foregroundStyle(Theme.textPrimary)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 9).padding(.vertical, 7)
@@ -1236,7 +1236,7 @@ struct BotHubPopoverContent: View {
 
     private func statBox(_ label: String, _ value: String, _ color: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label.uppercased()).font(.system(size: 8.5, weight: .semibold)).foregroundStyle(Theme.textSecondary)
+            Text(label.uppercased()).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(Theme.textSecondary)
             Text(value).font(.system(size: 14, weight: .bold, design: .rounded)).monospacedDigit().foregroundStyle(color)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -168,10 +168,10 @@ struct ComputeConnectionWizard: View {
                 .font(.system(size: 22, weight: .semibold))
                 .foregroundStyle(Theme.textPrimary)
             Text("Hosted inference through \(Self.apiBase)")
-                .font(.system(size: 11.5))
+                .font(.system(size: 13))
                 .foregroundStyle(Theme.textSecondary)
             Text("No network request is made until you choose Connect and Test. Saving a token only writes to the local Keychain.")
-                .font(.system(size: 10.5))
+                .font(.system(size: 12))
                 .foregroundStyle(Theme.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -187,7 +187,7 @@ struct ComputeConnectionWizard: View {
                         .fill(item.rawValue <= step.rawValue ? Theme.accent : Theme.separator)
                         .frame(width: 7, height: 7)
                     Text(item.title)
-                        .font(.system(size: 10.5, weight: item.rawValue == step.rawValue ? .semibold : .regular))
+                        .font(.system(size: 12, weight: item.rawValue == step.rawValue ? .semibold : .regular))
                         .foregroundStyle(item.rawValue == step.rawValue ? Theme.textPrimary : Theme.textSecondary)
                         .lineLimit(1)
                 }
@@ -231,7 +231,7 @@ struct ComputeConnectionWizard: View {
                     }
                     .buttonStyle(QuietButtonStyle())
                     Text("Opens the provider portal in your browser.")
-                        .font(.system(size: 10))
+                        .font(.system(size: 11.5))
                         .foregroundStyle(Theme.textSecondary)
                 }
             }
@@ -246,13 +246,13 @@ struct ComputeConnectionWizard: View {
                     Image(systemName: tokenConfigured ? "checkmark.shield.fill" : "shield")
                         .foregroundStyle(tokenConfigured ? Theme.success : Theme.textSecondary)
                     Text(tokenConfigured ? "A token is saved for this provider." : "No token saved yet.")
-                        .font(.system(size: 11))
+                        .font(.system(size: 12.5))
                         .foregroundStyle(Theme.textSecondary)
                 }
 
                 SecureField("ModelScope API token", text: $tokenInput)
                     .textFieldStyle(.roundedBorder)
-                    .font(.system(size: 12))
+                    .font(.system(size: 13))
                     .onSubmit { saveToken() }
 
                 HStack(spacing: 8) {
@@ -267,7 +267,7 @@ struct ComputeConnectionWizard: View {
                 }
 
                 Text("Stored as a generic password with kSecAttrAccessibleAfterFirstUnlock. The token is never logged or placed in a request preview.")
-                    .font(.system(size: 9.5))
+                    .font(.system(size: 11))
                     .foregroundStyle(Theme.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -287,7 +287,7 @@ struct ComputeConnectionWizard: View {
                             Image(systemName: modelID == candidate ? "largecircle.fill.circle" : "circle")
                                 .foregroundStyle(modelID == candidate ? Theme.accent : Theme.textSecondary)
                             Text(candidate)
-                                .font(.system(size: 11.5, design: .monospaced))
+                                .font(.system(size: 13, design: .monospaced))
                                 .foregroundStyle(Theme.textPrimary)
                             Spacer()
                         }
@@ -299,11 +299,11 @@ struct ComputeConnectionWizard: View {
                 Divider().overlay(Theme.separator)
 
                 Text("Manual model id")
-                    .font(.system(size: 10, weight: .medium))
+                    .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(Theme.textSecondary)
                 TextField("org/model-name", text: $modelID)
                     .textFieldStyle(.roundedBorder)
-                    .font(.system(size: 11.5, design: .monospaced))
+                    .font(.system(size: 13, design: .monospaced))
 
                 HStack(spacing: 6) {
                     Image(systemName: modelIDIsValid ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
@@ -311,7 +311,7 @@ struct ComputeConnectionWizard: View {
                     Text(modelIDIsValid
                          ? "Model id is valid."
                          : "Use only letters, digits, dot, underscore, dash and slash (max 120).")
-                        .font(.system(size: 10))
+                        .font(.system(size: 11.5))
                         .foregroundStyle(Theme.textSecondary)
                 }
             }
@@ -323,25 +323,25 @@ struct ComputeConnectionWizard: View {
                     subtitle: "This is the request shape. The Authorization value is masked and is not read here.") {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Prompt")
-                    .font(.system(size: 10, weight: .medium))
+                    .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(Theme.textSecondary)
                 TextField("Short prompt", text: $previewPrompt)
                     .textFieldStyle(.roundedBorder)
-                    .font(.system(size: 11.5))
+                    .font(.system(size: 13))
 
                 HStack(spacing: 8) {
                     Text("Max tokens")
-                        .font(.system(size: 10, weight: .medium))
+                        .font(.system(size: 11.5, weight: .medium))
                         .foregroundStyle(Theme.textSecondary)
                     Stepper(value: $maxTokens, in: 1...4096) {
                         Text("\(maxTokens)")
-                            .font(.system(size: 11.5, design: .monospaced))
+                            .font(.system(size: 13, design: .monospaced))
                     }
                     Spacer()
                 }
 
                 Text(previewText)
-                    .font(.system(size: 10.5, design: .monospaced))
+                    .font(.system(size: 12, design: .monospaced))
                     .foregroundStyle(Theme.textPrimary)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -350,7 +350,7 @@ struct ComputeConnectionWizard: View {
                     .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Theme.separator))
 
                 Text("Nothing is sent until Connect and Test.")
-                    .font(.system(size: 9.5))
+                    .font(.system(size: 11))
                     .foregroundStyle(Theme.textTertiary)
             }
         }
@@ -378,7 +378,7 @@ struct ComputeConnectionWizard: View {
                     resultView(outcome)
                 } else if !testing {
                     Text("Press Connect and Test to send the previewed request.")
-                        .font(.system(size: 11))
+                        .font(.system(size: 12.5))
                         .foregroundStyle(Theme.textSecondary)
                 }
             }
@@ -393,7 +393,7 @@ struct ComputeConnectionWizard: View {
                            symbol: result.ok ? "checkmark.circle.fill" : "xmark.octagon.fill")
                 if let status = result.status {
                     Text("HTTP \(status)")
-                        .font(.system(size: 10, design: .monospaced))
+                        .font(.system(size: 11.5, design: .monospaced))
                         .foregroundStyle(Theme.textSecondary)
                 }
             }
@@ -405,7 +405,7 @@ struct ComputeConnectionWizard: View {
             }
             if let failure = result.error, !result.ok {
                 Text(failure)
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 12))
                     .foregroundStyle(Theme.failure)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -440,7 +440,7 @@ struct ComputeConnectionWizard: View {
             Spacer()
 
             Text(step.summary)
-                .font(.system(size: 9.5))
+                .font(.system(size: 11))
                 .foregroundStyle(Theme.textTertiary)
                 .lineLimit(2)
                 .frame(maxWidth: 340, alignment: .trailing)
@@ -528,11 +528,11 @@ struct ComputeConnectionWizard: View {
     private func infoRow(_ label: String, _ value: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(label)
-                .font(.system(size: 10, weight: .medium))
+                .font(.system(size: 11.5, weight: .medium))
                 .foregroundStyle(Theme.textSecondary)
                 .frame(width: 72, alignment: .leading)
             Text(value)
-                .font(.system(size: 11, design: .monospaced))
+                .font(.system(size: 12.5, design: .monospaced))
                 .foregroundStyle(Theme.textPrimary)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
@@ -545,12 +545,12 @@ struct ComputeConnectionWizard: View {
             Image(systemName: "checkmark.circle.fill")
                 .foregroundStyle(Theme.success)
             Text(text)
-                .font(.system(size: 11.5))
+                .font(.system(size: 13))
                 .foregroundStyle(Theme.textPrimary)
             Spacer()
             Button("Dismiss") { notice = nil }
                 .buttonStyle(.borderless)
-                .font(.system(size: 11))
+                .font(.system(size: 12.5))
         }
         .padding(10)
         .background(Theme.success.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))

@@ -91,15 +91,15 @@ struct ModelLibraryView: View {
         HStack(spacing: 10) {
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 11))
+                    .font(.system(size: 12.5))
                     .foregroundStyle(Theme.textSecondary)
                 TextField("Search models…", text: $search)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 11.5))
+                    .font(.system(size: 13))
                 if !search.isEmpty {
                     Button { search = "" } label: {
                         Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 10.5))
+                            .font(.system(size: 12))
                             .foregroundStyle(Theme.textSecondary)
                     }
                     .buttonStyle(.plain)
@@ -121,7 +121,7 @@ struct ModelLibraryView: View {
             .labelsHidden().frame(width: 100)
             Spacer()
             Text("\(filtered.count) of \(allModels.count)")
-                .font(.system(size: 11)).foregroundStyle(Theme.textSecondary).monospacedDigit()
+                .font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary).monospacedDigit()
             Button { Task { await state.refresh(full: true) } } label: {
                 Image(systemName: "arrow.clockwise")
             }.buttonStyle(.borderless)
@@ -168,7 +168,7 @@ struct ModelLibraryView: View {
             Text("SIZE").frame(width: 58, alignment: .trailing)
             Text("STATE").frame(width: 58, alignment: .trailing)
         }
-        .font(.system(size: 9.5, weight: .semibold)).tracking(0.5)
+        .font(.system(size: 11, weight: .semibold)).tracking(0.5)
         .foregroundStyle(Theme.textSecondary)
         .padding(.horizontal, 14).padding(.vertical, 7)
     }
@@ -180,25 +180,25 @@ struct ModelLibraryView: View {
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 5) {
                     if prefs.prefs.favorites.contains(model.id) {
-                        Image(systemName: "star.fill").font(.system(size: 8)).foregroundStyle(Theme.gold)
+                        Image(systemName: "star.fill").font(.system(size: 10.5)).foregroundStyle(Theme.gold)
                     }
-                    Text(model.id).font(.system(size: 12, weight: .medium)).lineLimit(1).truncationMode(.middle)
+                    Text(model.id).font(.system(size: 13, weight: .medium)).lineLimit(1).truncationMode(.middle)
                 }
                 Text(model.publisher ?? reg?.publisher ?? "Unknown publisher")
-                    .font(.system(size: 10)).foregroundStyle(Theme.textSecondary).lineLimit(1)
+                    .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary).lineLimit(1)
             }
             .frame(minWidth: 160, maxWidth: .infinity, alignment: .leading)
-            Text(shortRuntime(model)).font(.system(size: 10.5))
+            Text(shortRuntime(model)).font(.system(size: 12))
                 .foregroundStyle(Theme.textSecondary).lineLimit(1).frame(width: 82, alignment: .leading)
-            Text(model.quantization ?? reg?.quant ?? "—").font(.system(size: 10.5))
+            Text(model.quantization ?? reg?.quant ?? "—").font(.system(size: 12))
                 .foregroundStyle(Theme.textSecondary).lineLimit(1).frame(width: 68, alignment: .leading)
-            Text(sizeText(reg)).font(.system(size: 10.5)).monospacedDigit()
+            Text(sizeText(reg)).font(.system(size: 12)).monospacedDigit()
                 .foregroundStyle(Theme.textSecondary).lineLimit(1).frame(width: 58, alignment: .trailing)
             HStack(spacing: 4) {
-                if leaseCount > 0 { Text("\(leaseCount)L").font(.system(size: 9)).foregroundStyle(Theme.gold) }
+                if leaseCount > 0 { Text("\(leaseCount)L").font(.system(size: 10.5)).foregroundStyle(Theme.gold) }
                 let isOpt = state.isModelOptimized(model.id)
                 Text(isOpt ? "Optimized" : (model.isLoaded ? "Loaded" : "Idle"))
-                    .font(.system(size: 10, weight: .medium))
+                    .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(isOpt ? Theme.vizAmber : (model.isLoaded ? Theme.success : Theme.textSecondary))
             }
             .frame(width: 64, alignment: .trailing)
@@ -213,7 +213,7 @@ struct ModelLibraryView: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(model.id).font(.system(size: 16, weight: .semibold))
                         Text(registry.model(id: model.id)?.source ?? "source unknown")
-                            .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                             .textSelection(.enabled)
                     }
                     HStack(spacing: 6) {
@@ -248,7 +248,7 @@ struct ModelLibraryView: View {
                             field("Load count", usage.loadCount.map(String.init) ?? "Unknown")
                         } else {
                             Text("No local measurement yet for this model.")
-                                .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                                .font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                         }
                         if let bench = benchmarkScore(for: model.id) {
                             field("Local benchmark", String(format: "%.1f / 100", bench))
@@ -296,13 +296,13 @@ struct ModelLibraryView: View {
                         }
                         HStack(spacing: 8) {
                             Image(systemName: "square.stack.3d.up.fill")
-                                .font(.system(size: 11))
+                                .font(.system(size: 12.5))
                                 .foregroundStyle(state.optimizationEnabled ? Theme.vizAmber : Theme.textSecondary)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text("Optimized Mode")
-                                    .font(.system(size: 11, weight: .semibold))
+                                    .font(.system(size: 12.5, weight: .semibold))
                                 Text("Tiered VRAM / RAM / NVMe sparse-MoE execution")
-                                    .font(.system(size: 9.5))
+                                    .font(.system(size: 11))
                                     .foregroundStyle(Theme.textSecondary)
                             }
                             Spacer()
@@ -322,10 +322,10 @@ struct ModelLibraryView: View {
                     }
                     if model.isLoaded {
                         Text("To stop a running generation, use Jobs. Unloading releases the model.")
-                            .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                     } else if !ModelFacts.isResidentRuntime(model, registry: registry) {
                         Text("On-demand engine: it runs for each request and is not kept resident, so memory returns to 0 after Load completes successfully.")
-                            .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                     }
                 }
                 .padding(16)
@@ -339,9 +339,9 @@ struct ModelLibraryView: View {
 
     private func field(_ label: String, _ value: String) -> some View {
         HStack(alignment: .top) {
-            Text(label).font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+            Text(label).font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                 .frame(width: 118, alignment: .leading)
-            Text(value).font(.system(size: 11)).foregroundStyle(Theme.textPrimary)
+            Text(value).font(.system(size: 12.5)).foregroundStyle(Theme.textPrimary)
                 .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -437,7 +437,7 @@ struct LoadModelSheet: View {
             Text(optimized
                  ? "Launches and operates this model using AI Studio's tiered VRAM / Unified RAM / NVMe optimization engine."
                  : "The request is queued through the studio scheduler. Admission is decided by the backend.")
-                .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                .font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
             SectionCard {
                 HStack(spacing: 10) {
                     Image(systemName: "square.stack.3d.up.fill")
@@ -445,9 +445,9 @@ struct LoadModelSheet: View {
                         .foregroundStyle(optimized ? Theme.vizAmber : Theme.textSecondary)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Optimized")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.system(size: 13, weight: .semibold))
                         Text("Tiered VRAM → RAM → NVMe sparse-MoE execution")
-                            .font(.system(size: 10))
+                            .font(.system(size: 11.5))
                             .foregroundStyle(Theme.textSecondary)
                     }
                     Spacer()
@@ -469,37 +469,37 @@ struct LoadModelSheet: View {
                         Text("131072 (128K)").tag(131072)
                     }
                     HStack {
-                        Text("Admission headroom").font(.system(size: 11))
+                        Text("Admission headroom").font(.system(size: 12.5))
                             .foregroundStyle(Theme.textSecondary)
                         Spacer()
                         Text("\(state.status?.memory?.admissionMb ?? 0) MB")
-                            .font(.system(size: 11, weight: .medium)).monospacedDigit()
+                            .font(.system(size: 12.5, weight: .medium)).monospacedDigit()
                     }
                     HStack {
-                        Text("Mode").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                        Text("Mode").font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                         Spacer()
-                        Text((state.status?.mode ?? "balanced").capitalized).font(.system(size: 11))
+                        Text((state.status?.mode ?? "balanced").capitalized).font(.system(size: 12.5))
                     }
                 } else {
                     HStack {
-                        Text("Optimization Engine").font(.system(size: 11))
+                        Text("Optimization Engine").font(.system(size: 12.5))
                             .foregroundStyle(Theme.textSecondary)
                         Spacer()
                         Text(state.optimizationEnabled ? "Built-in · Ready" : "Standard")
-                            .font(.system(size: 11, weight: .medium))
+                            .font(.system(size: 12.5, weight: .medium))
                             .foregroundStyle(state.optimizationEnabled ? Theme.success : Theme.textSecondary)
                     }
                     HStack {
-                        Text("Memory Tiering").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                        Text("Memory Tiering").font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                         Spacer()
                         Text("GPU VRAM → Unified RAM → NVMe SSD")
-                            .font(.system(size: 11))
+                            .font(.system(size: 12.5))
                     }
                     HStack {
-                        Text("Chat & API Routing").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                        Text("Chat & API Routing").font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                         Spacer()
                         Text("Automatic in AI Studio")
-                            .font(.system(size: 11, weight: .medium))
+                            .font(.system(size: 12.5, weight: .medium))
                             .foregroundStyle(Theme.success)
                     }
                 }

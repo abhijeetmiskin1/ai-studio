@@ -110,7 +110,7 @@ struct ModelDetailView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(model.id).font(.system(size: 18, weight: .semibold)).lineLimit(1)
                 Text("\(reg?.publisher ?? model.publisher ?? "Unknown publisher") · \(ModelFacts.kind(model, registry: registry).rawValue)")
-                    .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                    .font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
             }
             Spacer()
             if state.isModelOptimized(model.id) {
@@ -144,7 +144,7 @@ struct ModelDetailView: View {
                     if loadingDiskLocation {
                         HStack(spacing: 8) {
                             ProgressView().controlSize(.small)
-                            Text("Locating weights on disk…").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                            Text("Locating weights on disk…").font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                         }
                     } else if let loc = diskLocation {
                         field("Store", loc.storeName)
@@ -192,7 +192,7 @@ struct ModelDetailView: View {
                         .padding(.top, 4)
                     } else {
                         Text("Model folder not matched automatically in ~/.lmstudio/models or ExternalModels.")
-                            .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                         HStack(spacing: 8) {
                             Button("Open ~/.lmstudio/models") { LocalModelManager.openModelsRoot() }
                                 .buttonStyle(QuietButtonStyle())
@@ -203,7 +203,7 @@ struct ModelDetailView: View {
                         }
                     }
                     if let storageMessage {
-                        Text(storageMessage).font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                        Text(storageMessage).font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                     }
                 }
                 SectionCard(title: "Identity") {
@@ -230,7 +230,7 @@ struct ModelDetailView: View {
                     field("Known limitations", (reg?.knownLimitations ?? []).isEmpty
                           ? "None recorded" : (reg?.knownLimitations ?? []).joined(separator: "; "))
                     Text("Registry claims are recorded provenance, not a live probe. Run a verification from the CLI to refresh them.")
-                        .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                 }
             }
         }
@@ -279,7 +279,7 @@ struct ModelDetailView: View {
                             .buttonStyle(QuietButtonStyle())
                             .disabled(state.busyLabels.contains("unload:\(model.id)"))
                         Text("Running in AI Studio's tiered VRAM / RAM / NVMe engine.")
-                            .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                     } else if ModelFacts.isResidentRuntime(model, registry: registry) {
                         if model.isLoaded {
                             Button("Unload") { Task { await state.unload(model.id) } }
@@ -287,7 +287,7 @@ struct ModelDetailView: View {
                                 .disabled(!leases.isEmpty)
                             Text(leases.isEmpty ? "Unload releases the resident weights."
                                  : "A lease is active; unload is blocked by design.")
-                                .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                                .font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                         } else {
                             Button(state.optimizationEnabled ? "Load Optimized" : "Load") {
                                 Task { await state.quickLoad(model.id, context: context) }
@@ -296,11 +296,11 @@ struct ModelDetailView: View {
                             Text(state.optimizationEnabled
                                  ? "Launches with tiered VRAM / RAM / NVMe offloading."
                                  : "Queued through the scheduler; admission is enforced.")
-                                .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                                .font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                         }
                     } else {
                         Text("This runtime starts on demand from its own workspace; it is not an LM Studio resident.")
-                            .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                     }
                     Spacer()
                     if let job = activeJob, !job.isTerminal {
@@ -340,23 +340,23 @@ struct ModelDetailView: View {
                     SectionCard(title: "Recent events") {
                         if usageEvents.isEmpty {
                             Text("No individual events in the ledger for this model.")
-                                .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                                .font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                         }
                         VStack(spacing: 0) {
                             ForEach(usageEvents) { event in
                                 HStack(spacing: 8) {
                                     Text(UsageFormat.localTimestamp(event.startedAt))
-                                        .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                                        .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                                         .frame(width: 120, alignment: .leading)
                                     StatusPill(text: event.status ?? "—", color: Theme.stateColor(event.status))
-                                    Text(event.capability ?? "—").font(.system(size: 10.5))
+                                    Text(event.capability ?? "—").font(.system(size: 12))
                                     if let client = event.client {
-                                        Text(client).font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                                        Text(client).font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                                     }
                                     Spacer()
                                     Text("\(UsageFormat.tokens(event.outputTokens)) out")
-                                        .font(.system(size: 10)).monospacedDigit()
-                                    Text(event.measurement ?? "").font(.system(size: 9)).foregroundStyle(Theme.textSecondary)
+                                        .font(.system(size: 11.5)).monospacedDigit()
+                                    Text(event.measurement ?? "").font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
                                 }
                                 .padding(.vertical, 4)
                                 if event.id != usageEvents.last?.id { Divider() }
@@ -364,10 +364,10 @@ struct ModelDetailView: View {
                         }
                     }
                     Text("Lifetime totals for this model, filtered from the persistent ledger. Token counts are exact only where the runtime reported usage.")
-                        .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                     if let matchedUsageModel, matchedUsageModel != model.id {
                         Text("Usage is recorded under the runtime identifier \(matchedUsageModel).")
-                            .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                     }
                 } else {
                     EmptyState(symbol: "chart.bar", title: "No recorded usage",
@@ -446,11 +446,11 @@ struct ModelDetailView: View {
                         field("Time to first token", bench.data?.throughput?.ttft.map { String(format: "%.2f s", $0) } ?? "—")
                     } else {
                         Text("No benchmark run recorded for this model. Scores are never estimated here; run the benchmark from the CLI or Jobs.")
-                            .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                     }
                 }
                 Text("Memory and throughput combine measured runtime values with scheduler receipts. Empty values mean the runtime did not report them.")
-                    .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                    .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
             }
         }
     }
@@ -469,14 +469,14 @@ struct ModelDetailView: View {
                 SectionCard(title: "Load configuration",
                              subtitle: "Applied to the next load request; the scheduler decides admission.") {
                     HStack {
-                        Text("Context length").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                        Text("Context length").font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                         Spacer()
                         Picker("", selection: $context) {
                             ForEach([2048, 4096, 8192, 16384, 32768], id: \.self) { Text("\($0)").tag($0) }
                         }.labelsHidden().frame(width: 120)
                     }
                     HStack {
-                        Text("Resident TTL").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                        Text("Resident TTL").font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                         Spacer()
                         Picker("", selection: $ttl) {
                             Text("5 min").tag(300)
@@ -486,13 +486,13 @@ struct ModelDetailView: View {
                         }.labelsHidden().frame(width: 120)
                     }
                     HStack {
-                        Text("Admission headroom").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                        Text("Admission headroom").font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                         Spacer()
                         Text("\(state.status?.memory?.admissionMb ?? 0) MB")
-                            .font(.system(size: 11, weight: .medium)).monospacedDigit()
+                            .font(.system(size: 12.5, weight: .medium)).monospacedDigit()
                     }
                     HStack {
-                        Text("Optimized Mode").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                        Text("Optimized Mode").font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                         Spacer()
                         Toggle("", isOn: Binding(
                             get: { state.optimizationEnabled },
@@ -544,9 +544,9 @@ struct ModelDetailView: View {
 
     private func field(_ label: String, _ value: String) -> some View {
         HStack(alignment: .top) {
-            Text(label).font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+            Text(label).font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                 .frame(width: 150, alignment: .leading)
-            Text(value).font(.system(size: 11)).foregroundStyle(Theme.textPrimary)
+            Text(value).font(.system(size: 12.5)).foregroundStyle(Theme.textPrimary)
                 .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
         }
     }

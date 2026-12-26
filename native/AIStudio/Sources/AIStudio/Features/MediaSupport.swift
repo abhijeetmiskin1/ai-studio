@@ -128,7 +128,7 @@ struct AudioPlayerView: View {
                     Spacer()
                     Text(time(controller.duration))
                 }
-                .font(.system(size: 9.5)).monospacedDigit()
+                .font(.system(size: 11)).monospacedDigit()
                 .foregroundStyle(Theme.textSecondary)
             }
             Button {
@@ -179,7 +179,7 @@ struct OutputGallery: View {
                         AsyncImageFile(url: StudioFiles.outputs
                             .appendingPathComponent(item.group ?? "images")
                             .appendingPathComponent(item.name), maxHeight: 96)
-                        Text(item.name).font(.system(size: 9.5)).lineLimit(1)
+                        Text(item.name).font(.system(size: 11)).lineLimit(1)
                             .foregroundStyle(Theme.textSecondary)
                     }
                 }

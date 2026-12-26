@@ -93,7 +93,7 @@ struct OptimizationEngineView: View {
                     StatusPill(text: state.optimizationModeTitle, color: Theme.vizAmber)
                 }
                 Text("100% native AI Studio optimization engine — Low-RAM KV quantization, 2× adaptive context lengths, Flash Attention, and automatic idle eviction synced across Chat, CLI, and API.")
-                    .font(.system(size: 12))
+                    .font(.system(size: 13))
                     .foregroundStyle(Theme.textSecondary)
             }
             Spacer()
@@ -102,7 +102,7 @@ struct OptimizationEngineView: View {
                 set: { val in Task { await state.setOptimizationEnabled(val) } }
             ))
             .toggleStyle(.switch)
-            .font(.system(size: 12, weight: .medium))
+            .font(.system(size: 13, weight: .medium))
 
             Button {
                 Task { await state.refresh(full: true) }
@@ -155,14 +155,14 @@ struct OptimizationEngineView: View {
                 .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
             VStack(alignment: .leading, spacing: 2) {
                 Text(label)
-                    .font(.system(size: 10, weight: .medium))
+                    .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(Theme.textTertiary)
                 Text(value)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
                 Text(detail)
-                    .font(.system(size: 10))
+                    .font(.system(size: 11.5))
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
             }
@@ -250,7 +250,7 @@ struct OptimizationEngineView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     ForEach(bullets, id: \.self) { b in
                         Text("• \(b)")
-                            .font(.system(size: 11))
+                            .font(.system(size: 12.5))
                             .foregroundStyle(Theme.textSecondary)
                             .lineLimit(1)
                     }
@@ -338,7 +338,7 @@ struct OptimizationEngineView: View {
                         Image(systemName: "memorychip")
                             .foregroundStyle(Theme.textTertiary)
                         Text("No model currently resident in RAM. Select a model above and click Load Optimized, or send an API request to port \(gatewayPort) for automatic Low-RAM cold loading.")
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 13))
                             .foregroundStyle(Theme.textSecondary)
                     }
                     .padding(.vertical, 4)
@@ -352,7 +352,7 @@ struct OptimizationEngineView: View {
                                     .font(.system(size: 12.5, weight: .semibold, design: .monospaced))
                                     .foregroundStyle(Theme.textPrimary)
                                 Text("Active · \(state.optimizationModeTitle)")
-                                    .font(.system(size: 10.5))
+                                    .font(.system(size: 12))
                                     .foregroundStyle(Theme.textSecondary)
                             }
                             Spacer()
@@ -388,18 +388,18 @@ struct OptimizationEngineView: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 5) {
                 Text(title)
-                    .font(.system(size: 10.5, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(active ? tint : Theme.textSecondary)
                 Spacer()
                 Text(est.kv_quant + " KV")
-                    .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                    .font(.system(size: 11, weight: .bold, design: .monospaced))
                     .foregroundStyle(tint)
             }
             Text("\(est.context / 1024)K ctx · ~\(String(format: "%.1f", Double(est.estimate_mb) / 1024.0)) GB RAM")
-                .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                .font(.system(size: 13, weight: .semibold, design: .monospaced))
                 .foregroundStyle(Theme.textPrimary)
             Text("Saves ~\(est.savings_mb) MB vs FP16")
-                .font(.system(size: 10))
+                .font(.system(size: 11.5))
                 .foregroundStyle(Theme.success)
         }
         .padding(10)
@@ -449,7 +449,7 @@ struct OptimizationEngineView: View {
                 if let res = benchmarkResult {
                     if let err = res.error {
                         Text("Benchmark error: \(err)")
-                            .font(.system(size: 11.5, design: .monospaced))
+                            .font(.system(size: 13, design: .monospaced))
                             .foregroundStyle(Theme.failure)
                     } else {
                         HStack(spacing: 14) {
@@ -464,7 +464,7 @@ struct OptimizationEngineView: View {
 
                 if !apiTestOutput.isEmpty {
                     Text(apiTestOutput)
-                        .font(.system(size: 11, design: .monospaced))
+                        .font(.system(size: 12.5, design: .monospaced))
                         .foregroundStyle(apiTestOutput.contains("PASSED") ? Theme.success : Theme.warning)
                         .padding(10)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -478,7 +478,7 @@ struct OptimizationEngineView: View {
     private func metricBadge(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label)
-                .font(.system(size: 10))
+                .font(.system(size: 11.5))
                 .foregroundStyle(Theme.textTertiary)
             Text(value)
                 .font(.system(size: 12.5, weight: .semibold, design: .monospaced))
@@ -515,7 +515,7 @@ struct OptimizationEngineView: View {
                 HStack(spacing: 8) {
                     TextField("Search Hugging Face GGUF / MLX models (e.g. qwen3, gemma-4)…", text: $hfQuery)
                         .textFieldStyle(.roundedBorder)
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 13))
                         .onSubmit {
                             let q = hfQuery.trimmingCharacters(in: .whitespacesAndNewlines)
                             if !q.isEmpty { runEngineCommand(["search", q]) }
@@ -530,7 +530,7 @@ struct OptimizationEngineView: View {
 
                 ScrollView {
                     Text(cliOutput.isEmpty ? "Click a button above to inspect AI Studio Native Engine state." : cliOutput)
-                        .font(.system(size: 11, design: .monospaced))
+                        .font(.system(size: 12.5, design: .monospaced))
                         .foregroundStyle(Theme.textPrimary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .textSelection(.enabled)
@@ -558,7 +558,7 @@ struct OptimizationEngineView: View {
 
                 HStack(spacing: 8) {
                     Text("1-Click Agent Config:")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(Theme.textSecondary)
                     ForEach([
                         ("claude-code", "Claude Code"),
@@ -597,11 +597,11 @@ struct OptimizationEngineView: View {
     private func endpointRow(label: String, value: String) -> some View {
         HStack(spacing: 10) {
             Text(label)
-                .font(.system(size: 11.5, weight: .semibold))
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Theme.textSecondary)
                 .frame(width: 150, alignment: .leading)
             Text(value)
-                .font(.system(size: 11.5, design: .monospaced))
+                .font(.system(size: 13, design: .monospaced))
                 .foregroundStyle(Theme.textPrimary)
                 .textSelection(.enabled)
             Spacer()

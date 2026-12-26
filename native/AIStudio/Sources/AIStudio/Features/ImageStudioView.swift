@@ -56,7 +56,7 @@ struct ImageStudioView: View {
                         JobStatusLine(runner: runner) { runner.cancel() }
                         if let job = runner.job {
                             Text("\(job.capability ?? "") · \(job.state ?? "") · \(job.id)")
-                                .font(.system(size: 10)).monospacedDigit()
+                                .font(.system(size: 11.5)).monospacedDigit()
                                 .foregroundStyle(Theme.textSecondary)
                         }
                     }
@@ -65,7 +65,7 @@ struct ImageStudioView: View {
                     SectionCard(title: "Result") {
                         AsyncImageFile(url: url, maxHeight: 340)
                         HStack {
-                            Text(url.lastPathComponent).font(.system(size: 10))
+                            Text(url.lastPathComponent).font(.system(size: 11.5))
                                 .foregroundStyle(Theme.textSecondary)
                             Spacer()
                             Button("Use as edit source") {
@@ -96,7 +96,7 @@ struct ImageStudioView: View {
                 SectionCard(title: "Gallery", subtitle: "Existing studio images") {
                     let images = state.outputs.filter { $0.group == "images" && OutputKind.isImage($0.name) }
                     if images.isEmpty {
-                        Text("No images yet.").font(.system(size: 11))
+                        Text("No images yet.").font(.system(size: 12.5))
                             .foregroundStyle(Theme.textSecondary)
                     } else {
                         OutputGallery(items: images) { selectedOutput = $0 }
@@ -150,9 +150,9 @@ struct ImageStudioView: View {
 
     private var createForm: some View {
         SectionCard(title: "Create", subtitle: "Queued through the scheduler") {
-            Text("Prompt").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+            Text("Prompt").font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
             TextEditor(text: $prompt)
-                .font(.system(size: 12)).frame(height: 74)
+                .font(.system(size: 13)).frame(height: 74)
                 .scrollContentBackground(.hidden).padding(7)
                 .background(Theme.background, in: RoundedRectangle(cornerRadius: 7))
                 .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Theme.separator))
@@ -175,7 +175,7 @@ struct ImageStudioView: View {
                 .buttonStyle(GoldButtonStyle())
                 .disabled(prompt.trimmingCharacters(in: .whitespaces).isEmpty || runner.isRunning)
             }
-            .font(.system(size: 11))
+            .font(.system(size: 12.5))
         }
     }
 
@@ -186,26 +186,26 @@ struct ImageStudioView: View {
                     AsyncImageFile(url: URL(fileURLWithPath: sourceImage), maxHeight: 150)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(URL(fileURLWithPath: sourceImage).lastPathComponent)
-                            .font(.system(size: 10.5))
-                        Text(sourceImage).font(.system(size: 9))
+                            .font(.system(size: 12))
+                        Text(sourceImage).font(.system(size: 10.5))
                             .foregroundStyle(Theme.textSecondary).lineLimit(2)
                     }
                 } else {
                     Text("Choose a studio image from the gallery, or import one.")
-                        .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                 }
                 Spacer()
                 Button("Choose image…") { chooseSource() }.buttonStyle(QuietButtonStyle())
             }
-            Text("Instruction").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+            Text("Instruction").font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
             TextEditor(text: $editPrompt)
-                .font(.system(size: 12)).frame(height: 60)
+                .font(.system(size: 13)).frame(height: 60)
                 .scrollContentBackground(.hidden).padding(7)
                 .background(Theme.background, in: RoundedRectangle(cornerRadius: 7))
                 .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Theme.separator))
             HStack {
                 Text("The source image must be inside the studio outputs folder.")
-                    .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                    .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                 Stepper("Steps \(editSteps)", value: $editSteps, in: 4...30)
                 Spacer()
                 Button("Edit") {

@@ -466,7 +466,7 @@ struct ModelIntelligenceView: View {
                     .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(Theme.textPrimary)
                 Text("Honest benchmark vs. size analytics, Pareto frontier, 6-state hardware fit, 2–5 model compare, and live Hugging Face variant inspection.")
-                    .font(.system(size: 11.5))
+                    .font(.system(size: 13))
                     .foregroundStyle(Theme.textSecondary)
             }
             Spacer()
@@ -493,7 +493,7 @@ struct ModelIntelligenceView: View {
                                     .fill(rt.available ? Theme.success : Theme.textTertiary.opacity(0.45))
                                     .frame(width: 7, height: 7)
                                 Text(rt.label)
-                                    .font(.system(size: 10.5, weight: .medium))
+                                    .font(.system(size: 12, weight: .medium))
                                     .foregroundStyle(rt.available ? Theme.textPrimary : Theme.textSecondary)
                             }
                             .padding(.horizontal, 8)
@@ -557,11 +557,11 @@ struct ModelIntelligenceView: View {
 
                         Toggle("Pareto Frontier", isOn: $showPareto)
                             .toggleStyle(.checkbox)
-                            .font(.system(size: 11))
+                            .font(.system(size: 12.5))
 
                         Toggle("Fits This Mac", isOn: $onlyCompatible)
                             .toggleStyle(.checkbox)
-                            .font(.system(size: 11))
+                            .font(.system(size: 12.5))
                     }
 
                     // 11 Size Bucket Filter Strip
@@ -576,7 +576,7 @@ struct ModelIntelligenceView: View {
 
                     if plotted.isEmpty {
                         Text("No models with verified \(yBenchmark.title) scores match the current filters.")
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 13))
                             .foregroundStyle(Theme.textSecondary)
                             .padding(.vertical, 16)
                     } else {
@@ -604,7 +604,7 @@ struct ModelIntelligenceView: View {
                                 .annotation(position: .top, spacing: 3) {
                                     if isPareto || isSelected {
                                         Text(m.name)
-                                            .font(.system(size: 9, weight: isSelected ? .bold : .medium))
+                                            .font(.system(size: 10.5, weight: isSelected ? .bold : .medium))
                                             .foregroundStyle(isSelected ? Theme.gold : Theme.textSecondary)
                                             .lineLimit(1)
                                     }
@@ -627,11 +627,11 @@ struct ModelIntelligenceView: View {
                                         HStack(spacing: 4) {
                                             if paretoSet.contains(m.id) {
                                                 Image(systemName: "star.fill")
-                                                    .font(.system(size: 8))
+                                                    .font(.system(size: 10.5))
                                                     .foregroundStyle(Theme.gold)
                                             }
                                             Text(m.name)
-                                                .font(.system(size: 10, weight: active ? .semibold : .regular))
+                                                .font(.system(size: 11.5, weight: active ? .semibold : .regular))
                                         }
                                         .padding(.horizontal, 8)
                                         .padding(.vertical, 4)
@@ -667,7 +667,7 @@ struct ModelIntelligenceView: View {
                         }
                     }
                     Text("\(m.publisher) · \(m.architecture) · \(m.quantFormat) \(m.quantLevel) · License: \(m.license)")
-                        .font(.system(size: 10.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Theme.textSecondary)
                 }
                 Spacer()
@@ -696,10 +696,10 @@ struct ModelIntelligenceView: View {
             }
 
             Text("Source: \(benchmark.sourceName) (\(benchmark.date)) — \(benchmark.note ?? "")")
-                .font(.system(size: 10.5))
+                .font(.system(size: 12))
                 .foregroundStyle(Theme.textSecondary)
             Text("Hardware Fit: \(m.compatibility.explanation)")
-                .font(.system(size: 10.5))
+                .font(.system(size: 12))
                 .foregroundStyle(m.compatibility.badgeColor)
         }
         .padding(12)
@@ -725,7 +725,7 @@ struct ModelIntelligenceView: View {
                                 toggleCompare(m.id)
                             } label: {
                                 Text(selected ? "✓ \(m.name)" : "+ \(m.name)")
-                                    .font(.system(size: 10, weight: selected ? .semibold : .regular))
+                                    .font(.system(size: 11.5, weight: selected ? .semibold : .regular))
                                     .foregroundStyle(selected ? Color.black : Theme.textPrimary)
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 4)
@@ -738,7 +738,7 @@ struct ModelIntelligenceView: View {
 
                 if compared.count < 2 {
                     Text("Select at least 2 models above to compare side by side.")
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 13))
                         .foregroundStyle(Theme.textSecondary)
                 } else {
                     ScrollView(.horizontal, showsIndicators: true) {
@@ -747,7 +747,7 @@ struct ModelIntelligenceView: View {
                                 VStack(alignment: .leading, spacing: 7) {
                                     HStack {
                                         Text(m.name)
-                                            .font(.system(size: 12, weight: .bold))
+                                            .font(.system(size: 13, weight: .bold))
                                             .lineLimit(2)
                                         Spacer()
                                         Button {
@@ -817,12 +817,12 @@ struct ModelIntelligenceView: View {
 
                 if !store.hfSource.isEmpty {
                     Text("Source: \(store.hfSource) · \(store.hfResults.count) repositories")
-                        .font(.system(size: 10))
+                        .font(.system(size: 11.5))
                         .foregroundStyle(Theme.textSecondary)
                 }
                 if let err = store.hfError {
                     Text(err)
-                        .font(.system(size: 10.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Theme.warning)
                 }
 
@@ -831,10 +831,10 @@ struct ModelIntelligenceView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.repoID)
-                                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                                    .font(.system(size: 13, weight: .semibold, design: .monospaced))
                                     .foregroundStyle(Theme.textPrimary)
                                 Text("\(item.format) · \(item.pipelineTag) · License: \(item.license) · \(item.downloads) downloads · \(item.likes) likes")
-                                    .font(.system(size: 10))
+                                    .font(.system(size: 11.5))
                                     .foregroundStyle(Theme.textSecondary)
                             }
                             Spacer()
@@ -858,21 +858,21 @@ struct ModelIntelligenceView: View {
                             } else if let resp = store.variantsResponse {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text("Resolved \(resp.variants.count) downloadable variant(s) (\(resp.source)):")
-                                        .font(.system(size: 10, weight: .semibold))
+                                        .font(.system(size: 11.5, weight: .semibold))
                                         .foregroundStyle(Theme.vizCyan)
                                     ForEach(resp.variants.prefix(12)) { v in
                                         HStack {
                                             Text(v.quantLevel)
-                                                .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                                                .font(.system(size: 11, weight: .bold, design: .monospaced))
                                                 .padding(.horizontal, 6)
                                                 .padding(.vertical, 2)
                                                 .background(Theme.accent.opacity(0.16), in: Capsule())
                                             Text(v.filename)
-                                                .font(.system(size: 10, design: .monospaced))
+                                                .font(.system(size: 11.5, design: .monospaced))
                                                 .lineLimit(1)
                                             Spacer()
                                             Text(String(format: "%.2f GB", v.sizeGB))
-                                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                                .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
                                                 .foregroundStyle(Theme.textPrimary)
                                         }
                                     }
@@ -905,7 +905,7 @@ struct ModelIntelligenceView: View {
             selectedBucket = id
         } label: {
             Text(label)
-                .font(.system(size: 10, weight: active ? .semibold : .medium))
+                .font(.system(size: 11.5, weight: active ? .semibold : .medium))
                 .foregroundStyle(active ? Color.black : Theme.textPrimary)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
@@ -917,10 +917,10 @@ struct ModelIntelligenceView: View {
     private func metricChip(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label)
-                .font(.system(size: 9))
+                .font(.system(size: 10.5))
                 .foregroundStyle(Theme.textTertiary)
             Text(value)
-                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .font(.system(size: 12.5, weight: .semibold, design: .monospaced))
                 .foregroundStyle(Theme.textPrimary)
         }
         .padding(.horizontal, 8)
@@ -931,11 +931,11 @@ struct ModelIntelligenceView: View {
     private func compareRow(_ label: String, _ value: String) -> some View {
         HStack {
             Text(label)
-                .font(.system(size: 10))
+                .font(.system(size: 11.5))
                 .foregroundStyle(Theme.textSecondary)
             Spacer()
             Text(value)
-                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
                 .foregroundStyle(Theme.textPrimary)
                 .lineLimit(1)
         }

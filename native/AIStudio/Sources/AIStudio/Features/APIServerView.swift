@@ -85,10 +85,10 @@ struct APIServerView: View {
                             HStack(spacing: 6) {
                                 Image(systemName: "bolt.shield.fill").foregroundStyle(Theme.vizGreen)
                                 Text(state.optimizationModeTitle)
-                                    .font(.system(size: 12, weight: .semibold))
+                                    .font(.system(size: 13, weight: .semibold))
                             }
                             Text(state.optimizationModeSubtitle)
-                                .font(.system(size: 10))
+                                .font(.system(size: 11.5))
                                 .foregroundStyle(Theme.textSecondary)
                         }
                         Spacer()
@@ -116,13 +116,13 @@ struct APIServerView: View {
                         Toggle("Low-RAM", isOn: $state.lowRamMode)
                             .toggleStyle(.switch)
                             .controlSize(.small)
-                            .font(.system(size: 10.5))
+                            .font(.system(size: 12))
                             .onChange(of: state.lowRamMode) { _, _ in
                                 state.syncOptimizationConfig()
                             }
                     }
                     Text("Gateway responses include X-Studio-Optimization and X-Studio-Context-Length headers. Cold API calls auto-load with Flash Attention, 2x adaptive context, and reduced eval batch.")
-                        .font(.system(size: 10))
+                        .font(.system(size: 11.5))
                         .foregroundStyle(Theme.textSecondary)
                 }
 
@@ -132,12 +132,12 @@ struct APIServerView: View {
                             Circle().fill(endpoint.up ? Theme.success : Theme.textSecondary)
                                 .frame(width: 7, height: 7)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(endpoint.name).font(.system(size: 12, weight: .medium))
-                                Text(endpoint.detail).font(.system(size: 10))
+                                Text(endpoint.name).font(.system(size: 13, weight: .medium))
+                                Text(endpoint.detail).font(.system(size: 11.5))
                                     .foregroundStyle(Theme.textSecondary)
                             }
                             Spacer()
-                            Text(endpoint.url).font(.system(size: 10.5, design: .monospaced))
+                            Text(endpoint.url).font(.system(size: 12, design: .monospaced))
                                 .textSelection(.enabled).foregroundStyle(Theme.textSecondary)
                             Button {
                                 NSPasteboard.general.clearContents()
@@ -153,14 +153,14 @@ struct APIServerView: View {
                         Divider()
                     }
                     Text("Direct port 1234 bypasses Studio admission and leases. Only the gateway applies them.")
-                        .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                 }
 
                 SectionCard(title: "Capability APIs",
                             subtitle: "\(capabilities.count) verified contracts from /api/capabilities") {
                     HStack(spacing: 8) {
                         Text("One registry for REST, MCP and native tools. Scopes are enforced by the backend.")
-                            .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                         Spacer()
                         if capsLoading { ProgressView().controlSize(.small) }
                         Button(showCapabilities ? "Hide APIs" : "Show \(capabilities.count) APIs") {
@@ -173,13 +173,13 @@ struct APIServerView: View {
                         .buttonStyle(.borderless)
                     }
                     if let capsError {
-                        Text(capsError).font(.system(size: 10.5)).foregroundStyle(Theme.failure)
+                        Text(capsError).font(.system(size: 12)).foregroundStyle(Theme.failure)
                     }
                     if showCapabilities {
                         ForEach(capabilities) { cap in
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack(spacing: 6) {
-                                    Text(cap.name).font(.system(size: 11.5, weight: .semibold))
+                                    Text(cap.name).font(.system(size: 13, weight: .semibold))
                                     if let scope = cap.scope {
                                         StatusPill(text: scope, color: Theme.gold)
                                     }
@@ -188,24 +188,24 @@ struct APIServerView: View {
                                     }
                                     Spacer()
                                     Text("\(cap.method ?? "POST") \(cap.endpoint ?? "")")
-                                        .font(.system(size: 9.5, design: .monospaced))
+                                        .font(.system(size: 11, design: .monospaced))
                                         .foregroundStyle(Theme.textSecondary)
                                 }
                                 if let models = cap.models, !models.isEmpty {
                                     Text(models.joined(separator: " · "))
-                                        .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                                        .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                                         .lineLimit(1)
                                 }
                                 HStack(spacing: 8) {
                                     Button("Copy curl") { copyCapability(cap) }
-                                        .buttonStyle(.borderless).font(.system(size: 10))
+                                        .buttonStyle(.borderless).font(.system(size: 11.5))
                                     if cap.id == "calc" {
                                         Button("Test") { Task { await testCalc() } }
-                                            .buttonStyle(.borderless).font(.system(size: 10))
+                                            .buttonStyle(.borderless).font(.system(size: 11.5))
                                     }
                                     Spacer()
                                     if let mb = cap.estimateMb {
-                                        Text("~\(mb) MB").font(.system(size: 9)).monospacedDigit()
+                                        Text("~\(mb) MB").font(.system(size: 10.5)).monospacedDigit()
                                             .foregroundStyle(Theme.textSecondary)
                                     }
                                 }
@@ -214,7 +214,7 @@ struct APIServerView: View {
                             if cap.id != capabilities.last?.id { Divider() }
                         }
                         Text("Creative endpoints are asynchronous: submit, then poll /api/jobs/{id} or /api/jobs/{id}/wait. Artifacts: /api/artifacts/{id}. MCP command: ai-studio mcp serve.")
-                            .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                     }
                 }
 
@@ -237,11 +237,11 @@ struct APIServerView: View {
                         Spacer()
                     }
                     if let testResult {
-                        Text(testResult).font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                        Text(testResult).font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Text("Supports POST /v1/chat/completions, POST /v1/messages (Anthropic/Claude), POST /v1/messages/count_tokens, POST /v1/embeddings, and GET /v1/models.")
-                        .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                 }
 
                 SectionCard(title: "Connect Vantage, Claude Code, ZCode & Agents", subtitle: "Load any model in AI Studio, then connect external apps & coding agents directly to it") {
@@ -253,7 +253,7 @@ struct APIServerView: View {
                         StatusPill(text: loadedModel != nil ? "MODEL READY" : "NO MODEL LOADED",
                                    color: loadedModel != nil ? Theme.success : Theme.warning)
                         Text(loadedModel ?? "Load a local model in Live Models or Library first")
-                            .font(.system(size: 11, design: loadedModel != nil ? .monospaced : .default))
+                            .font(.system(size: 12.5, design: loadedModel != nil ? .monospaced : .default))
                             .foregroundStyle(loadedModel != nil ? Theme.textPrimary : Theme.textSecondary)
                             .lineLimit(1)
                         Spacer()
@@ -278,9 +278,9 @@ struct APIServerView: View {
                     if connectTool == "vantage" {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Vantage → AI Providers → Command Center:")
-                                .font(.system(size: 10.5, weight: .medium))
+                                .font(.system(size: 12, weight: .medium))
                             Text("Provider: AI Studio (Primary)\nBase URL: \(openaiBase)\nModel: \(loadedModel ?? "local")  (or 'local' to auto-route to active model)")
-                                .font(.system(size: 10.5, design: .monospaced))
+                                .font(.system(size: 12, design: .monospaced))
                                 .textSelection(.enabled)
                                 .padding(8)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -308,7 +308,7 @@ struct APIServerView: View {
                         }
                     } else if connectTool == "claude" {
                         Text(claudeCmd)
-                            .font(.system(size: 10.5, design: .monospaced))
+                            .font(.system(size: 12, design: .monospaced))
                             .textSelection(.enabled)
                             .padding(8)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -341,9 +341,9 @@ struct APIServerView: View {
                     } else if connectTool == "zcode" {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("ZCode → Settings → Model settings → Add provider → Custom provider:")
-                                .font(.system(size: 10.5, weight: .medium))
+                                .font(.system(size: 12, weight: .medium))
                             Text("API Format: OpenAI Chat Completions   Base URL: \(openaiBase)\n(or Anthropic Messages   Base URL: \(anthropicBase))\nModel ID: local  (or \(loadedModel ?? "your loaded model"))")
-                                .font(.system(size: 10, design: .monospaced))
+                                .font(.system(size: 11.5, design: .monospaced))
                                 .textSelection(.enabled)
                                 .padding(8)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -373,7 +373,7 @@ struct APIServerView: View {
                     } else {
                         let oaiEnv = "OPENAI_BASE_URL=\(openaiBase) OPENAI_API_KEY=$AI_STUDIO_TOKEN"
                         Text("\(oaiEnv)\nModel: local  (auto-routes to \(loadedModel ?? "loaded model"))")
-                            .font(.system(size: 10.5, design: .monospaced))
+                            .font(.system(size: 12, design: .monospaced))
                             .textSelection(.enabled)
                             .padding(8)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -395,14 +395,14 @@ struct APIServerView: View {
                         }
                     }
                     Text("Model aliases (local, auto, claude-*, glm-*, gpt-*, o3-*) automatically route to whichever local model is currently loaded in AI Studio.")
-                        .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                 }
 
                 SectionCard(title: "Authentication") {
                     HStack(spacing: 8) {
                         Image(systemName: "key.fill").foregroundStyle(Theme.gold)
                         Text("Bearer token stored in the macOS Keychain")
-                            .font(.system(size: 11))
+                            .font(.system(size: 12.5))
                         Spacer()
                         Button(showToken ? "Hide" : "Reveal") {
                             if !showToken {
@@ -420,13 +420,13 @@ struct APIServerView: View {
                     }
                     if showToken {
                         Text(tokenValue)
-                            .font(.system(size: 10.5, design: .monospaced))
+                            .font(.system(size: 12, design: .monospaced))
                             .textSelection(.enabled)
                             .padding(8)
                             .background(Theme.background, in: RoundedRectangle(cornerRadius: 6))
                     }
                     Text("The token is never written to logs, window titles or command-line arguments.")
-                        .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                 }
 
                 SectionCard(title: "Named clients", subtitle: "Per-client tokens for attribution; only a SHA-256 digest is stored") {
@@ -442,17 +442,17 @@ struct APIServerView: View {
                         Spacer()
                         Button("Open usage") {
                             state.workspace = .usage
-                        }.buttonStyle(.borderless).font(.system(size: 10.5))
+                        }.buttonStyle(.borderless).font(.system(size: 12))
                     }
                     if let clientError {
-                        Text(clientError).font(.system(size: 10.5)).foregroundStyle(Theme.failure)
+                        Text(clientError).font(.system(size: 12)).foregroundStyle(Theme.failure)
                     }
                     if let token = createdToken {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("New token for \(createdName ?? "client") — copy it now; it is shown once.")
-                                .font(.system(size: 10.5, weight: .medium)).foregroundStyle(Theme.warning)
+                                .font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.warning)
                             HStack(spacing: 8) {
-                                Text(token).font(.system(size: 10, design: .monospaced))
+                                Text(token).font(.system(size: 11.5, design: .monospaced))
                                     .textSelection(.enabled).lineLimit(1)
                                     .padding(7)
                                     .background(Theme.background, in: RoundedRectangle(cornerRadius: 6))
@@ -462,7 +462,7 @@ struct APIServerView: View {
                                     state.toast = "Client token copied"
                                 }.buttonStyle(QuietButtonStyle())
                                 Button("Dismiss") { createdToken = nil; createdName = nil }
-                                    .buttonStyle(.borderless).font(.system(size: 10.5))
+                                    .buttonStyle(.borderless).font(.system(size: 12))
                             }
                         }
                         .padding(9)
@@ -471,16 +471,16 @@ struct APIServerView: View {
                     Divider()
                     if clients.isEmpty {
                         Text("No named clients yet. The master token is always available and is attributed as “AI Studio (master)”.")
-                            .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                     } else {
                         VStack(spacing: 0) {
                             ForEach(clients) { client in
                                 HStack(spacing: 8) {
                                     Image(systemName: client.revoked == 1 ? "xmark.circle" : "person.crop.circle")
                                         .foregroundStyle(client.revoked == 1 ? Theme.failure : Theme.gold)
-                                    Text(client.name).font(.system(size: 11, weight: .medium))
+                                    Text(client.name).font(.system(size: 12.5, weight: .medium))
                                     if let scopes = client.scopes, scopes != "*" {
-                                        Text(scopes).font(.system(size: 8.5, design: .monospaced))
+                                        Text(scopes).font(.system(size: 10.5, design: .monospaced))
                                             .foregroundStyle(Theme.textSecondary).lineLimit(1)
                                     }
                                     if client.revoked == 1 {
@@ -488,20 +488,20 @@ struct APIServerView: View {
                                     }
                                     Spacer()
                                     Text("created \(UsageFormat.localTimestamp(client.createdAt))")
-                                        .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                                        .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                                     Text(client.lastUsedAt.map { "used \(UsageFormat.localTimestamp($0))" } ?? "never used")
-                                        .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                                        .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                                         .frame(width: 150, alignment: .trailing)
                                     Button("Usage") {
                                         state.usageClientFilter = client.name
                                         state.workspace = .usage
-                                    }.buttonStyle(.borderless).font(.system(size: 9.5))
+                                    }.buttonStyle(.borderless).font(.system(size: 11))
                                     if client.revoked != 1 {
                                         Button("Rotate") { rotate(client) }
-                                            .buttonStyle(.borderless).font(.system(size: 9.5))
+                                            .buttonStyle(.borderless).font(.system(size: 11))
                                             .foregroundStyle(Theme.accent)
                                         Button("Revoke") { pendingRevoke = client }
-                                            .buttonStyle(.borderless).font(.system(size: 9.5))
+                                            .buttonStyle(.borderless).font(.system(size: 11))
                                             .foregroundStyle(Theme.failure)
                                     }
                                 }
@@ -511,7 +511,7 @@ struct APIServerView: View {
                         }
                     }
                     Text("Attribution covers requests through the Studio API and managed gateway. Direct calls to port 1234 cannot be attributed because LM Studio does not expose a client identity.")
-                        .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                 }
 
                 SectionCard(title: "Device pairing (Laptop · Vantage · Mobile)", subtitle: "One-time 10-minute pairing codes for POST /api/v1/pairing/claim") {
@@ -535,9 +535,9 @@ struct APIServerView: View {
                     if let code = pairCode {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("One-time pairing code (expires \(pairExpiresAt ?? "in 10 min")):")
-                                .font(.system(size: 10.5, weight: .medium)).foregroundStyle(Theme.accent)
+                                .font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.accent)
                             HStack(spacing: 8) {
-                                Text(code).font(.system(size: 10.5, design: .monospaced))
+                                Text(code).font(.system(size: 12, design: .monospaced))
                                     .textSelection(.enabled)
                                     .padding(7)
                                     .background(Theme.background, in: RoundedRectangle(cornerRadius: 6))
@@ -547,14 +547,14 @@ struct APIServerView: View {
                                     state.toast = "Pairing code copied"
                                 }.buttonStyle(QuietButtonStyle())
                                 Button("Dismiss") { pairCode = nil; pairExpiresAt = nil }
-                                    .buttonStyle(.borderless).font(.system(size: 10))
+                                    .buttonStyle(.borderless).font(.system(size: 11.5))
                             }
                         }
                         .padding(9)
                         .background(Theme.accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 7))
                     }
                     Text("Remote devices exchange this code once at POST /api/v1/pairing/claim to receive a scoped Bearer token without exposing the master token.")
-                        .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                 }
 
                 SectionCard(title: "Connection examples", subtitle: "Replace $AI_STUDIO_TOKEN from the Keychain") {
@@ -589,7 +589,7 @@ struct APIServerView: View {
                 SectionCard(title: "Operational activity & request attribution", subtitle: "Verified client, device, model & status ledger from /api/v1/requests (zero secrets/prompts)") {
                     HStack(spacing: 8) {
                         Text("Status:")
-                            .font(.system(size: 10.5, weight: .medium))
+                            .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(Theme.textSecondary)
                         Picker("Status", selection: $requestStatusFilter) {
                             Text("All").tag("all")
@@ -608,7 +608,7 @@ struct APIServerView: View {
                         Task { await loadRequestLogs() }
                     }
                     if requestLogs.isEmpty {
-                        Text("No attributed API requests recorded yet.").font(.system(size: 10.5))
+                        Text("No attributed API requests recorded yet.").font(.system(size: 12))
                             .foregroundStyle(Theme.textSecondary)
                     } else {
                         VStack(spacing: 0) {
@@ -621,32 +621,32 @@ struct APIServerView: View {
                                     VStack(alignment: .leading, spacing: 1) {
                                         HStack(spacing: 5) {
                                             Text("\(entry.method ?? "GET") \(entry.endpoint ?? "")")
-                                                .font(.system(size: 10.5, design: .monospaced))
+                                                .font(.system(size: 12, design: .monospaced))
                                                 .lineLimit(1)
                                             if let model = entry.selectedModel ?? entry.requestedModel, !model.isEmpty {
-                                                Text("· \(model)").font(.system(size: 10, weight: .medium))
+                                                Text("· \(model)").font(.system(size: 11.5, weight: .medium))
                                                     .foregroundStyle(Theme.accent).lineLimit(1)
                                             }
                                         }
                                         HStack(spacing: 6) {
-                                            Text(entry.clientName ?? "unknown").font(.system(size: 9.5, weight: .medium))
+                                            Text(entry.clientName ?? "unknown").font(.system(size: 11, weight: .medium))
                                             if let app = entry.appName, !app.isEmpty {
-                                                Text("(\(app))").font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                                                Text("(\(app))").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                                             }
                                             if let dev = entry.deviceId, !dev.isEmpty {
-                                                Text(dev).font(.system(size: 9, design: .monospaced)).foregroundStyle(Theme.textSecondary)
+                                                Text(dev).font(.system(size: 10.5, design: .monospaced)).foregroundStyle(Theme.textSecondary)
                                             }
                                             if let err = entry.errorCode, !err.isEmpty {
-                                                Text(err).font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.failure)
+                                                Text(err).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(Theme.failure)
                                             }
                                         }
                                     }
                                     Spacer()
                                     if let ms = entry.execMs {
-                                        Text("\(ms) ms").font(.system(size: 9.5)).monospacedDigit()
+                                        Text("\(ms) ms").font(.system(size: 11)).monospacedDigit()
                                             .foregroundStyle(Theme.textSecondary)
                                     }
-                                    Text(entry.requestId).font(.system(size: 8.5, design: .monospaced))
+                                    Text(entry.requestId).font(.system(size: 10.5, design: .monospaced))
                                         .foregroundStyle(Theme.textSecondary)
                                 }
                                 .padding(.vertical, 5)
@@ -673,7 +673,7 @@ struct APIServerView: View {
         }
         .overlay(alignment: .bottom) {
             if copied != nil {
-                Text("Copied to clipboard").font(.system(size: 10.5))
+                Text("Copied to clipboard").font(.system(size: 12))
                     .padding(8).background(Theme.surface, in: Capsule())
                     .padding(.bottom, 12)
                     .task { try? await Task.sleep(nanoseconds: 1_500_000_000); copied = nil }
@@ -897,18 +897,18 @@ struct ExampleBlock: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(title).font(.system(size: 10.5, weight: .semibold))
+                Text(title).font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Theme.textSecondary)
                 Spacer()
                 Button(expanded ? "Collapse" : "Expand") { expanded.toggle() }
-                    .buttonStyle(.borderless).font(.system(size: 10))
+                    .buttonStyle(.borderless).font(.system(size: 11.5))
                 Button("Copy") {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(text, forType: .string)
-                }.buttonStyle(.borderless).font(.system(size: 10))
+                }.buttonStyle(.borderless).font(.system(size: 11.5))
             }
             if expanded {
-                Text(text).font(.system(size: 10, design: .monospaced))
+                Text(text).font(.system(size: 11.5, design: .monospaced))
                     .textSelection(.enabled)
                     .padding(9)
                     .frame(maxWidth: .infinity, alignment: .leading)

@@ -33,7 +33,7 @@ struct RemoteConnectionWizard: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Connect Remote Resource").font(.system(size: 18, weight: .semibold))
                         Text("Start the notebook, paste one setup cell, then import the result.")
-                            .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                     }
                     Spacer()
                     Button("Close") { dismiss() }.buttonStyle(QuietButtonStyle())
@@ -43,7 +43,7 @@ struct RemoteConnectionWizard: View {
                     HStack(spacing: 8) {
                         StatusPill(text: "Owner-imported", color: Theme.vizBlue, symbol: "link")
                         Text("\(registered.displayName) · \(registered.cpuCount ?? 0) CPU · \(registered.systemRamMb ?? 0) MB")
-                            .font(.system(size: 11))
+                            .font(.system(size: 12.5))
                     }
                 }
                 SectionCard(title: "1. Select resource", subtitle: "Only supported actions are shown") {
@@ -60,7 +60,7 @@ struct RemoteConnectionWizard: View {
                 }
                 SectionCard(title: "2. Run the setup cell", subtitle: "Paste into the notebook and run once; it prints registration JSON") {
                     Text(setupCell)
-                        .font(.system(size: 9.5, design: .monospaced))
+                        .font(.system(size: 11, design: .monospaced))
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(8)
@@ -68,13 +68,13 @@ struct RemoteConnectionWizard: View {
                 }
                 SectionCard(title: "3. Import registration", subtitle: "Paste the JSON printed by the setup cell") {
                     TextEditor(text: $registrationText)
-                        .font(.system(size: 10, design: .monospaced))
+                        .font(.system(size: 11.5, design: .monospaced))
                         .frame(height: 130)
                     HStack(spacing: 8) {
                         Button(busy ? "Registering…" : "Register Resource") { Task { await register() } }
                             .buttonStyle(GoldButtonStyle())
                             .disabled(busy || registrationText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                        if let copied { Text(copied).font(.system(size: 10)).foregroundStyle(Theme.textSecondary) }
+                        if let copied { Text(copied).font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary) }
                     }
                 }
                 SectionCard(title: "Typed job cell", subtitle: "Generate a workload cell for this resource without writing JSON") {

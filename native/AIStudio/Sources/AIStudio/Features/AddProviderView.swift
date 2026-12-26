@@ -35,7 +35,7 @@ struct AddProviderView: View {
                     TextField("Public HTTPS base URL", text: $baseURL)
                     TextField("Credential reference (env:NAME)", text: $credentialRef)
                 }
-                Text("Allowed capabilities").font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                Text("Allowed capabilities").font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                 TextField("comma-separated", text: $capabilities)
             }
             HStack {
@@ -44,7 +44,7 @@ struct AddProviderView: View {
                     .disabled(busy || displayName.isEmpty || providerID.isEmpty)
                 Spacer()
                 Text("The new node is unverified until a real connection test passes.")
-                    .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                    .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
             }
         }
         .padding(20)

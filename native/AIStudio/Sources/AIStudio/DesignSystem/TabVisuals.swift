@@ -120,7 +120,7 @@ struct VisualPipelineStrip: View {
         VStack(alignment: .leading, spacing: 8) {
             if let title {
                 Text(title.uppercased())
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.system(size: 11.5, weight: .semibold))
                     .tracking(0.6)
                     .foregroundStyle(Theme.textSecondary)
             }
@@ -153,12 +153,12 @@ struct VisualPipelineStrip: View {
             }
             VStack(alignment: .leading, spacing: 1.5) {
                 Text(item.title)
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.82)
                 Text(item.subtitle)
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 12))
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.82)
@@ -177,7 +177,7 @@ struct VisualPipelineStrip: View {
 
     private func animatedArrow(color: Color, active: Bool) -> some View {
         Image(systemName: "chevron.right")
-            .font(.system(size: 10, weight: .bold))
+            .font(.system(size: 11.5, weight: .bold))
             .foregroundStyle(active ? color.opacity(0.75) : Theme.textTertiary.opacity(0.5))
     }
 }
@@ -198,7 +198,7 @@ struct AnimatedWaveformStrip: View {
                 .frame(height: 28)
 
             Text(label)
-                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
                 .foregroundStyle(Theme.textSecondary)
                 .lineLimit(1)
         }
@@ -245,12 +245,12 @@ struct MemoryAllocationBar: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("RUNTIME MEMORY & MODEL DISTRIBUTION")
-                    .font(.system(size: 9.5, weight: .semibold))
+                    .font(.system(size: 11, weight: .semibold))
                     .tracking(0.6)
                     .foregroundStyle(Theme.textSecondary)
                 Spacer()
                 Text("\(loadedCount)/\(totalCount) resident · \(admissionMb) MB admission")
-                    .font(.system(size: 10, design: .monospaced))
+                    .font(.system(size: 11.5, design: .monospaced))
                     .foregroundStyle(Theme.textSecondary)
             }
             GeometryReader { geo in
@@ -280,7 +280,7 @@ struct MemoryAllocationBar: View {
     private func legendDot(_ text: String, _ color: Color) -> some View {
         HStack(spacing: 5) {
             Circle().fill(color).frame(width: 7, height: 7)
-            Text(text).font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+            Text(text).font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
         }
     }
 }

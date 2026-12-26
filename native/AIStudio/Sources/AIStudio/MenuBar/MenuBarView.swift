@@ -11,23 +11,23 @@ struct MenuBarView: View {
             HStack(spacing: 6) {
                 Circle().fill(connectionColor).frame(width: 7, height: 7)
                 Text(state.connection.isReady ? "Backend connected" : "Backend offline")
-                    .font(.system(size: 11.5, weight: .medium))
+                    .font(.system(size: 13, weight: .medium))
                 Spacer()
                 Text((state.status?.mode ?? "—").capitalized)
-                    .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                    .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
             }
             if let memory = state.status?.memory {
                 Text("\(state.loadedModels.count) loaded · \(state.activeJobs.count) active · \(memory.freePct ?? 0)% free · \(memory.swapUsedMb ?? 0) MB swap")
-                    .font(.system(size: 10)).monospacedDigit()
+                    .font(.system(size: 11.5)).monospacedDigit()
                     .foregroundStyle(Theme.textSecondary)
             }
             if let today {
                 Text("Today · \(today.requests ?? 0) requests · \(UsageFormat.tokens(today.totalTokens)) tokens · \(UsageFormat.tps(today.avgTps))")
-                    .font(.system(size: 10)).monospacedDigit()
+                    .font(.system(size: 11.5)).monospacedDigit()
                     .foregroundStyle(Theme.textSecondary)
             } else {
                 Text("Today · reading ledger…")
-                    .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                    .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
             }
             Divider()
             Button("Open AI Studio") {
@@ -71,7 +71,7 @@ struct MenuBarView: View {
                 Task { await state.setOptimizationEnabled(!state.optimizationEnabled) }
             }
             if state.loadedModels.isEmpty {
-                Text("No resident models").font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                Text("No resident models").font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
             } else if !state.loadedModels.isEmpty {
                 Menu("Unload Resident Model") {
                     ForEach(state.loadedModels) { model in

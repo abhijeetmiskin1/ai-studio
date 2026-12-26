@@ -31,13 +31,13 @@ struct DownloadsView: View {
                 SectionCard(title: "Model cache") {
                     if downloads.isEmpty {
                         Text("No snapshot yet. Refresh to read the Hugging Face cache.")
-                            .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                     } else {
                         ForEach(downloads) { item in
                             HStack {
-                                Text(item.model ?? "unknown").font(.system(size: 11)).lineLimit(1)
+                                Text(item.model ?? "unknown").font(.system(size: 12.5)).lineLimit(1)
                                 Spacer()
-                                Text(item.size ?? "—").font(.system(size: 10.5)).monospacedDigit()
+                                Text(item.size ?? "—").font(.system(size: 12)).monospacedDigit()
                                     .foregroundStyle(Theme.textSecondary)
                                 StatusPill(text: (item.state ?? "—").uppercased(),
                                            color: item.state == "complete" ? Theme.success : Theme.warning)
@@ -46,7 +46,7 @@ struct DownloadsView: View {
                         }
                     }
                     Text("Read-only snapshot of cached Hugging Face model files on disk.")
-                        .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                 }
 
                 SectionCard(title: "Storage") {
@@ -54,25 +54,25 @@ struct DownloadsView: View {
                         ForEach(values.keys.sorted(), id: \.self) { key in
                             HStack {
                                 Text(key.replacingOccurrences(of: "_", with: " ").capitalized)
-                                    .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                                    .font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                                 Spacer()
-                                Text(values[key] ?? "").font(.system(size: 11, weight: .medium)).monospacedDigit()
+                                Text(values[key] ?? "").font(.system(size: 12.5, weight: .medium)).monospacedDigit()
                             }
                         }
                     } else {
-                        Text("Storage snapshot unavailable.").font(.system(size: 11))
+                        Text("Storage snapshot unavailable.").font(.system(size: 12.5))
                             .foregroundStyle(Theme.textSecondary)
                     }
                     if let disk = storage?.disk {
                         HStack {
-                            Text("Data volume free").font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                            Text("Data volume free").font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                             Spacer()
                             Text(String(format: "%.1f GB", disk.freeGb ?? 0))
-                                .font(.system(size: 11, weight: .medium)).monospacedDigit()
+                                .font(.system(size: 12.5, weight: .medium)).monospacedDigit()
                         }
                     }
                     Text("Logical sizes and physical usage can differ; the two 27B checkpoints are distinct models, not duplicates.")
-                        .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                 }
             }
             .padding(20)
@@ -166,7 +166,7 @@ struct IntegrationsView: View {
 
                 if let pluginToast {
                     Text(PluginKeychainStore.redactSecrets(pluginToast))
-                        .font(.system(size: 10.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Theme.textSecondary)
                 }
 
@@ -208,7 +208,7 @@ struct IntegrationsView: View {
                             } catch { mcpStatus = error.localizedDescription }
                         }.buttonStyle(GoldButtonStyle())
                     }
-                    if let mcpStatus { Text(mcpStatus).font(.system(size: 10)).foregroundStyle(Theme.textSecondary) }
+                    if let mcpStatus { Text(mcpStatus).font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary) }
                     ForEach(mcpServers) { server in
                         mcpServerRow(server)
                     }
@@ -218,9 +218,9 @@ struct IntegrationsView: View {
                     let skills = (try? FileManager.default.contentsOfDirectory(atPath:
                         StudioPaths.skillsRoot.path)) ?? []
                     if skills.isEmpty {
-                        Text("No local skills installed. Drop a .md skill pack into candidate/skills.").font(.system(size: 10.5))
+                        Text("No local skills installed. Drop a .md skill pack into candidate/skills.").font(.system(size: 12))
                     } else {
-                        ForEach(skills, id: \.self) { s in Text(s).font(.system(size: 10.5, design: .monospaced)) }
+                        ForEach(skills, id: \.self) { s in Text(s).font(.system(size: 12, design: .monospaced)) }
                     }
                 }
 
@@ -228,7 +228,7 @@ struct IntegrationsView: View {
 
                 SectionCard(title: "MCP connection", subtitle: "One stdio server for Claude Code, Claude Desktop and local agents") {
                     HStack(spacing: 6) {
-                        Text("ai-studio mcp serve").font(.system(size: 10.5, design: .monospaced))
+                        Text("ai-studio mcp serve").font(.system(size: 12, design: .monospaced))
                             .textSelection(.enabled)
                         Button {
                             NSPasteboard.general.clearContents()
@@ -245,10 +245,10 @@ struct IntegrationsView: View {
                         }
                     }
                     Text("Credential: config/mcp_client_token, mode \(mcpCredentialMode ?? "—"). Tools are filtered by this client's scopes.")
-                        .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                     if !mcpScopes.isEmpty {
                         Text(mcpScopes.joined(separator: " · "))
-                            .font(.system(size: 9)).foregroundStyle(Theme.textSecondary).lineLimit(2)
+                            .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary).lineLimit(2)
                     }
                     HStack(spacing: 8) {
                         Button("Copy Claude Code command") {
@@ -265,7 +265,7 @@ struct IntegrationsView: View {
                         Spacer()
                     }
                     Text("These buttons copy configuration only. AI Studio does not write Claude, Cursor or other application configs without explicit approval. A cloud-assisted client may transmit tool arguments to its provider; local models still run locally.")
-                        .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                 }
 
                 SectionCard(title: "Connect applications", subtitle: "Detected locally; configuration is preview-only") {
@@ -280,16 +280,16 @@ struct IntegrationsView: View {
                     ForEach(integrations) { item in
                         VStack(alignment: .leading, spacing: 3) {
                             HStack {
-                                Text(item.name).font(.system(size: 12, weight: .medium))
+                                Text(item.name).font(.system(size: 13, weight: .medium))
                                 Spacer()
-                                Text(item.endpoint).font(.system(size: 9.5, design: .monospaced))
+                                Text(item.endpoint).font(.system(size: 11, design: .monospaced))
                                     .foregroundStyle(Theme.textSecondary).textSelection(.enabled)
                                 Button {
                                     NSPasteboard.general.clearContents()
                                     NSPasteboard.general.setString(item.endpoint, forType: .string)
                                 } label: { Image(systemName: "doc.on.doc") }.buttonStyle(.borderless)
                             }
-                            Text(item.note).font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
+                            Text(item.note).font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
                         }
                         .padding(.vertical, 5)
                         Divider()
@@ -302,10 +302,10 @@ struct IntegrationsView: View {
                         Spacer()
                     }
                     if let testResult {
-                        Text(testResult).font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                        Text(testResult).font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                     }
                     Text("Production integrations remain unverified until exercised in their own applications.")
-                        .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                 }
                 }
             }
@@ -363,8 +363,8 @@ struct IntegrationsView: View {
             Image(systemName: installed ? "checkmark.circle.fill" : "circle.dashed")
                 .foregroundStyle(installed ? Theme.success : Theme.textSecondary)
             VStack(alignment: .leading, spacing: 1) {
-                Text(name).font(.system(size: 11.5, weight: .medium))
-                Text(detail).font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                Text(name).font(.system(size: 13, weight: .medium))
+                Text(detail).font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
             }
             Spacer()
             StatusPill(text: installed ? "DETECTED" : "UNVERIFIED",
@@ -413,18 +413,18 @@ struct IntegrationsView: View {
                                              }
                                          }))
                     .labelsHidden()
-                Text(server.name).font(.system(size: 11, weight: .medium))
+                Text(server.name).font(.system(size: 12.5, weight: .medium))
                 StatusPill(text: statusLabel, color: statusColor)
                 StatusPill(
                     text: server.approved ? "APPROVED" : "UNAPPROVED",
                     color: server.approved ? Theme.success : Theme.warning
                 )
                 if let ver = rt?.protocolVersion {
-                    Text(ver).font(.system(size: 9, design: .monospaced)).foregroundStyle(Theme.textSecondary)
+                    Text(ver).font(.system(size: 10.5, design: .monospaced)).foregroundStyle(Theme.textSecondary)
                 }
                 Spacer()
                 Text("\(toolCount) tools · \(rt?.resourceCount ?? 0) res · \(rt?.promptCount ?? 0) prompts")
-                    .font(.system(size: 9.5)).monospacedDigit().foregroundStyle(Theme.textSecondary)
+                    .font(.system(size: 11)).monospacedDigit().foregroundStyle(Theme.textSecondary)
                 Button(isLive ? "Disconnect" : "Connect") {
                     Task {
                         if isLive {
@@ -505,18 +505,18 @@ struct IntegrationsView: View {
                 }
             }
             Text(server.command + (server.args.isEmpty ? "" : " " + server.args.joined(separator: " ")))
-                .font(.system(size: 9, design: .monospaced))
+                .font(.system(size: 10.5, design: .monospaced))
                 .foregroundStyle(Theme.textSecondary)
                 .lineLimit(1).truncationMode(.middle)
             if isColab && isLive {
                 Text("Local stdio process initialized only — browser pairing & notebook session require pairing in Google Colab.")
-                    .font(.system(size: 9.5))
+                    .font(.system(size: 11))
                     .foregroundStyle(Theme.warning)
                     .lineLimit(2)
             }
             if let err = rt?.lastError, !isLive {
                 Text("Error: \(err)")
-                    .font(.system(size: 9.5))
+                    .font(.system(size: 11))
                     .foregroundStyle(Color.red)
                     .lineLimit(2)
             }
@@ -601,16 +601,16 @@ struct SecurityView: View {
 
                 SectionCard(title: "Audit") {
                     if facts.isEmpty {
-                        Text("No audit snapshot yet.").font(.system(size: 11))
+                        Text("No audit snapshot yet.").font(.system(size: 12.5))
                             .foregroundStyle(Theme.textSecondary)
                     } else {
                         ForEach(facts.keys.sorted(), id: \.self) { key in
                             HStack(alignment: .top) {
                                 Text(auditLabel(for: key))
-                                    .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                                    .font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                                     .frame(width: 190, alignment: .leading)
                                 Text(factText(facts[key]))
-                                    .font(.system(size: 10.5)).textSelection(.enabled)
+                                    .font(.system(size: 12)).textSelection(.enabled)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
                         }
@@ -639,9 +639,9 @@ struct SecurityView: View {
 
     private func bullet(_ text: String) -> some View {
         HStack(alignment: .top, spacing: 7) {
-            Image(systemName: "checkmark.seal").font(.system(size: 10))
+            Image(systemName: "checkmark.seal").font(.system(size: 11.5))
                 .foregroundStyle(Theme.gold).padding(.top, 1)
-            Text(text).font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+            Text(text).font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -724,7 +724,7 @@ struct SettingsView: View {
                             subtitle: "Choose Light, Dark, or Follow System. Saved immediately.") {
                     HStack(spacing: 12) {
                         Text("Appearance")
-                            .font(.system(size: 11))
+                            .font(.system(size: 12.5))
                             .foregroundStyle(Theme.textSecondary)
                         Picker("Appearance", selection: $theme.appearance) {
                             ForEach(ThemeAppearance.allCases) { mode in
@@ -737,7 +737,7 @@ struct SettingsView: View {
                         .accessibilityLabel("Appearance mode")
                         Spacer(minLength: 8)
                         Text(theme.effectiveDescription)
-                            .font(.system(size: 9.5))
+                            .font(.system(size: 11))
                             .foregroundStyle(Theme.textSecondary)
                             .lineLimit(1)
                             .truncationMode(.tail)
@@ -790,9 +790,9 @@ struct SettingsView: View {
                         Toggle("", isOn: $prefs.prefs.keepServicesOnQuit).labelsHidden()
                     }
                     Text("Default: keep services running. Stopping Studio services never terminates LM Studio or external models.")
-                        .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                     row("Menu bar item") {
-                        Text("Always available from the menu bar").font(.system(size: 10.5))
+                        Text("Always available from the menu bar").font(.system(size: 12))
                             .foregroundStyle(Theme.textSecondary)
                     }
                 }
@@ -817,7 +817,7 @@ struct SettingsView: View {
 
     private func row<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
         HStack {
-            Text(label).font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+            Text(label).font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
             Spacer()
             content()
         }
@@ -844,7 +844,7 @@ struct HelpView: View {
                     Text("""
                     AI Studio is a native front end for the existing local backend. Every inference request goes through the studio scheduler, which enforces memory admission, model leases and cancellation. Nothing is sent to a cloud service.
                     """)
-                    .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
+                    .font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 }
                 SectionCard(title: "Service map") {
@@ -852,7 +852,7 @@ struct HelpView: View {
                     LM Studio 127.0.0.1:1234 · Studio API 17802 · Calculator 17809
                     Managed gateway 17817 (opt-in) · Compute 17810 · ACE-Step 8001 (opt-in)
                     """)
-                    .font(.system(size: 10.5, design: .monospaced))
+                    .font(.system(size: 12, design: .monospaced))
                     .foregroundStyle(Theme.textSecondary)
                 }
                 SectionCard(title: "Known limitations") {
@@ -862,7 +862,7 @@ struct HelpView: View {
                     · Music vocals/lyrics and sound effects are unverified.
                     · 27B models cannot run alongside a normal desktop on 24 GB.
                     """)
-                    .font(.system(size: 10.5)).foregroundStyle(Theme.textSecondary)
+                    .font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -873,10 +873,10 @@ struct HelpView: View {
 
     private func shortcut(_ key: String, _ label: String) -> some View {
         HStack {
-            Text(key).font(.system(size: 10.5, design: .monospaced))
+            Text(key).font(.system(size: 12, design: .monospaced))
                 .padding(.horizontal, 6).padding(.vertical, 2)
                 .background(Theme.background, in: RoundedRectangle(cornerRadius: 5))
-            Text(label).font(.system(size: 11))
+            Text(label).font(.system(size: 12.5))
             Spacer()
         }
     }

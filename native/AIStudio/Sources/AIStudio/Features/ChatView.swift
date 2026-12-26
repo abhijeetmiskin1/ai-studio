@@ -516,16 +516,16 @@ struct ChatView: View {
         VStack(spacing: 0) {
             HStack(spacing: 6) {
                 Text("Conversations")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(Theme.textSecondary)
                 Text("\(store.conversations.count)")
-                    .font(.system(size: 9.5, design: .rounded)).monospacedDigit()
+                    .font(.system(size: 11, design: .rounded)).monospacedDigit()
                     .foregroundStyle(Theme.textSecondary)
                 Spacer()
                 Button {
                     newChat()
                 } label: {
-                    Image(systemName: "square.and.pencil").font(.system(size: 11.5))
+                    Image(systemName: "square.and.pencil").font(.system(size: 13))
                 }
                 .buttonStyle(.borderless)
                 .help("New chat (⌘N)")
@@ -536,14 +536,14 @@ struct ChatView: View {
             if showSearch {
                 HStack(spacing: 5) {
                     Image(systemName: "magnifyingglass")
-                        .font(.system(size: 10))
+                        .font(.system(size: 11.5))
                         .foregroundStyle(Theme.textSecondary)
                     TextField("Search chats", text: $search)
                         .textFieldStyle(.plain)
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 13))
                     if !search.isEmpty {
                         Button { search = "" } label: {
-                            Image(systemName: "xmark.circle.fill").font(.system(size: 10))
+                            Image(systemName: "xmark.circle.fill").font(.system(size: 11.5))
                         }
                         .buttonStyle(.borderless)
                         .foregroundStyle(Theme.textSecondary)
@@ -563,7 +563,7 @@ struct ChatView: View {
                 LazyVStack(alignment: .leading, spacing: 2) {
                     ForEach(groupedConversations, id: \.title) { section in
                         Text(section.title)
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.system(size: 11.5, weight: .semibold))
                             .foregroundStyle(Theme.textSecondary.opacity(0.8))
                             .padding(.horizontal, 10)
                             .padding(.top, 10)
@@ -583,14 +583,14 @@ struct ChatView: View {
                     newChat()
                 } label: {
                     Label("New chat", systemImage: "square.and.pencil")
-                        .font(.system(size: 11.5, weight: .medium))
+                        .font(.system(size: 13, weight: .medium))
                 }
                 .buttonStyle(.borderless)
                 Spacer()
                 Button {
                     withAnimation(.easeInOut(duration: 0.16)) { showSidebar = false }
                 } label: {
-                    Image(systemName: "sidebar.left").font(.system(size: 11))
+                    Image(systemName: "sidebar.left").font(.system(size: 12.5))
                 }
                 .buttonStyle(.borderless)
                 .help("Collapse the conversation sidebar")
@@ -716,7 +716,7 @@ struct ChatView: View {
                 withAnimation(.easeInOut(duration: 0.16)) { showSidebar.toggle() }
             } label: {
                 Image(systemName: showSidebar ? "sidebar.left" : "sidebar.right")
-                    .font(.system(size: 12))
+                    .font(.system(size: 13))
                     .foregroundStyle(Theme.textSecondary)
             }
             .buttonStyle(.borderless)
@@ -753,10 +753,10 @@ struct ChatView: View {
                 if showSearch {
                     HStack(spacing: 4) {
                         Image(systemName: "magnifyingglass")
-                            .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                            .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                         TextField("Search", text: $search)
                             .textFieldStyle(.plain)
-                            .font(.system(size: 11))
+                            .font(.system(size: 12.5))
                             .focused($searchFocused)
                             .frame(width: compactHeader ? 84 : 118)
                         Button {
@@ -767,7 +767,7 @@ struct ChatView: View {
                                 search = ""
                             }
                         } label: {
-                            Image(systemName: "xmark.circle.fill").font(.system(size: 9.5))
+                            Image(systemName: "xmark.circle.fill").font(.system(size: 11))
                         }
                         .buttonStyle(.borderless)
                         .foregroundStyle(Theme.textSecondary)
@@ -784,7 +784,7 @@ struct ChatView: View {
                         searchFocused = true
                     } label: {
                         Image(systemName: "magnifyingglass")
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 13))
                             .foregroundStyle(Theme.textSecondary)
                     }
                     .buttonStyle(.borderless)
@@ -795,10 +795,10 @@ struct ChatView: View {
                 Button { showModelDownloads = true } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "arrow.down.circle.fill")
-                            .font(.system(size: 11))
+                            .font(.system(size: 12.5))
                         if !compactHeader {
                             Text("Download Models")
-                                .font(.system(size: 10.5, weight: .medium))
+                                .font(.system(size: 12, weight: .medium))
                         }
                     }
                     .foregroundStyle(Theme.gold)
@@ -812,7 +812,7 @@ struct ChatView: View {
 
                 Button { newChat() } label: {
                     Image(systemName: "square.and.pencil")
-                        .font(.system(size: 12))
+                        .font(.system(size: 13))
                         .foregroundStyle(Theme.textSecondary)
                 }
                 .buttonStyle(.borderless)
@@ -881,7 +881,7 @@ struct ChatView: View {
                     .truncationMode(.middle)
                     .frame(minWidth: 48, maxWidth: maxLabelWidth, alignment: .leading)
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 9, weight: .semibold))
+                    .font(.system(size: 10.5, weight: .semibold))
                     .foregroundStyle(Theme.textSecondary)
             }
             .padding(.horizontal, 6)
@@ -990,7 +990,7 @@ struct ChatView: View {
                         }
                     } label: {
                         Image(systemName: "arrow.down")
-                            .font(.system(size: 11.5, weight: .semibold))
+                            .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(Theme.textPrimary)
                             .frame(width: 30, height: 30)
                             .background(Theme.surfaceRaised, in: Circle())
@@ -1064,7 +1064,7 @@ struct ChatView: View {
                     .font(.system(size: 24, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
                 Text("Local models · live web search · URL & PDF reader · studio tools")
-                    .font(.system(size: 12))
+                    .font(.system(size: 13))
                     .foregroundStyle(Theme.textSecondary)
             }
 
@@ -1092,7 +1092,7 @@ struct ChatView: View {
                     .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
                 Text(subtitle)
-                    .font(.system(size: 11))
+                    .font(.system(size: 12.5))
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(2)
             }
@@ -1117,17 +1117,17 @@ struct ChatView: View {
                 HStack(spacing: 7) {
                     ProgressView().controlSize(.small)
                     Text(active.phase.label)
-                        .font(.system(size: 10.5, weight: .semibold))
+                        .font(.system(size: 12, weight: .semibold))
                     if let reason = active.waitReason, !reason.isEmpty {
                         Text(reason)
-                            .font(.system(size: 10))
+                            .font(.system(size: 11.5))
                             .foregroundStyle(Theme.textSecondary)
                             .lineLimit(1)
                     }
                     Spacer()
                     if let jobID = active.jobID {
                         Text("job \(jobID)")
-                            .font(.system(size: 9)).monospacedDigit()
+                            .font(.system(size: 10.5)).monospacedDigit()
                             .foregroundStyle(Theme.textSecondary)
                             .textSelection(.enabled)
                     }
@@ -1135,7 +1135,7 @@ struct ChatView: View {
                         runtime.stopAll(in: conversation.id, store: store)
                     }
                     .buttonStyle(.borderless)
-                    .font(.system(size: 10.5, weight: .medium))
+                    .font(.system(size: 12, weight: .medium))
                     .keyboardShortcut(.escape, modifiers: [])
                 }
                 .padding(.horizontal, 12)
@@ -1194,9 +1194,9 @@ struct ChatView: View {
                         forceWebSearch.toggle()
                     } label: {
                         HStack(spacing: 4) {
-                            Image(systemName: "globe").font(.system(size: 10.5))
+                            Image(systemName: "globe").font(.system(size: 12))
                             Text(forceWebSearch ? "Web: On" : "Web")
-                                .font(.system(size: 10.5, weight: .medium))
+                                .font(.system(size: 12, weight: .medium))
                         }
                         .padding(.horizontal, 9)
                         .padding(.vertical, 4.5)
@@ -1209,12 +1209,12 @@ struct ChatView: View {
 
                     if let image = attachedImage {
                         HStack(spacing: 5) {
-                            Image(systemName: "photo").font(.system(size: 9.5))
+                            Image(systemName: "photo").font(.system(size: 11))
                             Text(image.lastPathComponent)
-                                .font(.system(size: 10.5))
+                                .font(.system(size: 12))
                                 .lineLimit(1)
                             Button { attachedImage = nil } label: {
-                                Image(systemName: "xmark.circle.fill").font(.system(size: 10))
+                                Image(systemName: "xmark.circle.fill").font(.system(size: 11.5))
                             }
                             .buttonStyle(.borderless)
                         }
@@ -1227,7 +1227,7 @@ struct ChatView: View {
                         showAdvanced.toggle()
                     } label: {
                         Image(systemName: "slider.horizontal.3")
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 13))
                             .foregroundStyle(Theme.textSecondary)
                             .frame(width: 26, height: 26)
                     }
@@ -1241,12 +1241,12 @@ struct ChatView: View {
 
                     if !compactComposer {
                         Text(adaptiveBudget ? "adaptive" : "\(maxTokens) tok")
-                            .font(.system(size: 10)).monospacedDigit()
+                            .font(.system(size: 11.5)).monospacedDigit()
                             .foregroundStyle(Theme.textSecondary)
                             .lineLimit(1)
                         if reasoning != "none" {
                             Text("· \(reasoning)")
-                                .font(.system(size: 10))
+                                .font(.system(size: 11.5))
                                 .foregroundStyle(Theme.textSecondary)
                                 .lineLimit(1)
                         }
@@ -1257,7 +1257,7 @@ struct ChatView: View {
                             runtime.stopAll(in: conversation.id, store: store)
                         } label: {
                             Image(systemName: "stop.fill")
-                                .font(.system(size: 10.5, weight: .bold))
+                                .font(.system(size: 12, weight: .bold))
                                 .foregroundStyle(.white)
                                 .frame(width: 30, height: 30)
                                 .background(Theme.failure.opacity(0.9), in: Circle())
@@ -1302,7 +1302,7 @@ struct ChatView: View {
                     Text("\(free)% free").monospacedDigit()
                 }
             }
-            .font(.system(size: 9.5))
+            .font(.system(size: 11))
             .lineLimit(1)
             .truncationMode(.tail)
             .foregroundStyle(Theme.textSecondary.opacity(0.85))
@@ -1333,7 +1333,7 @@ struct ChatView: View {
                 Text("Inference").font(.system(size: 12.5, weight: .semibold))
                 Spacer()
                 Text("Applies to the next send")
-                    .font(.system(size: 9.5))
+                    .font(.system(size: 11))
                     .foregroundStyle(Theme.textSecondary)
             }
 
@@ -1346,26 +1346,26 @@ struct ChatView: View {
 
             HStack {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Max output tokens").font(.system(size: 11.5))
+                    Text("Max output tokens").font(.system(size: 13))
                     Text("Streaming up to 131072 (+ auto-continue); queued up to 65536.")
-                        .font(.system(size: 9.5)).foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 11)).foregroundStyle(Theme.textSecondary)
                 }
                 Spacer()
                 Stepper("\(maxTokens)", value: $maxTokens, in: 64...131072, step: 2048)
-                    .font(.system(size: 11.5)).monospacedDigit()
+                    .font(.system(size: 13)).monospacedDigit()
                     .disabled(adaptiveBudget)
             }
 
             Toggle("Adaptive output budget", isOn: $adaptiveBudget)
-                .font(.system(size: 11.5))
+                .font(.system(size: 13))
                 .help("Uses task complexity and remaining context. Turn off to use the manual token count.")
 
             Toggle("Return sends the message", isOn: $sendOnEnter)
-                .font(.system(size: 11.5))
+                .font(.system(size: 13))
                 .help("When off, use ⌘↩ to send and Return for a new line")
 
             Toggle("Auto-route each message", isOn: $autoRoute)
-                .font(.system(size: 11.5))
+                .font(.system(size: 13))
                 .help("Let the studio router choose the model from the task text")
 
             Divider()
@@ -1375,7 +1375,7 @@ struct ChatView: View {
                     Text(candidate.id).tag(candidate.id)
                 }
             }
-            .font(.system(size: 11))
+            .font(.system(size: 12.5))
 
             HStack(spacing: 6) {
                 Image(systemName: state.isModelOptimized(model)
@@ -1385,7 +1385,7 @@ struct ChatView: View {
                 Text(state.isModelOptimized(model)
                      ? "Streaming through the Model Optimization engine"
                      : (state.gatewayOn ? "Streaming through the gateway" : "Queued job mode"))
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 12))
                 Spacer()
             }
 
@@ -1400,7 +1400,7 @@ struct ChatView: View {
                 Spacer()
                 Button("Model settings") { state.workspace = .settings }
                     .buttonStyle(.borderless)
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 12))
             }
         }
         .padding(14)
@@ -1416,7 +1416,7 @@ struct ChatView: View {
                     Text("Model").font(.system(size: 12.5, weight: .semibold))
                     Spacer()
                     Button { withAnimation { showInspector = false } } label: {
-                        Image(systemName: "xmark").font(.system(size: 9.5))
+                        Image(systemName: "xmark").font(.system(size: 11))
                     }
                     .buttonStyle(.borderless)
                     .help("Hide model inspector")
@@ -1428,7 +1428,7 @@ struct ChatView: View {
                     Text(state.isModelOptimized(model)
                          ? "Optimized Engine streaming"
                          : (state.gatewayOn ? "Gateway streaming" : "Queued job mode"))
-                        .font(.system(size: 9.5))
+                        .font(.system(size: 11))
                         .foregroundStyle(state.isModelOptimized(model) ? Theme.vizAmber : Theme.textSecondary)
                 }
 
@@ -1447,7 +1447,7 @@ struct ChatView: View {
                     }
                 } else {
                     Text("This model is not in the current catalog.")
-                        .font(.system(size: 10))
+                        .font(.system(size: 11.5))
                         .foregroundStyle(Theme.textSecondary)
                 }
 
@@ -1455,7 +1455,7 @@ struct ChatView: View {
 
                 if let memory = state.status?.memory {
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("Memory").font(.system(size: 10, weight: .semibold))
+                        Text("Memory").font(.system(size: 11.5, weight: .semibold))
                             .foregroundStyle(Theme.textSecondary)
                         inspectorRow("Free", "\(memory.freePct ?? 0)%")
                         inspectorRow("Headroom", memory.headroomMb.map { "\($0) MB" } ?? "—")
@@ -1463,7 +1463,7 @@ struct ChatView: View {
                         inspectorRow("Pressure", memory.pressure ?? "—")
                         if let recommendation = memory.recommendation, !recommendation.isEmpty {
                             Text(recommendation)
-                                .font(.system(size: 9.5))
+                                .font(.system(size: 11))
                                 .foregroundStyle(Theme.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -1472,15 +1472,15 @@ struct ChatView: View {
 
                 if let activeJob = state.jobs.first(where: { $0.model == model && !$0.isTerminal }) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Active job").font(.system(size: 10, weight: .semibold))
+                        Text("Active job").font(.system(size: 11.5, weight: .semibold))
                             .foregroundStyle(Theme.textSecondary)
-                        Text(activeJob.id).font(.system(size: 10)).monospacedDigit()
+                        Text(activeJob.id).font(.system(size: 11.5)).monospacedDigit()
                             .textSelection(.enabled)
                         Text(activeJob.state ?? "—")
-                            .font(.system(size: 10, weight: .medium))
+                            .font(.system(size: 11.5, weight: .medium))
                             .foregroundStyle(Theme.stateColor(activeJob.state))
                         if let reason = activeJob.waitReason, !reason.isEmpty {
-                            Text(reason).font(.system(size: 9.5))
+                            Text(reason).font(.system(size: 11))
                                 .foregroundStyle(Theme.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -1508,12 +1508,12 @@ struct ChatView: View {
 
                 Button("Open Live Models") { state.workspace = .liveModels }
                     .buttonStyle(.borderless)
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 12))
 
                 Divider()
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Next send").font(.system(size: 10, weight: .semibold))
+                    Text("Next send").font(.system(size: 11.5, weight: .semibold))
                         .foregroundStyle(Theme.textSecondary)
                     inspectorRow("Reasoning", reasoning)
                     inspectorRow("Max tokens", "\(maxTokens)")
@@ -1529,11 +1529,11 @@ struct ChatView: View {
     private func inspectorRow(_ label: String, _ value: String) -> some View {
         HStack(alignment: .top, spacing: 6) {
             Text(label)
-                .font(.system(size: 9.5))
+                .font(.system(size: 11))
                 .foregroundStyle(Theme.textSecondary)
                 .frame(width: 68, alignment: .leading)
             Text(value)
-                .font(.system(size: 9.5))
+                .font(.system(size: 11))
                 .foregroundStyle(Theme.textPrimary)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -2271,7 +2271,7 @@ struct ChatAssistantMessageView: View {
                     .fill(Theme.brandGradient)
                     .frame(width: 26, height: 26)
                 Image(systemName: "sparkles")
-                    .font(.system(size: 10.5, weight: .bold))
+                    .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(.white)
             }
             .padding(.top, 1)
@@ -2279,12 +2279,12 @@ struct ChatAssistantMessageView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 6) {
                     Text(message.model ?? fallbackModel)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
                         .lineLimit(1)
                     if phase == .completed && hasText && message.finishReason?.lowercased() != "length" {
                         Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 10))
+                            .font(.system(size: 11.5))
                             .foregroundStyle(Theme.success)
                             .help("Validated assistant text received")
                     }
@@ -2302,13 +2302,13 @@ struct ChatAssistantMessageView: View {
                             Text("· \(count) citation\(count == 1 ? "" : "s")")
                         }
                     }
-                    .font(.system(size: 10, weight: .medium))
+                    .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(message.toolStatus == "completed" ? Theme.success : Theme.textSecondary)
                 }
 
                 if let route = message.routeNote, !route.isEmpty {
                     Label(route, systemImage: "arrow.triangle.branch")
-                        .font(.system(size: 10))
+                        .font(.system(size: 11.5))
                         .foregroundStyle(Theme.textSecondary)
                         .lineLimit(2)
                 }
@@ -2320,11 +2320,11 @@ struct ChatAssistantMessageView: View {
                         } label: {
                             HStack(spacing: 5) {
                                 Image(systemName: "brain")
-                                    .font(.system(size: 10))
+                                    .font(.system(size: 11.5))
                                 Text(showReasoning ? "Hide thought process" : "Thought process")
-                                    .font(.system(size: 11, weight: .medium))
+                                    .font(.system(size: 12.5, weight: .medium))
                                 Image(systemName: showReasoning ? "chevron.up" : "chevron.down")
-                                    .font(.system(size: 8.5, weight: .semibold))
+                                    .font(.system(size: 10.5, weight: .semibold))
                             }
                             .padding(.horizontal, 9)
                             .padding(.vertical, 4)
@@ -2336,7 +2336,7 @@ struct ChatAssistantMessageView: View {
 
                         if showReasoning {
                             Text(reasoning)
-                                .font(.system(size: 12))
+                                .font(.system(size: 13))
                                 .lineSpacing(4)
                                 .foregroundStyle(Theme.textSecondary)
                                 .textSelection(.enabled)
@@ -2361,7 +2361,7 @@ struct ChatAssistantMessageView: View {
                     HStack(spacing: 6) {
                         ProgressView().controlSize(.mini)
                         Text(phase?.label ?? "Streaming…")
-                            .font(.system(size: 10.5))
+                            .font(.system(size: 12))
                             .foregroundStyle(Theme.textSecondary)
                     }
                 }
@@ -2386,13 +2386,13 @@ struct ChatAssistantMessageView: View {
                     }
                     HStack(spacing: 7) {
                         Image(systemName: "doc.text.fill")
-                            .font(.system(size: 10)).foregroundStyle(Theme.textSecondary)
-                        Text(path).font(.system(size: 10))
+                            .font(.system(size: 11.5)).foregroundStyle(Theme.textSecondary)
+                        Text(path).font(.system(size: 11.5))
                             .foregroundStyle(Theme.textSecondary).lineLimit(1)
                         Spacer(minLength: 6)
                         Button("Open") {
                             NSWorkspace.shared.open(URL(fileURLWithPath: path))
-                        }.buttonStyle(.borderless).font(.system(size: 10.5))
+                        }.buttonStyle(.borderless).font(.system(size: 12))
                     }
                 }
 
@@ -2406,11 +2406,11 @@ struct ChatAssistantMessageView: View {
             ProgressView().controlSize(.small)
             VStack(alignment: .leading, spacing: 1) {
                 Text(phase?.label ?? "Working")
-                    .font(.system(size: 11.5, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
                 if let detailText {
                     Text(detailText)
-                        .font(.system(size: 10))
+                        .font(.system(size: 11.5))
                         .foregroundStyle(Theme.textSecondary)
                         .lineLimit(2)
                 }
@@ -2418,7 +2418,7 @@ struct ChatAssistantMessageView: View {
             Spacer(minLength: 6)
             if let jobID = message.jobID, !jobID.isEmpty {
                 Text("job \(jobID)")
-                    .font(.system(size: 9)).monospacedDigit()
+                    .font(.system(size: 10.5)).monospacedDigit()
                     .foregroundStyle(Theme.textSecondary)
                     .textSelection(.enabled)
             }
@@ -2434,15 +2434,15 @@ struct ChatAssistantMessageView: View {
     private func failureCard(_ phase: ChatPhase) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: failureSymbol)
-                .font(.system(size: 12))
+                .font(.system(size: 13))
                 .foregroundStyle(tone)
             VStack(alignment: .leading, spacing: 6) {
                 Text(phase.label)
-                    .font(.system(size: 11.5, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
                 if let failureText {
                     Text(failureText)
-                        .font(.system(size: 10.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Theme.textSecondary)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
@@ -2453,16 +2453,16 @@ struct ChatAssistantMessageView: View {
                     if let jobID = message.jobID, !jobID.isEmpty {
                         Button("View job") { onViewJob(jobID) }
                             .buttonStyle(.borderless)
-                            .font(.system(size: 10.5))
+                            .font(.system(size: 12))
                     }
                     if failureText != nil {
                         Button("Copy error") { copyToPasteboard(failureText ?? "") }
                             .buttonStyle(.borderless)
-                            .font(.system(size: 10.5))
+                            .font(.system(size: 12))
                     }
                     Button("Model settings", action: onOpenSettings)
                         .buttonStyle(.borderless)
-                        .font(.system(size: 10.5))
+                        .font(.system(size: 12))
                 }
             }
             Spacer(minLength: 0)
@@ -2475,13 +2475,13 @@ struct ChatAssistantMessageView: View {
     private func staleCard(_ phase: ChatPhase) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "clock.arrow.circlepath")
-                .font(.system(size: 12))
+                .font(.system(size: 13))
                 .foregroundStyle(Theme.warning)
             VStack(alignment: .leading, spacing: 5) {
                 Text("Not tracking this reply")
-                    .font(.system(size: 11.5, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                 Text("The app stopped tracking this run (it was last in \(phase.label)). Use Retry to send it again, or inspect the job in Jobs.")
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 12))
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 9) {
@@ -2489,7 +2489,7 @@ struct ChatAssistantMessageView: View {
                         .buttonStyle(QuietButtonStyle()).controlSize(.small)
                     if let jobID = message.jobID, !jobID.isEmpty {
                         Button("View job") { onViewJob(jobID) }
-                            .buttonStyle(.borderless).font(.system(size: 10.5))
+                            .buttonStyle(.borderless).font(.system(size: 12))
                     }
                 }
             }
@@ -2517,15 +2517,15 @@ struct ChatAssistantMessageView: View {
                             NSWorkspace.shared.open(item.url)
                         } label: {
                             HStack(spacing: 4) {
-                                Image(systemName: "link").font(.system(size: 8.5))
+                                Image(systemName: "link").font(.system(size: 10.5))
                                     .foregroundStyle(Theme.gold)
                                 Text(item.title)
-                                    .font(.system(size: 10, weight: .medium))
+                                    .font(.system(size: 11.5, weight: .medium))
                                     .foregroundStyle(Theme.textPrimary)
                                     .lineLimit(1)
                                 if let host = item.url.host {
                                     Text(host.replacingOccurrences(of: "www.", with: ""))
-                                        .font(.system(size: 9))
+                                        .font(.system(size: 10.5))
                                         .foregroundStyle(Theme.textSecondary)
                                         .lineLimit(1)
                                 }
@@ -2550,9 +2550,9 @@ struct ChatAssistantMessageView: View {
             } label: {
                 HStack(spacing: 4) {
                     Image(systemName: copied ? "checkmark" : "doc.on.doc")
-                        .font(.system(size: 11))
+                        .font(.system(size: 12.5))
                     Text(copied ? "Copied" : "Copy")
-                        .font(.system(size: 11.5, weight: .medium))
+                        .font(.system(size: 13, weight: .medium))
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
@@ -2567,9 +2567,9 @@ struct ChatAssistantMessageView: View {
             Button(action: onRetry) {
                 HStack(spacing: 4) {
                     Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 10.5))
+                        .font(.system(size: 12))
                     Text("Regenerate")
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 13))
                 }
                 .foregroundStyle(Theme.textSecondary)
             }
@@ -2583,9 +2583,9 @@ struct ChatAssistantMessageView: View {
                 Button(action: onContinue) {
                     HStack(spacing: 4) {
                         Image(systemName: "arrow.forward.circle")
-                            .font(.system(size: 10.5))
+                            .font(.system(size: 12))
                         Text(hitLimit ? "Continue generating" : "Continue")
-                            .font(.system(size: 11.5, weight: hitLimit ? .semibold : .regular))
+                            .font(.system(size: 13, weight: hitLimit ? .semibold : .regular))
                     }
                     .foregroundStyle(hitLimit ? Theme.gold : Theme.textSecondary)
                 }
@@ -2600,9 +2600,9 @@ struct ChatAssistantMessageView: View {
                 } label: {
                     HStack(spacing: 3.5) {
                         Image(systemName: "info.circle")
-                            .font(.system(size: 10.5))
+                            .font(.system(size: 12))
                         Text("Details")
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 13))
                     }
                     .foregroundStyle(showDetails ? Theme.gold : Theme.textSecondary)
                 }
@@ -2641,7 +2641,7 @@ struct ChatAssistantMessageView: View {
                     Text(finish)
                 }
             }
-            .font(.system(size: 10.5))
+            .font(.system(size: 12))
             .foregroundStyle(Theme.textSecondary.opacity(0.85))
         }
         .padding(.top, 4)
@@ -2729,11 +2729,11 @@ struct ChatAssistantMessageView: View {
     private func detailRow(_ label: String, _ value: String) -> some View {
         HStack(alignment: .top, spacing: 7) {
             Text(label)
-                .font(.system(size: 9.5))
+                .font(.system(size: 11))
                 .foregroundStyle(Theme.textSecondary)
                 .frame(width: 66, alignment: .leading)
             Text(value)
-                .font(.system(size: 9.5))
+                .font(.system(size: 11))
                 .foregroundStyle(Theme.textPrimary)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
@@ -3081,7 +3081,7 @@ struct ChatUserMessageView: View {
                             }
                         } label: {
                             Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
-                                .font(.system(size: 10.5))
+                                .font(.system(size: 12))
                         }
                         .buttonStyle(.borderless)
                         .foregroundStyle(copied ? Theme.success : Theme.textSecondary.opacity(0.8))
@@ -3092,7 +3092,7 @@ struct ChatUserMessageView: View {
                                 editing = true
                             } label: {
                                 Label("Edit", systemImage: "pencil")
-                                    .font(.system(size: 10.5))
+                                    .font(.system(size: 12))
                             }
                             .buttonStyle(.borderless)
                             .foregroundStyle(Theme.textSecondary.opacity(0.8))
@@ -3174,7 +3174,7 @@ struct ChatMarkdownTableView: View {
         VStack(spacing: 0) {
             HStack(spacing: 6) {
                 Text("Table · \(rows.count) \(rows.count == 1 ? "row" : "rows")")
-                    .font(.system(size: 10.5, weight: .medium))
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Theme.textSecondary)
                 Spacer()
                 Button {
@@ -3188,7 +3188,7 @@ struct ChatMarkdownTableView: View {
                 } label: {
                     Label(copied ? "Copied" : "Copy table",
                           systemImage: copied ? "checkmark" : "doc.on.doc")
-                        .font(.system(size: 10.5, weight: .medium))
+                        .font(.system(size: 12, weight: .medium))
                 }
                 .buttonStyle(.borderless)
                 .foregroundStyle(copied ? Theme.success : Theme.textSecondary)
@@ -3225,7 +3225,7 @@ struct ChatCodeBlockView: View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
                 Text((language ?? "code").lowercased())
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 12.5, weight: .medium))
                     .foregroundStyle(Theme.textSecondary)
                 Spacer()
                 Button {
@@ -3233,7 +3233,7 @@ struct ChatCodeBlockView: View {
                 } label: {
                     Label(wrapLines ? "Scroll" : "Wrap",
                           systemImage: wrapLines ? "arrow.left.and.right" : "text.word.spacing")
-                        .font(.system(size: 10.5, weight: .medium))
+                        .font(.system(size: 12, weight: .medium))
                 }
                 .buttonStyle(.borderless)
                 .foregroundStyle(wrapLines ? Theme.gold : Theme.textSecondary)
@@ -3250,7 +3250,7 @@ struct ChatCodeBlockView: View {
                 } label: {
                     Label(copied ? "Copied" : "Copy code",
                           systemImage: copied ? "checkmark" : "doc.on.doc")
-                        .font(.system(size: 10.5, weight: .medium))
+                        .font(.system(size: 12, weight: .medium))
                 }
                 .buttonStyle(.borderless)
                 .foregroundStyle(copied ? Theme.success : Theme.textSecondary)
