@@ -292,14 +292,16 @@ def estimate_capability(capability, model="", payload=None):
         # chat/benchmark do not apply a payload context at runtime; use the
         # conservative default so a client cannot lower the estimate.
         if capability in ("chat", "benchmark"):
-            ctx, par, fa, lr, pp = DEFAULT_CONTEXT, 1, False, False, "balanced"
+            ctx, par, fa, lr, pp, kv_q = DEFAULT_CONTEXT, 1, False, False, "balanced", None
         else:
             lr = bool(payload.get("low_ram", False))
             pp = str(payload.get("power_profile") or "balanced")
             fa = bool(payload.get("flash_attention", lr or pp == "eco"))
             ctx = payload.get("context") or recommended_context_for_model(model, low_ram=lr, power_profile=pp)
             par = payload.get("parallel") or 1
-        return estimate_model(model, ctx, par, flash_attention=fa, low_ram=lr, power_profile=pp)["estimate_mb"]
+            raw_kv = str(payload.get("kv_cache_quantization") or "").strip().lower()
+            kv_q = raw_kv if raw_kv in ("fp16", "q8_0", "q4_0") else None
+        return estimate_model(model, ctx, par, flash_attention=fa, low_ram=lr, power_profile=pp, kv_quant=kv_q)["estimate_mb"]
     return int(FIXED.get(capability, 1000))
 
 

@@ -685,6 +685,16 @@ def engine_action(action: str, model: str = "", extra: str = "") -> Tuple[bool, 
             eval_batch, ttl_s, kv_q = 512, 900, "fp16"
         else:
             eval_batch, ttl_s, kv_q = (256 if use_low_ram else 512), (300 if use_low_ram else 600), "q8_0"
+        if use_low_ram:
+            lbin = _lms_bin()
+            if lbin:
+                for other in loaded_models():
+                    if other == target:
+                        continue
+                    try:
+                        subprocess.run([lbin, "unload", other], capture_output=True, text=True, timeout=20)
+                    except Exception:
+                        pass
         ok, detail = lms_load_optimized.load_model_optimized(
             model=target,
             context=ctx,

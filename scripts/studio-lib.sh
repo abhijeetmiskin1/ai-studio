@@ -11,7 +11,7 @@ RUN="${STUDIO}/logs/run"
 MEMJSON="${STUDIO}/logs/memory.json"
 LOCKDIR="${RUN}/heavy.lock"
 DBTOOL="${SCRIPTS_DIR}/studio_db.py"
-PY="python3 -I"
+PY="python3 -B -I"
 LMS_HOST="${AI_STUDIO_LMS_HOST:-127.0.0.1}"
 LMS_PORT="${AI_STUDIO_LMS_PORT:-1234}"
 export PATH="/opt/homebrew/bin:/usr/local/bin:${HOME}/.lmstudio/bin:${HOME}/.local/bin:${PATH}"
@@ -43,24 +43,27 @@ field() { jq -r --arg k "$2" '.[$k] // empty' <<<"$1"; }
 # Emits JSON: free/inactive/active/wired/compressor MB, swap, free_pct,
 # headroom_mb, reserve_mb, admission_mb. Real macOS signals, not swap alone.
 mem_probe() {
-  local page free inactive active wired comp spec throttled
-  page=$(vm_stat | awk '/page size of/ {gsub(/[^0-9]/,"",$8); print $8+0}')
+  local vm_out page free inactive active wired comp spec purge throttled
+  vm_out=$(vm_stat 2>/dev/null)
+  page=$(awk '/page size of/ {gsub(/[^0-9]/,"",$8); print $8+0}' <<<"$vm_out")
   [ -z "$page" ] && page=16384
-  free=$(vm_stat | awk '/Pages free/ {gsub(/\./,"",$3); print $3+0}')
-  inactive=$(vm_stat | awk '/Pages inactive/ {gsub(/\./,"",$3); print $3+0}')
-  active=$(vm_stat | awk '/Pages active/ {gsub(/\./,"",$3); print $3+0}')
-  wired=$(vm_stat | awk '/Pages wired down/ {gsub(/\./,"",$4); print $4+0}')
-  comp=$(vm_stat | awk '/occupied by compressor/ {gsub(/\./,"",$5); print $5+0}')
-  spec=$(vm_stat | awk '/Pages speculative/ {gsub(/\./,"",$3); print $3+0}')
-  throttled=$(vm_stat | awk '/Pages throttled/ {gsub(/\./,"",$3); print $3+0}')
+  free=$(awk '/Pages free/ {gsub(/\./,"",$3); print $3+0}' <<<"$vm_out")
+  inactive=$(awk '/Pages inactive/ {gsub(/\./,"",$3); print $3+0}' <<<"$vm_out")
+  active=$(awk '/Pages active/ {gsub(/\./,"",$3); print $3+0}' <<<"$vm_out")
+  wired=$(awk '/Pages wired down/ {gsub(/\./,"",$4); print $4+0}' <<<"$vm_out")
+  comp=$(awk '/occupied by compressor/ {gsub(/\./,"",$5); print $5+0}' <<<"$vm_out")
+  spec=$(awk '/Pages speculative/ {gsub(/\./,"",$3); print $3+0}' <<<"$vm_out")
+  purge=$(awk '/Pages purgeable/ {gsub(/\./,"",$3); print $3+0}' <<<"$vm_out")
+  throttled=$(awk '/Pages throttled/ {gsub(/\./,"",$3); print $3+0}' <<<"$vm_out")
 
-  local mb_free mb_inactive mb_active mb_wired mb_comp mb_spec
-  mb_free=$(( free * page / 1048576 ))
-  mb_inactive=$(( inactive * page / 1048576 ))
-  mb_active=$(( active * page / 1048576 ))
-  mb_wired=$(( wired * page / 1048576 ))
-  mb_comp=$(( comp * page / 1048576 ))
-  mb_spec=$(( spec * page / 1048576 ))
+  local mb_free mb_inactive mb_active mb_wired mb_comp mb_spec mb_purge
+  mb_free=$(( ${free:-0} * page / 1048576 ))
+  mb_inactive=$(( ${inactive:-0} * page / 1048576 ))
+  mb_active=$(( ${active:-0} * page / 1048576 ))
+  mb_wired=$(( ${wired:-0} * page / 1048576 ))
+  mb_comp=$(( ${comp:-0} * page / 1048576 ))
+  mb_spec=$(( ${spec:-0} * page / 1048576 ))
+  mb_purge=$(( ${purge:-0} * page / 1048576 ))
 
   local swap_used swap_total pct
   swap_used=$(sysctl -n vm.swapusage | sed -n 's/.*used = \([0-9.]*\)M.*/\1/p')
@@ -72,12 +75,18 @@ mem_probe() {
 
   local reserve admission headroom total_mb avail_mb
   total_mb=$(( $(sysctl -n hw.memsize) / 1048576 ))
-  # headroom = free + inactive (reclaimable) + speculative
-  headroom=$(( mb_free + mb_inactive + mb_spec ))
-  reserve=3072
+  # headroom = free + inactive (reclaimable) + speculative + purgeable
+  headroom=$(( mb_free + mb_inactive + mb_spec + mb_purge ))
+  if [ "$total_mb" -le 16384 ]; then reserve=2048; else reserve=3072; fi
   # macOS's own free-percentage is the best available proxy for what it can
   # supply without thrashing (it accounts for purgeable/compressed pages).
-  admission=$(( (total_mb * ${pct:-0}) / 100 - reserve ))
+  # Fall back to vm_stat headroom if memory_pressure is unavailable or returns 0.
+  if [ "${pct:-0}" -le 0 ] && [ "$headroom" -gt "$reserve" ]; then
+    pct=$(( total_mb > 0 ? headroom * 100 / total_mb : 0 ))
+    admission=$(( headroom - reserve ))
+  else
+    admission=$(( (total_mb * ${pct:-0}) / 100 - reserve ))
+  fi
   [ "$admission" -lt 0 ] && admission=0
   avail_mb=$(( total_mb - mb_wired - mb_active - mb_comp ))
   [ "$avail_mb" -lt 0 ] && avail_mb=0
@@ -109,12 +118,13 @@ mem_probe() {
     --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
     --argjson page "$page" --argjson free "$mb_free" --argjson inactive "$mb_inactive" \
     --argjson active "$mb_active" --argjson wired "$mb_wired" --argjson compressor "$mb_comp" \
+    --argjson purge "$mb_purge" \
     --argjson swap_used "${swap_used:-0}" --argjson swap_total "${swap_total:-0}" \
     --argjson free_pct "$pct" --argjson headroom "$headroom" --argjson reserve "$reserve" \
     --argjson admission "$admission" --argjson total "$total_mb" --argjson avail "$avail_mb" \
     --argjson loaded "$nproc_loaded" --argjson comp_pct "$comp_pct" \
     --argjson swap_growth "$swap_growth" --arg level "$level" --arg rec "$rec" --arg top "$top" \
-    '{at:$at,page_size:$page,free_mb:$free,inactive_mb:$inactive,active_mb:$active,wired_mb:$wired,compressor_mb:$compressor,swap_used_mb:$swap_used,swap_total_mb:$swap_total,free_pct:$free_pct,headroom_mb:$headroom,reserve_mb:$reserve,admission_mb:$admission,total_mb:$total,available_mb:$avail,loaded_models:$loaded,compressor_pct:$comp_pct,swap_growth_mb:$swap_growth,pressure:$level,recommendation:$rec,top:$top}' \
+    '{at:$at,page_size:$page,free_mb:$free,inactive_mb:$inactive,active_mb:$active,wired_mb:$wired,compressor_mb:$compressor,purgeable_mb:$purge,swap_used_mb:$swap_used,swap_total_mb:$swap_total,free_pct:$free_pct,headroom_mb:$headroom,reserve_mb:$reserve,admission_mb:$admission,total_mb:$total,available_mb:$avail,loaded_models:$loaded,compressor_pct:$comp_pct,swap_growth_mb:$swap_growth,pressure:$level,recommendation:$rec,top:$top}' \
     > "$MEMJSON.tmp" && mv "$MEMJSON.tmp" "$MEMJSON"
   jq -c '{at,free_pct,swap_used_mb,swap_growth_mb,admission_mb,compressor_pct,pressure}' "$MEMJSON" \
     >> "${STUDIO}/logs/memory_history.jsonl" 2>/dev/null
@@ -187,7 +197,7 @@ lms_loaded() {
 lms_server_up() {
   curl --noproxy '*' -fsS -m 5 "http://${LMS_HOST}:${LMS_PORT}/v1/models" >/dev/null 2>&1 \
     || curl --noproxy '*' -fsS -m 5 "http://${LMS_HOST}:${LMS_PORT}/api/v0/models" >/dev/null 2>&1 \
-    || python3 -I -c "import http.client, socket, sys
+    || python3 -B -I -c "import http.client, socket, sys
 try:
     c = http.client.HTTPConnection('${LMS_HOST}', int('${LMS_PORT}'), timeout=3)
     c.request('GET', '/v1/models')

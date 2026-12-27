@@ -195,6 +195,118 @@ class TestOptimizationProfilesEndToEnd(unittest.TestCase):
                 self.assertEqual(tuned["recommended_profile"], "quality")
                 self.assertTrue(tuned["fits_safely"])
 
+    def test_estimate_capability_forwards_kv_cache_quantization(self):
+        q4 = model_estimation.estimate_capability(
+            "model_load", self.MODEL,
+            {"context": 32768, "low_ram": False, "power_profile": "balanced", "kv_cache_quantization": "q4_0"},
+        )
+        q8 = model_estimation.estimate_capability(
+            "model_load", self.MODEL,
+            {"context": 32768, "low_ram": False, "power_profile": "balanced", "kv_cache_quantization": "q8_0"},
+        )
+        fp16 = model_estimation.estimate_capability(
+            "model_load", self.MODEL,
+            {"context": 32768, "low_ram": False, "power_profile": "balanced", "kv_cache_quantization": "fp16"},
+        )
+        self.assertLess(q4, q8)
+        self.assertLess(q8, fp16)
+
+    def test_gateway_mem_falls_back_when_memjson_missing_or_stale(self):
+        fallback = {"total_mb": 16384, "admission_mb": 6144, "free_pct": 45, "at": gateway.utc()}
+        with tempfile.TemporaryDirectory() as tmpdir:
+            missing_path = os.path.join(tmpdir, "missing.json")
+            with patch.object(gateway, "MEMJSON", missing_path), \
+                 patch.object(gateway, "_probe_macos_memory_fallback", return_value=fallback) as mock_probe:
+                res = gateway.mem(force=True)
+                self.assertEqual(res["admission_mb"], 6144)
+                mock_probe.assert_called_once()
+
+            stale_path = os.path.join(tmpdir, "stale.json")
+            with open(stale_path, "w", encoding="utf-8") as f:
+                json.dump({"total_mb": 16384, "admission_mb": 100, "free_pct": 1, "at": "2020-01-01T00:00:00Z"}, f)
+            with patch.object(gateway, "MEMJSON", stale_path), \
+                 patch.object(gateway, "_probe_macos_memory_fallback", return_value=fallback) as mock_probe2:
+                gateway._MEM_CACHE["at"] = -10.0
+                gateway._MEM_CACHE["val"] = {}
+                res2 = gateway.mem()
+                self.assertEqual(res2["admission_mb"], 6144)
+                mock_probe2.assert_called_once()
+
+    def test_gateway_evict_other_unleased_models_respects_active_leases(self):
+        import sqlite3
+        with tempfile.TemporaryDirectory() as tmpdir:
+            db_path = os.path.join(tmpdir, "studio.db")
+            conn = sqlite3.connect(db_path)
+            conn.execute(
+                "CREATE TABLE model_leases (id TEXT, model TEXT, state TEXT, expires_at TEXT)"
+            )
+            conn.execute(
+                "INSERT INTO model_leases VALUES ('l1', 'leased-model', 'active', '2099-01-01T00:00:00Z')"
+            )
+            conn.commit()
+            conn.close()
+
+            loaded = {
+                "target-model": "not-loaded",
+                "leased-model": "loaded",
+                "idle-model": "loaded",
+            }
+            fake_proc = unittest.mock.Mock(returncode=0)
+            with patch.object(gateway, "DB", db_path), \
+                 patch.object(gateway, "_lms_bin", return_value="/usr/local/bin/lms"), \
+                 patch.object(gateway.subprocess, "run", return_value=fake_proc) as mock_run:
+                evicted = gateway._evict_other_unleased_models("target-model", loaded)
+                self.assertEqual(evicted, ["idle-model"])
+                mock_run.assert_called_once_with(
+                    ["/usr/local/bin/lms", "unload", "idle-model"],
+                    capture_output=True, text=True, timeout=20,
+                )
+
+    def test_studio_api_lms_models_uses_loaded_context_and_active_profile(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cfg_path = os.path.join(tmpdir, "studio.json")
+            with open(cfg_path, "w", encoding="utf-8") as f:
+                json.dump({"mode": "power", "optimization_profile": "quality"}, f)
+            sample = [
+                {"id": self.MODEL, "state": "loaded", "loaded_context_length": 32768},
+                {"id": "qwen3-4b-q4", "state": "not-loaded"},
+            ]
+            fake_resp = unittest.mock.Mock(status=200)
+            fake_resp.read.return_value = json.dumps({"data": sample}).encode("utf-8")
+            fake_conn = unittest.mock.Mock()
+            fake_conn.getresponse.return_value = fake_resp
+            with patch.object(studio_api, "CONFIG", cfg_path), \
+                 patch.object(studio_api.http.client, "HTTPConnection", return_value=fake_conn), \
+                 patch.object(studio_api, "_discover_disk_models", return_value=[]):
+                models = studio_api.lms_models(force=True)
+                by_id = {m["id"]: m for m in models}
+                exp_loaded = model_estimation.estimate_model(
+                    self.MODEL, 32768, 1, flash_attention=True, low_ram=False, power_profile="quality", kv_quant="fp16"
+                )["estimate_mb"]
+                exp_rec_ctx = model_estimation.recommended_context_for_model(
+                    "qwen3-4b-q4", low_ram=False, power_profile="quality"
+                )
+                exp_unloaded = model_estimation.estimate_model(
+                    "qwen3-4b-q4", exp_rec_ctx, 1, flash_attention=True, low_ram=False, power_profile="quality", kv_quant="fp16"
+                )["estimate_mb"]
+                self.assertEqual(by_id[self.MODEL]["estimated_mb"], exp_loaded)
+                self.assertEqual(by_id["qwen3-4b-q4"]["estimated_mb"], exp_unloaded)
+
+    def test_studio_engine_load_evicts_others_in_low_ram_mode(self):
+        fake_proc = unittest.mock.Mock(returncode=0)
+        with patch.object(studio_engine, "_lms_bin", return_value="/usr/local/bin/lms"), \
+             patch.object(studio_engine, "loaded_models", return_value=["other-model", self.MODEL]), \
+             patch.object(studio_engine.subprocess, "run", return_value=fake_proc) as mock_run, \
+             patch.object(studio_engine.lms_load_optimized, "load_model_optimized", return_value=(True, "ok")) as mock_load:
+            ok, code, _ = studio_engine.engine_action("load", self.MODEL, "ultra_low_ram")
+            self.assertTrue(ok)
+            self.assertEqual(code, 0)
+            mock_run.assert_called_once_with(
+                ["/usr/local/bin/lms", "unload", "other-model"],
+                capture_output=True, text=True, timeout=20,
+            )
+            mock_load.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()

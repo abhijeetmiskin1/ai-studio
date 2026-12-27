@@ -252,6 +252,7 @@ final class AppState: ObservableObject {
             lowRamMode = true
             toast = "Switched to All-Round (Balanced 2x)"
         }
+        unloadOthersOnLoad = lowRamMode
         Task {
             _ = await ServiceManager.shared.runEngineCLI(["set_profile", powerProfile])
         }
@@ -673,7 +674,7 @@ final class AppState: ObservableObject {
         let macLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         let effectiveContext: Int
         if context <= 0 {
-            effectiveContext = 0 // Backend selects optimal 2x adaptive context for this model size & profile
+            effectiveContext = customContextOverride // Honors custom override or 0 for adaptive 2x context
         } else if macLowPower || thermal == .serious || thermal == .critical || powerProfile == "eco" {
             effectiveContext = min(context, 16_384)
         } else if powerProfile == "ultra_low_ram" {

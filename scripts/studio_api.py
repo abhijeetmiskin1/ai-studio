@@ -427,6 +427,23 @@ def lms_models(force=False):
     out = []
     seen_ids = set()
     seen_basenames = set()
+    cfg = read_json(CONFIG, {})
+    opt_prof = str(cfg.get("optimization_profile") or "").strip().lower()
+    cfg_mode = str(cfg.get("mode") or "balanced").strip().lower()
+    prof_key = opt_prof or cfg_mode
+    if prof_key in ("ultra_low_ram", "min_ram", "less_ram"):
+        power_profile, low_ram = "ultra_low_ram", True
+    elif prof_key == "eco":
+        power_profile, low_ram = "eco", True
+    elif prof_key in ("speed", "max_speed"):
+        power_profile, low_ram = "speed", False
+    elif prof_key in ("quality", "results", "max_quality"):
+        power_profile, low_ram = "quality", False
+    elif prof_key in ("performance", "power"):
+        power_profile, low_ram = "performance", False
+    else:
+        power_profile, low_ram = "balanced", True
+    kv_q = "q4_0" if power_profile in ("ultra_low_ram", "eco") else ("fp16" if power_profile == "quality" else "q8_0")
     for m in (raw_items or []):
         if not isinstance(m, dict):
             continue
@@ -435,7 +452,15 @@ def lms_models(force=False):
             continue
         try:
             entry = model_est.model_entry(mid) or {}
-            est = model_est.estimate_model(mid, 8192, 1)
+            loaded_ctx = m.get("loaded_context_length")
+            if m.get("state") == "loaded" and isinstance(loaded_ctx, (int, float)) and int(loaded_ctx) > 0:
+                est_ctx = int(loaded_ctx)
+            else:
+                est_ctx = model_est.recommended_context_for_model(mid, low_ram=low_ram, power_profile=power_profile)
+            est = model_est.estimate_model(
+                mid, est_ctx, 1,
+                flash_attention=True, low_ram=low_ram, power_profile=power_profile, kv_quant=kv_q,
+            )
         except Exception:
             entry = {}
             est = {"estimate_mb": None, "source": "unavailable"}

@@ -23,6 +23,7 @@ import json
 import os
 import re
 import secrets
+import shutil
 import signal
 import socket
 import socketserver
@@ -216,20 +217,80 @@ def token():
         return ""
 
 
-def mem():
-    now = time.monotonic()
-    with _FAST_CACHE_LOCK:
-        if (now - _MEM_CACHE["at"]) < 2.0 and _MEM_CACHE["val"]:
-            return _MEM_CACHE["val"]
+def _probe_macos_memory_fallback():
     try:
-        with open(MEMJSON, "r", encoding="utf-8") as f:
-            val = json.load(f)
-        with _FAST_CACHE_LOCK:
-            _MEM_CACHE["at"] = time.monotonic()
-            _MEM_CACHE["val"] = val
-        return val
+        p_tot = subprocess.run(["sysctl", "-n", "hw.memsize"], capture_output=True, text=True, timeout=2)
+        p_vm = subprocess.run(["vm_stat"], capture_output=True, text=True, timeout=2)
+        if p_tot.returncode != 0 or p_vm.returncode != 0:
+            return {}
+        total_mb = int(round(int(p_tot.stdout.strip()) / (1024 * 1024)))
+        page_size = 16384
+        m_ps = re.search(r"page size of (\d+) bytes", p_vm.stdout)
+        if m_ps:
+            page_size = int(m_ps.group(1))
+        stats = {}
+        for line in p_vm.stdout.splitlines():
+            if ":" not in line:
+                continue
+            k, v = line.split(":", 1)
+            v_num = v.strip().rstrip(".")
+            if v_num.isdigit():
+                stats[k.strip().lower()] = int(v_num)
+        to_mb = lambda pages: int(round((pages * page_size) / (1024 * 1024)))
+        free_mb = to_mb(stats.get("pages free", 0))
+        inactive_mb = to_mb(stats.get("pages inactive", 0))
+        spec_mb = to_mb(stats.get("pages speculative", 0))
+        purge_mb = to_mb(stats.get("pages purgeable", 0))
+        reserve_mb = 2048 if total_mb <= 16384 else 3072
+        headroom_mb = max(0, free_mb + inactive_mb + spec_mb + purge_mb)
+        admission_mb = max(0, headroom_mb - reserve_mb)
+        free_pct = int(round((headroom_mb * 100.0) / total_mb)) if total_mb > 0 else 0
+        return {
+            "at": utc(),
+            "total_mb": total_mb,
+            "free_mb": free_mb,
+            "inactive_mb": inactive_mb,
+            "purgeable_mb": purge_mb,
+            "headroom_mb": headroom_mb,
+            "reserve_mb": reserve_mb,
+            "admission_mb": admission_mb,
+            "free_pct": free_pct,
+        }
     except Exception:
         return {}
+
+
+def mem(force=False):
+    now = time.monotonic()
+    if not force:
+        with _FAST_CACHE_LOCK:
+            if (now - _MEM_CACHE["at"]) < 2.0 and _MEM_CACHE["val"]:
+                return _MEM_CACHE["val"]
+    val = {}
+    fresh = False
+    try:
+        with open(MEMJSON, "r", encoding="utf-8") as f:
+            loaded_val = json.load(f)
+        if isinstance(loaded_val, dict) and loaded_val.get("total_mb") and loaded_val.get("at"):
+            val = loaded_val
+            ts_raw = str(loaded_val["at"]).strip()
+            if ts_raw.endswith("Z"):
+                ts_raw = ts_raw[:-1] + "+00:00"
+            ts = datetime.fromisoformat(ts_raw)
+            if ts.tzinfo is None:
+                ts = ts.replace(tzinfo=timezone.utc)
+            if abs((datetime.now(timezone.utc) - ts).total_seconds()) <= 45.0:
+                fresh = True
+    except Exception:
+        val = {}
+    if not fresh or force:
+        probed = _probe_macos_memory_fallback()
+        if probed:
+            val = probed
+    with _FAST_CACHE_LOCK:
+        _MEM_CACHE["at"] = time.monotonic()
+        _MEM_CACHE["val"] = val
+    return val
 
 
 class _ClosingConnection(sqlite3.Connection):
@@ -336,6 +397,54 @@ def _profile_kv_quant(power_profile):
     return "q8_0"
 
 
+def _lms_bin():
+    hit = shutil.which("lms")
+    if hit:
+        return hit
+    for cand in (
+        os.path.expanduser("~/.lmstudio/bin/lms"),
+        "/opt/homebrew/bin/lms",
+        "/usr/local/bin/lms",
+    ):
+        if os.path.isfile(cand) and os.access(cand, os.X_OK):
+            return cand
+    return None
+
+
+def _evict_other_unleased_models(target_model, loaded):
+    lbin = _lms_bin()
+    if not lbin:
+        return []
+    leased = set()
+    c = None
+    try:
+        c = db()
+        rows = c.execute(
+            "SELECT DISTINCT model FROM model_leases WHERE state='active' AND expires_at>?",
+            (utc(),),
+        ).fetchall()
+        leased = {str(r[0]) for r in rows if r and r[0]}
+    except Exception:
+        leased = set()
+    finally:
+        if c is not None:
+            try:
+                c.close()
+            except Exception:
+                pass
+    evicted = []
+    for other, st in (loaded or {}).items():
+        if st != "loaded" or other == target_model or other in leased:
+            continue
+        try:
+            proc = subprocess.run([lbin, "unload", other], capture_output=True, text=True, timeout=20)
+            if proc.returncode == 0:
+                evicted.append(other)
+        except Exception:
+            pass
+    return evicted
+
+
 def _ensure_api_model_optimized_loaded(model, loaded, use_optimized=False):
     power_profile, low_ram = _active_api_optimization_profile()
     target_ctx = recommended_context_for_model(model, low_ram=low_ram, power_profile=power_profile)
@@ -344,6 +453,8 @@ def _ensure_api_model_optimized_loaded(model, loaded, use_optimized=False):
         return False, target_ctx, f"tiered-{opt_label}"
     if loaded.get(model) == "loaded":
         return False, target_ctx, opt_label
+    if low_ram:
+        _evict_other_unleased_models(model, loaded)
     eval_batch = _profile_eval_batch(power_profile, low_ram)
     ttl_map = {"ultra_low_ram": 120, "eco": 180, "speed": 600, "quality": 900}
     ttl_s = ttl_map.get(power_profile, 300 if low_ram else 600)
@@ -1391,6 +1502,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         )["estimate_mb"]
         if loaded.get(model) != "loaded":
             admission = int(m.get("admission_mb", 0) or 0)
+            if low_ram and (int(m.get("free_pct", 0) or 0) < 10 or admission < est_mb + MARGIN_MB):
+                if any(st == "loaded" and other != model for other, st in (loaded or {}).items()):
+                    if _evict_other_unleased_models(model, loaded):
+                        m = mem(force=True)
+                        admission = int(m.get("admission_mb", 0) or 0)
             if int(m.get("free_pct", 0) or 0) < 10:
                 msg = "memory pressure; free memory and retry"
                 if anthropic_errors:

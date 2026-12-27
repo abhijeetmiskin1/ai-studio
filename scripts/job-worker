@@ -110,7 +110,7 @@ build_command() {
       if ! is_int "$ctx" || [ "$ctx" -le 0 ]; then
         local rec_args=(--model="$model" --power-profile "$power_profile" --json)
         [ "$low_ram" = "true" ] && rec_args+=(--low-ram)
-        ctx=$(python3 -I "${SCRIPTS_DIR}/model_estimation.py" "${rec_args[@]}" 2>/dev/null | jq -r '.recommended_context // 8192' 2>/dev/null)
+        ctx=$(python3 -B -I "${SCRIPTS_DIR}/model_estimation.py" "${rec_args[@]}" 2>/dev/null | jq -r '.recommended_context // 8192' 2>/dev/null)
         is_int "$ctx" || ctx=8192
       fi
       par=$(jq -r '.parallel // 1' <<<"$payload")
@@ -147,7 +147,7 @@ build_command() {
         if [ -z "$_lms_exec" ] || [ ! -x "$_lms_exec" ]; then
           return 27
         fi
-        CMD=(python3 -I "${SCRIPTS_DIR}/lms_load_optimized.py" \
+        CMD=(python3 -B -I "${SCRIPTS_DIR}/lms_load_optimized.py" \
              --model "$model" --context "$ctx" --parallel "$par" --ttl "$ttl" \
              --eval-batch-size "$eval_bs" --flash-attention "$fa_int" --offload-kv "$kv_int" \
              --kv-quant "$kv_quant" --power-profile "$power_profile" \
@@ -223,7 +223,7 @@ build_command() {
       # Sanitize MCP/tool JSON schemas ($defs/$ref inlining + non-negative int coercion)
       # so llama.cpp / LM Studio never fails with 500 JSON schema errors (BUG-010).
       if jq -e '(.tools // []) | length > 0' "$req" >/dev/null 2>&1; then
-        python3 -I - "$req" "${SCRIPTS_DIR}" << 'PYEOF' 2>/dev/null || true
+        python3 -B -I - "$req" "${SCRIPTS_DIR}" << 'PYEOF' 2>/dev/null || true
 import json, sys
 req_path, sdir = sys.argv[1], sys.argv[2]
 sys.path.insert(0, sdir)
@@ -292,7 +292,7 @@ PYEOF
     benchmark)
       valid_model "$model" || return 21
       OUTPATH="${STUDIO}/benchmarks/${id}.json"
-      CMD=(python3 -I "${SCRIPTS_DIR}/bench_llm.py" "$model" none)
+      CMD=(python3 -B -I "${SCRIPTS_DIR}/bench_llm.py" "$model" none)
       RESULT_KIND="stdout"
       ;;
     rag_ingest)
@@ -528,19 +528,21 @@ estimate_for() {
     *) fallback=1000 ;;
   esac
   if [ -n "$model" ] && { [ "$cap" = "chat" ] || [ "$cap" = "vision" ] || [ "$cap" = "benchmark" ] || [ "$cap" = "rag_answer" ] || [ "$cap" = "codegen" ] || [ "$cap" = "model_load" ]; }; then
-    local low_ram power_profile flash_attn
+    local low_ram power_profile flash_attn kv_quant
     ctx=$(printf '%s' "$payload" | jq -r '.context // 0' 2>/dev/null)
     par=$(printf '%s' "$payload" | jq -r '.parallel // 1' 2>/dev/null)
     low_ram=$(printf '%s' "$payload" | jq -r '.low_ram // false' 2>/dev/null)
     power_profile=$(printf '%s' "$payload" | jq -r '.power_profile // "balanced"' 2>/dev/null)
     flash_attn=$(printf '%s' "$payload" | jq -r 'if .flash_attention == null then true else .flash_attention end' 2>/dev/null)
+    kv_quant=$(printf '%s' "$payload" | jq -r '.kv_cache_quantization // "auto"' 2>/dev/null)
     is_int "$ctx" || ctx=0
     is_int "$par" || par=1
     local est_args=(--model="$model" --parallel "$par" --power-profile "$power_profile")
     [ "$ctx" -gt 0 ] && est_args+=(--context "$ctx")
     [ "$low_ram" = "true" ] && est_args+=(--low-ram)
     [ "$flash_attn" != "false" ] && est_args+=(--flash-attention)
-    python3 -I "${SCRIPTS_DIR}/model_estimation.py" "${est_args[@]}" 2>/dev/null || echo "$fallback"
+    case "$kv_quant" in q4_0|q8_0|fp16) est_args+=(--kv-quant "$kv_quant") ;; esac
+    python3 -B -I "${SCRIPTS_DIR}/model_estimation.py" "${est_args[@]}" 2>/dev/null || echo "$fallback"
   else
     echo "$fallback"
   fi
@@ -746,7 +748,7 @@ run_job() {
     if ! is_int "$req_ctx" || [ "$req_ctx" -le 0 ]; then
       local ra2=(--model="$model" --power-profile "$pp2" --json)
       [ "$req_low_ram2" = "true" ] && ra2+=(--low-ram)
-      req_ctx=$(python3 -I "${SCRIPTS_DIR}/model_estimation.py" "${ra2[@]}" 2>/dev/null | jq -r '.recommended_context // 8192' 2>/dev/null)
+      req_ctx=$(python3 -B -I "${SCRIPTS_DIR}/model_estimation.py" "${ra2[@]}" 2>/dev/null | jq -r '.recommended_context // 8192' 2>/dev/null)
     fi
     req_par=$(printf '%s' "$payload" | jq -r '.parallel // 1' 2>/dev/null)
     cur=$(lms_resident_json | jq -r --arg m "$model" \
@@ -758,6 +760,30 @@ run_job() {
         force_profile_reload=true
         ;;
     esac
+    if [ "$force_profile_reload" = "false" ]; then
+      local req_kv2 req_fa2 req_okv2 req_bs2 req_ttl2 last_cfg last_kv last_bs last_ttl
+      req_kv2=$(printf '%s' "$payload" | jq -r '.kv_cache_quantization // "auto"' 2>/dev/null)
+      req_fa2=$(printf '%s' "$payload" | jq -r 'if .flash_attention == null then true else .flash_attention end' 2>/dev/null)
+      req_okv2=$(printf '%s' "$payload" | jq -r 'if .offload_kv_cache_to_gpu == null then true else .offload_kv_cache_to_gpu end' 2>/dev/null)
+      req_bs2=$(printf '%s' "$payload" | jq -r '.eval_batch_size // 0' 2>/dev/null)
+      req_ttl2=$(printf '%s' "$payload" | jq -r '.ttl // 0' 2>/dev/null)
+      last_cfg="${STUDIO}/logs/last_load_config.json"
+      last_kv=""; last_bs=""; last_ttl=""
+      if [ -f "$last_cfg" ]; then
+        last_kv=$(jq -r '.requested.kv_cache_quantization // ""' "$last_cfg" 2>/dev/null)
+        last_bs=$(jq -r '.requested.eval_batch_size // 0' "$last_cfg" 2>/dev/null)
+        last_ttl=$(jq -r '.requested.ttl // 0' "$last_cfg" 2>/dev/null)
+      fi
+      if [ "$req_fa2" = "false" ] || [ "$req_okv2" = "false" ]; then
+        force_profile_reload=true
+      elif [ "$req_kv2" != "auto" ] && [ -n "$req_kv2" ] && [ "$req_kv2" != "$last_kv" ]; then
+        force_profile_reload=true
+      elif is_int "$req_bs2" && [ "$req_bs2" -gt 0 ] && [ "$req_bs2" != "$last_bs" ]; then
+        force_profile_reload=true
+      elif is_int "$req_ttl2" && [ "$req_ttl2" -gt 0 ] && [ "$req_ttl2" != "$last_ttl" ]; then
+        force_profile_reload=true
+      fi
+    fi
     if [ "$cur_ctx" = "$req_ctx" ] && [ "$cur_par" = "$req_par" ] && [ "$force_profile_reload" = "false" ]; then
       db job-set --id "$id" --state COMPLETED --error "" --wait-reason "" >/dev/null
       db event --job "$id" --kind note --detail "already resident with requested context/parallel" >/dev/null
