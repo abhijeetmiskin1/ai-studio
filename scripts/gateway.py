@@ -865,6 +865,16 @@ def fit_openai_request_to_context(req, n_ctx, aggressive=False):
     prompt_budget = max(1024, int(n_ctx * ratio))
     total_est = _est_tokens_obj(req.get("messages")) + _est_tokens_obj(req.get("tools"))
     if not aggressive and total_est <= prompt_budget:
+        if req.get("max_tokens") is not None:
+            try:
+                req_max = int(req["max_tokens"])
+                safe_out = max(256, n_ctx - total_est - 128)
+                if req_max > safe_out:
+                    out = dict(req)
+                    out["max_tokens"] = safe_out
+                    return out, False
+            except (TypeError, ValueError):
+                pass
         return req, False
 
     out = dict(req)
@@ -962,8 +972,8 @@ def fit_openai_request_to_context(req, n_ctx, aggressive=False):
     out["messages"] = result_msgs
     normalize_openai_messages(out)
     actual_prompt = _est_tokens_obj(out.get("messages")) + _est_tokens_obj(out.get("tools"))
-    remaining_for_out = max(2048, n_ctx - actual_prompt - 256)
-    out["max_tokens"] = max(512, min(requested_out, remaining_for_out))
+    remaining_for_out = max(256, n_ctx - actual_prompt - 128)
+    out["max_tokens"] = max(256, min(requested_out, remaining_for_out))
     return out, True
 
 

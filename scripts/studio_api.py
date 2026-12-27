@@ -258,8 +258,10 @@ def _probe_macos_memory():
         purge_mb = to_mb(stats.get("pages purgeable", 0))
         wired_mb = to_mb(stats.get("pages wired down", 0))
         compressed_mb = to_mb(stats.get("pages occupied by compressor", 0))
-        admission_mb = max(0, free_mb + inactive_mb + spec_mb + purge_mb)
-        free_pct = int(round((admission_mb * 100.0) / total_mb)) if total_mb > 0 else 0
+        reserve_mb = 2048 if total_mb <= 16384 else 3072
+        headroom_mb = max(0, free_mb + inactive_mb + spec_mb + purge_mb)
+        admission_mb = max(0, headroom_mb - reserve_mb)
+        free_pct = int(round((headroom_mb * 100.0) / total_mb)) if total_mb > 0 else 0
         compressor_pct = int(round((compressed_mb * 100.0) / total_mb)) if total_mb > 0 else 0
         swap_used_mb = 0
         swap_total_mb = 0
@@ -278,10 +280,12 @@ def _probe_macos_memory():
             "free_mb": free_mb,
             "active_mb": active_mb,
             "inactive_mb": inactive_mb,
+            "purgeable_mb": purge_mb,
             "wired_mb": wired_mb,
             "compressed_mb": compressed_mb,
             "compressor_pct": compressor_pct,
-            "headroom_mb": admission_mb,
+            "headroom_mb": headroom_mb,
+            "reserve_mb": reserve_mb,
             "admission_mb": admission_mb,
             "free_pct": free_pct,
             "swap_used_mb": swap_used_mb,

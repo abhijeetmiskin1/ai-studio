@@ -307,6 +307,113 @@ class TestOptimizationProfilesEndToEnd(unittest.TestCase):
             )
             mock_load.assert_called_once()
 
+    def test_studio_api_probe_macos_memory_applies_reserve_mb(self):
+        vm_out = (
+            "Mach Virtual Memory Statistics: (page size of 16384 bytes)\n"
+            "Pages free: 100000.\n"
+            "Pages active: 200000.\n"
+            "Pages inactive: 200000.\n"
+            "Pages speculative: 50000.\n"
+            "Pages purgeable: 50000.\n"
+            "Pages wired down: 100000.\n"
+            "Pages occupied by compressor: 50000.\n"
+        )
+        fake_vm = unittest.mock.Mock(returncode=0, stdout=vm_out)
+        fake_sw = unittest.mock.Mock(returncode=0, stdout="total = 2048.00M  used = 512.00M  free = 1536.00M")
+        with patch.object(studio_api, "_HW_MEMSIZE_BYTES", 24 * 1024 * 1024 * 1024), \
+             patch.object(studio_api.subprocess, "run", side_effect=[fake_vm, fake_sw]):
+            res = studio_api._probe_macos_memory()
+            self.assertEqual(res["reserve_mb"], 3072)
+            self.assertEqual(res["purgeable_mb"], int(round((50000 * 16384) / (1024 * 1024))))
+            self.assertEqual(res["admission_mb"], max(0, res["headroom_mb"] - 3072))
+
+    def test_gateway_fit_context_caps_max_tokens_on_fast_and_small_contexts(self):
+        # Fast path: prompt fits easily in 4096, but client asks for max_tokens=32768
+        fast_req = {
+            "model": self.MODEL,
+            "messages": [{"role": "user", "content": "Hello world"}],
+            "max_tokens": 32768,
+        }
+        fitted, compacted = gateway.fit_openai_request_to_context(fast_req, 4096, aggressive=False)
+        self.assertFalse(compacted)
+        self.assertLess(fitted["max_tokens"], 4096)
+
+        # Compacted path on small 2048 context: remaining_for_out must not jump to 2048
+        big_req = {
+            "model": self.MODEL,
+            "messages": [{"role": "user", "content": "x" * 12000}],
+            "max_tokens": 32768,
+        }
+        fitted2, compacted2 = gateway.fit_openai_request_to_context(big_req, 2048, aggressive=False)
+        self.assertTrue(compacted2)
+        self.assertLess(fitted2["max_tokens"], 2048)
+
+    def test_lms_load_optimized_falls_back_to_cli_when_rest_fails(self):
+        import lms_load_optimized
+        with tempfile.TemporaryDirectory() as tmpdir:
+            fake_proc = unittest.mock.Mock(returncode=0, stdout="loaded ok", stderr="")
+            with patch.object(lms_load_optimized, "STUDIO", tmpdir), \
+                 patch.object(lms_load_optimized, "_try_rest_load", return_value=(False, "conn refused")), \
+                 patch.object(lms_load_optimized, "_resolve_lms_exec", return_value="/usr/local/bin/lms"), \
+                 patch.object(lms_load_optimized.subprocess, "run", return_value=fake_proc) as mock_run:
+                ok, detail = lms_load_optimized.load_model_optimized(
+                    model=self.MODEL,
+                    context=4096,
+                    ttl=120,
+                    power_profile="ultra_low_ram",
+                )
+                self.assertTrue(ok)
+                self.assertIn("loaded ok", detail)
+                mock_run.assert_called_once()
+                receipt_path = os.path.join(tmpdir, "logs", "last_load_config.json")
+                self.assertTrue(os.path.isfile(receipt_path))
+                with open(receipt_path, encoding="utf-8") as rf:
+                    receipt = json.load(rf)
+                self.assertEqual(receipt["method"], "lms_cli_fallback")
+
+    def test_router_profile_aware_estimate_and_smallest_fitting_fallback(self):
+        import router as studio_router
+        eco_est = studio_router.estimate(self.MODEL, 16384, mode="eco")
+        pwr_est = studio_router.estimate(self.MODEL, 16384, mode="power")
+        self.assertLessEqual(eco_est, pwr_est)
+
+        # Under tight admission_mb where qwen3.8-9b-distill doesn't fit but lfm3-1.7b does
+        lfm_est = studio_router.estimate("lfm3-1.7b", 4096, mode="eco")
+        tight_admission = lfm_est + studio_router.MARGIN + 256
+        decision = studio_router.route(
+            "write a short greeting",
+            admission_mb=tight_admission,
+            mode="eco",
+            installed_models=["qwen3.8-9b-distill", "lfm3-1.7b"],
+            resident_models=[],
+        )
+        self.assertEqual(decision["model"], "lfm3-1.7b")
+        self.assertTrue(decision["fallback"])
+
+    def test_model_discovery_ttl_cache_and_live_ram_downgrade(self):
+        import model_discovery
+        model_discovery._HW_PROFILE_CACHE["at"] = 0.0
+        model_discovery._HW_PROFILE_CACHE["data"] = None
+        p1 = model_discovery.detect_hardware_profile()
+        with patch.object(model_discovery, "_run_cmd_short", side_effect=AssertionError("should use TTL cache")):
+            p2 = model_discovery.detect_hardware_profile()
+        self.assertEqual(p1["ram_total_gb"], p2["ram_total_gb"])
+
+        sample_model = {"size_gb": 5.0, "category": "llm", "engines": ["lmstudio"], "min_ram_gb": 8}
+        hw_tight = {
+            "ram_total_gb": 24.0,
+            "ram_available_gb": 3.0,
+            "disk_free_gb": 100.0,
+            "apple_silicon": True,
+            "accelerators": ["Metal", "MLX"],
+            "runtimes": {"lmstudio": {"available": True}},
+        }
+        compat = model_discovery.evaluate_compatibility(sample_model, hw_tight, context_k=8)
+        self.assertEqual(compat["state"], "Good fit")
+        self.assertFalse(compat["multitask_friendly"])
+        self.assertEqual(compat["live_ram_available_gb"], 3.0)
+        self.assertIn("immediately free", compat["explanation"])
+
 
 if __name__ == "__main__":
     unittest.main()

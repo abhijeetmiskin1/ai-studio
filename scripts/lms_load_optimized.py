@@ -212,6 +212,78 @@ def _try_rest_load(
     return False, body
 
 
+def _resolve_lms_exec(lms_exec: str = "") -> Optional[str]:
+    if lms_exec and os.path.isfile(lms_exec) and os.access(lms_exec, os.X_OK):
+        return lms_exec
+    import shutil
+    found = shutil.which(lms_exec or "lms")
+    if found:
+        return found
+    for cand in (
+        os.path.expanduser("~/.lmstudio/bin/lms"),
+        "/opt/homebrew/bin/lms",
+        "/usr/local/bin/lms",
+    ):
+        if os.path.isfile(cand) and os.access(cand, os.X_OK):
+            return cand
+    return None
+
+
+def _try_cli_load(
+    lms_exec: str,
+    model: str,
+    context: int,
+    parallel: int = 1,
+    ttl: int = 300,
+    eval_batch_size: int = 256,
+    flash_attention: bool = True,
+    offload_kv_cache_to_gpu: bool = True,
+    kv_cache_quantization: str = "auto",
+    power_profile: str = "balanced",
+) -> Tuple[bool, str]:
+    exe = _resolve_lms_exec(lms_exec)
+    if not exe:
+        return False, "lms CLI not found"
+    cmd = [
+        exe,
+        "load",
+        model,
+        "-c",
+        str(int(context)),
+        "--parallel",
+        str(int(parallel)),
+        "--gpu",
+        "max",
+        "--ttl",
+        str(int(ttl)),
+        "-y",
+    ]
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+    except Exception as exc:
+        return False, str(exc)
+    if proc.returncode == 0:
+        _persist_load_receipt({
+            "model": model,
+            "applied_at": _utc_now(),
+            "method": "lms_cli_fallback",
+            "power_profile": power_profile,
+            "requested": {
+                "context_length": int(context),
+                "eval_batch_size": int(eval_batch_size),
+                "flash_attention": bool(flash_attention),
+                "offload_kv_cache_to_gpu": bool(offload_kv_cache_to_gpu),
+                "ttl": int(ttl),
+                "kv_cache_quantization": _normalize_kv_quant(kv_cache_quantization),
+            },
+            "sent_payload": {"cli": cmd},
+            "echoed_config": {},
+        })
+        return True, (proc.stdout or "").strip() or "loaded via lms CLI"
+    err_txt = (proc.stderr or proc.stdout or f"lms load exited {proc.returncode}").strip()
+    return False, err_txt[:400]
+
+
 def load_model_optimized(
     model: str,
     context: int,
@@ -224,9 +296,11 @@ def load_model_optimized(
     ttl: int = 300,
     kv_cache_quantization: str = "auto",
     power_profile: str = "balanced",
+    parallel: int = 1,
+    allow_cli_fallback: bool = True,
 ) -> Tuple[bool, str]:
     resolved = _resolve_model_key(lms_exec, model)
-    return _try_rest_load(
+    ok, detail = _try_rest_load(
         host=host,
         port=port,
         model=resolved,
@@ -238,6 +312,23 @@ def load_model_optimized(
         kv_cache_quantization=kv_cache_quantization,
         power_profile=power_profile,
     )
+    if ok or not allow_cli_fallback:
+        return ok, detail
+    cli_ok, cli_detail = _try_cli_load(
+        lms_exec=lms_exec,
+        model=resolved,
+        context=int(context),
+        parallel=int(parallel),
+        ttl=int(ttl),
+        eval_batch_size=int(eval_batch_size),
+        flash_attention=bool(flash_attention),
+        offload_kv_cache_to_gpu=bool(offload_kv_cache_to_gpu),
+        kv_cache_quantization=kv_cache_quantization,
+        power_profile=power_profile,
+    )
+    if cli_ok:
+        return True, cli_detail
+    return False, f"REST failed ({detail}); CLI fallback failed ({cli_detail})"
 
 
 def main() -> int:
@@ -277,40 +368,23 @@ def main() -> int:
         f"REST optimized load unavailable ({detail}); falling back to lms load CLI",
         file=sys.stderr,
     )
-    lms_exec = args.lms_exec or "lms"
-    cmd = [
-        lms_exec,
-        "load",
-        resolved,
-        "-c",
-        str(args.context),
-        "--parallel",
-        str(args.parallel),
-        "--gpu",
-        "max",
-        "--ttl",
-        str(args.ttl),
-        "-y",
-    ]
-    proc = subprocess.run(cmd)
-    if proc.returncode == 0:
-        _persist_load_receipt({
-            "model": resolved,
-            "applied_at": _utc_now(),
-            "method": "lms_cli_fallback",
-            "power_profile": args.power_profile,
-            "requested": {
-                "context_length": int(args.context),
-                "eval_batch_size": int(args.eval_batch_size),
-                "flash_attention": bool(args.flash_attention),
-                "offload_kv_cache_to_gpu": bool(args.offload_kv),
-                "ttl": int(args.ttl),
-                "kv_cache_quantization": _normalize_kv_quant(args.kv_quant),
-            },
-            "sent_payload": {"cli": cmd},
-            "echoed_config": {},
-        })
-    return int(proc.returncode)
+    cli_ok, cli_detail = _try_cli_load(
+        lms_exec=args.lms_exec,
+        model=resolved,
+        context=args.context,
+        parallel=args.parallel,
+        ttl=args.ttl,
+        eval_batch_size=args.eval_batch_size,
+        flash_attention=bool(args.flash_attention),
+        offload_kv_cache_to_gpu=bool(args.offload_kv),
+        kv_cache_quantization=args.kv_quant,
+        power_profile=args.power_profile,
+    )
+    if cli_ok:
+        print(cli_detail)
+        return 0
+    print(cli_detail, file=sys.stderr)
+    return 1
 
 
 if __name__ == "__main__":

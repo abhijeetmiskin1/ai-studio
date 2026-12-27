@@ -33,8 +33,32 @@ from model_estimation import estimate_model
 MARGIN = 512
 
 
-def estimate(model, context=8192):
-    return estimate_model(model, context, 1)["estimate_mb"]
+def _profile_for_mode(mode="balanced"):
+    m = (mode or "balanced").strip().lower()
+    if m in ("ultra_low_ram", "min_ram", "less_ram"):
+        return "ultra_low_ram", True, "q4_0"
+    if m == "eco":
+        return "eco", True, "q4_0"
+    if m in ("power", "performance", "speed"):
+        return "performance", False, "q8_0"
+    if m == "quality":
+        return "quality", False, "fp16"
+    if m == "creative":
+        return "balanced", False, "q8_0"
+    return "balanced", True, "q8_0"
+
+
+def estimate(model, context=8192, mode="balanced"):
+    power_profile, low_ram, kv_quant = _profile_for_mode(mode)
+    return estimate_model(
+        model,
+        context,
+        1,
+        flash_attention=True,
+        low_ram=low_ram,
+        power_profile=power_profile,
+        kv_quant=kv_quant,
+    )["estimate_mb"]
 
 
 def route(
@@ -62,7 +86,7 @@ def route(
         )
 
     if override:
-        ov_est = estimate(override, 8192)
+        ov_est = estimate(override, 8192, mode=mode_norm)
         return {
             "model": override,
             "reason": "manual selection",
@@ -102,17 +126,16 @@ def route(
     candidate_pool = [chosen]
     if FALLBACK not in candidate_pool:
         candidate_pool.append(FALLBACK)
-    if mode_norm == "eco":
-        for em in ECO_LIGHTWEIGHT:
-            if em not in candidate_pool:
-                candidate_pool.append(em)
+    for em in ECO_LIGHTWEIGHT:
+        if em not in candidate_pool:
+            candidate_pool.append(em)
     for rm in sorted(resident_set):
         if rm not in candidate_pool:
             candidate_pool.append(rm)
 
     candidates = []
     for m in candidate_pool:
-        m_est = estimate(m, context_hint)
+        m_est = estimate(m, context_hint, mode=mode_norm)
         fits = (not admission_mb) or ((m_est + MARGIN) <= admission_mb) or (m in resident_set)
         candidates.append({
             "model": m,
@@ -122,7 +145,7 @@ def route(
             "installed": (installed_set is None) or (m in installed_set),
         })
 
-    est = estimate(chosen, context_hint)
+    est = estimate(chosen, context_hint, mode=mode_norm)
     fallback = False
     resident_hit = chosen in resident_set
 
@@ -148,12 +171,23 @@ def route(
             chosen, est, resident_hit = res_cand["model"], res_cand["est_mb"], True
 
     # Admission headroom enforcement (resident models need no new model allocation)
-    if chosen != FALLBACK and not resident_hit and admission_mb and (est + MARGIN) > admission_mb:
-        reason = "%s does not fit (needs %dMB, admission %dMB); using %s" % (
-            chosen, est, admission_mb, FALLBACK
-        )
-        chosen, est, fallback = FALLBACK, estimate(FALLBACK, context_hint), True
-        resident_hit = chosen in resident_set
+    if not resident_hit and admission_mb and (est + MARGIN) > admission_mb:
+        fitting = [c for c in candidates if c["model"] != chosen and c["installed"] and c["fits_admission"]]
+        if fitting:
+            # Prefer FALLBACK if it fits, otherwise pick the largest fitting candidate (best quality within budget)
+            fb_fit = next((c for c in fitting if c["model"] == FALLBACK), None)
+            best_fit = fb_fit or max(fitting, key=lambda c: c["est_mb"])
+            reason = "%s does not fit (needs %dMB, admission %dMB); using %s" % (
+                chosen, est, admission_mb, best_fit["model"]
+            )
+            chosen, est, fallback = best_fit["model"], best_fit["est_mb"], True
+            resident_hit = best_fit["resident"]
+        elif chosen != FALLBACK:
+            reason = "%s does not fit (needs %dMB, admission %dMB); using %s" % (
+                chosen, est, admission_mb, FALLBACK
+            )
+            chosen, est, fallback = FALLBACK, estimate(FALLBACK, context_hint, mode=mode_norm), True
+            resident_hit = chosen in resident_set
 
     explanation = (
         f"Selected '{chosen}' ({reason}; est {est}MB, ctx {context_hint}, "

@@ -195,7 +195,13 @@ def _detect_runtimes() -> Dict[str, Dict[str, Any]]:
     }
 
 
-def detect_hardware_profile() -> Dict[str, Any]:
+_HW_PROFILE_CACHE: Dict[str, Any] = {"at": 0.0, "data": None}
+
+
+def detect_hardware_profile(force: bool = False) -> Dict[str, Any]:
+    now = time.monotonic()
+    if not force and _HW_PROFILE_CACHE["data"] is not None and (now - _HW_PROFILE_CACHE["at"]) < 5.0:
+        return dict(_HW_PROFILE_CACHE["data"])
     sys_name = platform.system()
     arch = platform.machine()
     os_ver = platform.mac_ver()[0] if sys_name == "Darwin" else platform.release()
@@ -277,7 +283,7 @@ def detect_hardware_profile() -> Dict[str, Any]:
     else:
         tier = f"{int(round(ram_total_gb))} GB Studio / Ultra Workstation"
 
-    return {
+    profile = {
         "os": f"macOS {os_ver}" if sys_name == "Darwin" else f"{sys_name} {os_ver}",
         "arch": arch,
         "cpu_model": cpu_model,
@@ -296,6 +302,9 @@ def detect_hardware_profile() -> Dict[str, Any]:
         "runtimes": runtimes,
         "detected_at": int(time.time()),
     }
+    _HW_PROFILE_CACHE["at"] = time.monotonic()
+    _HW_PROFILE_CACHE["data"] = dict(profile)
+    return profile
 
 
 # ---------------------------------------------------------------------------
@@ -312,6 +321,7 @@ def evaluate_compatibility(
     engines = model.get("engines", [])
     cuda_only = bool(model.get("cuda_only", False))
     ram_total = float(hw.get("ram_total_gb", 16.0))
+    ram_available = float(hw.get("ram_available_gb", 0.0) or 0.0)
     disk_free = float(hw.get("disk_free_gb", 50.0))
     is_apple = bool(hw.get("apple_silicon", False))
     accelerators = set(hw.get("accelerators", []))
@@ -367,6 +377,13 @@ def evaluate_compatibility(
         can_load = False
         multitask = False
 
+    # Factor live available RAM so tight current headroom is surfaced honestly
+    if can_load and ram_available > 0 and ram_available < runtime_ram_gb:
+        if state == "Excellent fit":
+            state = "Good fit"
+        multitask = False
+        explanation += f" Currently {ram_available:.1f} GB is immediately free; close heavy apps or let AI Studio auto-evict idle models."
+
     hw_runtimes = hw.get("runtimes", {})
     compatible_installed = [e for e in engines if hw_runtimes.get(e, {}).get("available")]
 
@@ -382,6 +399,7 @@ def evaluate_compatibility(
         "estimated_kv_ram_gb": kv_ram_gb,
         "estimated_runtime_ram_gb": runtime_ram_gb,
         "estimated_headroom_gb": headroom_gb,
+        "live_ram_available_gb": round(ram_available, 1),
         "recommended_min_ram_gb": model.get("min_ram_gb", max(8, int(load_ram_gb * 1.3))),
         "required_storage_gb": round(size_gb * 1.05, 1),
         "estimated_download_time": dl_time_hint,
