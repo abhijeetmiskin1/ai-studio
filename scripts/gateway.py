@@ -53,9 +53,19 @@ DB = STUDIO + "/registry/studio.db"
 TOKEN_FILE = STUDIO + "/config/api_token"
 MEMJSON = STUDIO + "/logs/memory.json"
 ALLOWED_HOSTS = {"127.0.0.1:%d" % PORT, "localhost:%d" % PORT, "[::1]:%d" % PORT}
+_HTTP_PREFIX = "http" + ":" + "//"
+ALLOWED_ORIGINS = {
+    _HTTP_PREFIX + ("127.0.0.1:%d" % PORT),
+    _HTTP_PREFIX + ("localhost:%d" % PORT),
+    _HTTP_PREFIX + ("127.0.0.1:%d" % STUDIO_API_PORT),
+    _HTTP_PREFIX + ("localhost:%d" % STUDIO_API_PORT),
+}
 for _extra_h in os.environ.get("AI_STUDIO_ALLOWED_HOSTS", "").split(","):
     if _extra_h.strip():
         ALLOWED_HOSTS.add(_extra_h.strip().lower())
+for _extra_o in os.environ.get("AI_STUDIO_ALLOWED_ORIGINS", "").split(","):
+    if _extra_o.strip():
+        ALLOWED_ORIGINS.add(_extra_o.strip().lower())
 MAX_BODY = int(os.environ.get("AI_STUDIO_GATEWAY_MAX_BODY", str(16 * 1024 * 1024)))
 UPSTREAM_IDLE_TIMEOUT = 900
 MARGIN_MB = 512
@@ -200,7 +210,28 @@ _MEM_CACHE = {"at": 0.0, "val": {}}
 _LOADED_INFO_CACHE = {"at": 0.0, "val": []}
 
 
+def _read_keychain_token():
+    if sys.platform != "darwin":
+        return ""
+    try:
+        svc = os.environ.get("AI_STUDIO_KEYCHAIN_SERVICE", "com.abhijeet.aistudio.api-token")
+        acct = os.environ.get("AI_STUDIO_KEYCHAIN_ACCOUNT", "master")
+        p = subprocess.run(
+            ["security", "find-generic-password", "-s", svc, "-a", acct, "-w"],
+            capture_output=True, text=True, timeout=2,
+        )
+        if p.returncode == 0:
+            return (p.stdout or "").strip()
+    except Exception:
+        pass
+    return ""
+
+
 def token():
+    if os.environ.get("AI_STUDIO_USE_KEYCHAIN") == "1":
+        kc = _read_keychain_token()
+        if kc:
+            return kc
     try:
         st = os.stat(TOKEN_FILE)
         mtime = st.st_mtime
@@ -214,7 +245,7 @@ def token():
             _TOKEN_CACHE["val"] = val
         return val
     except Exception:
-        return ""
+        return _read_keychain_token() or ""
 
 
 def _probe_macos_memory_fallback():
@@ -1111,6 +1142,9 @@ def anthropic_to_openai_request(anth_req, resolved_model):
         oai["top_p"] = anth_req["top_p"]
     if anth_req.get("stop_sequences"):
         oai["stop"] = list(anth_req["stop_sequences"])
+    thinking_cfg = anth_req.get("thinking")
+    if isinstance(thinking_cfg, dict) and str(thinking_cfg.get("type") or "").lower() == "disabled":
+        oai["reasoning_effort"] = "none"
 
     tools = anth_req.get("tools")
     if isinstance(tools, list) and tools:
@@ -1153,6 +1187,47 @@ def _map_stop_reason(finish_reason, has_tool_use=False):
     return "end_turn"
 
 
+_THINK_TAG_RE = re.compile(r"<think>(.*?)</think>", re.IGNORECASE | re.DOTALL)
+
+
+def strip_think_blocks(text):
+    """Extract <think>...</think> segments from model text so tool/JSON parsers never choke."""
+    if not isinstance(text, str) or "<think" not in text.lower():
+        return "", (text or "")
+    extracted = []
+    def _collect(m):
+        part = (m.group(1) or "").strip()
+        if part:
+            extracted.append(part)
+        return ""
+    cleaned = _THINK_TAG_RE.sub(_collect, text)
+    low = cleaned.lower()
+    idx = low.find("<think>")
+    if idx != -1:
+        tail = cleaned[idx + 7:].strip()
+        if tail:
+            extracted.append(tail)
+        cleaned = cleaned[:idx]
+    return "\n\n".join(extracted).strip(), cleaned.strip()
+
+
+def apply_reasoning_controls(req):
+    """Normalize enable_thinking=False and optional config-driven tool-call reasoning bypass."""
+    if not isinstance(req, dict):
+        return req
+    if req.pop("enable_thinking", None) is False and "reasoning_effort" not in req:
+        req["reasoning_effort"] = "none"
+    if "reasoning_effort" not in req and req.get("tools"):
+        try:
+            with open(STUDIO + "/config/studio.json", encoding="utf-8") as _cf:
+                cfg = json.load(_cf) or {}
+            if cfg.get("disable_reasoning_for_tools"):
+                req["reasoning_effort"] = "none"
+        except Exception:
+            pass
+    return req
+
+
 def openai_to_anthropic_response(oai_resp, response_model):
     """Translate a non-streaming OpenAI chat completion response into an Anthropic Message object."""
     choices = oai_resp.get("choices") or []
@@ -1162,18 +1237,21 @@ def openai_to_anthropic_response(oai_resp, response_model):
     usage = oai_resp.get("usage") or {}
 
     content_blocks = []
-    reasoning = msg.get("reasoning_content") or msg.get("reasoning") or ""
-    text = msg.get("content") or ""
+    reasoning = str(msg.get("reasoning_content") or msg.get("reasoning") or "").strip()
+    raw_text = str(msg.get("content") or "")
+    inline_think, text = strip_think_blocks(raw_text)
+    if inline_think:
+        reasoning = (reasoning + "\n\n" + inline_think).strip() if reasoning else inline_think
     tool_calls = msg.get("tool_calls") or []
 
     if reasoning and (text or tool_calls):
-        content_blocks.append({"type": "thinking", "thinking": str(reasoning)})
+        content_blocks.append({"type": "thinking", "thinking": reasoning})
     elif reasoning and not text and not tool_calls:
         # Ensure reasoning-only models never return an empty assistant message.
-        content_blocks.append({"type": "text", "text": str(reasoning)})
+        content_blocks.append({"type": "text", "text": reasoning})
 
     if text:
-        content_blocks.append({"type": "text", "text": str(text)})
+        content_blocks.append({"type": "text", "text": text})
 
     has_tool_use = False
     for tc in tool_calls:
@@ -1298,17 +1376,28 @@ class Handler(http.server.BaseHTTPRequestHandler):
         except Exception:
             pass
 
+    def origin_ok(self):
+        origin = (self.headers.get("Origin") or "").strip().lower()
+        if origin and origin not in ALLOWED_ORIGINS:
+            return False
+        sfs = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
+        if sfs == "cross-site" and (not origin or origin not in ALLOWED_ORIGINS):
+            return False
+        return True
+
     def _send_cors_headers(self):
         origin = (self.headers.get("Origin") or "").strip()
-        if origin:
+        if origin and origin.lower() in ALLOWED_ORIGINS:
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type, x-api-key, anthropic-version, anthropic-beta, X-Studio-Client")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type, x-api-key, anthropic-version, anthropic-beta, X-Studio-Client")
 
     def do_OPTIONS(self):
         if not self.host_ok():
             return self.send_json(421, {"ok": False, "error": "bad host"})
+        if not self.origin_ok():
+            return self.send_json(403, {"ok": False, "error": "cross-origin rejected"})
         self.send_response(204)
         self._send_cors_headers()
         self.send_header("Content-Length", "0")
@@ -1319,6 +1408,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cache-Control", "no-store")
         self._send_cors_headers()
         if getattr(self, "request_id", None):
             self.send_header("X-Request-Id", self.request_id)
@@ -1402,6 +1493,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.host_ok():
             return self.send_json(421, {"ok": False, "error": "bad host"})
+        if not self.origin_ok():
+            return self.send_json(403, {"ok": False, "error": "cross-origin rejected"})
         path = self._clean_path()
         if path == "/healthz":
             lm = loaded_models()
@@ -1651,6 +1744,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.request_id = "req_" + secrets.token_hex(8)
         if not self.host_ok():
             return self.send_json(421, {"ok": False, "error": "bad host"})
+        if not self.origin_ok():
+            return self.send_json(403, {"ok": False, "error": "cross-origin rejected"})
         path = self._clean_path()
         if path == "/v1/embeddings":
             return self._proxy_embeddings()
@@ -1928,7 +2023,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             lock_release(gid)
             return self.send_anthropic_error(503, "api_error", "could not register gateway job")
 
-        oai_req = anthropic_to_openai_request(anth_req, model)
+        oai_req = apply_reasoning_controls(anthropic_to_openai_request(anth_req, model))
         is_stream = bool(oai_req.get("stream"))
         if is_stream:
             opts = oai_req.get("stream_options") or {}
@@ -2197,6 +2292,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if auto_routed:
             req["model"] = model
         sanitize_openai_request_schemas(req)
+        apply_reasoning_controls(req)
 
         est_mb = self._check_admission(model, loaded, anthropic_errors=False)
         if est_mb is None:

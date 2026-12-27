@@ -199,7 +199,28 @@ def db():
 _TOKEN_CACHE = {"mtime": None, "value": ""}
 
 
+def _read_keychain_token():
+    if sys.platform != "darwin":
+        return ""
+    try:
+        svc = os.environ.get("AI_STUDIO_KEYCHAIN_SERVICE", "com.abhijeet.aistudio.api-token")
+        acct = os.environ.get("AI_STUDIO_KEYCHAIN_ACCOUNT", "master")
+        p = subprocess.run(
+            ["security", "find-generic-password", "-s", svc, "-a", acct, "-w"],
+            capture_output=True, text=True, timeout=2,
+        )
+        if p.returncode == 0:
+            return (p.stdout or "").strip()
+    except Exception:
+        pass
+    return ""
+
+
 def token():
+    if os.environ.get("AI_STUDIO_USE_KEYCHAIN") == "1":
+        kc = _read_keychain_token()
+        if kc:
+            return kc
     try:
         st = os.stat(TOKEN_FILE)
         if _TOKEN_CACHE["mtime"] == st.st_mtime and _TOKEN_CACHE["value"]:
@@ -210,7 +231,7 @@ def token():
         _TOKEN_CACHE["value"] = val
         return val
     except Exception:
-        return _TOKEN_CACHE["value"]
+        return _TOKEN_CACHE["value"] or _read_keychain_token()
 
 
 def read_json(path, default):
@@ -925,10 +946,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
         return (self.headers.get("Host") or "").strip().lower() in ALLOWED_HOSTS
 
     def origin_ok(self):
-        origin = self.headers.get("Origin")
-        if not origin:
-            return True
-        return origin.strip().lower() in ALLOWED_ORIGINS
+        origin = (self.headers.get("Origin") or "").strip().lower()
+        if origin and origin not in ALLOWED_ORIGINS:
+            return False
+        sfs = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
+        if sfs == "cross-site" and (not origin or origin not in ALLOWED_ORIGINS):
+            return False
+        return True
 
     def reject_host(self):
         self.send_json(421, {"ok": False, "error": "unexpected Host header"})

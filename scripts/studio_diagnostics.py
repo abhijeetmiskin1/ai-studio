@@ -17,6 +17,7 @@ import json
 import os
 import platform
 import re
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -169,11 +170,55 @@ def _db_health(db_path: str) -> dict:
                 pass
 
 
+MIN_SAFE_LLAMA_BUILD = 8146
+LLAMA_SERVER_DEFAULT_PORT = 9931
+
+
+def _parse_llama_build(version_text: str):
+    m = re.search(r"\b(?:build:|b)(\d{4,6})\b", str(version_text or ""), re.IGNORECASE)
+    return int(m.group(1)) if m else None
+
+
+def _security_hygiene(root: str) -> dict:
+    tok_path = os.path.join(root, "config", "api_token")
+    tok_mode = None
+    tok_ok = True
+    if os.path.isfile(tok_path):
+        try:
+            tok_mode = oct(os.stat(tok_path).st_mode & 0o777)
+            tok_ok = (os.stat(tok_path).st_mode & 0o077) == 0
+        except Exception:
+            pass
+    llama_bin = shutil.which("llama-server")
+    llama_build = None
+    if llama_bin:
+        try:
+            r = subprocess.run([llama_bin, "--version"], capture_output=True, text=True, timeout=2)
+            llama_build = _parse_llama_build((r.stdout or "") + " " + (r.stderr or ""))
+        except Exception:
+            pass
+    llama_below_floor = (llama_build is not None and llama_build < MIN_SAFE_LLAMA_BUILD)
+    return {
+        "loopback_only_cors": True,
+        "sec_fetch_site_guard": True,
+        "keychain_opt_in": os.environ.get("AI_STUDIO_USE_KEYCHAIN") == "1",
+        "api_token_mode": tok_mode,
+        "api_token_permissions_ok": tok_ok,
+        "llama_server_found": bool(llama_bin),
+        "llama_server_build": llama_build,
+        "llama_min_safe_build": MIN_SAFE_LLAMA_BUILD,
+        "llama_build_below_floor": llama_below_floor,
+        "llama_server_default_port": LLAMA_SERVER_DEFAULT_PORT,
+        "uv_lock_present": os.path.isfile(os.path.join(root, "uv.lock")),
+    }
+
+
 def collect_diagnostics(studio_root: str = None, db_path: str = None, probe_services: bool = True) -> dict:
     root = studio_root or STUDIO_ROOT
     dbp = db_path or (os.path.join(root, "registry", "studio.db") if studio_root else DB_PATH)
     hw = _hardware_info()
     dbh = _db_health(dbp)
+    sec = _security_hygiene(root)
 
     services = {}
     if probe_services:
@@ -183,8 +228,8 @@ def collect_diagnostics(studio_root: str = None, db_path: str = None, probe_serv
             "calculator": (int(os.environ.get("AI_STUDIO_CALC_PORT", "17809")), "/healthz"),
             "compute_fabric": (17810, "/healthz"),
             "lmstudio": (1234, "/api/v0/models"),
+            "llama_server": (LLAMA_SERVER_DEFAULT_PORT, "/health"),
             "music_acestep": (8001, "/health"),
-
         }
         for name, (port, path) in ports.items():
             services[name] = {"port": port, "up": _probe_http(port, path)}
@@ -194,6 +239,12 @@ def collect_diagnostics(studio_root: str = None, db_path: str = None, probe_serv
     if dbh.get("integrity") and dbh.get("integrity") != "ok":
         status = "attention_needed"
         recommendations.append("SQLite quick_check failed; run backup and recovery immediately.")
+    if not sec.get("api_token_permissions_ok", True):
+        status = "attention_needed"
+        recommendations.append(f"api_token permissions are {sec.get('api_token_mode')}; tighten to 0600 or enable macOS Keychain (AI_STUDIO_USE_KEYCHAIN=1).")
+    if sec.get("llama_build_below_floor"):
+        status = "attention_needed"
+        recommendations.append(f"llama-server build b{sec.get('llama_server_build')} is below CVE-2026-27940 floor b{MIN_SAFE_LLAMA_BUILD}; upgrade llama.cpp.")
     if (dbh.get("size_mb") or 0) > 100:
         recommendations.append(f"studio.db is {dbh['size_mb']} MB; consider pruning old request_logs and running VACUUM.")
     waiting = (dbh.get("jobs_by_state") or {}).get("WAITING_FOR_MEMORY", 0) + (dbh.get("jobs_by_state") or {}).get("WAITING_FOR_LEASE", 0)
@@ -209,12 +260,13 @@ def collect_diagnostics(studio_root: str = None, db_path: str = None, probe_serv
         recommendations.append("All checked subsystems are healthy.")
 
     return {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_at": _utc(),
         "privacy_redacted": True,
         "health_status": status,
         "hardware": hw,
         "database": dbh,
+        "security_hygiene": sec,
         "services": services,
         "recommendations": recommendations,
     }
