@@ -3,6 +3,7 @@
 # Multi-user & open-source safe: resolves its own script directory dynamically and
 # falls back to ~/Library/Application Support/AI Studio when the bundle/repo is read-only.
 set -euo pipefail
+export PYTHONDONTWRITEBYTECODE=1
 _SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "${_SELF_DIR}/.." && pwd)"
 export AI_STUDIO_SCRIPTS_DIR="${AI_STUDIO_SCRIPTS_DIR:-${_SELF_DIR}}"

@@ -3,6 +3,7 @@
 # Owns only services it starts. Never kills unrelated processes.
 # Idempotent: safe to run repeatedly.
 set -uo pipefail
+export PYTHONDONTWRITEBYTECODE=1
 
 _SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 _DEFAULT_STUDIO="$(cd "${_SCRIPT_DIR}/.." && pwd)"
@@ -195,7 +196,7 @@ cmd_dashboard_start() {
   # status refresher (owned)
   nohup "$0" _refresh_loop >/dev/null 2>&1 &
   echo $! > "$RUN/refresher.pid"
-  nohup python3 -I "$SCRIPTS_DIR/dashboard_server.py" > "$STUDIO/logs/dashboard.log" 2>&1 &
+  nohup python3 -BI "$SCRIPTS_DIR/dashboard_server.py" > "$STUDIO/logs/dashboard.log" 2>&1 &
   echo $! > "$RUN/dashboard.pid"
   sleep 1
   echo "Dashboard started -> http://127.0.0.1:17800 (pid $(cat "$RUN/dashboard.pid"))"
@@ -285,7 +286,7 @@ cmd_benchmark() {
   local model="${1:-qwen3.8-9b-distill}"
   if ! lsof -nP -iTCP:1234 -sTCP:LISTEN >/dev/null 2>&1; then echo "start the server first: ai-studio start"; return 2; fi
   "$LMS" load "$model" -c 8192 --parallel 1 --gpu max --ttl 300 -y >/dev/null 2>&1
-  python3 -I "$SCRIPTS_DIR/bench_llm.py" "$model" none | tee "$STUDIO/benchmarks/llm_${model}_cli.json"
+  python3 -BI "$SCRIPTS_DIR/bench_llm.py" "$model" none | tee "$STUDIO/benchmarks/llm_${model}_cli.json"
 }
 
 cmd_storage() {
@@ -352,7 +353,7 @@ cmd_rollback() {
 }
 
 # ---------------------------------------------------------------- v2 backend
-dbt() { AI_STUDIO_DB="${STUDIO}/registry/studio.db" python3 -I "${SCRIPTS_DIR}/studio_db.py" "$@"; }
+dbt() { AI_STUDIO_DB="${STUDIO}/registry/studio.db" python3 -BI "${SCRIPTS_DIR}/studio_db.py" "$@"; }
 API_PID="${RUN}/api.pid"
 WORKER_PID="${RUN}/worker.pid"
 CONTROL_PID="${RUN}/control-worker.pid"
@@ -407,7 +408,7 @@ cmd_api_start() {
   AI_STUDIO_ROOT="$STUDIO" AI_STUDIO_SCRIPTS_DIR="$SCRIPTS_DIR" AI_STUDIO_PORT="$PORT" \
     AI_STUDIO_CALC_PORT="$CALC_PORT" \
     AI_STUDIO_GATEWAY_PORT="${AI_STUDIO_GATEWAY_PORT:-17807}" \
-    nohup python3 -I "${SCRIPTS_DIR}/studio_api.py" > "${STUDIO}/logs/api.log" 2>&1 &
+    nohup python3 -BI "${SCRIPTS_DIR}/studio_api.py" > "${STUDIO}/logs/api.log" 2>&1 &
   new_pid=$!
   echo "$new_pid" > "$API_PID"
   for i in $(seq 1 16); do
@@ -584,7 +585,7 @@ cmd_mcp() {
     serve)
       local mcp="${AI_STUDIO_MCP_SCRIPT:-${STUDIO}/integrations/mcp/studio_mcp.py}"
       [ -f "$mcp" ] || { echo "MCP server missing"; return 2; }
-      exec python3 -I "$mcp"
+      exec python3 -BI "$mcp"
       ;;
     status)
       local f="${STUDIO}/config/mcp_client_token"
@@ -679,7 +680,7 @@ cmd_compute_start() {
     chmod 600 "${STUDIO}/config/compute_token"
   fi
   AI_STUDIO_CANDIDATE=1 AI_STUDIO_COMPUTE_ROOT="$STUDIO" AI_STUDIO_SCRIPTS_DIR="$SCRIPTS_DIR" AI_STUDIO_COMPUTE_PORT="$CPORT" \
-    nohup python3 "${SCRIPTS_DIR}/compute_fabric.py" > "${STUDIO}/logs/compute.log" 2>&1 &
+    nohup python3 -B "${SCRIPTS_DIR}/compute_fabric.py" > "${STUDIO}/logs/compute.log" 2>&1 &
   echo $! > "$CPID"
   sleep 1
   if curl -s -m 3 "http://127.0.0.1:${CPORT}/healthz" | grep -q '"ok": true'; then
@@ -719,7 +720,7 @@ cmd_gateway_start() {
     echo "ERROR: port ${gport} is already in use by PID ${existing_pid} (${existing_cmd}); refusing to start gateway" >&2
     return 1
   fi
-  AI_STUDIO_ROOT="$STUDIO" AI_STUDIO_SCRIPTS_DIR="$SCRIPTS_DIR" AI_STUDIO_PORT="$PORT" AI_STUDIO_GATEWAY_PORT="$gport" nohup python3 -I "${SCRIPTS_DIR}/gateway.py" > "${STUDIO}/logs/gateway.log" 2>&1 &
+  AI_STUDIO_ROOT="$STUDIO" AI_STUDIO_SCRIPTS_DIR="$SCRIPTS_DIR" AI_STUDIO_PORT="$PORT" AI_STUDIO_GATEWAY_PORT="$gport" nohup python3 -BI "${SCRIPTS_DIR}/gateway.py" > "${STUDIO}/logs/gateway.log" 2>&1 &
   new_pid=$!
   echo "$new_pid" > "$RUN/gateway.pid"
   for i in $(seq 1 16); do
@@ -823,11 +824,11 @@ cmd_music() {
 
 cmd_engine() {
   AI_STUDIO_ROOT="$STUDIO" AI_STUDIO_SCRIPTS_DIR="$SCRIPTS_DIR" \
-    python3 -I "${SCRIPTS_DIR}/studio_engine.py" "$@"
+    python3 -BI "${SCRIPTS_DIR}/studio_engine.py" "$@"
 }
 
 cmd_route() {
-  python3 -I "${SCRIPTS_DIR}/router.py" "$@"
+  python3 -BI "${SCRIPTS_DIR}/router.py" "$@"
 }
 
 cmd_storage_json() {

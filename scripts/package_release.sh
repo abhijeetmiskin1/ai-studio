@@ -85,6 +85,10 @@ chmod +x "${APP_BUNDLE}/Contents/Resources/scripts/ai-studio" \
 [ -f "${REPO}/reports/API_CAPABILITIES.json" ] && cp -f "${REPO}/reports/API_CAPABILITIES.json" "${APP_BUNDLE}/Contents/Resources/reports/"
 [ -d "${REPO}/ui" ] && rsync -a "${REPO}/ui/" "${APP_BUNDLE}/Contents/Resources/ui/"
 
+# Strip any __pycache__/.pyc files before signing so sealed resources stay intact
+find "${APP_BUNDLE}/Contents/Resources" -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
+find "${APP_BUNDLE}/Contents/Resources" -type f -name "*.pyc" -delete 2>/dev/null || true
+
 # World-readable permissions for all macOS user accounts
 chmod -R a+rX "${APP_BUNDLE}"
 xattr -cr "${APP_BUNDLE}" 2>/dev/null || true
