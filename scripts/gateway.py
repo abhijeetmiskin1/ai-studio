@@ -294,16 +294,46 @@ def loaded_models_info(force=False):
 
 
 def _active_api_optimization_profile():
+    cfg = {}
     try:
         with open(STUDIO + "/config/studio.json", encoding="utf-8") as _cf:
-            mode = str(json.load(_cf).get("mode", "balanced") or "balanced").strip().lower()
+            cfg = json.load(_cf) or {}
     except Exception:
-        mode = "balanced"
-    if mode == "eco":
+        cfg = {}
+    opt = str(cfg.get("optimization_profile") or "").strip().lower()
+    mode = str(cfg.get("mode", "balanced") or "balanced").strip().lower()
+    key = opt or mode
+    if key in ("ultra_low_ram", "min_ram", "less_ram"):
+        return "ultra_low_ram", True
+    if key == "eco":
         return "eco", True
-    if mode == "power":
+    if key in ("speed", "max_speed"):
+        return "speed", False
+    if key in ("quality", "results", "max_quality"):
+        return "quality", False
+    if key in ("performance", "power"):
         return "performance", False
     return "balanced", True
+
+
+def _profile_eval_batch(power_profile, low_ram):
+    if power_profile == "ultra_low_ram":
+        return 64
+    if power_profile == "eco":
+        return 128
+    if power_profile == "speed":
+        return 1024
+    if power_profile == "quality":
+        return 512
+    return 256 if low_ram else 512
+
+
+def _profile_kv_quant(power_profile):
+    if power_profile in ("ultra_low_ram", "eco"):
+        return "q4_0"
+    if power_profile == "quality":
+        return "fp16"
+    return "q8_0"
 
 
 def _ensure_api_model_optimized_loaded(model, loaded, use_optimized=False):
@@ -314,7 +344,7 @@ def _ensure_api_model_optimized_loaded(model, loaded, use_optimized=False):
         return False, target_ctx, f"tiered-{opt_label}"
     if loaded.get(model) == "loaded":
         return False, target_ctx, opt_label
-    eval_batch = 128 if power_profile == "eco" else (256 if low_ram else 512)
+    eval_batch = _profile_eval_batch(power_profile, low_ram)
     ok, _detail = load_model_optimized(
         model=model,
         context=target_ctx,
@@ -1352,7 +1382,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         rec_ctx = recommended_context_for_model(model, low_ram=low_ram, power_profile=power_profile)
         est_mb = estimate_model(
             model, rec_ctx, 1,
-            flash_attention=True, low_ram=low_ram, power_profile=power_profile, kv_quant="q8_0"
+            flash_attention=True, low_ram=low_ram, power_profile=power_profile, kv_quant=_profile_kv_quant(power_profile)
         )["estimate_mb"]
         if loaded.get(model) != "loaded":
             admission = int(m.get("admission_mb", 0) or 0)

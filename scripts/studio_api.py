@@ -2028,10 +2028,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if action == "load":
             body = self.body() or {}
             try:
-                power_profile = str(body.get("power_profile") or "balanced").strip().lower()
-                if power_profile not in ("eco", "balanced", "performance"):
+                raw_profile = str(body.get("power_profile") or "balanced").strip().lower()
+                profile_aliases = {
+                    "min_ram": "ultra_low_ram",
+                    "less_ram": "ultra_low_ram",
+                    "max_speed": "speed",
+                    "results": "quality",
+                    "max_quality": "quality",
+                }
+                power_profile = profile_aliases.get(raw_profile, raw_profile)
+                if power_profile not in ("ultra_low_ram", "eco", "balanced", "speed", "quality", "performance"):
                     power_profile = "balanced"
-                low_ram = bool(body.get("low_ram", power_profile != "performance"))
+                default_low_ram = power_profile in ("ultra_low_ram", "eco", "balanced")
+                low_ram = bool(body.get("low_ram", default_low_ram))
+                if power_profile in ("ultra_low_ram", "eco"):
+                    low_ram = True
+                elif power_profile in ("speed", "quality", "performance"):
+                    low_ram = bool(body.get("low_ram", False))
                 raw_ctx = body.get("context")
                 if raw_ctx is None or int(raw_ctx) <= 0:
                     ctx = model_est.recommended_context_for_model(
@@ -2040,17 +2053,40 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 else:
                     ctx = int(raw_ctx)
                 par = int(body.get("parallel", 1))
-                default_ttl = 180 if power_profile == "eco" else (300 if low_ram else 600)
-                ttl = int(body.get("ttl", default_ttl))
+                default_ttl_map = {
+                    "ultra_low_ram": 120,
+                    "eco": 180,
+                    "balanced": 300 if low_ram else 600,
+                    "speed": 600,
+                    "quality": 900,
+                    "performance": 600,
+                }
+                ttl = int(body.get("ttl", default_ttl_map.get(power_profile, 300)))
                 flash_attn = bool(body.get("flash_attention", True))
                 offload_kv = bool(body.get("offload_kv_cache_to_gpu", True))
-                default_batch = 128 if power_profile == "eco" else (256 if low_ram else 512)
-                eval_batch = int(body.get("eval_batch_size", default_batch))
-                unload_others = bool(body.get("unload_others", low_ram or power_profile == "eco"))
+                default_batch_map = {
+                    "ultra_low_ram": 64,
+                    "eco": 128,
+                    "balanced": 256 if low_ram else 512,
+                    "speed": 1024,
+                    "quality": 512,
+                    "performance": 512,
+                }
+                eval_batch = int(body.get("eval_batch_size", default_batch_map.get(power_profile, 256)))
+                unload_others = bool(body.get("unload_others", low_ram or power_profile in ("ultra_low_ram", "eco")))
             except (TypeError, ValueError):
                 return self.send_json(400, {"ok": False, "error": "invalid load parameters"})
             eval_batch = max(64, min(2048, eval_batch))
-            if power_profile == "eco":
+            if power_profile == "ultra_low_ram":
+                ulr_cap = model_est.recommended_context_for_model(model, low_ram=True, power_profile="ultra_low_ram")
+                ctx = min(ctx, ulr_cap)
+                par = 1
+                ttl = min(ttl, 120)
+                eval_batch = min(eval_batch, 64)
+                flash_attn = True
+                low_ram = True
+                unload_others = True
+            elif power_profile == "eco":
                 eco_cap = model_est.recommended_context_for_model(model, low_ram=True, power_profile="eco")
                 ctx = min(ctx, eco_cap)
                 par = 1
@@ -2059,7 +2095,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 flash_attn = True
                 low_ram = True
                 unload_others = True
-            elif low_ram:
+            elif low_ram and power_profile not in ("speed", "quality", "performance"):
                 lr_cap = max(8192, model_est.recommended_context_for_model(model, low_ram=True, power_profile="balanced"))
                 ctx = min(ctx, lr_cap)
                 par = 1

@@ -733,14 +733,15 @@ run_job() {
   fi
 
   # A repeated model_load must not create a duplicate instance.
-  # Same configuration is a no-op; if low_ram/unload_others is set and context differs,
-  # cleanly unload (when not leased) so the model reloads with the optimized config.
+  # Same context/parallel on balanced is a fast no-op; if context, parallel, or an
+  # explicit optimization profile (ultra_low_ram/eco/speed/quality/performance) is
+  # requested, cleanly unload (when not leased) so the model reloads with the new config.
   if [ "$cap" = "model_load" ] && [ "$already_loaded" = "true" ]; then
-    local req_ctx req_par cur_ctx cur_par cur req_low_ram2
+    local req_ctx req_par cur_ctx cur_par cur req_low_ram2 pp2 force_profile_reload=false
     req_low_ram2=$(printf '%s' "$payload" | jq -r '.low_ram // false' 2>/dev/null)
+    pp2=$(printf '%s' "$payload" | jq -r '.power_profile // "balanced"' 2>/dev/null)
     req_ctx=$(printf '%s' "$payload" | jq -r '.context // 0' 2>/dev/null)
     if ! is_int "$req_ctx" || [ "$req_ctx" -le 0 ]; then
-      local pp2; pp2=$(printf '%s' "$payload" | jq -r '.power_profile // "balanced"' 2>/dev/null)
       local ra2=(--model="$model" --power-profile "$pp2" --json)
       [ "$req_low_ram2" = "true" ] && ra2+=(--low-ram)
       req_ctx=$(python3 -I "${SCRIPTS_DIR}/model_estimation.py" "${ra2[@]}" 2>/dev/null | jq -r '.recommended_context // 8192' 2>/dev/null)
@@ -750,15 +751,20 @@ run_job() {
       '.[] | select(.modelKey==$m or .identifier==$m) | [(.contextLength // ""), (.parallel // .maxParallel // 1)] | @tsv' 2>/dev/null | head -1)
     cur_ctx=${cur%%$'\t'*}; cur_par=${cur##*$'\t'}
     [ -z "$cur_par" ] && cur_par=1
-    if [ "$cur_ctx" = "$req_ctx" ] && [ "$cur_par" = "$req_par" ]; then
+    case "$pp2" in
+      ultra_low_ram|min_ram|eco|speed|max_speed|quality|results|max_quality|performance)
+        force_profile_reload=true
+        ;;
+    esac
+    if [ "$cur_ctx" = "$req_ctx" ] && [ "$cur_par" = "$req_par" ] && [ "$force_profile_reload" = "false" ]; then
       db job-set --id "$id" --state COMPLETED --error "" --wait-reason "" >/dev/null
       db event --job "$id" --kind note --detail "already resident with requested context/parallel" >/dev/null
       receipt "$id" "$cap" "$model" "" "COMPLETED" 0 ""
       return
-    elif [ "$req_low_ram2" = "true" ] && can_unload_model "$model" 1; then
+    elif can_unload_model "$model" 1; then
       if lms unload "$model" >/dev/null 2>&1; then
         already_loaded=false
-        db event --job "$id" --kind reload_optimized --detail "unloaded $model (ctx=${cur_ctx:-unknown}) to reload with ctx=${req_ctx}" >/dev/null
+        db event --job "$id" --kind reload_optimized --detail "unloaded $model (ctx=${cur_ctx:-unknown}) to reload with profile=${pp2} ctx=${req_ctx}" >/dev/null
       else
         local rmsg="already loaded with context ${cur_ctx:-unknown}, parallel ${cur_par:-unknown}; unload first"
         db job-set --id "$id" --state FAILED --error "$rmsg" >/dev/null
@@ -767,7 +773,7 @@ run_job() {
         return
       fi
     else
-      local rmsg="already loaded with context ${cur_ctx:-unknown}, parallel ${cur_par:-unknown}; unload first"
+      local rmsg="already loaded with context ${cur_ctx:-unknown}, parallel ${cur_par:-unknown}; model is leased or recently used"
       db job-set --id "$id" --state FAILED --error "$rmsg" >/dev/null
       db event --job "$id" --kind failed --detail "$rmsg" >/dev/null
       receipt "$id" "$cap" "$model" "" "FAILED" 0 "$rmsg"

@@ -635,6 +635,8 @@ final class AppState: ObservableObject {
             effectiveContext = 0 // Backend selects optimal 2x adaptive context for this model size & profile
         } else if macLowPower || thermal == .serious || thermal == .critical || powerProfile == "eco" {
             effectiveContext = min(context, 16_384)
+        } else if powerProfile == "ultra_low_ram" {
+            effectiveContext = min(context, 8_192)
         } else if lowRamMode {
             effectiveContext = min(context, 24_576)
         } else {
@@ -643,11 +645,11 @@ final class AppState: ObservableObject {
         await loadModel(model, context: effectiveContext)
     }
 
-    /// Launches a model using AI Studio's built-in Native Optimization Engine (Low-RAM + 2x Context + Flash Attention).
+    /// Launches a model using AI Studio's built-in Native Optimization Engine (adaptive profile + context + Flash Attention).
     @discardableResult
     func launchOptimizedModel(_ model: String) async -> String {
         if !optimizationEnabled { optimizationEnabled = true }
-        await loadModel(model, context: 0, lowRam: true, powerProfile: effectivePowerProfile, flashAttention: true)
+        await loadModel(model, context: 0, lowRam: lowRamMode, powerProfile: effectivePowerProfile, flashAttention: true)
         return lastError ?? "Loaded \(model) with AI Studio Native Engine (\(optimizationModeTitle))"
     }
 
