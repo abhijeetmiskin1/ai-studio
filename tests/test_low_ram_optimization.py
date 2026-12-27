@@ -110,6 +110,7 @@ class LowRamOptimizationTests(unittest.TestCase):
             "flash_attention",
             "offload_kv_cache_to_gpu",
             "echo_load_config",
+            "ttl",
         }
         self.assertEqual(set(captured["body"].keys()), allowed_keys)
         self.assertEqual(captured["body"]["context_length"], 16384)

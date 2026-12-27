@@ -205,8 +205,8 @@ enum RemediationUnitTests {
                 && merged[1].source == "local_overlay"
         )
 
-        // 7. BUG-0013: Dynamic workspace count == 33 (includes Model Optimization tab)
-        check("SWIFT-7. Workspace.allCases.count matches 33 sidebar destinations", Workspace.allCases.count == 33, "\(Workspace.allCases.count)")
+        // 7. BUG-0013: Dynamic workspace count == 35 (includes Model Optimization, Video, 3D, Library)
+        check("SWIFT-7. Workspace.allCases.count matches 35 workspace destinations", Workspace.allCases.count == 35, "\(Workspace.allCases.count)")
 
         // 8. Phase 4: MCPRegistry persistence error handling (add, remove, approve/revoke, invalid JSON, write failure, permission failure, reload)
         do {
@@ -939,6 +939,18 @@ for line in sys.stdin:
                 && !Workspace.controlSection.contains(.workflows)
                 && !Workspace.controlSection.contains(.observability)
         )
+
+        // 26. Broken-pipe MCP child process regression guard (must throw cleanly, never SIGPIPE/NSException crash)
+        let deadSrv = MCPServer(id: "dead-mcp", name: "dead-mcp", command: "/usr/bin/python3", args: ["-c", "import sys; sys.exit(0)"], enabled: true, approved: true)
+        let deadClient = MCPStdioClient(deadSrv, requestTimeout: 5)
+        var deadThrewCleanly = false
+        do {
+            try deadClient.start()
+        } catch {
+            deadThrewCleanly = true
+        }
+        deadClient.stop()
+        check("SWIFT-26. MCPStdioClient catches broken pipe from immediately-exiting child without crashing", deadThrewCleanly && !deadClient.isRunning())
 
         print("\nNATIVE SWIFT UNIT TESTS: \(passed)/\(passed + failed) passed")
         exit(failed == 0 ? 0 : 1)
