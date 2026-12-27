@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Optimized LM Studio model loader with real RAM, context, and power controls.
+"""Optimized LM Studio model loader with real RAM, context, KV, and TTL controls.
 
 Uses LM Studio's REST POST /api/v1/models/load with documented memory- and
-power-saving fields (context_length, eval_batch_size, flash_attention,
-offload_kv_cache_to_gpu, echo_load_config) and falls back cleanly to the
-`lms load` CLI if the REST endpoint is unavailable or rejects the request.
+performance-tuning fields (context_length, eval_batch_size, flash_attention,
+offload_kv_cache_to_gpu, ttl, kv_cache_quantization, echo_load_config).
+If a specific LM Studio build rejects optional extended fields (e.g. HTTP 400/422),
+automatically retries with the core REST field set before falling back to `lms load`.
+Persists the verified echoed load configuration to logs/last_load_config.json.
 """
 
 from __future__ import annotations
@@ -16,11 +18,39 @@ import subprocess
 import sys
 import urllib.error
 import urllib.request
+from datetime import datetime, timezone
+from typing import Any, Dict, Optional, Tuple
+
+_SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+_REPO_ROOT = os.path.dirname(_SCRIPT_DIR)
+_CANDIDATE_ROOT = os.path.join(_REPO_ROOT, "candidate")
+_DEFAULT_STUDIO = _CANDIDATE_ROOT if os.path.isdir(_CANDIDATE_ROOT) else _REPO_ROOT
+STUDIO = os.environ.get("AI_STUDIO_ROOT") or _DEFAULT_STUDIO
 
 
 def _rest_load_url(host: str, port: int) -> str:
     sep = chr(58) + "/" + "/"
     return f"http{sep}{host}:{port}/api/v1/models/load"
+
+
+def _utc_now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _last_load_config_path() -> str:
+    return os.path.join(STUDIO, "logs", "last_load_config.json")
+
+
+def _persist_load_receipt(record: Dict[str, Any]) -> None:
+    try:
+        path = _last_load_config_path()
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(record, f, indent=2)
+        os.replace(tmp, path)
+    except Exception:
+        pass
 
 
 def _resolve_model_key(lms_exec: str, model: str) -> str:
@@ -62,23 +92,7 @@ def _resolve_model_key(lms_exec: str, model: str) -> str:
     return model
 
 
-def _try_rest_load(
-    host: str,
-    port: int,
-    model: str,
-    context: int,
-    eval_batch_size: int,
-    flash_attention: bool,
-    offload_kv_cache_to_gpu: bool,
-) -> tuple[bool, str]:
-    payload = {
-        "model": model,
-        "context_length": int(context),
-        "eval_batch_size": int(eval_batch_size),
-        "flash_attention": bool(flash_attention),
-        "offload_kv_cache_to_gpu": bool(offload_kv_cache_to_gpu),
-        "echo_load_config": True,
-    }
+def _post_rest_payload(host: str, port: int, payload: Dict[str, Any]) -> Tuple[bool, int, str]:
     data = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(
         _rest_load_url(host, port),
@@ -90,13 +104,107 @@ def _try_rest_load(
         with urllib.request.urlopen(req, timeout=180) as resp:
             body = resp.read().decode("utf-8", errors="replace")
             if 200 <= resp.status < 300:
-                return True, body
-            return False, f"HTTP {resp.status}: {body[:400]}"
+                return True, int(resp.status), body
+            return False, int(resp.status), f"HTTP {resp.status}: {body[:400]}"
     except urllib.error.HTTPError as exc:
         err_body = exc.read().decode("utf-8", errors="replace")
-        return False, f"HTTP {exc.code}: {err_body[:400]}"
+        return False, int(exc.code), f"HTTP {exc.code}: {err_body[:400]}"
     except Exception as exc:
-        return False, str(exc)
+        return False, 0, str(exc)
+
+
+def _normalize_kv_quant(kv_quant: Optional[str]) -> str:
+    raw = str(kv_quant or "auto").strip().lower()
+    if raw in ("q4_0", "q4", "4bit"):
+        return "q4_0"
+    if raw in ("q8_0", "q8", "8bit"):
+        return "q8_0"
+    if raw in ("fp16", "f16", "16bit"):
+        return "fp16"
+    return "auto"
+
+
+def _build_rest_payloads(
+    model: str,
+    context: int,
+    eval_batch_size: int,
+    flash_attention: bool,
+    offload_kv_cache_to_gpu: bool,
+    ttl: int = 300,
+    kv_cache_quantization: str = "auto",
+) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    core: Dict[str, Any] = {
+        "model": model,
+        "context_length": int(context),
+        "eval_batch_size": int(eval_batch_size),
+        "flash_attention": bool(flash_attention),
+        "offload_kv_cache_to_gpu": bool(offload_kv_cache_to_gpu),
+        "echo_load_config": True,
+    }
+    extended = dict(core)
+    if ttl and int(ttl) > 0:
+        extended["ttl"] = int(ttl)
+    kv = _normalize_kv_quant(kv_cache_quantization)
+    if kv in ("q4_0", "q8_0", "fp16"):
+        extended["kv_cache_quantization"] = kv
+    return extended, core
+
+
+def _try_rest_load(
+    host: str,
+    port: int,
+    model: str,
+    context: int,
+    eval_batch_size: int,
+    flash_attention: bool,
+    offload_kv_cache_to_gpu: bool,
+    ttl: int = 300,
+    kv_cache_quantization: str = "auto",
+    power_profile: str = "balanced",
+) -> Tuple[bool, str]:
+    extended, core = _build_rest_payloads(
+        model=model,
+        context=context,
+        eval_batch_size=eval_batch_size,
+        flash_attention=flash_attention,
+        offload_kv_cache_to_gpu=offload_kv_cache_to_gpu,
+        ttl=ttl,
+        kv_cache_quantization=kv_cache_quantization,
+    )
+    ok, code, body = _post_rest_payload(host, port, extended)
+    used_payload = extended
+    retried_core = False
+    if not ok and code in (400, 422) and extended != core:
+        ok, code, body = _post_rest_payload(host, port, core)
+        used_payload = core
+        retried_core = True
+
+    if ok:
+        echoed: Dict[str, Any] = {}
+        try:
+            parsed = json.loads(body)
+            if isinstance(parsed, dict):
+                echoed = parsed.get("load_config") or parsed
+        except Exception:
+            echoed = {}
+        _persist_load_receipt({
+            "model": model,
+            "applied_at": _utc_now(),
+            "method": "rest_core_fallback" if retried_core else "rest_full",
+            "power_profile": power_profile,
+            "requested": {
+                "context_length": int(context),
+                "eval_batch_size": int(eval_batch_size),
+                "flash_attention": bool(flash_attention),
+                "offload_kv_cache_to_gpu": bool(offload_kv_cache_to_gpu),
+                "ttl": int(ttl),
+                "kv_cache_quantization": _normalize_kv_quant(kv_cache_quantization),
+            },
+            "sent_payload": used_payload,
+            "echoed_config": echoed,
+        })
+        return True, body
+    return False, body
 
 
 def load_model_optimized(
@@ -108,7 +216,10 @@ def load_model_optimized(
     host: str = "127.0.0.1",
     port: int = 1234,
     lms_exec: str = "",
-) -> tuple[bool, str]:
+    ttl: int = 300,
+    kv_cache_quantization: str = "auto",
+    power_profile: str = "balanced",
+) -> Tuple[bool, str]:
     resolved = _resolve_model_key(lms_exec, model)
     return _try_rest_load(
         host=host,
@@ -118,6 +229,9 @@ def load_model_optimized(
         eval_batch_size=int(eval_batch_size),
         flash_attention=bool(flash_attention),
         offload_kv_cache_to_gpu=bool(offload_kv_cache_to_gpu),
+        ttl=int(ttl),
+        kv_cache_quantization=kv_cache_quantization,
+        power_profile=power_profile,
     )
 
 
@@ -130,6 +244,8 @@ def main() -> int:
     ap.add_argument("--eval-batch-size", type=int, default=256)
     ap.add_argument("--flash-attention", type=int, default=1)
     ap.add_argument("--offload-kv", type=int, default=1)
+    ap.add_argument("--kv-quant", default="auto")
+    ap.add_argument("--power-profile", default="balanced")
     ap.add_argument("--lms-exec", default="")
     ap.add_argument("--host", default=os.environ.get("LMS_HOST", "127.0.0.1"))
     ap.add_argument("--port", type=int, default=int(os.environ.get("LMS_PORT", "1234")))
@@ -144,6 +260,9 @@ def main() -> int:
         eval_batch_size=args.eval_batch_size,
         flash_attention=bool(args.flash_attention),
         offload_kv_cache_to_gpu=bool(args.offload_kv),
+        ttl=args.ttl,
+        kv_cache_quantization=args.kv_quant,
+        power_profile=args.power_profile,
     )
     if ok:
         print(detail)
@@ -169,6 +288,23 @@ def main() -> int:
         "-y",
     ]
     proc = subprocess.run(cmd)
+    if proc.returncode == 0:
+        _persist_load_receipt({
+            "model": resolved,
+            "applied_at": _utc_now(),
+            "method": "lms_cli_fallback",
+            "power_profile": args.power_profile,
+            "requested": {
+                "context_length": int(args.context),
+                "eval_batch_size": int(args.eval_batch_size),
+                "flash_attention": bool(args.flash_attention),
+                "offload_kv_cache_to_gpu": bool(args.offload_kv),
+                "ttl": int(args.ttl),
+                "kv_cache_quantization": _normalize_kv_quant(args.kv_quant),
+            },
+            "sent_payload": {"cli": cmd},
+            "echoed_config": {},
+        })
     return int(proc.returncode)
 
 

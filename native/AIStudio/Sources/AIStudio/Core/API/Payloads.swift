@@ -195,6 +195,7 @@ struct LoadPayload: Codable, Sendable {
     var flash_attention: Bool? = nil
     var eval_batch_size: Int? = nil
     var offload_kv_cache_to_gpu: Bool? = nil
+    var kv_cache_quantization: String? = nil
     var unload_others: Bool? = nil
 }
 struct EmptyPayload: Codable, Sendable {}

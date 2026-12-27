@@ -345,6 +345,8 @@ def _ensure_api_model_optimized_loaded(model, loaded, use_optimized=False):
     if loaded.get(model) == "loaded":
         return False, target_ctx, opt_label
     eval_batch = _profile_eval_batch(power_profile, low_ram)
+    ttl_map = {"ultra_low_ram": 120, "eco": 180, "speed": 600, "quality": 900}
+    ttl_s = ttl_map.get(power_profile, 300 if low_ram else 600)
     ok, _detail = load_model_optimized(
         model=model,
         context=target_ctx,
@@ -353,6 +355,9 @@ def _ensure_api_model_optimized_loaded(model, loaded, use_optimized=False):
         offload_kv_cache_to_gpu=True,
         host=UPSTREAM_HOST,
         port=UPSTREAM_PORT,
+        ttl=ttl_s,
+        kv_cache_quantization=_profile_kv_quant(power_profile),
+        power_profile=power_profile,
     )
     return bool(ok), target_ctx, opt_label
 

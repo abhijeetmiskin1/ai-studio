@@ -2072,37 +2072,62 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     "quality": 512,
                     "performance": 512,
                 }
-                eval_batch = int(body.get("eval_batch_size", default_batch_map.get(power_profile, 256)))
+                eval_batch = int(body.get("eval_batch_size") or 0)
+                if eval_batch <= 0:
+                    eval_batch = default_batch_map.get(power_profile, 256)
+                raw_ttl = int(body.get("ttl") or 0)
+                if raw_ttl > 0:
+                    ttl = max(30, min(3600, raw_ttl))
                 unload_others = bool(body.get("unload_others", low_ram or power_profile in ("ultra_low_ram", "eco")))
+                default_kv_map = {
+                    "ultra_low_ram": "q4_0",
+                    "eco": "q4_0",
+                    "balanced": "q8_0",
+                    "speed": "q8_0",
+                    "quality": "fp16",
+                    "performance": "q8_0",
+                }
+                raw_kv = str(body.get("kv_cache_quantization") or "auto").strip().lower()
+                if raw_kv in ("q4_0", "q8_0", "fp16"):
+                    kv_quant = raw_kv
+                else:
+                    kv_quant = default_kv_map.get(power_profile, "q8_0")
             except (TypeError, ValueError):
                 return self.send_json(400, {"ok": False, "error": "invalid load parameters"})
             eval_batch = max(64, min(2048, eval_batch))
+            ctx = max(512, min(262144, ctx))
+            explicit_ctx = raw_ctx is not None and int(raw_ctx) > 0
+            explicit_batch = body.get("eval_batch_size") is not None and int(body.get("eval_batch_size") or 0) > 0
+            explicit_ttl = body.get("ttl") is not None and int(body.get("ttl") or 0) > 0
             if power_profile == "ultra_low_ram":
-                ulr_cap = model_est.recommended_context_for_model(model, low_ram=True, power_profile="ultra_low_ram")
-                ctx = min(ctx, ulr_cap)
+                if not explicit_ctx:
+                    ulr_cap = model_est.recommended_context_for_model(model, low_ram=True, power_profile="ultra_low_ram")
+                    ctx = min(ctx, ulr_cap)
                 par = 1
-                ttl = min(ttl, 120)
-                eval_batch = min(eval_batch, 64)
-                flash_attn = True
+                if not explicit_ttl:
+                    ttl = min(ttl, 120)
+                if not explicit_batch:
+                    eval_batch = min(eval_batch, 64)
                 low_ram = True
-                unload_others = True
             elif power_profile == "eco":
-                eco_cap = model_est.recommended_context_for_model(model, low_ram=True, power_profile="eco")
-                ctx = min(ctx, eco_cap)
+                if not explicit_ctx:
+                    eco_cap = model_est.recommended_context_for_model(model, low_ram=True, power_profile="eco")
+                    ctx = min(ctx, eco_cap)
                 par = 1
-                ttl = min(ttl, 180)
-                eval_batch = min(eval_batch, 128)
-                flash_attn = True
+                if not explicit_ttl:
+                    ttl = min(ttl, 180)
+                if not explicit_batch:
+                    eval_batch = min(eval_batch, 128)
                 low_ram = True
-                unload_others = True
             elif low_ram and power_profile not in ("speed", "quality", "performance"):
-                lr_cap = max(8192, model_est.recommended_context_for_model(model, low_ram=True, power_profile="balanced"))
-                ctx = min(ctx, lr_cap)
+                if not explicit_ctx:
+                    lr_cap = max(8192, model_est.recommended_context_for_model(model, low_ram=True, power_profile="balanced"))
+                    ctx = min(ctx, lr_cap)
                 par = 1
-                ttl = min(ttl, 300)
-                eval_batch = min(eval_batch, 256)
-                flash_attn = True
-                unload_others = True
+                if not explicit_ttl:
+                    ttl = min(ttl, 300)
+                if not explicit_batch:
+                    eval_batch = min(eval_batch, 256)
             payload = {
                 "context": ctx,
                 "parallel": par,
@@ -2112,6 +2137,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 "flash_attention": flash_attn,
                 "eval_batch_size": eval_batch,
                 "offload_kv_cache_to_gpu": offload_kv,
+                "kv_cache_quantization": kv_quant,
                 "unload_others": unload_others,
             }
             est = model_est.estimate_capability("model_load", model, payload)
