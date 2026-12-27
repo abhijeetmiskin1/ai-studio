@@ -577,14 +577,6 @@ struct OptimizationLabView: View {
                 .onChange(of: vm.selectedModelID) { _, _ in Task { await vm.load() } }
 
                 Button {
-                    state.workspace = .optimizationEngine
-                } label: {
-                    Label("Optimization Engine", systemImage: "square.stack.3d.up.fill")
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-
-                Button {
                     Task { await vm.load() }
                 } label: {
                     Label("Refresh", systemImage: "arrow.clockwise")

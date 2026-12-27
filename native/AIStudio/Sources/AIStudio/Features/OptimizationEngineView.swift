@@ -1,11 +1,23 @@
 import AppKit
 import SwiftUI
 
-/// Built-in AI Studio Native Optimization Engine 2.0 view.
-/// 100% native Low-RAM + 2x Adaptive Context engine with live RAM/context estimation,
-/// Gateway API verification, live TTFT/tok/s benchmarking, and HF search.
+/// Unified Model Optimization hub combining AI Studio's Native Engine 2.0
+/// (1-click presets, live RAM/2x context estimator, benchmarking, API verification, HF search)
+/// with Optimization Lab's advanced backend matrix, compression registry, MoE inspector,
+/// saved profiles, and repository radar — zero duplicate tabs or controls.
 struct OptimizationEngineView: View {
     @EnvironmentObject private var state: AppState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @StateObject private var labVM = OptimizationLabViewModel()
+
+    enum SectionTab: String, CaseIterable, Identifiable {
+        case overview = "Overview & Load"
+        case benchmarks = "Benchmarks & API"
+        case backends = "Backends & MoE"
+        case diagnostics = "Diagnostics & HF"
+
+        var id: String { rawValue }
+    }
 
     struct ProfileEstimate: Decodable {
         let context: Int
@@ -21,6 +33,8 @@ struct OptimizationEngineView: View {
         let performance: ProfileEstimate
     }
 
+    @State private var activeTab: SectionTab = .overview
+    @State private var tabOpacity: Double = 1.0
     @State private var selectedModelToLoad: String = ""
     @State private var modelEstimate: ModelEstimatePayload?
     @State private var cliOutput: String = ""
@@ -46,18 +60,36 @@ struct OptimizationEngineView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                headerBar
-                liveSystemMetricsStrip
-                presetCardsRow
-                activeModelsAndLoaderCard
-                benchmarkAndAPIVerifyCard
-                hardwareAndEngineInspectorCard
-                apiEndpointsCard
+        VStack(spacing: 0) {
+            topChrome
+            Divider().background(Theme.separator)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    if let banner = labVM.statusBanner {
+                        statusBannerRow(text: banner, tint: Theme.success, icon: "checkmark.circle.fill")
+                    }
+                    if let err = labVM.errorMessage {
+                        statusBannerRow(text: err, tint: Theme.warning, icon: "exclamationmark.triangle.fill")
+                    }
+
+                    Group {
+                        switch activeTab {
+                        case .overview:
+                            overviewTabContent
+                        case .benchmarks:
+                            benchmarksTabContent
+                        case .backends:
+                            backendsTabContent
+                        case .diagnostics:
+                            diagnosticsTabContent
+                        }
+                    }
+                    .opacity(tabOpacity)
+                }
+                .padding(24)
+                .frame(maxWidth: 1120, alignment: .leading)
             }
-            .padding(24)
-            .frame(maxWidth: 1120, alignment: .leading)
         }
         .background(Theme.background)
         .onAppear {
@@ -66,56 +98,128 @@ struct OptimizationEngineView: View {
             }
             if !selectedModelToLoad.isEmpty {
                 fetchEstimate(for: selectedModelToLoad)
+                labVM.selectedModelID = selectedModelToLoad
             }
             if cliOutput.isEmpty {
                 runEngineCommand(["hardware"])
             }
         }
+        .task {
+            if labVM.snapshot == nil {
+                await labVM.load()
+            }
+        }
         .onChange(of: selectedModelToLoad) { _, newValue in
             if !newValue.isEmpty {
                 fetchEstimate(for: newValue)
+                labVM.selectedModelID = newValue
             } else {
                 modelEstimate = nil
             }
         }
-    }
-
-    // MARK: - Header
-
-    private var headerBar: some View {
-        HStack(alignment: .center, spacing: 14) {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 8) {
-                    Text("Model Optimization Engine")
-                        .font(.system(size: 22, weight: .bold))
-                        .foregroundStyle(Theme.textPrimary)
-                    StatusPill(text: "BUILT-IN · READY", color: Theme.success)
-                    StatusPill(text: state.optimizationModeTitle, color: Theme.vizAmber)
+        .onChange(of: activeTab) { _, newTab in
+            if !reduceMotion {
+                tabOpacity = 0.86
+                withAnimation(.easeOut(duration: 0.14)) {
+                    tabOpacity = 1.0
                 }
-                Text("100% native AI Studio optimization engine — Low-RAM KV quantization, 2× adaptive context lengths, Flash Attention, and automatic idle eviction synced across Chat, CLI, and API.")
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.textSecondary)
             }
-            Spacer()
-            Toggle("Native Engine", isOn: Binding(
-                get: { state.optimizationEnabled },
-                set: { val in Task { await state.setOptimizationEnabled(val) } }
-            ))
-            .toggleStyle(.switch)
-            .font(.system(size: 13, weight: .medium))
-
-            Button {
-                Task { await state.refresh(full: true) }
-                runEngineCommand(["hardware"])
-                if !selectedModelToLoad.isEmpty { fetchEstimate(for: selectedModelToLoad) }
-            } label: {
-                Label("Refresh", systemImage: "arrow.clockwise")
+            if (newTab == .backends || newTab == .diagnostics), labVM.snapshot == nil, !labVM.isLoading {
+                Task { await labVM.load() }
             }
-            .buttonStyle(QuietButtonStyle())
         }
     }
 
-    // MARK: - Live System Metrics Strip
+    // MARK: - Top Header & Segmented Tab Bar
+
+    private var topChrome: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center, spacing: 14) {
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 8) {
+                        Text("Model Optimization")
+                            .font(.system(size: 21, weight: .bold, design: .rounded))
+                            .foregroundStyle(Theme.textPrimary)
+                        StatusPill(text: state.optimizationEnabled ? "ACTIVE" : "PAUSED",
+                                   color: state.optimizationEnabled ? Theme.success : Theme.textSecondary)
+                        StatusPill(text: state.optimizationModeTitle, color: Theme.vizAmber)
+                        if ProcessInfo.processInfo.isLowPowerModeEnabled || state.thermalState == .serious || state.thermalState == .critical {
+                            StatusPill(text: "AUTO-ECO", color: Theme.warning)
+                        }
+                    }
+                    Text("Unified Low-RAM KV quantization, 2× adaptive context, benchmarking, backend matrix, and MoE inspector synced across Chat, CLI, and API.")
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1)
+                }
+                Spacer()
+                Toggle("Native Engine", isOn: Binding(
+                    get: { state.optimizationEnabled },
+                    set: { val in Task { await state.setOptimizationEnabled(val) } }
+                ))
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .font(.system(size: 12.5, weight: .medium))
+
+                Button {
+                    Task {
+                        await state.refresh(full: true)
+                        await labVM.load()
+                    }
+                    runEngineCommand(["hardware"])
+                    if !selectedModelToLoad.isEmpty { fetchEstimate(for: selectedModelToLoad) }
+                } label: {
+                    Label("Refresh", systemImage: "arrow.clockwise")
+                }
+                .buttonStyle(QuietButtonStyle())
+            }
+
+            Picker("Section", selection: $activeTab) {
+                ForEach(SectionTab.allCases) { tab in
+                    Text(tab.rawValue).tag(tab)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 14)
+        .background(Theme.surface)
+    }
+
+    private func statusBannerRow(text: String, tint: Color, icon: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon).foregroundStyle(tint)
+            Text(text).font(.system(size: 12.5)).foregroundStyle(Theme.textPrimary)
+            Spacer()
+            Button {
+                labVM.statusBanner = nil
+                labVM.errorMessage = nil
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(Theme.textTertiary)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(tint.opacity(0.11), in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(tint.opacity(0.35), lineWidth: 0.7))
+    }
+
+    // MARK: - Tab 1: Overview & Load
+
+    private var overviewTabContent: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            liveSystemMetricsStrip
+            presetCardsRow
+            activeModelsAndLoaderCard
+            if let saved = labVM.snapshot?.lab.savedProfiles, !saved.isEmpty {
+                savedProfilesCard(saved)
+            }
+        }
+    }
 
     private var liveSystemMetricsStrip: some View {
         let mem = state.status?.memory
@@ -151,14 +255,14 @@ struct OptimizationEngineView: View {
             Image(systemName: icon)
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(tint)
-                .frame(width: 32, height: 32)
-                .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
+                .frame(width: 34, height: 34)
+                .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(label)
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(Theme.textTertiary)
                 Text(value)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 13.5, weight: .semibold, design: .rounded))
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
                 Text(detail)
@@ -173,8 +277,6 @@ struct OptimizationEngineView: View {
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.separator))
     }
-
-    // MARK: - 1-Click Presets
 
     private var presetCardsRow: some View {
         SectionCard(
@@ -196,7 +298,7 @@ struct OptimizationEngineView: View {
                 )
                 presetTile(
                     id: "balanced",
-                    title: "Balanced · Low-RAM + 2× Context",
+                    title: "Balanced · Low-RAM + 2×",
                     icon: "bolt.shield.fill",
                     tint: Theme.vizAmber,
                     selected: state.effectivePowerProfile == "balanced" && state.lowRamMode,
@@ -208,7 +310,7 @@ struct OptimizationEngineView: View {
                 )
                 presetTile(
                     id: "performance",
-                    title: "Performance · Max 2× Context",
+                    title: "Performance · Max 2×",
                     icon: "gauge.with.needle.fill",
                     tint: Theme.vizCyan,
                     selected: state.effectivePowerProfile == "performance" && !state.lowRamMode,
@@ -238,7 +340,7 @@ struct OptimizationEngineView: View {
                     Image(systemName: icon)
                         .foregroundStyle(tint)
                     Text(title)
-                        .font(.system(size: 12.5, weight: .semibold))
+                        .font(.system(size: 12.5, weight: .semibold, design: .rounded))
                         .foregroundStyle(Theme.textPrimary)
                         .lineLimit(1)
                     Spacer()
@@ -250,7 +352,7 @@ struct OptimizationEngineView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     ForEach(bullets, id: \.self) { b in
                         Text("• \(b)")
-                            .font(.system(size: 12.5))
+                            .font(.system(size: 12))
                             .foregroundStyle(Theme.textSecondary)
                             .lineLimit(1)
                     }
@@ -259,23 +361,21 @@ struct OptimizationEngineView: View {
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
-                (selected ? tint.opacity(0.12) : Theme.background.opacity(0.6)),
+                (selected ? tint.opacity(0.12) : Theme.background.opacity(0.55)),
                 in: RoundedRectangle(cornerRadius: 10, style: .continuous)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(selected ? tint : Theme.separator, lineWidth: selected ? 1.5 : 1)
+                    .strokeBorder(selected ? tint : Theme.separator, lineWidth: selected ? 1.5 : 0.8)
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(StudioPressButtonStyle(pressScale: 0.985, hoverScale: 1.006))
     }
-
-    // MARK: - Active Models, Quick Load & Live RAM/2x Context Preview
 
     private var activeModelsAndLoaderCard: some View {
         SectionCard(
             title: "Active Optimized Models & Live RAM Estimator",
-            subtitle: "Preview exact RAM usage and 2× context budgets before loading with Flash Attention"
+            subtitle: "Preview estimated RAM usage and 2× context budgets before loading with Flash Attention"
         ) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 10) {
@@ -306,6 +406,7 @@ struct OptimizationEngineView: View {
 
                     if !selectedModelToLoad.isEmpty {
                         Button("Inspect") {
+                            activeTab = .diagnostics
                             runEngineCommand(["show", selectedModelToLoad])
                         }
                         .buttonStyle(QuietButtonStyle())
@@ -338,7 +439,7 @@ struct OptimizationEngineView: View {
                         Image(systemName: "memorychip")
                             .foregroundStyle(Theme.textTertiary)
                         Text("No model currently resident in RAM. Select a model above and click Load Optimized, or send an API request to port \(gatewayPort) for automatic Low-RAM cold loading.")
-                            .font(.system(size: 13))
+                            .font(.system(size: 12.5))
                             .foregroundStyle(Theme.textSecondary)
                     }
                     .padding(.vertical, 4)
@@ -357,6 +458,7 @@ struct OptimizationEngineView: View {
                             }
                             Spacer()
                             Button("Benchmark") {
+                                activeTab = .benchmarks
                                 runBenchmark(for: model.id)
                             }
                             .buttonStyle(QuietButtonStyle())
@@ -408,7 +510,60 @@ struct OptimizationEngineView: View {
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(active ? tint.opacity(0.6) : Theme.separator))
     }
 
-    // MARK: - Live Benchmark & API Verification
+    private func savedProfilesCard(_ saved: [SavedOptimizationProfile]) -> some View {
+        SectionCard(
+            title: "Saved Profiles (\(saved.count))",
+            subtitle: "Reusable per-model configurations stored without modifying original model weights"
+        ) {
+            VStack(spacing: 8) {
+                ForEach(saved) { prof in
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(prof.name)
+                                .font(.system(size: 12.5, weight: .semibold))
+                                .foregroundStyle(Theme.textPrimary)
+                            Text("Backend: \(prof.backend ?? "auto") · Quant: \(prof.quantization ?? "default") · Context: \(prof.contextLength ?? 16384) · KV: \(prof.kvCache ?? "default")")
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        Spacer()
+                        if let mid = prof.modelID, !mid.isEmpty {
+                            Button("Apply") {
+                                Task {
+                                    let ctx = prof.contextLength ?? 16384
+                                    if (prof.backend ?? "").lowercased().contains("studio_native") {
+                                        let detail = await state.launchOptimizedModel(mid)
+                                        labVM.statusBanner = detail.isEmpty ? "Applied saved profile \(prof.name)." : detail
+                                    } else {
+                                        await state.loadModel(mid, context: ctx)
+                                        labVM.statusBanner = "Applied saved profile \(prof.name) (context \(ctx))."
+                                    }
+                                }
+                            }
+                            .buttonStyle(QuietButtonStyle())
+                        }
+                        Button("Delete") {
+                            Task { await labVM.deleteProfile(name: prof.name) }
+                        }
+                        .buttonStyle(.plain)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Theme.failure)
+                    }
+                    .padding(10)
+                    .background(Theme.background.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
+                }
+            }
+        }
+    }
+
+    // MARK: - Tab 2: Benchmarks & API
+
+    private var benchmarksTabContent: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            benchmarkAndAPIVerifyCard
+            apiEndpointsCard
+        }
+    }
 
     private var benchmarkAndAPIVerifyCard: some View {
         SectionCard(
@@ -489,7 +644,222 @@ struct OptimizationEngineView: View {
         .background(Theme.background.opacity(0.65), in: RoundedRectangle(cornerRadius: 8))
     }
 
-    // MARK: - Hardware & Engine Inspector
+    private var apiEndpointsCard: some View {
+        SectionCard(
+            title: "Optimized Local API Endpoints & 1-Click Agent Harnesses",
+            subtitle: "All OpenAI & Anthropic API clients automatically get Low-RAM cold loading and 2× adaptive context via the Managed Gateway"
+        ) {
+            VStack(alignment: .leading, spacing: 10) {
+                endpointRow(label: "OpenAI-Compatible", value: openAIEndpoint)
+                endpointRow(label: "Anthropic-Compatible", value: anthropicEndpoint)
+
+                Divider().opacity(0.4)
+
+                HStack(spacing: 8) {
+                    Text("1-Click Agent Config:")
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                    ForEach([
+                        ("claude-code", "Claude Code"),
+                        ("codex", "Codex CLI"),
+                        ("opencode", "OpenCode"),
+                        ("cline", "Cline / Cursor")
+                    ], id: \.0) { item in
+                        Button(copiedEndpoint == "harness:\(item.0)" ? "Copied \(item.1)" : "Copy \(item.1)") {
+                            copyHarnessConfig(item.0)
+                        }
+                        .buttonStyle(QuietButtonStyle())
+                    }
+                    Spacer()
+                }
+            }
+        }
+    }
+
+    // MARK: - Tab 3: Backends & MoE
+
+    @ViewBuilder
+    private var backendsTabContent: some View {
+        if let snap = labVM.snapshot {
+            VStack(alignment: .leading, spacing: 18) {
+                SectionCard(
+                    title: "Intelligent Backend Recommendation",
+                    subtitle: "Automatic runtime selection based on unified memory and model architecture"
+                ) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            HStack(spacing: 8) {
+                                StatusPill(text: "Selected: \(snap.recommendation.selectedBackend)", color: Theme.accent)
+                                StatusPill(text: "Mode: \(snap.recommendation.selectionMode)", color: Theme.vizCyan)
+                                StatusPill(text: String(format: "Size: %.1f GB", snap.recommendation.modelSizeGB), color: Theme.vizAmber)
+                                if snap.recommendation.isMoE {
+                                    StatusPill(text: "Sparse MoE", color: Theme.vizPurple)
+                                }
+                            }
+                            Spacer()
+                            Picker("Manual Override", selection: $labVM.manualBackendOverride) {
+                                Text("Auto (Recommended)").tag("")
+                                ForEach(snap.backends) { b in
+                                    Text(b.name).tag(b.id)
+                                }
+                            }
+                            .frame(width: 210)
+                            .onChange(of: labVM.manualBackendOverride) { _, _ in Task { await labVM.load() } }
+                        }
+                        if !snap.nativeEngine.caveats.isEmpty {
+                            ForEach(snap.nativeEngine.caveats, id: \.self) { c in
+                                Text("• \(c)")
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                        }
+                    }
+                }
+
+                SectionCard(
+                    title: "Apple Silicon Backend Capability Matrix",
+                    subtitle: "Live detection of installed runtimes, KV quantization, speculative decoding, and MoE SSD streaming"
+                ) {
+                    VStack(spacing: 10) {
+                        ForEach(snap.backends) { b in
+                            VStack(alignment: .leading, spacing: 5) {
+                                HStack {
+                                    Text(b.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.textPrimary)
+                                    StatusPill(text: b.license, color: Theme.vizBlue)
+                                    Spacer()
+                                    StatusPill(text: b.running ? "Running" : (b.installed ? "Installed" : "Not Installed"),
+                                               color: b.running ? Theme.success : (b.installed ? Theme.accent : Theme.textTertiary))
+                                }
+                                Text("\(b.performanceProfile) · macOS \(b.requiredMacosVersion) · KV Quant: \(b.kvCacheQuantSupport ? "Yes" : "No") · Speculative: \(b.speculativeDecoding ? "Yes" : "No")")
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(Theme.textSecondary)
+                                HStack(spacing: 6) {
+                                    if b.promptCaching { StatusPill(text: "Prompt Cache", color: Theme.success) }
+                                    if b.moeDiskStreaming { StatusPill(text: "MoE SSD Streaming", color: Theme.vizAmber) }
+                                    if b.visionSupport { StatusPill(text: "Vision", color: Theme.vizPurple) }
+                                }
+                            }
+                            .padding(11)
+                            .background(Theme.background.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
+                        }
+                    }
+                }
+
+                SectionCard(
+                    title: "Compression & Quantization Registry",
+                    subtitle: "Hardware-gated workflows distinguishing Download, Convert, Quantize, Fine-tune, and Distill"
+                ) {
+                    VStack(spacing: 10) {
+                        ForEach(snap.optimizers) { opt in
+                            VStack(alignment: .leading, spacing: 5) {
+                                HStack {
+                                    Text(opt.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.textPrimary)
+                                    StatusPill(text: opt.operationType.uppercased(), color: Theme.vizPurple)
+                                    StatusPill(text: opt.license, color: Theme.vizBlue)
+                                    Spacer()
+                                    StatusPill(text: opt.supportedOnThisDevice ? "Supported" : "External GPU",
+                                               color: opt.supportedOnThisDevice ? Theme.success : Theme.warning)
+                                }
+                                Text("Methods: \(opt.methods.joined(separator: ", "))")
+                                    .font(.system(size: 12, design: .monospaced))
+                                    .foregroundStyle(Theme.textPrimary)
+                                Text("Quality: \(opt.expectedQualityImpact) · Temp RAM: \(opt.tempMemoryRequirement) · Disk: \(opt.storageOverhead)")
+                                    .font(.system(size: 11.5))
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                            .padding(11)
+                            .background(Theme.background.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
+                        }
+                    }
+                }
+
+                SectionCard(
+                    title: "Sparse MoE Architecture Inspector",
+                    subtitle: "Total vs. active parameters, expert routing, and 24 GB Apple Silicon memory placement"
+                ) {
+                    VStack(spacing: 10) {
+                        ForEach(snap.moeModels) { moe in
+                            VStack(alignment: .leading, spacing: 5) {
+                                HStack {
+                                    Text(moe.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.textPrimary)
+                                    StatusPill(text: "\(String(format: "%.1f", moe.totalParamsB))B / \(String(format: "%.1f", moe.activeParamsB))B active (\(String(format: "%.1f", moe.activeRatioPct))%)", color: Theme.vizAmber)
+                                    Spacer()
+                                    StatusPill(text: moe.quantization, color: Theme.vizCyan)
+                                }
+                                Text("Experts: \(moe.numExperts) total · \(moe.activeExpertsPerToken) active/token · \(moe.sharedExperts) shared · \(moe.routingArchitecture)")
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(Theme.textPrimary)
+                                Text("24 GB Mac Placement: \(moe.memoryPlacement24GB)")
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(Theme.accent)
+                            }
+                            .padding(11)
+                            .background(Theme.background.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
+                        }
+                    }
+                }
+            }
+        } else if labVM.isLoading {
+            HStack(spacing: 10) {
+                ProgressView().controlSize(.small)
+                Text("Inspecting local backends, compression capabilities, and MoE architectures…")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .padding(.vertical, 36)
+            .frame(maxWidth: .infinity)
+        } else {
+            SectionCard(title: "Backends & MoE Inspector") {
+                HStack {
+                    Text("Load hardware and backend diagnostics to inspect runtimes, compression tools, and MoE layouts.")
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(Theme.textSecondary)
+                    Spacer()
+                    Button("Load Snapshot") { Task { await labVM.load() } }
+                        .buttonStyle(GoldButtonStyle())
+                }
+            }
+        }
+    }
+
+    // MARK: - Tab 4: Diagnostics & HF
+
+    private var diagnosticsTabContent: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            hardwareAndEngineInspectorCard
+            if let snap = labVM.snapshot, !snap.trending.isEmpty {
+                SectionCard(
+                    title: "Open-Source Repository Radar",
+                    subtitle: "Curated inference & optimization repos with license and security review gates (auto-install strictly disabled)"
+                ) {
+                    VStack(spacing: 10) {
+                        ForEach(snap.trending) { item in
+                            VStack(alignment: .leading, spacing: 5) {
+                                HStack {
+                                    Text(item.repo)
+                                        .font(.system(size: 12.5, weight: .semibold, design: .monospaced))
+                                        .foregroundStyle(Theme.textPrimary)
+                                    StatusPill(text: item.license, color: Theme.vizBlue)
+                                    StatusPill(text: "★ \(item.approxStars)", color: Theme.vizAmber)
+                                    Spacer()
+                                    StatusPill(text: item.securityStatus, color: Theme.success)
+                                    StatusPill(text: "Auto-Install: OFF", color: Theme.textSecondary)
+                                }
+                                Text("\(item.category) · Platforms: \(item.platforms) · Status: \(item.reviewStatus)")
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(Theme.textSecondary)
+                                Text(item.notes)
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(Theme.textPrimary)
+                            }
+                            .padding(11)
+                            .background(Theme.background.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     private var hardwareAndEngineInspectorCard: some View {
         SectionCard(
@@ -536,46 +906,14 @@ struct OptimizationEngineView: View {
                         .textSelection(.enabled)
                         .padding(10)
                 }
-                .frame(minHeight: 150, maxHeight: 260)
+                .frame(minHeight: 160, maxHeight: 280)
                 .background(Theme.background.opacity(0.75), in: RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.separator))
             }
         }
     }
 
-    // MARK: - Managed API Endpoints & Agent Harness Setup
-
-    private var apiEndpointsCard: some View {
-        SectionCard(
-            title: "Optimized Local API Endpoints & 1-Click Agent Harnesses",
-            subtitle: "All OpenAI & Anthropic API clients automatically get Low-RAM cold loading and 2× adaptive context via the Managed Gateway"
-        ) {
-            VStack(alignment: .leading, spacing: 10) {
-                endpointRow(label: "OpenAI-Compatible", value: openAIEndpoint)
-                endpointRow(label: "Anthropic-Compatible", value: anthropicEndpoint)
-
-                Divider().opacity(0.4)
-
-                HStack(spacing: 8) {
-                    Text("1-Click Agent Config:")
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .foregroundStyle(Theme.textSecondary)
-                    ForEach([
-                        ("claude-code", "Claude Code"),
-                        ("codex", "Codex CLI"),
-                        ("opencode", "OpenCode"),
-                        ("cline", "Cline / Cursor")
-                    ], id: \.0) { item in
-                        Button(copiedEndpoint == "harness:\(item.0)" ? "Copied \(item.1)" : "Copy \(item.1)") {
-                            copyHarnessConfig(item.0)
-                        }
-                        .buttonStyle(QuietButtonStyle())
-                    }
-                    Spacer()
-                }
-            }
-        }
-    }
+    // MARK: - Helpers & Actions
 
     private func copyHarnessConfig(_ harness: String) {
         Task {
@@ -619,8 +957,6 @@ struct OptimizationEngineView: View {
         .padding(.vertical, 6)
         .background(Theme.background.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
     }
-
-    // MARK: - Actions
 
     private func runEngineCommand(_ args: [String]) {
         cliRunning = true

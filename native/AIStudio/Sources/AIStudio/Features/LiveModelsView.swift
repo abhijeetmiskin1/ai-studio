@@ -241,11 +241,11 @@ struct LiveModelsView: View {
                 .controlSize(.mini)
                 .font(.system(size: 12, weight: .medium))
                 .fixedSize(horizontal: true, vertical: false)
-            Button("Lab") {
-                state.workspace = .optimizationLab
+            Button("Optimize") {
+                state.workspace = .optimizationEngine
             }
             .buttonStyle(QuietButtonStyle())
-            .help("Open Optimization Lab for per-model RAM & 2x context profiles")
+            .help("Open Model Optimization for per-model RAM & 2x context profiles")
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
