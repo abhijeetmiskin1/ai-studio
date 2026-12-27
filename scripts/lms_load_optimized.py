@@ -173,11 +173,16 @@ def _try_rest_load(
     )
     ok, code, body = _post_rest_payload(host, port, extended)
     used_payload = extended
-    retried_core = False
-    if not ok and code in (400, 422) and extended != core:
+    method = "rest_full"
+    if not ok and code in (400, 422) and "kv_cache_quantization" in extended:
+        with_ttl = {k: v for k, v in extended.items() if k != "kv_cache_quantization"}
+        ok, code, body = _post_rest_payload(host, port, with_ttl)
+        used_payload = with_ttl
+        method = "rest_ttl_fallback"
+    if not ok and code in (400, 422) and used_payload != core:
         ok, code, body = _post_rest_payload(host, port, core)
         used_payload = core
-        retried_core = True
+        method = "rest_core_fallback"
 
     if ok:
         echoed: Dict[str, Any] = {}
@@ -190,7 +195,7 @@ def _try_rest_load(
         _persist_load_receipt({
             "model": model,
             "applied_at": _utc_now(),
-            "method": "rest_core_fallback" if retried_core else "rest_full",
+            "method": method,
             "power_profile": power_profile,
             "requested": {
                 "context_length": int(context),

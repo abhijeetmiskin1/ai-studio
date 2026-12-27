@@ -173,12 +173,13 @@ class TestOptimizationProfilesEndToEnd(unittest.TestCase):
                     self.assertEqual(calls[0]["ttl"], 600)
                     self.assertEqual(calls[0]["kv_cache_quantization"], "q8_0")
                     self.assertNotIn("kv_cache_quantization", calls[1])
+                    self.assertEqual(calls[1]["ttl"], 600)
 
                 receipt_path = os.path.join(tmpdir, "logs", "last_load_config.json")
                 self.assertTrue(os.path.isfile(receipt_path))
                 with open(receipt_path, encoding="utf-8") as rf:
                     receipt = json.load(rf)
-                self.assertEqual(receipt["method"], "rest_core_fallback")
+                self.assertEqual(receipt["method"], "rest_ttl_fallback")
                 self.assertEqual(receipt["requested"]["ttl"], 600)
                 self.assertEqual(receipt["requested"]["kv_cache_quantization"], "q8_0")
 

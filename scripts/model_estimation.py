@@ -193,7 +193,7 @@ def estimate_model(
             kv_q = "q4_0"
         elif prof_key in ("quality", "results", "max_quality"):
             kv_q = "fp16"
-        elif low_ram or prof_key in ("balanced", "all_round", "speed", "max_speed"):
+        elif low_ram or prof_key in ("balanced", "all_round", "speed", "max_speed", "performance"):
             kv_q = "q8_0"
         else:
             kv_q = "fp16"

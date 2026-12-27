@@ -317,20 +317,31 @@ final class ModelIntelligenceStore: ObservableObject {
             DispatchQueue.global(qos: .userInitiated).async {
                 let proc = Process()
                 proc.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-                proc.arguments = ["python3", script] + args
+                proc.arguments = ["python3", "-B", script] + args
+                var env = ProcessInfo.processInfo.environment
+                env["PYTHONDONTWRITEBYTECODE"] = "1"
+                proc.environment = env
                 let outPipe = Pipe()
                 let errPipe = Pipe()
                 proc.standardOutput = outPipe
                 proc.standardError = errPipe
                 do {
                     try proc.run()
+                    final class DataBox: @unchecked Sendable { var data = Data() }
+                    let errBox = DataBox()
+                    let grp = DispatchGroup()
+                    grp.enter()
+                    DispatchQueue.global(qos: .utility).async {
+                        errBox.data = errPipe.fileHandleForReading.readDataToEndOfFile()
+                        grp.leave()
+                    }
                     let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
-                    let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
+                    grp.wait()
                     proc.waitUntilExit()
                     if proc.terminationStatus == 0 {
                         continuation.resume(returning: (outData, nil))
                     } else {
-                        let msg = String(data: errData, encoding: .utf8) ?? "Exit \(proc.terminationStatus)"
+                        let msg = String(data: errBox.data, encoding: .utf8) ?? "Exit \(proc.terminationStatus)"
                         continuation.resume(returning: (nil, msg))
                     }
                 } catch {

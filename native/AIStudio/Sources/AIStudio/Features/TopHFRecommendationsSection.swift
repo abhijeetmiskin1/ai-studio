@@ -207,13 +207,24 @@ final class TopHFRecommendationsStore: ObservableObject {
             DispatchQueue.global(qos: .userInitiated).async {
                 let proc = Process()
                 proc.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-                proc.arguments = ["python3", scriptURL.path, "catalog"]
+                proc.arguments = ["python3", "-B", scriptURL.path, "catalog"]
+                var env = ProcessInfo.processInfo.environment
+                env["PYTHONDONTWRITEBYTECODE"] = "1"
+                proc.environment = env
                 let out = Pipe()
+                let err = Pipe()
                 proc.standardOutput = out
-                proc.standardError = Pipe()
+                proc.standardError = err
                 do {
                     try proc.run()
+                    let grp = DispatchGroup()
+                    grp.enter()
+                    DispatchQueue.global(qos: .utility).async {
+                        _ = err.fileHandleForReading.readDataToEndOfFile()
+                        grp.leave()
+                    }
                     let bytes = out.fileHandleForReading.readDataToEndOfFile()
+                    grp.wait()
                     proc.waitUntilExit()
                     continuation.resume(returning: proc.terminationStatus == 0 ? bytes : nil)
                 } catch {

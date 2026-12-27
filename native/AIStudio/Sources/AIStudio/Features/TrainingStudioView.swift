@@ -1333,24 +1333,37 @@ struct TrainingStudioView: View {
     }
 
     private nonisolated static func runPythonOffMain(_ args: [String]) async -> (code: Int32, stdout: Data, stderr: String) {
-        await Task.detached(priority: .userInitiated) {
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
-            process.arguments = args
-            let outPipe = Pipe()
-            let errPipe = Pipe()
-            process.standardOutput = outPipe
-            process.standardError = errPipe
-            do {
-                try process.run()
-                let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
-                let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
-                process.waitUntilExit()
-                return (process.terminationStatus, outData, String(data: errData, encoding: .utf8) ?? "")
-            } catch {
-                return (-1, Data(), error.localizedDescription)
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let process = Process()
+                process.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+                var env = ProcessInfo.processInfo.environment
+                env["PYTHONDONTWRITEBYTECODE"] = "1"
+                process.environment = env
+                process.arguments = ["-B"] + args
+                let outPipe = Pipe()
+                let errPipe = Pipe()
+                process.standardOutput = outPipe
+                process.standardError = errPipe
+                do {
+                    try process.run()
+                    final class DataBox: @unchecked Sendable { var data = Data() }
+                    let errBox = DataBox()
+                    let grp = DispatchGroup()
+                    grp.enter()
+                    DispatchQueue.global(qos: .utility).async {
+                        errBox.data = errPipe.fileHandleForReading.readDataToEndOfFile()
+                        grp.leave()
+                    }
+                    let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
+                    grp.wait()
+                    process.waitUntilExit()
+                    continuation.resume(returning: (process.terminationStatus, outData, String(data: errBox.data, encoding: .utf8) ?? ""))
+                } catch {
+                    continuation.resume(returning: (-1, Data(), error.localizedDescription))
+                }
             }
-        }.value
+        }
     }
 
     @MainActor private func prepareDataset(_ path: String) async {
@@ -1635,27 +1648,38 @@ struct TrainingStudioView: View {
             "--max-rows", String(maxRows),
             "--repair-only",
         ]
-        let result: (code: Int32, stdout: Data, stderr: String) = await Task.detached(priority: .userInitiated) {
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: pyExec)
-            var env = ProcessInfo.processInfo.environment
-            env["AI_STUDIO_ROOT"] = dataRootPath
-            process.environment = env
-            process.arguments = args
-            let outPipe = Pipe()
-            let errPipe = Pipe()
-            process.standardOutput = outPipe
-            process.standardError = errPipe
-            do {
-                try process.run()
-                let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
-                let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
-                process.waitUntilExit()
-                return (process.terminationStatus, outData, String(data: errData, encoding: .utf8) ?? "")
-            } catch {
-                return (-1, Data(), error.localizedDescription)
+        let result: (code: Int32, stdout: Data, stderr: String) = await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let process = Process()
+                process.executableURL = URL(fileURLWithPath: pyExec)
+                var env = ProcessInfo.processInfo.environment
+                env["AI_STUDIO_ROOT"] = dataRootPath
+                env["PYTHONDONTWRITEBYTECODE"] = "1"
+                process.environment = env
+                process.arguments = args
+                let outPipe = Pipe()
+                let errPipe = Pipe()
+                process.standardOutput = outPipe
+                process.standardError = errPipe
+                do {
+                    try process.run()
+                    final class DataBox: @unchecked Sendable { var data = Data() }
+                    let errBox = DataBox()
+                    let grp = DispatchGroup()
+                    grp.enter()
+                    DispatchQueue.global(qos: .utility).async {
+                        errBox.data = errPipe.fileHandleForReading.readDataToEndOfFile()
+                        grp.leave()
+                    }
+                    let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
+                    grp.wait()
+                    process.waitUntilExit()
+                    continuation.resume(returning: (process.terminationStatus, outData, String(data: errBox.data, encoding: .utf8) ?? ""))
+                } catch {
+                    continuation.resume(returning: (-1, Data(), error.localizedDescription))
+                }
             }
-        }.value
+        }
 
         guard result.code == 0,
               let obj = try? JSONSerialization.jsonObject(with: result.stdout) as? [String: Any],

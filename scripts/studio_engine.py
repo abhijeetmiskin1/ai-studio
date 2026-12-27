@@ -344,7 +344,11 @@ def auto_tune_for_model(model_id: str) -> Dict[str, Any]:
     ram_total = float(hw.get("ram_total_gb") or 16.0)
     ram_avail = float(hw.get("ram_available_gb") or max(4.0, ram_total * 0.5))
     wired_gb, _ = _detect_metal_wired_limit_gb(ram_total)
-    safe_budget_mb = int(min(max(2.0, ram_avail - 1.5), wired_gb * 0.90) * 1024)
+    # macOS aggressively caches files in active/compressed memory that Metal reclaims on demand;
+    # only apply a reclaimable floor when the vm_stat snapshot is severely cache-depressed (<25% free).
+    reclaimable_floor_gb = min(wired_gb * 0.60, ram_total * 0.45) if ram_avail < (ram_total * 0.25) else 0.0
+    effective_budget_gb = min(max(2.0, ram_avail - 1.5, reclaimable_floor_gb), wired_gb * 0.90)
+    safe_budget_mb = int(effective_budget_gb * 1024)
     profiles = estimate_profiles_for_model(model_id)
 
     order = [
@@ -406,7 +410,12 @@ def _format_model_inspect(model_id: str) -> str:
 
 def _format_recommendations() -> str:
     catalog = model_discovery.get_catalog_payload().get("models", [])
-    top = [m for m in catalog if m.get("compatibility") in ("optimal", "fits", "recommended")][:8] or catalog[:8]
+    def _compat_state(m: Dict[str, Any]) -> str:
+        c = m.get("compatibility")
+        if isinstance(c, dict):
+            return str(c.get("state") or "")
+        return str(c or "")
+    top = [m for m in catalog if _compat_state(m) in ("Excellent fit", "Good fit", "optimal", "fits", "recommended")][:8] or catalog[:8]
     lines = ["Hardware-Matched Recommendations (AI Studio Native Engine):"]
     for m in top:
         mid = m.get("id", "unknown")

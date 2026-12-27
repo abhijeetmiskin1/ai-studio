@@ -233,7 +233,12 @@ def detect_hardware_profile() -> Dict[str, Any]:
                 m = re.search(rf"{label}:\s+(\d+)", vm)
                 return int(m.group(1)) if m else 0
 
-            avail_pages = _pages("Pages free") + _pages("Pages inactive") + _pages("Pages speculative")
+            avail_pages = (
+                _pages("Pages free")
+                + _pages("Pages inactive")
+                + _pages("Pages speculative")
+                + _pages("Pages purgeable")
+            )
             if avail_pages > 0:
                 ram_available_gb = round((avail_pages * page_size) / (1024 ** 3), 1)
         else:

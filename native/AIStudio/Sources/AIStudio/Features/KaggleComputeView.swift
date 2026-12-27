@@ -1053,25 +1053,36 @@ struct KaggleComputeView: View {
         let pyExec = pyCandidates.first(where: { FileManager.default.isExecutableFile(atPath: $0) }) ?? "/usr/bin/python3"
         let dataRootPath = StudioPaths.dataRoot.path
         let args = [runner, "--dataset", ds, "--max-rows", String(maxRows), "--repair-only"]
-        let res: (code: Int32, stdout: Data, stderr: String) = await Task.detached(priority: .userInitiated) {
-            let p = Process()
-            p.executableURL = URL(fileURLWithPath: pyExec)
-            var env = ProcessInfo.processInfo.environment
-            env["AI_STUDIO_ROOT"] = dataRootPath
-            p.environment = env
-            p.arguments = args
-            let out = Pipe(); let err = Pipe()
-            p.standardOutput = out; p.standardError = err
-            do {
-                try p.run()
-                let od = out.fileHandleForReading.readDataToEndOfFile()
-                let ed = err.fileHandleForReading.readDataToEndOfFile()
-                p.waitUntilExit()
-                return (p.terminationStatus, od, String(data: ed, encoding: .utf8) ?? "")
-            } catch {
-                return (-1, Data(), error.localizedDescription)
+        let res: (code: Int32, stdout: Data, stderr: String) = await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let p = Process()
+                p.executableURL = URL(fileURLWithPath: pyExec)
+                var env = ProcessInfo.processInfo.environment
+                env["AI_STUDIO_ROOT"] = dataRootPath
+                env["PYTHONDONTWRITEBYTECODE"] = "1"
+                p.environment = env
+                p.arguments = args
+                let out = Pipe(); let err = Pipe()
+                p.standardOutput = out; p.standardError = err
+                do {
+                    try p.run()
+                    final class DataBox: @unchecked Sendable { var data = Data() }
+                    let errBox = DataBox()
+                    let grp = DispatchGroup()
+                    grp.enter()
+                    DispatchQueue.global(qos: .utility).async {
+                        errBox.data = err.fileHandleForReading.readDataToEndOfFile()
+                        grp.leave()
+                    }
+                    let od = out.fileHandleForReading.readDataToEndOfFile()
+                    grp.wait()
+                    p.waitUntilExit()
+                    continuation.resume(returning: (p.terminationStatus, od, String(data: errBox.data, encoding: .utf8) ?? ""))
+                } catch {
+                    continuation.resume(returning: (-1, Data(), error.localizedDescription))
+                }
             }
-        }.value
+        }
 
         guard res.code == 0,
               let obj = try? JSONSerialization.jsonObject(with: res.stdout) as? [String: Any],

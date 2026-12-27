@@ -230,3 +230,59 @@ class TestStudioNativeEngine(unittest.TestCase):
             self.assertTrue(ok)
             self.assertEqual(code, 0)
             self.assertIn(expected, out)
+
+    def test_lms_load_3tier_fallback_preserves_ttl(self):
+        import urllib.error
+        import io
+        sent_payloads = []
+
+        class FakeResp:
+            status = 200
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self): return json.dumps({"status": "loaded", "load_config": {"ttl": 180}}).encode("utf-8")
+
+        def fake_urlopen(req, timeout=180):
+            body = json.loads(req.data.decode("utf-8"))
+            sent_payloads.append(body)
+            if "kv_cache_quantization" in body:
+                raise urllib.error.HTTPError(req.full_url, 400, "Bad Request", {}, io.BytesIO(b"unknown key kv_cache_quantization"))
+            return FakeResp()
+
+        with mock.patch("urllib.request.urlopen", side_effect=fake_urlopen):
+            with mock.patch.object(lms_load_optimized, "_persist_load_receipt") as mock_receipt:
+                ok, _ = lms_load_optimized._try_rest_load(
+                    host="127.0.0.1",
+                    port=1234,
+                    model="gemma-4-12b-q4",
+                    context=16384,
+                    eval_batch_size=256,
+                    flash_attention=True,
+                    offload_kv_cache_to_gpu=True,
+                    ttl=180,
+                    kv_cache_quantization="q8_0",
+                    power_profile="balanced",
+                )
+        self.assertTrue(ok)
+        self.assertEqual(len(sent_payloads), 2)
+        self.assertIn("kv_cache_quantization", sent_payloads[0])
+        self.assertNotIn("kv_cache_quantization", sent_payloads[1])
+        self.assertEqual(sent_payloads[1]["ttl"], 180)
+        self.assertEqual(mock_receipt.call_args.args[0]["method"], "rest_ttl_fallback")
+
+    def test_auto_tune_unified_memory_floor_and_performance_kv_quant(self):
+        import studio_engine
+
+        fake_hw = {"ram_total_gb": 24.0, "ram_available_gb": 3.5}
+        with mock.patch.object(studio_engine.model_discovery, "detect_hardware_profile", return_value=fake_hw):
+            with mock.patch.object(studio_engine, "_detect_metal_wired_limit_gb", return_value=(18.0, False)):
+                tuned = studio_engine.auto_tune_for_model("gemma-4-12b-q4")
+        self.assertTrue(tuned["fits_safely"])
+        self.assertGreaterEqual(tuned["safe_budget_mb"], 11000)
+        self.assertIn(tuned["recommended_profile"], ("speed", "balanced", "quality"))
+
+        perf_est = model_estimation.estimate_model("gemma-4-12b-q4", context=49152, flash_attention=True, low_ram=False, power_profile="performance")
+        qual_est = model_estimation.estimate_model("gemma-4-12b-q4", context=49152, flash_attention=True, low_ram=False, power_profile="quality")
+        self.assertEqual(perf_est["kv_quant"], "q8_0")
+        self.assertEqual(qual_est["kv_quant"], "fp16")
+        self.assertLess(perf_est["estimate_mb"], qual_est["estimate_mb"])
