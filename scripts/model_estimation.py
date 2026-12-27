@@ -28,8 +28,10 @@ HEAVY_MODEL_MB = 4000
 
 
 _REGISTRY_CACHE = {"mtime_ns": None, "data": {"models": []}, "by_id": {}}
-_DISK_SIZE_CACHE = {"at": 0.0, "by_key": {}}
+_DISK_SIZE_CACHE = {"at": 0.0, "by_key": {}, "entries": []}
 _DISK_SIZE_TTL_SEC = 15.0
+_LMS_META_CACHE = {"at": 0.0, "by_id": {}}
+_LMS_META_TTL_SEC = 10.0
 
 
 def _load_registry():
@@ -56,23 +58,54 @@ def _norm_model_key(text):
     return re.sub(r"[^a-z0-9]+", "", str(text or "").lower())
 
 
-def _discover_disk_size_bytes(model):
-    """Return actual on-disk weight bytes from ~/.lmstudio/models (TTL-cached).
+def _lmstudio_model_roots():
+    roots = []
+    env_dir = os.environ.get("LMSTUDIO_MODELS_DIR")
+    if env_dir:
+        roots.append(env_dir)
+        return [r for r in roots if os.path.isdir(r)]
+    home = os.path.expanduser("~")
+    # Check LM Studio settings.json for custom downloadsFolder first
+    for settings_path in (
+        os.path.join(home, ".lmstudio", "settings.json"),
+        os.path.join(home, ".cache", "lm-studio", "settings.json"),
+    ):
+        if os.path.isfile(settings_path):
+            try:
+                with open(settings_path, "r", encoding="utf-8") as f:
+                    cfg = json.load(f)
+                dl = cfg.get("downloadsFolder")
+                if isinstance(dl, str) and dl.strip() and os.path.isdir(dl.strip()):
+                    roots.append(dl.strip())
+            except Exception:
+                pass
+    for cand in (
+        os.path.join(home, ".lmstudio", "models"),
+        os.path.join(home, ".cache", "lm-studio", "models"),
+    ):
+        if os.path.isdir(cand) and cand not in roots:
+            roots.append(cand)
+    return roots
 
-    Handles single-file GGUFs, multi-shard GGUFs (e.g. -00001-of-00002.gguf),
-    and MLX safetensors directories without spawning any subprocess.
+
+def _discover_disk_size_bytes(model):
+    """Return actual on-disk weight bytes from LM Studio model directories (TTL-cached).
+
+    Checks ~/.lmstudio/settings.json downloadsFolder, ~/.lmstudio/models, and
+    ~/.cache/lm-studio/models. Handles single-file GGUFs, multi-shard GGUFs,
+    MLX safetensors directories, @quant suffixes, and prefix/fuzzy stem matches
+    when LM Studio's model ID omits the GGUF quant suffix.
     """
     if not model:
         return None
     import time
     now = time.monotonic()
     by_key = _DISK_SIZE_CACHE["by_key"]
+    entries = _DISK_SIZE_CACHE["entries"]
     if (now - _DISK_SIZE_CACHE["at"]) >= _DISK_SIZE_TTL_SEC:
         scanned = {}
-        lm_root = os.environ.get("LMSTUDIO_MODELS_DIR") or os.path.join(
-            os.path.expanduser("~"), ".lmstudio", "models"
-        )
-        if os.path.isdir(lm_root):
+        scanned_entries = []
+        for lm_root in _lmstudio_model_roots():
             try:
                 for root, dirs, files in os.walk(lm_root):
                     depth = root[len(lm_root):].count(os.sep)
@@ -96,12 +129,17 @@ def _discover_disk_size_bytes(model):
                             if total_sz <= 0:
                                 continue
                             rel_id = base_stem if rel_dir in (".", "") else f"{rel_dir}/{base_stem}"
-                            for k in (rel_id.lower(), base_stem.lower(), _norm_model_key(rel_id), _norm_model_key(base_stem)):
+                            norm_rel = _norm_model_key(rel_id)
+                            norm_stem = _norm_model_key(base_stem)
+                            scanned_entries.append((norm_rel, norm_stem, total_sz))
+                            for k in (rel_id.lower(), base_stem.lower(), norm_rel, norm_stem):
                                 if k:
                                     scanned[k] = total_sz
                             if rel_dir not in (".", ""):
+                                norm_dir = _norm_model_key(rel_dir)
+                                scanned_entries.append((norm_dir, norm_dir, total_sz))
                                 scanned[rel_dir.lower()] = max(scanned.get(rel_dir.lower(), 0), total_sz)
-                                scanned[_norm_model_key(rel_dir)] = max(scanned.get(_norm_model_key(rel_dir), 0), total_sz)
+                                scanned[norm_dir] = max(scanned.get(norm_dir, 0), total_sz)
                     elif "config.json" in files and any(f.endswith(".safetensors") for f in files) and rel_dir not in (".", ""):
                         total_sz = 0
                         for f in files:
@@ -112,7 +150,10 @@ def _discover_disk_size_bytes(model):
                                     pass
                         if total_sz > 0:
                             tail = rel_dir.rsplit(os.sep, 1)[-1]
-                            for k in (rel_dir.lower(), tail.lower(), _norm_model_key(rel_dir), _norm_model_key(tail)):
+                            norm_rel = _norm_model_key(rel_dir)
+                            norm_tail = _norm_model_key(tail)
+                            scanned_entries.append((norm_rel, norm_tail, total_sz))
+                            for k in (rel_dir.lower(), tail.lower(), norm_rel, norm_tail):
                                 if k:
                                     scanned[k] = total_sz
                         dirs[:] = []
@@ -120,14 +161,71 @@ def _discover_disk_size_bytes(model):
                 pass
         _DISK_SIZE_CACHE["at"] = now
         _DISK_SIZE_CACHE["by_key"] = scanned
+        _DISK_SIZE_CACHE["entries"] = scanned_entries
         by_key = scanned
+        entries = scanned_entries
 
-    low = str(model).strip().lower()
-    tail = low.rsplit("/", 1)[-1]
-    for cand in (low, tail, _norm_model_key(low), _norm_model_key(tail)):
+    raw_low = str(model).strip().lower()
+    base_low, _, quant_tag = raw_low.partition("@")
+    tail = base_low.rsplit("/", 1)[-1]
+    norm_full = _norm_model_key(base_low)
+    norm_tail = _norm_model_key(tail)
+    norm_quant = _norm_model_key(quant_tag)
+    for cand in (raw_low, base_low, tail, _norm_model_key(raw_low), norm_full, norm_tail):
         if cand and cand in by_key:
             return int(by_key[cand])
+
+    # Fuzzy/prefix fallback: e.g. LM Studio ID "muse-glimmer-1.5-30b" matching
+    # on-disk file "unsloth/Muse-Glimmer-1.5-30B-GGUF/Muse-Glimmer-1.5-30B-UD-Q3_K_XL.gguf".
+    if len(norm_tail) >= 6 and entries:
+        matches = []
+        for norm_rel, norm_stem, sz in entries:
+            if norm_tail in norm_stem or norm_tail in norm_rel or (len(norm_stem) >= 6 and norm_stem in norm_tail):
+                q_bonus = 1 if (norm_quant and (norm_quant in norm_stem or norm_quant in norm_rel)) else 0
+                matches.append((q_bonus, -abs(len(norm_stem) - len(norm_tail)), sz))
+        if matches:
+            matches.sort(reverse=True)
+            return int(matches[0][2])
     return None
+
+
+def _lms_live_model_meta(model):
+    """Best-effort TTL-cached metadata (quantization) from local LM Studio API."""
+    if not model or os.environ.get("AI_STUDIO_NO_LMS_PROBE") == "1":
+        return {}
+    import http.client
+    import time
+    now = time.monotonic()
+    by_id = _LMS_META_CACHE["by_id"]
+    if (now - _LMS_META_CACHE["at"]) >= _LMS_META_TTL_SEC:
+        fetched = {}
+        conn = None
+        try:
+            host = os.environ.get("LMS_HOST", "127.0.0.1")
+            port = int(os.environ.get("LMS_PORT", "1234"))
+            conn = http.client.HTTPConnection(host, port, timeout=0.4)
+            conn.request("GET", "/api/v0/models")
+            resp = conn.getresponse()
+            if resp.status == 200:
+                parsed = json.loads(resp.read().decode("utf-8", "replace"))
+                for item in (parsed.get("data") or []):
+                    if isinstance(item, dict) and item.get("id"):
+                        mid = str(item["id"]).strip().lower()
+                        fetched[mid] = item
+                        fetched[mid.rsplit("/", 1)[-1]] = item
+        except Exception:
+            pass
+        finally:
+            if conn is not None:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+        _LMS_META_CACHE["at"] = now
+        _LMS_META_CACHE["by_id"] = fetched
+        by_id = fetched
+    low = str(model).strip().lower()
+    return by_id.get(low) or by_id.get(low.rsplit("/", 1)[-1]) or {}
 
 
 def _entry(model):
@@ -289,6 +387,7 @@ def estimate_model(
     power_profile="balanced",
     kv_quant=None,
     size_bytes=None,
+    quantization=None,
 ):
     entry = _entry(model) or {}
     profile = entry.get("resource_profile") or {}
@@ -297,8 +396,12 @@ def estimate_model(
     if not eff_size_bytes:
         disk_bytes = _discover_disk_size_bytes(model)
         eff_size_bytes = disk_bytes
+    eff_quant = quantization or entry.get("quant")
+    if not eff_size_bytes and not eff_quant:
+        live_meta = _lms_live_model_meta(model)
+        eff_quant = live_meta.get("quantization") or eff_quant
     param_b = _param_b(model, entry)
-    q_bits = _quant_bits(entry.get("quant"), model)
+    q_bits = _quant_bits(eff_quant, model)
     # Use binary MiB (1024^2) so a 14.0 GB decimal file isn't inflated by +4.86%.
     weight_mb = int(math.ceil(eff_size_bytes / (1024 * 1024))) if eff_size_bytes else None
 

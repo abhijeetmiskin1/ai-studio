@@ -478,7 +478,7 @@ def lms_models(force=False):
             est = model_est.estimate_model(
                 mid, est_ctx, 1,
                 flash_attention=True, low_ram=low_ram, power_profile=power_profile,
-                kv_quant=kv_q, size_bytes=sz_bytes,
+                kv_quant=kv_q, size_bytes=sz_bytes, quantization=m.get("quantization"),
             )
         except Exception:
             entry = {}

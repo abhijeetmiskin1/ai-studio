@@ -440,15 +440,33 @@ class TestOptimizationProfilesEndToEnd(unittest.TestCase):
                 gf.truncate(14_000_000_000)
             model_estimation._DISK_SIZE_CACHE["at"] = 0.0
             model_estimation._DISK_SIZE_CACHE["by_key"] = {}
+            model_estimation._DISK_SIZE_CACHE["entries"] = []
             with patch.dict(os.environ, {"LMSTUDIO_MODELS_DIR": tmpdir}):
+                # Exact/normalized match
                 est = model_estimation.estimate_model(
                     "muse-glimmer-1.5-30b-q3-k-xl", 4096, 1,
                     flash_attention=True, low_ram=True, power_profile="ultra_low_ram", kv_quant="q4_0",
                 )
+                # Fuzzy prefix match when LM Studio ID omits the Q3 suffix
+                est_no_suffix = model_estimation.estimate_model(
+                    "muse-glimmer-1.5-30b", 4096, 1,
+                    flash_attention=True, low_ram=True, power_profile="ultra_low_ram", kv_quant="q4_0",
+                )
             model_estimation._DISK_SIZE_CACHE["at"] = 0.0
             model_estimation._DISK_SIZE_CACHE["by_key"] = {}
+            model_estimation._DISK_SIZE_CACHE["entries"] = []
             self.assertEqual(est["source"], "disk-weights+overhead")
             self.assertLess(est["estimate_mb"], 15000)
+            self.assertEqual(est_no_suffix["source"], "disk-weights+overhead")
+            self.assertLess(est_no_suffix["estimate_mb"], 15000)
+
+        # Live LM Studio quantization metadata fallback when ID omits Q3 and disk is absent
+        est_meta = model_estimation.estimate_model(
+            "muse-glimmer-1.5-30b", 4096, 1,
+            flash_attention=True, low_ram=True, power_profile="ultra_low_ram",
+            kv_quant="q4_0", quantization="Q3_K_XL",
+        )
+        self.assertLess(est_meta["estimate_mb"], 15360)
 
     def test_lms_load_optimized_resolves_auto_kv_quant_by_profile(self):
         import lms_load_optimized

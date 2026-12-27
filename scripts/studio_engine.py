@@ -303,18 +303,24 @@ def _format_harness_config(harness: str) -> Tuple[bool, str]:
 
 
 def estimate_profiles_for_model(model_id: str) -> Dict[str, Any]:
+    quant = None
+    for m in _lms_models_raw():
+        mid = str(m.get("id") or "")
+        if mid.lower() == model_id.lower() or mid.rsplit("/", 1)[-1].lower() == model_id.rsplit("/", 1)[-1].lower():
+            quant = m.get("quantization")
+            break
     ultra_ctx = model_estimation.recommended_context_for_model(model_id, low_ram=True, power_profile="ultra_low_ram")
     eco_ctx = model_estimation.recommended_context_for_model(model_id, low_ram=True, power_profile="eco")
     bal_ctx = model_estimation.recommended_context_for_model(model_id, low_ram=True, power_profile="balanced")
     spd_ctx = model_estimation.recommended_context_for_model(model_id, low_ram=False, power_profile="speed")
     qual_ctx = model_estimation.recommended_context_for_model(model_id, low_ram=False, power_profile="quality")
     perf_ctx = model_estimation.recommended_context_for_model(model_id, low_ram=False, power_profile="performance")
-    ultra_est = model_estimation.estimate_model(model_id, ultra_ctx, 1, flash_attention=True, low_ram=True, power_profile="ultra_low_ram", kv_quant="q4_0")
-    eco_est = model_estimation.estimate_model(model_id, eco_ctx, 1, flash_attention=True, low_ram=True, power_profile="eco", kv_quant="q4_0")
-    bal_est = model_estimation.estimate_model(model_id, bal_ctx, 1, flash_attention=True, low_ram=True, power_profile="balanced", kv_quant="q8_0")
-    spd_est = model_estimation.estimate_model(model_id, spd_ctx, 1, flash_attention=True, low_ram=False, power_profile="speed", kv_quant="q8_0")
-    qual_est = model_estimation.estimate_model(model_id, qual_ctx, 1, flash_attention=True, low_ram=False, power_profile="quality", kv_quant="fp16")
-    perf_est = model_estimation.estimate_model(model_id, perf_ctx, 1, flash_attention=True, low_ram=False, power_profile="performance", kv_quant="q8_0")
+    ultra_est = model_estimation.estimate_model(model_id, ultra_ctx, 1, flash_attention=True, low_ram=True, power_profile="ultra_low_ram", kv_quant="q4_0", quantization=quant)
+    eco_est = model_estimation.estimate_model(model_id, eco_ctx, 1, flash_attention=True, low_ram=True, power_profile="eco", kv_quant="q4_0", quantization=quant)
+    bal_est = model_estimation.estimate_model(model_id, bal_ctx, 1, flash_attention=True, low_ram=True, power_profile="balanced", kv_quant="q8_0", quantization=quant)
+    spd_est = model_estimation.estimate_model(model_id, spd_ctx, 1, flash_attention=True, low_ram=False, power_profile="speed", kv_quant="q8_0", quantization=quant)
+    qual_est = model_estimation.estimate_model(model_id, qual_ctx, 1, flash_attention=True, low_ram=False, power_profile="quality", kv_quant="fp16", quantization=quant)
+    perf_est = model_estimation.estimate_model(model_id, perf_ctx, 1, flash_attention=True, low_ram=False, power_profile="performance", kv_quant="q8_0", quantization=quant)
     return {
         "model": model_id,
         "ultra_low_ram": {"context": ultra_ctx, "estimate_mb": ultra_est["estimate_mb"], "savings_mb": ultra_est["estimated_savings_mb"], "kv_quant": "Q4_0", "eval_batch": 64, "ttl_s": 120},
