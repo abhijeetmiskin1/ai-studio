@@ -52,7 +52,6 @@ actor ServiceManager {
         }
         env["PATH"] = merged.joined(separator: ":")
         env["HOME"] = home
-        env["PYTHONDONTWRITEBYTECODE"] = "1"
         env["AI_STUDIO_ROOT"] = StudioPaths.dataRoot.path
         env["AI_STUDIO_SCRIPTS_DIR"] = StudioPaths.scriptsRoot.path
         return env

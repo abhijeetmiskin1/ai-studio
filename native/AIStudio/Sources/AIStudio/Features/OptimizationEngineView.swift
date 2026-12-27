@@ -38,44 +38,10 @@ struct OptimizationEngineView: View {
         let performance: ProfileEstimate
     }
 
-    struct AutoTunePayload: Decodable {
-        let model: String
-        let recommended_profile: String
-        let recommended_label: String
-        let context: Int
-        let eval_batch: Int
-        let kv_quant: String
-        let ttl_s: Int
-        let estimate_mb: Int
-        let safe_budget_mb: Int
-        let fits_safely: Bool
-        let reason: String
-    }
-
-    struct LastLoadReceipt: Decodable {
-        struct Requested: Decodable {
-            let context_length: Int?
-            let eval_batch_size: Int?
-            let flash_attention: Bool?
-            let offload_kv_cache_to_gpu: Bool?
-            let ttl: Int?
-            let kv_cache_quantization: String?
-        }
-        let model: String?
-        let applied_at: String?
-        let method: String?
-        let power_profile: String?
-        let requested: Requested?
-    }
-
     @State private var activeTab: SectionTab = .overview
     @State private var tabOpacity: Double = 1.0
     @State private var selectedModelToLoad: String = ""
     @State private var modelEstimate: ModelEstimatePayload?
-    @State private var autoTuneResult: AutoTunePayload?
-    @State private var autoTuning: Bool = false
-    @State private var lastLoadReceipt: LastLoadReceipt?
-    @State private var showAdvancedTuning: Bool = false
     @State private var cliOutput: String = ""
     @State private var cliRunning: Bool = false
     @State private var apiTestOutput: String = ""
@@ -142,7 +108,6 @@ struct OptimizationEngineView: View {
             if cliOutput.isEmpty {
                 runEngineCommand(["hardware"])
             }
-            fetchLastLoadReceipt()
         }
         .task {
             if labVM.snapshot == nil {
@@ -156,9 +121,6 @@ struct OptimizationEngineView: View {
             } else {
                 modelEstimate = nil
             }
-        }
-        .onChange(of: state.loadedModels.map(\.id)) { _, _ in
-            fetchLastLoadReceipt()
         }
         .onChange(of: activeTab) { _, newTab in
             if !reduceMotion {
@@ -485,7 +447,6 @@ struct OptimizationEngineView: View {
                         Task {
                             _ = await state.launchOptimizedModel(target)
                             runEngineCommand(["status"])
-                            fetchLastLoadReceipt()
                         }
                     } label: {
                         Label("Load Optimized", systemImage: "bolt.fill")
@@ -494,14 +455,6 @@ struct OptimizationEngineView: View {
                     .disabled(selectedModelToLoad.isEmpty || state.busyLabels.contains("load:\(selectedModelToLoad)"))
 
                     if !selectedModelToLoad.isEmpty {
-                        Button {
-                            runAutoTune(for: selectedModelToLoad)
-                        } label: {
-                            Label(autoTuning ? "Tuning…" : "Auto-Tune", systemImage: "wand.and.stars")
-                        }
-                        .buttonStyle(QuietButtonStyle())
-                        .disabled(autoTuning)
-
                         Button("Inspect") {
                             activeTab = .diagnostics
                             runEngineCommand(["show", selectedModelToLoad])
@@ -521,21 +474,6 @@ struct OptimizationEngineView: View {
                     Spacer()
                 }
 
-                if let tuned = autoTuneResult, tuned.model == selectedModelToLoad {
-                    HStack(spacing: 8) {
-                        Image(systemName: tuned.fits_safely ? "wand.and.stars" : "exclamationmark.triangle.fill")
-                            .foregroundStyle(tuned.fits_safely ? Theme.vizCyan : Theme.warning)
-                        Text("Auto-Tune picked **\(tuned.recommended_label)** (\(tuned.context / 1024)K ctx · batch \(tuned.eval_batch) · \(tuned.kv_quant.uppercased()) KV) — \(tuned.reason)")
-                            .font(.system(size: 12))
-                            .foregroundStyle(Theme.textPrimary)
-                        Spacer()
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 7)
-                    .background(Theme.vizCyan.opacity(0.09), in: RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.vizCyan.opacity(0.32), lineWidth: 0.7))
-                }
-
                 if let est = modelEstimate {
                     HStack(spacing: 10) {
                         estimatePill(title: "Less RAM", est: est.ultra_low_ram ?? est.eco, tint: Theme.success, active: state.effectivePowerProfile == "ultra_low_ram")
@@ -543,119 +481,6 @@ struct OptimizationEngineView: View {
                         estimatePill(title: "Best Results", est: est.quality ?? est.performance, tint: Theme.vizPurple, active: state.effectivePowerProfile == "quality")
                         estimatePill(title: "All-Round", est: est.balanced, tint: Theme.vizAmber, active: state.effectivePowerProfile == "balanced")
                     }
-                }
-
-                DisclosureGroup(isExpanded: $showAdvancedTuning) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack(spacing: 14) {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Context Window")
-                                    .font(.system(size: 11.5, weight: .semibold))
-                                    .foregroundStyle(Theme.textSecondary)
-                                Picker("Context", selection: $state.customContextOverride) {
-                                    Text("Auto (Profile)").tag(0)
-                                    Text("4K (4096)").tag(4096)
-                                    Text("8K (8192)").tag(8192)
-                                    Text("16K (16384)").tag(16384)
-                                    Text("24K (24576)").tag(24576)
-                                    Text("32K (32768)").tag(32768)
-                                    Text("48K (49152)").tag(49152)
-                                    Text("64K (65536)").tag(65536)
-                                }
-                                .labelsHidden()
-                            }
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("KV Cache Precision")
-                                    .font(.system(size: 11.5, weight: .semibold))
-                                    .foregroundStyle(Theme.textSecondary)
-                                Picker("KV Precision", selection: $state.kvQuantMode) {
-                                    Text("Auto (Profile)").tag("auto")
-                                    Text("Q4_0 · Min RAM").tag("q4_0")
-                                    Text("Q8_0 · Balanced").tag("q8_0")
-                                    Text("FP16 · Max Quality").tag("fp16")
-                                }
-                                .labelsHidden()
-                            }
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Eval Batch Size")
-                                    .font(.system(size: 11.5, weight: .semibold))
-                                    .foregroundStyle(Theme.textSecondary)
-                                Picker("Eval Batch", selection: $state.customEvalBatch) {
-                                    Text("Auto (Profile)").tag(0)
-                                    Text("64 (Min RAM)").tag(64)
-                                    Text("128 (Eco)").tag(128)
-                                    Text("256 (Balanced)").tag(256)
-                                    Text("512 (Quality)").tag(512)
-                                    Text("1024 (Max Speed)").tag(1024)
-                                }
-                                .labelsHidden()
-                            }
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Idle Unload TTL")
-                                    .font(.system(size: 11.5, weight: .semibold))
-                                    .foregroundStyle(Theme.textSecondary)
-                                Picker("TTL", selection: $state.customTTLSeconds) {
-                                    Text("Auto (Profile)").tag(0)
-                                    Text("2 min").tag(120)
-                                    Text("5 min").tag(300)
-                                    Text("10 min").tag(600)
-                                    Text("15 min").tag(900)
-                                    Text("30 min").tag(1800)
-                                }
-                                .labelsHidden()
-                            }
-                        }
-
-                        HStack(spacing: 18) {
-                            Toggle("Flash Attention", isOn: $state.flashAttentionEnabled)
-                                .toggleStyle(.switch)
-                                .controlSize(.small)
-                            Toggle("GPU KV Offload", isOn: $state.offloadKVCacheToGPU)
-                                .toggleStyle(.switch)
-                                .controlSize(.small)
-                            Toggle("Single-Slot Auto-Evict", isOn: $state.unloadOthersOnLoad)
-                                .toggleStyle(.switch)
-                                .controlSize(.small)
-                            Spacer()
-                            if state.hasCustomOptimizationOverrides {
-                                Button("Reset Defaults") {
-                                    state.resetAdvancedOptimizationOverrides()
-                                }
-                                .buttonStyle(QuietButtonStyle())
-                            }
-                        }
-                        .font(.system(size: 12))
-                    }
-                    .padding(.top, 8)
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "slider.horizontal.3")
-                            .foregroundStyle(Theme.vizAmber)
-                        Text("Advanced Engine Tuning")
-                            .font(.system(size: 12.5, weight: .semibold))
-                            .foregroundStyle(Theme.textPrimary)
-                        if state.hasCustomOptimizationOverrides {
-                            StatusPill(text: "CUSTOM", color: Theme.vizAmber)
-                        }
-                    }
-                }
-                .padding(10)
-                .background(Theme.background.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.separator))
-
-                if let rec = lastLoadReceipt, let recModel = rec.model, !recModel.isEmpty, let req = rec.requested {
-                    HStack(spacing: 8) {
-                        Image(systemName: "checkmark.seal.fill")
-                            .foregroundStyle(Theme.success)
-                        Text("Verified Last Load (\(rec.method ?? "rest")): **\(recModel)** · \((req.context_length ?? 0) / 1024)K ctx · batch \(req.eval_batch_size ?? 0) · \((req.kv_cache_quantization ?? "auto").uppercased()) KV · \(req.ttl ?? 0)s TTL · FA \((req.flash_attention ?? true) ? "ON" : "OFF")")
-                            .font(.system(size: 11.5, design: .monospaced))
-                            .foregroundStyle(Theme.textSecondary)
-                            .lineLimit(2)
-                        Spacer()
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Theme.success.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
                 }
 
                 Divider().opacity(0.4)
@@ -1202,39 +1027,6 @@ struct OptimizationEngineView: View {
                   let decoded = try? JSONDecoder().decode(ModelEstimatePayload.self, from: data) else { return }
             await MainActor.run {
                 modelEstimate = decoded
-            }
-        }
-    }
-
-    private func runAutoTune(for model: String) {
-        autoTuning = true
-        Task {
-            let res = await ServiceManager.shared.runEngineCLI(["auto_tune", model])
-            await MainActor.run {
-                autoTuning = false
-                guard res.code == 0, let data = res.output.data(using: .utf8),
-                      let decoded = try? JSONDecoder().decode(AutoTunePayload.self, from: data) else {
-                    let detail = res.output.trimmingCharacters(in: .whitespacesAndNewlines)
-                    labVM.errorMessage = detail.isEmpty ? "Auto-Tune failed (exit \(res.code))." : "Auto-Tune failed: \(detail)"
-                    return
-                }
-                labVM.errorMessage = nil
-                autoTuneResult = decoded
-                state.resetAdvancedOptimizationOverrides()
-                state.applyOptimizationPreset(decoded.recommended_profile)
-                labVM.statusBanner = "Auto-Tune selected \(decoded.recommended_label) (\(decoded.context / 1024)K ctx, \(decoded.kv_quant.uppercased()) KV)."
-            }
-        }
-    }
-
-    private func fetchLastLoadReceipt() {
-        Task {
-            let res = await ServiceManager.shared.runEngineCLI(["last_load"])
-            guard res.code == 0, let data = res.output.data(using: .utf8),
-                  let decoded = try? JSONDecoder().decode(LastLoadReceipt.self, from: data),
-                  decoded.model != nil else { return }
-            await MainActor.run {
-                lastLoadReceipt = decoded
             }
         }
     }

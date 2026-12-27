@@ -1,14 +1,7 @@
 import AppKit
-import Darwin
 import SwiftUI
 
 final class AIStudioAppDelegate: NSObject, NSApplicationDelegate {
-    func applicationDidFinishLaunching(_ notification: Notification) {
-        signal(SIGPIPE, SIG_IGN)
-        NSApp.setActivationPolicy(.regular)
-        NSApp.activate(ignoringOtherApps: true)
-    }
-
     func applicationWillTerminate(_ notification: Notification) {
         let sem = DispatchSemaphore(value: 0)
         Task.detached {
@@ -26,8 +19,6 @@ struct AIStudioApp: App {
     @StateObject private var state = AppState()
 
     init() {
-        // Prevent any closed child-process pipe or socket from terminating the app with SIGPIPE (exit 141).
-        signal(SIGPIPE, SIG_IGN)
         let args = ProcessInfo.processInfo.arguments
         if args.contains("--unit-tests") {
             RemediationUnitTests.runAndExit()

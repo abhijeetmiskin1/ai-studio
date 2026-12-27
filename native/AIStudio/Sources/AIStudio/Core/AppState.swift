@@ -147,41 +147,6 @@ final class AppState: ObservableObject {
             UserDefaults.standard.set(powerProfile, forKey: "ai.studio.modelOptimization.powerProfile")
         }
     }
-    @Published var customContextOverride: Int = UserDefaults.standard.integer(forKey: "ai.studio.modelOptimization.customContext") {
-        didSet { UserDefaults.standard.set(customContextOverride, forKey: "ai.studio.modelOptimization.customContext") }
-    }
-    @Published var kvQuantMode: String = UserDefaults.standard.string(forKey: "ai.studio.modelOptimization.kvQuant") ?? "auto" {
-        didSet { UserDefaults.standard.set(kvQuantMode, forKey: "ai.studio.modelOptimization.kvQuant") }
-    }
-    @Published var customEvalBatch: Int = UserDefaults.standard.integer(forKey: "ai.studio.modelOptimization.customEvalBatch") {
-        didSet { UserDefaults.standard.set(customEvalBatch, forKey: "ai.studio.modelOptimization.customEvalBatch") }
-    }
-    @Published var customTTLSeconds: Int = UserDefaults.standard.integer(forKey: "ai.studio.modelOptimization.customTTL") {
-        didSet { UserDefaults.standard.set(customTTLSeconds, forKey: "ai.studio.modelOptimization.customTTL") }
-    }
-    @Published var flashAttentionEnabled: Bool = (UserDefaults.standard.object(forKey: "ai.studio.modelOptimization.flashAttention") as? Bool) ?? true {
-        didSet { UserDefaults.standard.set(flashAttentionEnabled, forKey: "ai.studio.modelOptimization.flashAttention") }
-    }
-    @Published var offloadKVCacheToGPU: Bool = (UserDefaults.standard.object(forKey: "ai.studio.modelOptimization.offloadKV") as? Bool) ?? true {
-        didSet { UserDefaults.standard.set(offloadKVCacheToGPU, forKey: "ai.studio.modelOptimization.offloadKV") }
-    }
-    @Published var unloadOthersOnLoad: Bool = (UserDefaults.standard.object(forKey: "ai.studio.modelOptimization.unloadOthers") as? Bool) ?? true {
-        didSet { UserDefaults.standard.set(unloadOthersOnLoad, forKey: "ai.studio.modelOptimization.unloadOthers") }
-    }
-
-    var hasCustomOptimizationOverrides: Bool {
-        customContextOverride > 0 || kvQuantMode != "auto" || customEvalBatch > 0 || customTTLSeconds > 0 || !flashAttentionEnabled || !offloadKVCacheToGPU
-    }
-
-    func resetAdvancedOptimizationOverrides() {
-        customContextOverride = 0
-        kvQuantMode = "auto"
-        customEvalBatch = 0
-        customTTLSeconds = 0
-        flashAttentionEnabled = true
-        offloadKVCacheToGPU = true
-        unloadOthersOnLoad = lowRamMode
-    }
 
     var effectivePowerProfile: String {
         if ProcessInfo.processInfo.isLowPowerModeEnabled || thermalState == .serious || thermalState == .critical {
@@ -525,7 +490,7 @@ final class AppState: ObservableObject {
                 effectiveProfile = "eco"
             }
             let effectiveLowRam = (lowRam ?? lowRamMode) || effectiveProfile == "eco" || effectiveProfile == "ultra_low_ram"
-            let effectiveTTL: Int = customTTLSeconds > 0 ? customTTLSeconds : {
+            let effectiveTTL: Int = {
                 switch effectiveProfile {
                 case "ultra_low_ram": return 120
                 case "eco": return 180
@@ -534,7 +499,7 @@ final class AppState: ObservableObject {
                 default: return effectiveLowRam ? 300 : 600
                 }
             }()
-            let effectiveBatch: Int = evalBatchSize ?? (customEvalBatch > 0 ? customEvalBatch : {
+            let effectiveBatch: Int = evalBatchSize ?? {
                 switch effectiveProfile {
                 case "ultra_low_ram": return 64
                 case "eco": return 128
@@ -542,9 +507,7 @@ final class AppState: ObservableObject {
                 case "quality": return 512
                 default: return effectiveLowRam ? 256 : 512
                 }
-            }())
-            let effectiveKVQuant: String? = kvQuantMode == "auto" ? nil : kvQuantMode
-            let effectiveUnloadOthers = effectiveLowRam || unloadOthersOnLoad
+            }()
             let job: String
             do {
                 job = try await api.load(
@@ -556,9 +519,7 @@ final class AppState: ObservableObject {
                     powerProfile: effectiveProfile,
                     flashAttention: flashAttention,
                     evalBatchSize: effectiveBatch,
-                    offloadKVCacheToGPU: offloadKVCacheToGPU,
-                    kvCacheQuantization: effectiveKVQuant,
-                    unloadOthers: effectiveUnloadOthers
+                    unloadOthers: effectiveLowRam
                 )
             } catch {
                 _ = await ServiceManager.shared.ensureBackend()
@@ -571,9 +532,7 @@ final class AppState: ObservableObject {
                     powerProfile: effectiveProfile,
                     flashAttention: flashAttention,
                     evalBatchSize: effectiveBatch,
-                    offloadKVCacheToGPU: offloadKVCacheToGPU,
-                    kvCacheQuantization: effectiveKVQuant,
-                    unloadOthers: effectiveUnloadOthers
+                    unloadOthers: effectiveLowRam
                 )
             }
             activeModelOperation?.phase = effectiveLowRam ? "Loading weights (Low-RAM)…" : "Loading weights into memory…"
@@ -686,18 +645,11 @@ final class AppState: ObservableObject {
         await loadModel(model, context: effectiveContext)
     }
 
-    /// Launches a model using AI Studio's built-in Native Optimization Engine (adaptive profile + context + Flash Attention + custom overrides).
+    /// Launches a model using AI Studio's built-in Native Optimization Engine (adaptive profile + context + Flash Attention).
     @discardableResult
     func launchOptimizedModel(_ model: String) async -> String {
         if !optimizationEnabled { optimizationEnabled = true }
-        await loadModel(
-            model,
-            context: customContextOverride,
-            lowRam: lowRamMode,
-            powerProfile: effectivePowerProfile,
-            flashAttention: flashAttentionEnabled,
-            evalBatchSize: customEvalBatch > 0 ? customEvalBatch : nil
-        )
+        await loadModel(model, context: 0, lowRam: lowRamMode, powerProfile: effectivePowerProfile, flashAttention: true)
         return lastError ?? "Loaded \(model) with AI Studio Native Engine (\(optimizationModeTitle))"
     }
 

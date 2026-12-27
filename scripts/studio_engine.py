@@ -326,76 +326,11 @@ def estimate_profiles_for_model(model_id: str) -> Dict[str, Any]:
     }
 
 
-def _read_last_load_config() -> Optional[Dict[str, Any]]:
-    path = os.path.join(STUDIO, "logs", "last_load_config.json")
-    if not os.path.isfile(path):
-        return None
-    try:
-        with open(path, "r", encoding="utf-8") as f:
-            obj = json.load(f)
-            return obj if isinstance(obj, dict) else None
-    except Exception:
-        return None
-
-
-def auto_tune_for_model(model_id: str) -> Dict[str, Any]:
-    """Pick the highest-capability profile that safely fits live free RAM and Metal wired GPU cap."""
-    hw = model_discovery.detect_hardware_profile()
-    ram_total = float(hw.get("ram_total_gb") or 16.0)
-    ram_avail = float(hw.get("ram_available_gb") or max(4.0, ram_total * 0.5))
-    wired_gb, _ = _detect_metal_wired_limit_gb(ram_total)
-    safe_budget_mb = int(min(max(2.0, ram_avail - 1.5), wired_gb * 0.90) * 1024)
-    profiles = estimate_profiles_for_model(model_id)
-
-    order = [
-        ("quality", "Best Results · FP16 KV"),
-        ("speed", "Speed · Max tok/s"),
-        ("balanced", "All-Round · Balanced 2x"),
-        ("ultra_low_ram", "Less RAM · Ultra Low"),
-    ]
-    chosen_key = "ultra_low_ram"
-    chosen_label = "Less RAM · Ultra Low"
-    fits_safely = False
-    for key, label in order:
-        est_mb = int(profiles[key]["estimate_mb"])
-        if est_mb <= safe_budget_mb:
-            chosen_key = key
-            chosen_label = label
-            fits_safely = True
-            break
-
-    chosen = profiles[chosen_key]
-    reason = (
-        f"Fits safely in {round(safe_budget_mb / 1024.0, 1)} GB safe budget "
-        f"({ram_avail} GB free RAM, {wired_gb} GB Metal cap)"
-        if fits_safely
-        else f"Tight headroom ({round(safe_budget_mb / 1024.0, 1)} GB safe budget); selected minimum-RAM profile to avoid swap thrashing"
-    )
-    return {
-        "model": model_id,
-        "recommended_profile": chosen_key,
-        "recommended_label": chosen_label,
-        "context": chosen["context"],
-        "eval_batch": chosen["eval_batch"],
-        "kv_quant": chosen["kv_quant"].lower(),
-        "ttl_s": chosen["ttl_s"],
-        "estimate_mb": chosen["estimate_mb"],
-        "savings_mb": chosen["savings_mb"],
-        "safe_budget_mb": safe_budget_mb,
-        "ram_available_gb": ram_avail,
-        "metal_wired_limit_gb": wired_gb,
-        "fits_safely": fits_safely,
-        "reason": reason,
-    }
-
-
 def _format_model_inspect(model_id: str) -> str:
     est = estimate_profiles_for_model(model_id)
-    tuned = auto_tune_for_model(model_id)
     u, b, s, q = est["ultra_low_ram"], est["balanced"], est["speed"], est["quality"]
     return "\n".join([
         f"Model: {model_id}",
-        f"  Auto-Tune Pick:     {tuned['recommended_label']} ({tuned['reason']})",
         f"  Less RAM (Ultra):   {u['context'] // 1024}K ctx | ~{u['estimate_mb']} MB (saves ~{u['savings_mb']} MB vs FP16 · batch {u['eval_batch']} · 2m TTL · {u['kv_quant']} est.)",
         f"  All-Round (Def):    {b['context'] // 1024}K ctx | ~{b['estimate_mb']} MB (saves ~{b['savings_mb']} MB vs FP16 · batch {b['eval_batch']} · 5m TTL · {b['kv_quant']} est.)",
         f"  Speed (Max tok/s):  {s['context'] // 1024}K ctx | ~{s['estimate_mb']} MB (saves ~{s['savings_mb']} MB vs FP16 · batch {s['eval_batch']} · 10m TTL · {s['kv_quant']} est.)",
@@ -632,15 +567,6 @@ def engine_action(action: str, model: str = "", extra: str = "") -> Tuple[bool, 
             return False, 400, "Model ID required"
         return True, 0, json.dumps(estimate_profiles_for_model(model.strip()), indent=2)
 
-    if act == "auto_tune":
-        if not model.strip():
-            return False, 400, "Model ID required"
-        return True, 0, json.dumps(auto_tune_for_model(model.strip()), indent=2)
-
-    if act == "last_load":
-        rec = _read_last_load_config()
-        return True, 0, json.dumps(rec or {}, indent=2)
-
     if act in ("api_test", "api_suite"):
         return _run_api_test(model)
 
@@ -667,15 +593,15 @@ def engine_action(action: str, model: str = "", extra: str = "") -> Tuple[bool, 
         use_low_ram = prof in ("ultra_low_ram", "eco", "balanced", "all_round")
         ctx = model_estimation.recommended_context_for_model(target, low_ram=use_low_ram, power_profile=prof)
         if prof in ("ultra_low_ram", "min_ram"):
-            eval_batch, ttl_s, kv_q = 64, 120, "q4_0"
+            eval_batch = 64
         elif prof == "eco":
-            eval_batch, ttl_s, kv_q = 128, 180, "q4_0"
+            eval_batch = 128
         elif prof in ("speed", "max_speed"):
-            eval_batch, ttl_s, kv_q = 1024, 600, "q8_0"
+            eval_batch = 1024
         elif prof in ("quality", "results", "max_quality"):
-            eval_batch, ttl_s, kv_q = 512, 900, "fp16"
+            eval_batch = 512
         else:
-            eval_batch, ttl_s, kv_q = (256 if use_low_ram else 512), (300 if use_low_ram else 600), "q8_0"
+            eval_batch = 256 if use_low_ram else 512
         ok, detail = lms_load_optimized.load_model_optimized(
             model=target,
             context=ctx,
@@ -685,9 +611,6 @@ def engine_action(action: str, model: str = "", extra: str = "") -> Tuple[bool, 
             host=HOST,
             port=LMS_PORT,
             lms_exec=_lms_bin() or "",
-            ttl=ttl_s,
-            kv_cache_quantization=kv_q,
-            power_profile=prof,
         )
         if ok:
             return True, 0, f"Loaded {target} with {ctx // 1024}K context (Flash Attention ON, batch {eval_batch}, profile={prof})."

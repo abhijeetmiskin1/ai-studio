@@ -200,8 +200,6 @@ actor APIClient {
         powerProfile: String = "balanced",
         flashAttention: Bool = true,
         evalBatchSize: Int? = nil,
-        offloadKVCacheToGPU: Bool = true,
-        kvCacheQuantization: String? = nil,
         unloadOthers: Bool? = nil
     ) async throws -> String {
         let resolvedBatch = evalBatchSize ?? (powerProfile == "eco" ? 128 : (lowRam ? 256 : 512))
@@ -213,8 +211,7 @@ actor APIClient {
             power_profile: powerProfile,
             flash_attention: flashAttention,
             eval_batch_size: resolvedBatch,
-            offload_kv_cache_to_gpu: offloadKVCacheToGPU,
-            kv_cache_quantization: kvCacheQuantization,
+            offload_kv_cache_to_gpu: true,
             unload_others: unloadOthers ?? (lowRam || powerProfile == "eco")
         )
         let data = try encoder.encode(body)
