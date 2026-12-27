@@ -113,7 +113,7 @@ def _post_rest_payload(host: str, port: int, payload: Dict[str, Any]) -> Tuple[b
         return False, 0, str(exc)
 
 
-def _normalize_kv_quant(kv_quant: Optional[str]) -> str:
+def _normalize_kv_quant(kv_quant: Optional[str], power_profile: str = "balanced") -> str:
     raw = str(kv_quant or "auto").strip().lower()
     if raw in ("q4_0", "q4", "4bit"):
         return "q4_0"
@@ -121,6 +121,13 @@ def _normalize_kv_quant(kv_quant: Optional[str]) -> str:
         return "q8_0"
     if raw in ("fp16", "f16", "16bit"):
         return "fp16"
+    prof = str(power_profile or "balanced").strip().lower()
+    if prof in ("ultra_low_ram", "min_ram", "less_ram", "eco"):
+        return "q4_0"
+    if prof in ("quality", "results", "max_quality"):
+        return "fp16"
+    if prof in ("balanced", "all_round", "speed", "max_speed", "performance"):
+        return "q8_0"
     return "auto"
 
 
@@ -132,6 +139,7 @@ def _build_rest_payloads(
     offload_kv_cache_to_gpu: bool,
     ttl: int = 300,
     kv_cache_quantization: str = "auto",
+    power_profile: str = "balanced",
 ) -> Tuple[Dict[str, Any], Dict[str, Any]]:
     core: Dict[str, Any] = {
         "model": model,
@@ -144,7 +152,7 @@ def _build_rest_payloads(
     extended = dict(core)
     if ttl and int(ttl) > 0:
         extended["ttl"] = int(ttl)
-    kv = _normalize_kv_quant(kv_cache_quantization)
+    kv = _normalize_kv_quant(kv_cache_quantization, power_profile)
     if kv in ("q4_0", "q8_0", "fp16"):
         extended["kv_cache_quantization"] = kv
     return extended, core
@@ -162,6 +170,7 @@ def _try_rest_load(
     kv_cache_quantization: str = "auto",
     power_profile: str = "balanced",
 ) -> Tuple[bool, str]:
+    resolved_kv = _normalize_kv_quant(kv_cache_quantization, power_profile)
     extended, core = _build_rest_payloads(
         model=model,
         context=context,
@@ -169,7 +178,8 @@ def _try_rest_load(
         flash_attention=flash_attention,
         offload_kv_cache_to_gpu=offload_kv_cache_to_gpu,
         ttl=ttl,
-        kv_cache_quantization=kv_cache_quantization,
+        kv_cache_quantization=resolved_kv,
+        power_profile=power_profile,
     )
     ok, code, body = _post_rest_payload(host, port, extended)
     used_payload = extended
@@ -203,7 +213,7 @@ def _try_rest_load(
                 "flash_attention": bool(flash_attention),
                 "offload_kv_cache_to_gpu": bool(offload_kv_cache_to_gpu),
                 "ttl": int(ttl),
-                "kv_cache_quantization": _normalize_kv_quant(kv_cache_quantization),
+                "kv_cache_quantization": _normalize_kv_quant(kv_cache_quantization, power_profile),
             },
             "sent_payload": used_payload,
             "echoed_config": echoed,
@@ -274,7 +284,7 @@ def _try_cli_load(
                 "flash_attention": bool(flash_attention),
                 "offload_kv_cache_to_gpu": bool(offload_kv_cache_to_gpu),
                 "ttl": int(ttl),
-                "kv_cache_quantization": _normalize_kv_quant(kv_cache_quantization),
+                "kv_cache_quantization": _normalize_kv_quant(kv_cache_quantization, power_profile),
             },
             "sent_payload": {"cli": cmd},
             "echoed_config": {},

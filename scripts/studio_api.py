@@ -448,6 +448,13 @@ def lms_models(force=False):
     else:
         power_profile, low_ram = "balanced", True
     kv_q = "q4_0" if power_profile in ("ultra_low_ram", "eco") else ("fp16" if power_profile == "quality" else "q8_0")
+    disk_models = _discover_disk_models()
+    disk_size_by_id = {}
+    for dm in disk_models:
+        if dm.get("size_bytes"):
+            dmid = dm["id"].lower()
+            disk_size_by_id[dmid] = dm["size_bytes"]
+            disk_size_by_id[dmid.rsplit("/", 1)[-1]] = dm["size_bytes"]
     for m in (raw_items or []):
         if not isinstance(m, dict):
             continue
@@ -456,17 +463,26 @@ def lms_models(force=False):
             continue
         try:
             entry = model_est.model_entry(mid) or {}
+            sz_bytes = (
+                entry.get("size_bytes")
+                or disk_size_by_id.get(mid.lower())
+                or disk_size_by_id.get(mid.rsplit("/", 1)[-1].lower())
+            )
             loaded_ctx = m.get("loaded_context_length")
             if m.get("state") == "loaded" and isinstance(loaded_ctx, (int, float)) and int(loaded_ctx) > 0:
                 est_ctx = int(loaded_ctx)
             else:
-                est_ctx = model_est.recommended_context_for_model(mid, low_ram=low_ram, power_profile=power_profile)
+                est_ctx = model_est.recommended_context_for_model(
+                    mid, low_ram=low_ram, power_profile=power_profile, size_bytes=sz_bytes
+                )
             est = model_est.estimate_model(
                 mid, est_ctx, 1,
-                flash_attention=True, low_ram=low_ram, power_profile=power_profile, kv_quant=kv_q,
+                flash_attention=True, low_ram=low_ram, power_profile=power_profile,
+                kv_quant=kv_q, size_bytes=sz_bytes,
             )
         except Exception:
             entry = {}
+            sz_bytes = None
             est = {"estimate_mb": None, "source": "unavailable"}
         seen_ids.add(mid.lower())
         seen_basenames.add(mid.rsplit("/", 1)[-1].lower())
@@ -477,16 +493,29 @@ def lms_models(force=False):
             "max_context": m.get("max_context_length"),
             "loaded_context": m.get("loaded_context_length"),
             "publisher": m.get("publisher"),
-            "size_bytes": entry.get("size_bytes"),
+            "size_bytes": sz_bytes,
             "estimated_mb": est.get("estimate_mb"),
             "estimate_source": est.get("source"),
         })
-    for dm in _discover_disk_models():
+    for dm in disk_models:
         dmid = dm["id"].lower()
         dbase = dmid.rsplit("/", 1)[-1]
         if dmid not in seen_ids and dbase not in seen_basenames:
             seen_ids.add(dmid)
             seen_basenames.add(dbase)
+            try:
+                est_ctx = model_est.recommended_context_for_model(
+                    dm["id"], low_ram=low_ram, power_profile=power_profile, size_bytes=dm.get("size_bytes")
+                )
+                est = model_est.estimate_model(
+                    dm["id"], est_ctx, 1,
+                    flash_attention=True, low_ram=low_ram, power_profile=power_profile,
+                    kv_quant=kv_q, size_bytes=dm.get("size_bytes"),
+                )
+                dm["estimated_mb"] = est.get("estimate_mb")
+                dm["estimate_source"] = est.get("source")
+            except Exception:
+                pass
             out.append(dm)
     with _CACHE_LOCK:
         _LMS_MODELS_CACHE["at"] = time.monotonic()

@@ -414,6 +414,57 @@ class TestOptimizationProfilesEndToEnd(unittest.TestCase):
         self.assertEqual(compat["live_ram_available_gb"], 3.0)
         self.assertIn("immediately free", compat["explanation"])
 
+    def test_muse_glimmer_14gb_stays_under_15gb_in_low_ram(self):
+        for mid in ("muse-glimmer-1.5-30b-ud-q3-k-xl", "Muse-Glimmer-1.5-30B-IQ3_M"):
+            ulr_ctx = model_estimation.recommended_context_for_model(mid, low_ram=True, power_profile="ultra_low_ram")
+            ulr = model_estimation.estimate_model(
+                mid, ulr_ctx, 1, flash_attention=True, low_ram=True, power_profile="ultra_low_ram", kv_quant="q4_0"
+            )
+            self.assertEqual(ulr["source"], "quant-aware-fallback")
+            self.assertLess(ulr["estimate_mb"], 15360, f"{mid} ultra_low_ram exceeded 15 GiB: {ulr}")
+
+        for sz_bytes in (14_000_000_000, 14 * 1024 * 1024 * 1024):
+            ulr = model_estimation.estimate_model(
+                "muse-glimmer-1.5-30b", 4096, 1,
+                flash_attention=True, low_ram=True, power_profile="ultra_low_ram",
+                kv_quant="q4_0", size_bytes=sz_bytes,
+            )
+            self.assertEqual(ulr["source"], "disk-weights+overhead")
+            self.assertLess(ulr["estimate_mb"], 15360, f"14GB disk model exceeded 15 GiB: {ulr}")
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            model_dir = os.path.join(tmpdir, "unsloth", "Muse-Glimmer-1.5-30B-GGUF")
+            os.makedirs(model_dir, exist_ok=True)
+            gguf_path = os.path.join(model_dir, "Muse-Glimmer-1.5-30B-Q3_K_XL.gguf")
+            with open(gguf_path, "wb") as gf:
+                gf.truncate(14_000_000_000)
+            model_estimation._DISK_SIZE_CACHE["at"] = 0.0
+            model_estimation._DISK_SIZE_CACHE["by_key"] = {}
+            with patch.dict(os.environ, {"LMSTUDIO_MODELS_DIR": tmpdir}):
+                est = model_estimation.estimate_model(
+                    "muse-glimmer-1.5-30b-q3-k-xl", 4096, 1,
+                    flash_attention=True, low_ram=True, power_profile="ultra_low_ram", kv_quant="q4_0",
+                )
+            model_estimation._DISK_SIZE_CACHE["at"] = 0.0
+            model_estimation._DISK_SIZE_CACHE["by_key"] = {}
+            self.assertEqual(est["source"], "disk-weights+overhead")
+            self.assertLess(est["estimate_mb"], 15000)
+
+    def test_lms_load_optimized_resolves_auto_kv_quant_by_profile(self):
+        import lms_load_optimized
+        ext_ulr, _ = lms_load_optimized._build_rest_payloads(
+            self.MODEL, 4096, 64, True, True, ttl=120, kv_cache_quantization="auto", power_profile="ultra_low_ram"
+        )
+        ext_bal, _ = lms_load_optimized._build_rest_payloads(
+            self.MODEL, 16384, 256, True, True, ttl=300, kv_cache_quantization="auto", power_profile="balanced"
+        )
+        ext_qual, _ = lms_load_optimized._build_rest_payloads(
+            self.MODEL, 32768, 512, True, True, ttl=900, kv_cache_quantization="auto", power_profile="quality"
+        )
+        self.assertEqual(ext_ulr["kv_cache_quantization"], "q4_0")
+        self.assertEqual(ext_bal["kv_cache_quantization"], "q8_0")
+        self.assertEqual(ext_qual["kv_cache_quantization"], "fp16")
+
 
 if __name__ == "__main__":
     unittest.main()

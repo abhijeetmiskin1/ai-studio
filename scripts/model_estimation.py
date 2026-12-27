@@ -28,6 +28,8 @@ HEAVY_MODEL_MB = 4000
 
 
 _REGISTRY_CACHE = {"mtime_ns": None, "data": {"models": []}, "by_id": {}}
+_DISK_SIZE_CACHE = {"at": 0.0, "by_key": {}}
+_DISK_SIZE_TTL_SEC = 15.0
 
 
 def _load_registry():
@@ -50,6 +52,84 @@ def _load_registry():
         return {"models": []}, {}
 
 
+def _norm_model_key(text):
+    return re.sub(r"[^a-z0-9]+", "", str(text or "").lower())
+
+
+def _discover_disk_size_bytes(model):
+    """Return actual on-disk weight bytes from ~/.lmstudio/models (TTL-cached).
+
+    Handles single-file GGUFs, multi-shard GGUFs (e.g. -00001-of-00002.gguf),
+    and MLX safetensors directories without spawning any subprocess.
+    """
+    if not model:
+        return None
+    import time
+    now = time.monotonic()
+    by_key = _DISK_SIZE_CACHE["by_key"]
+    if (now - _DISK_SIZE_CACHE["at"]) >= _DISK_SIZE_TTL_SEC:
+        scanned = {}
+        lm_root = os.environ.get("LMSTUDIO_MODELS_DIR") or os.path.join(
+            os.path.expanduser("~"), ".lmstudio", "models"
+        )
+        if os.path.isdir(lm_root):
+            try:
+                for root, dirs, files in os.walk(lm_root):
+                    depth = root[len(lm_root):].count(os.sep)
+                    if depth > 4:
+                        dirs[:] = []
+                        continue
+                    dirs[:] = [d for d in dirs if not d.startswith(".")]
+                    rel_dir = os.path.relpath(root, lm_root)
+                    ggufs = [f for f in files if f.lower().endswith(".gguf") and not f.startswith(".")]
+                    if ggufs:
+                        groups = {}
+                        for gf in ggufs:
+                            stem = os.path.splitext(gf)[0]
+                            base_stem = re.sub(r"-\d{5}-of-\d{5}$", "", stem, flags=re.IGNORECASE)
+                            try:
+                                sz = os.path.getsize(os.path.join(root, gf))
+                            except OSError:
+                                sz = 0
+                            groups[base_stem] = groups.get(base_stem, 0) + sz
+                        for base_stem, total_sz in groups.items():
+                            if total_sz <= 0:
+                                continue
+                            rel_id = base_stem if rel_dir in (".", "") else f"{rel_dir}/{base_stem}"
+                            for k in (rel_id.lower(), base_stem.lower(), _norm_model_key(rel_id), _norm_model_key(base_stem)):
+                                if k:
+                                    scanned[k] = total_sz
+                            if rel_dir not in (".", ""):
+                                scanned[rel_dir.lower()] = max(scanned.get(rel_dir.lower(), 0), total_sz)
+                                scanned[_norm_model_key(rel_dir)] = max(scanned.get(_norm_model_key(rel_dir), 0), total_sz)
+                    elif "config.json" in files and any(f.endswith(".safetensors") for f in files) and rel_dir not in (".", ""):
+                        total_sz = 0
+                        for f in files:
+                            if f.endswith(".safetensors") or f.endswith(".bin"):
+                                try:
+                                    total_sz += os.path.getsize(os.path.join(root, f))
+                                except OSError:
+                                    pass
+                        if total_sz > 0:
+                            tail = rel_dir.rsplit(os.sep, 1)[-1]
+                            for k in (rel_dir.lower(), tail.lower(), _norm_model_key(rel_dir), _norm_model_key(tail)):
+                                if k:
+                                    scanned[k] = total_sz
+                        dirs[:] = []
+            except Exception:
+                pass
+        _DISK_SIZE_CACHE["at"] = now
+        _DISK_SIZE_CACHE["by_key"] = scanned
+        by_key = scanned
+
+    low = str(model).strip().lower()
+    tail = low.rsplit("/", 1)[-1]
+    for cand in (low, tail, _norm_model_key(low), _norm_model_key(tail)):
+        if cand and cand in by_key:
+            return int(by_key[cand])
+    return None
+
+
 def _entry(model):
     _, by_id = _load_registry()
     return by_id.get(model)
@@ -60,24 +140,50 @@ def model_entry(model):
     return _entry(model) or {}
 
 
-def _quant_bits(quant):
-    q = (quant or "").upper()
+def _quant_bits(quant, model=""):
+    q = f"{quant or ''} {model or ''}".upper()
+    if "PTQ1" in q or "1.58" in q or "1BIT" in q:
+        return 1.6
     if "TERNARY" in q or "TQ2" in q or "Q2_0" in q:
         return 2.0
+    if "IQ2" in q:
+        return 2.3
+    if "Q2_K" in q or "Q2-K" in q:
+        return 2.6
+    if "IQ3_XXS" in q or "IQ3-XXS" in q:
+        return 3.1
+    if "IQ3_XS" in q or "IQ3-XS" in q:
+        return 3.3
+    if "IQ3" in q or "Q3_K_S" in q or "Q3-K-S" in q:
+        return 3.4
+    if "Q3_K_M" in q or "Q3-K-M" in q:
+        return 3.6
+    if "Q3_K_XL" in q or "Q3-K-XL" in q or "Q3_K_L" in q or "Q3-K-L" in q:
+        return 3.7
+    if "IQ4_XS" in q or "IQ4-XS" in q:
+        return 4.25
+    if "Q4_0" in q or "Q4-0" in q or "IQ4" in q:
+        return 4.4
+    if "Q4_K" in q or "Q4-K" in q or "4BIT" in q or "4-BIT" in q or "MXFP4" in q:
+        return 4.6
+    if "Q5_K" in q or "Q5-K" in q or "Q5_0" in q:
+        return 5.6
+    if "Q6_K" in q or "Q6-K" in q:
+        return 6.6
+    if "Q8_0" in q or "Q8-0" in q or "8BIT" in q or "8-BIT" in q:
+        return 8.5
+    if "FP16" in q or "BF16" in q or "F16" in q:
+        return 16.0
     m = re.search(r"(?:Q|IQ)(\d+(?:\.\d+)?)", q)
     if m:
-        return float(m.group(1))
-    if "4BIT" in q or "4-BIT" in q:
-        return 4.0
-    if "8BIT" in q or "8-BIT" in q:
-        return 8.0
-    return 5.0
+        return float(m.group(1)) + 0.5
+    return 4.6
 
 
 def _param_b(model, entry):
     text = " ".join(str(x) for x in (
         model, (entry or {}).get("source", ""), (entry or {}).get("id", "")))
-    m = re.search(r"(\d+(?:\.\d+)?)\s*[bB](?:\b|-)", text)
+    m = re.search(r"(\d+(?:\.\d+)?)\s*[bB](?:\b|[-_])", text)
     return float(m.group(1)) if m else None
 
 
@@ -97,26 +203,46 @@ def _kv_per_4k_mb(entry, param_b):
     return 512
 
 
-def recommended_context_for_model(model, low_ram=False, power_profile="balanced"):
+def _profile_overhead_mb(prof_key, profile=None):
+    if isinstance(profile, dict) and "overhead_mb" in profile:
+        base_ov = int(profile["overhead_mb"])
+        if prof_key in ("ultra_low_ram", "min_ram"):
+            return max(384, min(base_ov, 512))
+        if prof_key == "eco":
+            return max(448, min(base_ov, 640))
+        if prof_key in ("balanced", "all_round"):
+            return max(512, min(base_ov, 896))
+        return base_ov
+    if prof_key in ("ultra_low_ram", "min_ram"):
+        return 448
+    if prof_key == "eco":
+        return 576
+    if prof_key in ("balanced", "all_round"):
+        return 768
+    return DEFAULT_OVERHEAD_MB
+
+
+def recommended_context_for_model(model, low_ram=False, power_profile="balanced", size_bytes=None):
     """Hardware-aware adaptive context length by model size and power/RAM profile.
 
     Small models (<=4B) get generous context even in Low-RAM mode because their
-    KV cache is tiny; large models (>12B) are capped to prevent 6-12 GB KV-cache
-    spikes and swap thrashing on 24 GB unified memory.
+    KV cache is tiny; large models (>12B / >=12 GB) are capped to prevent 6-12 GB
+    KV-cache spikes and swap thrashing on unified memory.
     """
     entry = _entry(model) or {}
     p = _param_b(model, entry)
     profile = str(power_profile or "balanced").strip().lower()
+    sz = size_bytes or entry.get("size_bytes") or _discover_disk_size_bytes(model) or 0
     if p is None:
-        size_bytes = entry.get("size_bytes") or 0
-        if size_bytes and size_bytes <= 3_500_000_000:
+        if sz and sz <= 3_500_000_000:
             p = 3.0
-        elif size_bytes and size_bytes <= 9_000_000_000:
+        elif sz and sz <= 9_000_000_000:
             p = 9.0
-        elif size_bytes and size_bytes > 12_000_000_000:
+        elif sz and sz > 12_000_000_000:
             p = 24.0
         else:
             p = 9.0
+    is_very_large = (p >= 20.0) or (sz >= 12_000_000_000)
 
     if profile in ("ultra_low_ram", "min_ram"):
         if p <= 4.0:
@@ -143,6 +269,8 @@ def recommended_context_for_model(model, low_ram=False, power_profile="balanced"
             return 24576 if low_ram else 32768
         if p <= 12.0:
             return 16384 if low_ram else 32768
+        if is_very_large and low_ram:
+            return 12288
         return 16384 if low_ram else 32768
     # performance (2x context)
     if p <= 4.0:
@@ -160,33 +288,51 @@ def estimate_model(
     low_ram=False,
     power_profile="balanced",
     kv_quant=None,
+    size_bytes=None,
 ):
     entry = _entry(model) or {}
     profile = entry.get("resource_profile") or {}
-    size_bytes = entry.get("size_bytes")
+    disk_bytes = None
+    eff_size_bytes = size_bytes or entry.get("size_bytes")
+    if not eff_size_bytes:
+        disk_bytes = _discover_disk_size_bytes(model)
+        eff_size_bytes = disk_bytes
     param_b = _param_b(model, entry)
-    weight_mb = int(math.ceil(size_bytes / 1_000_000)) if size_bytes else None
+    q_bits = _quant_bits(entry.get("quant"), model)
+    # Use binary MiB (1024^2) so a 14.0 GB decimal file isn't inflated by +4.86%.
+    weight_mb = int(math.ceil(eff_size_bytes / (1024 * 1024))) if eff_size_bytes else None
+
+    prof_key = str(power_profile or "balanced").strip().lower()
+    overhead_mb = _profile_overhead_mb(prof_key, profile)
 
     # Verified/profile estimates are expressed at 4096 context, parallel 1.
+    used_verified_or_measured = False
     base = profile.get("verified_mb_4096_parallel1")
+    if base is not None:
+        used_verified_or_measured = True
     if base is None:
         base = profile.get("conservative_mb_4096_parallel1")
+        if base is not None:
+            used_verified_or_measured = True
     if base is None:
         measured = profile.get("measured_rss_mb")
         if measured is None and isinstance(entry.get("measured"), dict):
             measured = entry["measured"].get("peak_rss_mb")
         if measured:
             base = int(math.ceil(float(measured) * 1.048576)) + 512
+            used_verified_or_measured = True
     if base is None and weight_mb:
-        base = weight_mb + int(profile.get("overhead_mb", DEFAULT_OVERHEAD_MB))
+        base = weight_mb + overhead_mb
     if base is None and param_b:
-        base = int(param_b * 700)
+        # Quantization-aware weight estimate (MiB) + profile overhead instead of
+        # flat param_b * 700 (which overstated 30B Q3/IQ3 models at 21+ GB).
+        est_weight_mb = int(math.ceil((param_b * q_bits / 8.0) * 1024.0))
+        base = est_weight_mb + overhead_mb
     if base is None:
         # Conservative fallback for an unknown model: no silent low estimate.
         base = 12000
 
     kv = _kv_per_4k_mb(entry, param_b)
-    prof_key = str(power_profile or "balanced").strip().lower()
     use_fa = bool(flash_attention or low_ram or prof_key in ("eco", "ultra_low_ram", "min_ram", "speed", "max_speed", "quality", "results", "max_quality", "all_round"))
     if kv_quant is None:
         if prof_key in ("ultra_low_ram", "min_ram", "eco"):
@@ -202,13 +348,14 @@ def estimate_model(
     if kv_q not in ("fp16", "q8_0", "q4_0"):
         kv_q = "fp16"
 
-    ctx = max(512, int(context or recommended_context_for_model(model, low_ram=low_ram, power_profile=prof_key)))
+    rec_ctx = recommended_context_for_model(model, low_ram=low_ram, power_profile=prof_key, size_bytes=eff_size_bytes)
+    ctx = max(512, int(context or rec_ctx))
     par = max(1, int(parallel or 1))
     if prof_key in ("ultra_low_ram", "min_ram"):
-        ctx = min(ctx, recommended_context_for_model(model, low_ram=True, power_profile=prof_key))
+        ctx = min(ctx, recommended_context_for_model(model, low_ram=True, power_profile=prof_key, size_bytes=eff_size_bytes))
         par = 1
     elif low_ram or prof_key == "eco":
-        adaptive_cap = recommended_context_for_model(model, low_ram=True, power_profile=prof_key)
+        adaptive_cap = recommended_context_for_model(model, low_ram=True, power_profile=prof_key, size_bytes=eff_size_bytes)
         ctx = min(ctx, adaptive_cap if prof_key == "eco" else max(16384, adaptive_cap))
         par = 1
 
@@ -221,13 +368,18 @@ def estimate_model(
     if extra_kv < 0:
         extra_kv = 0
     parallel_kv = int(math.ceil(effective_kv * (par - 1)))
-    scratch_discount = 512 if prof_key in ("ultra_low_ram", "min_ram") else (384 if prof_key == "eco" else (288 if low_ram else (128 if use_fa else 0)))
+    # Only apply scratch_discount to verified/measured baselines (which already include full FP16 overhead);
+    # weight_mb + overhead_mb already uses profile-tuned overhead.
+    scratch_discount = 0
+    if used_verified_or_measured:
+        scratch_discount = 512 if prof_key in ("ultra_low_ram", "min_ram") else (384 if prof_key == "eco" else (288 if low_ram else (128 if use_fa else 0)))
     estimate = max(512, int(base + extra_kv + parallel_kv - scratch_discount))
 
     # Baseline unoptimized FP16 KV estimate at max(32K, ctx) for honest savings.
     baseline_ctx = max(32768, ctx)
     baseline_extra_kv = int(math.ceil(kv * ((baseline_ctx / 4096.0) - 1.0)))
-    baseline_32k_mb = int(base + baseline_extra_kv)
+    baseline_base = int(base + (DEFAULT_OVERHEAD_MB - overhead_mb)) if not used_verified_or_measured else int(base)
+    baseline_32k_mb = int(baseline_base + baseline_extra_kv)
 
     runtime_mb = profile.get("runtime_estimate_mb")
     if runtime_mb and not low_ram and prof_key != "eco" and int(runtime_mb) > estimate:
@@ -235,8 +387,12 @@ def estimate_model(
         source = "runtime-estimate-profile"
     elif profile.get("verified_mb_4096_parallel1"):
         source = "verified-profile"
+    elif disk_bytes or size_bytes:
+        source = "disk-weights+overhead"
     elif weight_mb:
         source = "weights+overhead"
+    elif param_b:
+        source = "quant-aware-fallback"
     else:
         source = "conservative-fallback"
 
@@ -246,7 +402,7 @@ def estimate_model(
         "admission_need_mb": int(estimate) + SAFETY_MARGIN_MB,
         "baseline_32k_mb": baseline_32k_mb,
         "estimated_savings_mb": max(0, baseline_32k_mb - int(estimate)),
-        "recommended_context": recommended_context_for_model(model, low_ram=low_ram, power_profile=prof_key),
+        "recommended_context": rec_ctx,
         "context": ctx,
         "parallel": par,
         "flash_attention": use_fa,
@@ -254,7 +410,7 @@ def estimate_model(
         "low_ram": bool(low_ram),
         "power_profile": prof_key,
         "weight_mb": weight_mb,
-        "quant_bits": _quant_bits(entry.get("quant")),
+        "quant_bits": q_bits,
         "kv_mb_per_4k": effective_kv,
         "runtime_estimate_mb": int(runtime_mb) if runtime_mb else None,
         "source": source,

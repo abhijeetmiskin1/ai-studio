@@ -111,6 +111,7 @@ class LowRamOptimizationTests(unittest.TestCase):
             "offload_kv_cache_to_gpu",
             "echo_load_config",
             "ttl",
+            "kv_cache_quantization",
         }
         self.assertEqual(set(captured["body"].keys()), allowed_keys)
         self.assertEqual(captured["body"]["context_length"], 16384)
