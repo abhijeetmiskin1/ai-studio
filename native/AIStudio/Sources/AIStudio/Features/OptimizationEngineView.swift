@@ -157,6 +157,9 @@ struct OptimizationEngineView: View {
                 modelEstimate = nil
             }
         }
+        .onChange(of: state.loadedModels.map(\.id)) { _, _ in
+            fetchLastLoadReceipt()
+        }
         .onChange(of: activeTab) { _, newTab in
             if !reduceMotion {
                 tabOpacity = 0.86
@@ -1210,10 +1213,16 @@ struct OptimizationEngineView: View {
             await MainActor.run {
                 autoTuning = false
                 guard res.code == 0, let data = res.output.data(using: .utf8),
-                      let decoded = try? JSONDecoder().decode(AutoTunePayload.self, from: data) else { return }
+                      let decoded = try? JSONDecoder().decode(AutoTunePayload.self, from: data) else {
+                    let detail = res.output.trimmingCharacters(in: .whitespacesAndNewlines)
+                    labVM.errorMessage = detail.isEmpty ? "Auto-Tune failed (exit \(res.code))." : "Auto-Tune failed: \(detail)"
+                    return
+                }
+                labVM.errorMessage = nil
                 autoTuneResult = decoded
                 state.resetAdvancedOptimizationOverrides()
                 state.applyOptimizationPreset(decoded.recommended_profile)
+                labVM.statusBanner = "Auto-Tune selected \(decoded.recommended_label) (\(decoded.context / 1024)K ctx, \(decoded.kv_quant.uppercased()) KV)."
             }
         }
     }
