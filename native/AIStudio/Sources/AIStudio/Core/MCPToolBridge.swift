@@ -267,7 +267,12 @@ final class MCPStdioClient: MCPClientProtocol, @unchecked Sendable {
         ]
         var payload = try JSONEncoder().encode(body)
         payload.append(0x0a)
-        handle.write(payload)
+        do {
+            try handle.write(contentsOf: payload)
+        } catch {
+            lock.lock(); waiters.removeValue(forKey: id); lock.unlock()
+            throw MCPBridgeError.server("MCP pipe write failed: \(error.localizedDescription)")
+        }
         if sem.wait(timeout: .now() + requestTimeout) == .timedOut {
             lock.lock(); waiters.removeValue(forKey: id); lock.unlock()
             throw MCPBridgeError.timeout(method)
@@ -289,7 +294,11 @@ final class MCPStdioClient: MCPClientProtocol, @unchecked Sendable {
         guard let handle else { throw MCPBridgeError.notRunning }
         var payload = try JSONEncoder().encode(["jsonrpc": "2.0", "method": method])
         payload.append(0x0a)
-        handle.write(payload)
+        do {
+            try handle.write(contentsOf: payload)
+        } catch {
+            throw MCPBridgeError.server("MCP notify write failed: \(error.localizedDescription)")
+        }
     }
 
     private func handleEOF() {

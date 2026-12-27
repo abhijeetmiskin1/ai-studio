@@ -281,7 +281,12 @@ final class ColabMCPClient: @unchecked Sendable {
         let data = try JSONEncoder().encode(req)
         var payload = data
         payload.append(0x0a)
-        handle.write(payload)
+        do {
+            try handle.write(contentsOf: payload)
+        } catch {
+            stateLock.lock(); waiters.removeValue(forKey: id); stateLock.unlock()
+            throw ColabMCPError.server("Colab MCP pipe write failed: \(error.localizedDescription)")
+        }
         if sem.wait(timeout: .now() + 90) == .timedOut {
             stateLock.lock(); waiters.removeValue(forKey: id); stateLock.unlock()
             throw ColabMCPError.timeout(method)
@@ -304,7 +309,11 @@ final class ColabMCPClient: @unchecked Sendable {
         let note = Notification(method: method, params: nil)
         var payload = try JSONEncoder().encode(note)
         payload.append(0x0a)
-        handle.write(payload)
+        do {
+            try handle.write(contentsOf: payload)
+        } catch {
+            throw ColabMCPError.server("Colab MCP notify write failed: \(error.localizedDescription)")
+        }
     }
 
     private func handleEOF() {
