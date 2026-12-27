@@ -118,11 +118,27 @@ def recommended_context_for_model(model, low_ram=False, power_profile="balanced"
         else:
             p = 9.0
 
+    if profile in ("ultra_low_ram", "min_ram"):
+        if p <= 4.0:
+            return 8192
+        return 4096
     if profile == "eco":
         if p <= 4.0:
             return 16384
         return 8192
-    if low_ram or profile == "balanced":
+    if profile in ("speed", "max_speed"):
+        if p <= 4.0:
+            return 32768
+        if p <= 12.0:
+            return 16384
+        return 12288
+    if profile in ("quality", "results", "max_quality"):
+        if p <= 4.0:
+            return 65536
+        if p <= 12.0:
+            return 49152
+        return 32768
+    if low_ram or profile in ("balanced", "all_round"):
         if p <= 4.0:
             return 24576 if low_ram else 32768
         if p <= 12.0:
@@ -171,9 +187,16 @@ def estimate_model(
 
     kv = _kv_per_4k_mb(entry, param_b)
     prof_key = str(power_profile or "balanced").strip().lower()
-    use_fa = bool(flash_attention or low_ram or prof_key == "eco")
+    use_fa = bool(flash_attention or low_ram or prof_key in ("eco", "ultra_low_ram", "min_ram", "speed", "max_speed", "quality", "results", "max_quality", "all_round"))
     if kv_quant is None:
-        kv_q = "q8_0" if (low_ram or prof_key == "eco") else "fp16"
+        if prof_key in ("ultra_low_ram", "min_ram", "eco"):
+            kv_q = "q4_0"
+        elif prof_key in ("quality", "results", "max_quality"):
+            kv_q = "fp16"
+        elif low_ram or prof_key in ("balanced", "all_round", "speed", "max_speed"):
+            kv_q = "q8_0"
+        else:
+            kv_q = "fp16"
     else:
         kv_q = str(kv_quant).strip().lower()
     if kv_q not in ("fp16", "q8_0", "q4_0"):
@@ -181,7 +204,10 @@ def estimate_model(
 
     ctx = max(512, int(context or recommended_context_for_model(model, low_ram=low_ram, power_profile=prof_key)))
     par = max(1, int(parallel or 1))
-    if low_ram or prof_key == "eco":
+    if prof_key in ("ultra_low_ram", "min_ram"):
+        ctx = min(ctx, recommended_context_for_model(model, low_ram=True, power_profile=prof_key))
+        par = 1
+    elif low_ram or prof_key == "eco":
         adaptive_cap = recommended_context_for_model(model, low_ram=True, power_profile=prof_key)
         ctx = min(ctx, adaptive_cap if prof_key == "eco" else max(16384, adaptive_cap))
         par = 1
@@ -195,7 +221,7 @@ def estimate_model(
     if extra_kv < 0:
         extra_kv = 0
     parallel_kv = int(math.ceil(effective_kv * (par - 1)))
-    scratch_discount = 384 if prof_key == "eco" else (288 if low_ram else (128 if use_fa else 0))
+    scratch_discount = 512 if prof_key in ("ultra_low_ram", "min_ram") else (384 if prof_key == "eco" else (288 if low_ram else (128 if use_fa else 0)))
     estimate = max(512, int(base + extra_kv + parallel_kv - scratch_discount))
 
     # Baseline unoptimized FP16 KV estimate at max(32K, ctx) for honest savings.

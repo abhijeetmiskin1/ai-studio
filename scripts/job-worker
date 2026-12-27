@@ -93,9 +93,15 @@ build_command() {
       offload_kv=$(jq -r 'if .offload_kv_cache_to_gpu == null then true else .offload_kv_cache_to_gpu end' <<<"$payload")
       eval_bs=$(jq -r '.eval_batch_size // empty' <<<"$payload")
       if ! is_int "${eval_bs:-}"; then
-        if [ "$power_profile" = "eco" ]; then eval_bs=128
-        elif [ "$low_ram" = "true" ]; then eval_bs=256
-        else eval_bs=512; fi
+        case "$power_profile" in
+          ultra_low_ram|min_ram) eval_bs=64 ;;
+          eco) eval_bs=128 ;;
+          speed|max_speed) eval_bs=1024 ;;
+          quality|results|max_quality) eval_bs=512 ;;
+          *)
+            if [ "$low_ram" = "true" ]; then eval_bs=256; else eval_bs=512; fi
+            ;;
+        esac
       fi
       [ "$eval_bs" -lt 64 ] && eval_bs=64
       [ "$eval_bs" -gt 2048 ] && eval_bs=2048
@@ -109,9 +115,15 @@ build_command() {
       par=$(jq -r '.parallel // 1' <<<"$payload")
       ttl=$(jq -r '.ttl // empty' <<<"$payload")
       if ! is_int "${ttl:-}"; then
-        if [ "$power_profile" = "eco" ]; then ttl=180
-        elif [ "$low_ram" = "true" ]; then ttl=300
-        else ttl=600; fi
+        case "$power_profile" in
+          ultra_low_ram|min_ram) ttl=120 ;;
+          eco) ttl=180 ;;
+          speed|max_speed) ttl=600 ;;
+          quality|results|max_quality) ttl=900 ;;
+          *)
+            if [ "$low_ram" = "true" ]; then ttl=300; else ttl=600; fi
+            ;;
+        esac
       fi
       is_int "$ctx" && is_int "$par" && is_int "$ttl" || return 20
       [ "$ctx" -lt 512 ] || [ "$ctx" -gt 262144 ] && return 20

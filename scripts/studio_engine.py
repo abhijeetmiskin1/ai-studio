@@ -52,13 +52,19 @@ def _config_path() -> str:
 
 def _active_mode_and_profile() -> Tuple[str, str, bool]:
     mode = "balanced"
+    stored_profile = ""
     try:
         cfg_path = _config_path()
         if os.path.isfile(cfg_path):
             with open(cfg_path, "r", encoding="utf-8") as f:
-                mode = str(json.load(f).get("mode") or "balanced").strip().lower()
+                cfg = json.load(f)
+                mode = str(cfg.get("mode") or "balanced").strip().lower()
+                stored_profile = str(cfg.get("optimization_profile") or "").strip().lower()
     except Exception:
         pass
+    if stored_profile in ("ultra_low_ram", "eco", "speed", "quality", "balanced", "performance"):
+        low_ram = stored_profile in ("ultra_low_ram", "eco", "balanced")
+        return mode, stored_profile, low_ram
     if mode == "eco":
         return mode, "eco", True
     if mode in ("power", "performance"):
@@ -68,17 +74,26 @@ def _active_mode_and_profile() -> Tuple[str, str, bool]:
 
 def _set_profile(profile: str) -> Tuple[bool, str]:
     p = str(profile or "").strip().lower()
-    if p in ("eco", "low", "battery"):
-        mode = "eco"
+    if p in ("ultra_low_ram", "min_ram", "less_ram"):
+        mode, opt_prof = "eco", "ultra_low_ram"
+        label = "Less RAM (Ultra Low-RAM)"
+    elif p in ("eco", "low", "battery"):
+        mode, opt_prof = "eco", "eco"
         label = "Eco (Min RAM & Battery)"
-    elif p in ("performance", "power", "max", "speed"):
-        mode = "power"
+    elif p in ("speed", "max_speed", "fast"):
+        mode, opt_prof = "power", "speed"
+        label = "Speed (Max tok/s)"
+    elif p in ("quality", "results", "max_quality"):
+        mode, opt_prof = "power", "quality"
+        label = "Best Results (FP16 KV · Max Quality)"
+    elif p in ("performance", "power", "max"):
+        mode, opt_prof = "power", "performance"
         label = "Performance (Max 2x Context)"
-    elif p in ("balanced", "default", "low_ram"):
-        mode = "balanced"
-        label = "Balanced (Low-RAM + 2x Context)"
+    elif p in ("balanced", "all_round", "default", "low_ram"):
+        mode, opt_prof = "balanced", "balanced"
+        label = "All-Round (Low-RAM + 2x Context)"
     else:
-        return False, f"Unknown profile '{profile}'. Expected eco, balanced, or performance."
+        return False, f"Unknown profile '{profile}'. Expected ultra_low_ram, speed, quality, balanced, eco, or performance."
 
     cfg_path = _config_path()
     os.makedirs(os.path.dirname(cfg_path), exist_ok=True)
@@ -92,11 +107,12 @@ def _set_profile(profile: str) -> Tuple[bool, str]:
         except Exception:
             data = {}
     data["mode"] = mode
+    data["optimization_profile"] = opt_prof
     tmp_path = cfg_path + ".tmp"
     with open(tmp_path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
     os.replace(tmp_path, cfg_path)
-    return True, f"Active profile updated to {label} (mode={mode}) in {cfg_path}"
+    return True, f"Active profile updated to {label} (mode={mode}, profile={opt_prof}) in {cfg_path}"
 
 
 def _probe_http(port: int, path: str, timeout: float = 1.5) -> Tuple[bool, int, str]:
@@ -287,28 +303,38 @@ def _format_harness_config(harness: str) -> Tuple[bool, str]:
 
 
 def estimate_profiles_for_model(model_id: str) -> Dict[str, Any]:
+    ultra_ctx = model_estimation.recommended_context_for_model(model_id, low_ram=True, power_profile="ultra_low_ram")
     eco_ctx = model_estimation.recommended_context_for_model(model_id, low_ram=True, power_profile="eco")
     bal_ctx = model_estimation.recommended_context_for_model(model_id, low_ram=True, power_profile="balanced")
+    spd_ctx = model_estimation.recommended_context_for_model(model_id, low_ram=False, power_profile="speed")
+    qual_ctx = model_estimation.recommended_context_for_model(model_id, low_ram=False, power_profile="quality")
     perf_ctx = model_estimation.recommended_context_for_model(model_id, low_ram=False, power_profile="performance")
+    ultra_est = model_estimation.estimate_model(model_id, ultra_ctx, 1, flash_attention=True, low_ram=True, power_profile="ultra_low_ram", kv_quant="q4_0")
     eco_est = model_estimation.estimate_model(model_id, eco_ctx, 1, flash_attention=True, low_ram=True, power_profile="eco", kv_quant="q4_0")
     bal_est = model_estimation.estimate_model(model_id, bal_ctx, 1, flash_attention=True, low_ram=True, power_profile="balanced", kv_quant="q8_0")
+    spd_est = model_estimation.estimate_model(model_id, spd_ctx, 1, flash_attention=True, low_ram=False, power_profile="speed", kv_quant="q8_0")
+    qual_est = model_estimation.estimate_model(model_id, qual_ctx, 1, flash_attention=True, low_ram=False, power_profile="quality", kv_quant="fp16")
     perf_est = model_estimation.estimate_model(model_id, perf_ctx, 1, flash_attention=True, low_ram=False, power_profile="performance", kv_quant="q8_0")
     return {
         "model": model_id,
-        "eco": {"context": eco_ctx, "estimate_mb": eco_est["estimate_mb"], "savings_mb": eco_est["estimated_savings_mb"], "kv_quant": "Q4_0"},
-        "balanced": {"context": bal_ctx, "estimate_mb": bal_est["estimate_mb"], "savings_mb": bal_est["estimated_savings_mb"], "kv_quant": "Q8_0"},
-        "performance": {"context": perf_ctx, "estimate_mb": perf_est["estimate_mb"], "savings_mb": perf_est["estimated_savings_mb"], "kv_quant": "Q8_0"},
+        "ultra_low_ram": {"context": ultra_ctx, "estimate_mb": ultra_est["estimate_mb"], "savings_mb": ultra_est["estimated_savings_mb"], "kv_quant": "Q4_0", "eval_batch": 64, "ttl_s": 120},
+        "eco": {"context": eco_ctx, "estimate_mb": eco_est["estimate_mb"], "savings_mb": eco_est["estimated_savings_mb"], "kv_quant": "Q4_0", "eval_batch": 128, "ttl_s": 180},
+        "balanced": {"context": bal_ctx, "estimate_mb": bal_est["estimate_mb"], "savings_mb": bal_est["estimated_savings_mb"], "kv_quant": "Q8_0", "eval_batch": 256, "ttl_s": 300},
+        "speed": {"context": spd_ctx, "estimate_mb": spd_est["estimate_mb"], "savings_mb": spd_est["estimated_savings_mb"], "kv_quant": "Q8_0", "eval_batch": 1024, "ttl_s": 600},
+        "quality": {"context": qual_ctx, "estimate_mb": qual_est["estimate_mb"], "savings_mb": qual_est["estimated_savings_mb"], "kv_quant": "FP16", "eval_batch": 512, "ttl_s": 900},
+        "performance": {"context": perf_ctx, "estimate_mb": perf_est["estimate_mb"], "savings_mb": perf_est["estimated_savings_mb"], "kv_quant": "Q8_0", "eval_batch": 512, "ttl_s": 600},
     }
 
 
 def _format_model_inspect(model_id: str) -> str:
     est = estimate_profiles_for_model(model_id)
-    e, b, p = est["eco"], est["balanced"], est["performance"]
+    u, b, s, q = est["ultra_low_ram"], est["balanced"], est["speed"], est["quality"]
     return "\n".join([
         f"Model: {model_id}",
-        f"  Eco (Min RAM):      {e['context'] // 1024}K ctx | ~{e['estimate_mb']} MB (saves ~{e['savings_mb']} MB vs FP16 · {e['kv_quant']} KV)",
-        f"  Balanced 2x (Def):  {b['context'] // 1024}K ctx | ~{b['estimate_mb']} MB (saves ~{b['savings_mb']} MB vs FP16 · {b['kv_quant']} KV)",
-        f"  Performance 2x:     {p['context'] // 1024}K ctx | ~{p['estimate_mb']} MB (saves ~{p['savings_mb']} MB vs FP16 · {p['kv_quant']} KV)",
+        f"  Less RAM (Ultra):   {u['context'] // 1024}K ctx | ~{u['estimate_mb']} MB (saves ~{u['savings_mb']} MB vs FP16 · batch {u['eval_batch']} · 2m TTL · {u['kv_quant']} est.)",
+        f"  All-Round (Def):    {b['context'] // 1024}K ctx | ~{b['estimate_mb']} MB (saves ~{b['savings_mb']} MB vs FP16 · batch {b['eval_batch']} · 5m TTL · {b['kv_quant']} est.)",
+        f"  Speed (Max tok/s):  {s['context'] // 1024}K ctx | ~{s['estimate_mb']} MB (saves ~{s['savings_mb']} MB vs FP16 · batch {s['eval_batch']} · 10m TTL · {s['kv_quant']} est.)",
+        f"  Best Results:       {q['context'] // 1024}K ctx | ~{q['estimate_mb']} MB (full FP16 KV · batch {q['eval_batch']} · 15m TTL)",
         "  Optimizations:      Flash Attention ON | GPU KV Offload ON | Single-slot auto-eviction",
     ])
 
@@ -564,9 +590,18 @@ def engine_action(action: str, model: str = "", extra: str = "") -> Tuple[bool, 
         if not target:
             return False, 400, "Model ID required"
         prof = extra.strip().lower() if extra.strip() else power_profile
-        use_low_ram = (prof != "performance")
+        use_low_ram = prof in ("ultra_low_ram", "eco", "balanced", "all_round")
         ctx = model_estimation.recommended_context_for_model(target, low_ram=use_low_ram, power_profile=prof)
-        eval_batch = 128 if prof == "eco" else (256 if use_low_ram else 512)
+        if prof in ("ultra_low_ram", "min_ram"):
+            eval_batch = 64
+        elif prof == "eco":
+            eval_batch = 128
+        elif prof in ("speed", "max_speed"):
+            eval_batch = 1024
+        elif prof in ("quality", "results", "max_quality"):
+            eval_batch = 512
+        else:
+            eval_batch = 256 if use_low_ram else 512
         ok, detail = lms_load_optimized.load_model_optimized(
             model=target,
             context=ctx,

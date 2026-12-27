@@ -156,32 +156,58 @@ final class AppState: ObservableObject {
     }
 
     var optimizationModeTitle: String {
-        if effectivePowerProfile == "eco" {
+        switch effectivePowerProfile {
+        case "ultra_low_ram":
+            return "Less RAM · Ultra Low"
+        case "eco":
             return "Eco · Min RAM & Battery"
+        case "speed":
+            return "Speed · Max tok/s"
+        case "quality":
+            return "Best Results · FP16 KV"
+        case "performance":
+            return "Performance · Max 2x Context"
+        default:
+            return "All-Round · Balanced 2x"
         }
-        if lowRamMode {
-            return "Low-RAM · 2x Context"
-        }
-        return "Performance · Max 2x Context"
     }
 
     var optimizationModeSubtitle: String {
-        if effectivePowerProfile == "eco" {
-            return "Lowest RAM & battery use · 8K–16K context · Flash Attention · auto-unloads idle models in 3m"
+        switch effectivePowerProfile {
+        case "ultra_low_ram":
+            return "Smallest RAM footprint · 4K–8K ctx · batch 64 · Flash Attention · auto-unloads in 2m"
+        case "eco":
+            return "Lowest RAM & battery use · 8K–16K ctx · batch 128 · Flash Attention · auto-unloads in 3m"
+        case "speed":
+            return "Fastest prompt eval & decode · 12K–32K ctx · batch 1024 · warm 10m TTL"
+        case "quality":
+            return "Full FP16 KV precision for best reasoning & coding · 32K–64K ctx · batch 512 · 15m TTL"
+        case "performance":
+            return "Maximum 32K–64K (2x) context & throughput · batch 512 · Flash Attention"
+        default:
+            return "Best daily mix of low RAM, speed & 16K–24K (2x) context · batch 256 · 5m idle TTL"
         }
-        if lowRamMode {
-            return "Saves ~2.4 GB RAM with 16K–24K (2x) context · Flash Attention · auto-evicts idle models"
-        }
-        return "Maximum 32K–64K (2x) context & throughput · Flash Attention · 512 eval batch"
     }
 
     func applyOptimizationPreset(_ preset: String) {
         optimizationEnabled = true
         switch preset {
+        case "ultra_low_ram", "min_ram", "less_ram":
+            powerProfile = "ultra_low_ram"
+            lowRamMode = true
+            toast = "Switched to Less RAM (Ultra Low-RAM)"
         case "eco":
             powerProfile = "eco"
             lowRamMode = true
             toast = "Switched to Eco (Min RAM & Battery)"
+        case "speed", "max_speed":
+            powerProfile = "speed"
+            lowRamMode = false
+            toast = "Switched to Speed (Max tok/s)"
+        case "quality", "results", "max_quality":
+            powerProfile = "quality"
+            lowRamMode = false
+            toast = "Switched to Best Results (FP16 KV · Max Quality)"
         case "performance":
             powerProfile = "performance"
             lowRamMode = false
@@ -189,20 +215,21 @@ final class AppState: ObservableObject {
         default:
             powerProfile = "balanced"
             lowRamMode = true
-            toast = "Switched to Balanced (Low-RAM + 2x Context)"
+            toast = "Switched to All-Round (Balanced 2x)"
         }
         Task {
-            _ = await ServiceManager.shared.runEngineCLI(["set_profile", preset])
+            _ = await ServiceManager.shared.runEngineCLI(["set_profile", powerProfile])
         }
     }
 
     func syncOptimizationConfig() {
         let effective: String
-        if powerProfile == "eco" {
-            effective = "eco"
-        } else if powerProfile == "performance" && !lowRamMode {
+        switch powerProfile {
+        case "ultra_low_ram", "eco", "speed", "quality":
+            effective = powerProfile
+        case "performance" where !lowRamMode:
             effective = "performance"
-        } else {
+        default:
             effective = "balanced"
         }
         Task {
@@ -462,9 +489,25 @@ final class AppState: ObservableObject {
             if macLowPower || thermal == .serious || thermal == .critical {
                 effectiveProfile = "eco"
             }
-            let effectiveLowRam = (lowRam ?? lowRamMode) || effectiveProfile == "eco"
-            let effectiveTTL = effectiveProfile == "eco" ? 180 : (effectiveLowRam ? 300 : 600)
-            let effectiveBatch = evalBatchSize ?? (effectiveProfile == "eco" ? 128 : (effectiveLowRam ? 256 : 512))
+            let effectiveLowRam = (lowRam ?? lowRamMode) || effectiveProfile == "eco" || effectiveProfile == "ultra_low_ram"
+            let effectiveTTL: Int = {
+                switch effectiveProfile {
+                case "ultra_low_ram": return 120
+                case "eco": return 180
+                case "speed": return 600
+                case "quality": return 900
+                default: return effectiveLowRam ? 300 : 600
+                }
+            }()
+            let effectiveBatch: Int = evalBatchSize ?? {
+                switch effectiveProfile {
+                case "ultra_low_ram": return 64
+                case "eco": return 128
+                case "speed": return 1024
+                case "quality": return 512
+                default: return effectiveLowRam ? 256 : 512
+                }
+            }()
             let job: String
             do {
                 job = try await api.load(

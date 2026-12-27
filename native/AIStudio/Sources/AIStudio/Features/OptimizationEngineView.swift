@@ -24,12 +24,17 @@ struct OptimizationEngineView: View {
         let estimate_mb: Int
         let savings_mb: Int
         let kv_quant: String
+        let eval_batch: Int?
+        let ttl_s: Int?
     }
 
     struct ModelEstimatePayload: Decodable {
         let model: String
+        let ultra_low_ram: ProfileEstimate?
         let eco: ProfileEstimate
         let balanced: ProfileEstimate
+        let speed: ProfileEstimate?
+        let quality: ProfileEstimate?
         let performance: ProfileEstimate
     }
 
@@ -283,43 +288,68 @@ struct OptimizationEngineView: View {
             title: "1-Click Optimization Profiles",
             subtitle: state.optimizationModeSubtitle
         ) {
-            HStack(spacing: 12) {
-                presetTile(
-                    id: "eco",
-                    title: "Eco · Min RAM & Battery",
-                    icon: "leaf.fill",
-                    tint: Theme.success,
-                    selected: state.effectivePowerProfile == "eco",
-                    bullets: [
-                        "8K–16K adaptive context (2× vs 4K)",
-                        "Q4_0 KV cache + 128 eval batch",
-                        "Auto-unloads idle models in 3m"
-                    ]
-                )
-                presetTile(
-                    id: "balanced",
-                    title: "Balanced · Low-RAM + 2×",
-                    icon: "bolt.shield.fill",
-                    tint: Theme.vizAmber,
-                    selected: state.effectivePowerProfile == "balanced" && state.lowRamMode,
-                    bullets: [
-                        "16K–24K adaptive context (2×)",
-                        "Q8_0 KV cache + Flash Attention",
-                        "Auto-evicts idle models in 5m"
-                    ]
-                )
-                presetTile(
-                    id: "performance",
-                    title: "Performance · Max 2×",
-                    icon: "gauge.with.needle.fill",
-                    tint: Theme.vizCyan,
-                    selected: state.effectivePowerProfile == "performance" && !state.lowRamMode,
-                    bullets: [
-                        "32K–64K adaptive context (2×)",
-                        "512 eval batch + full GPU offload",
-                        "10m idle TTL for sustained speed"
-                    ]
-                )
+            VStack(alignment: .leading, spacing: 10) {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                    presetTile(
+                        id: "ultra_low_ram",
+                        title: "Less RAM · Ultra Low",
+                        badge: "MIN MEMORY",
+                        icon: "leaf.fill",
+                        tint: Theme.success,
+                        selected: state.effectivePowerProfile == "ultra_low_ram",
+                        estimate: modelEstimate?.ultra_low_ram ?? modelEstimate?.eco,
+                        bullets: [
+                            "4K–8K adaptive ctx · single-slot eviction",
+                            "Batch 64 · Flash Attention · 2m idle TTL",
+                            "Q4_0 KV cache estimate (lowest RAM)"
+                        ]
+                    )
+                    presetTile(
+                        id: "speed",
+                        title: "Speed · Max tok/s",
+                        badge: "FASTEST",
+                        icon: "hare.fill",
+                        tint: Theme.vizCyan,
+                        selected: state.effectivePowerProfile == "speed",
+                        estimate: modelEstimate?.speed ?? modelEstimate?.performance,
+                        bullets: [
+                            "12K–32K ctx · keeps prefill snappy",
+                            "Batch 1024 · GPU KV offload · 10m TTL",
+                            "Warm resident slot avoids cold reloads"
+                        ]
+                    )
+                    presetTile(
+                        id: "quality",
+                        title: "Best Results · FP16 KV",
+                        badge: "MAX QUALITY",
+                        icon: "sparkles",
+                        tint: Theme.vizPurple,
+                        selected: state.effectivePowerProfile == "quality",
+                        estimate: modelEstimate?.quality ?? modelEstimate?.performance,
+                        bullets: [
+                            "32K–64K full adaptive context window",
+                            "Batch 512 · Flash Attention · 15m TTL",
+                            "FP16 KV estimate (zero KV quant loss)"
+                        ]
+                    )
+                    presetTile(
+                        id: "balanced",
+                        title: "All-Round · Balanced 2×",
+                        badge: "RECOMMENDED",
+                        icon: "bolt.shield.fill",
+                        tint: Theme.vizAmber,
+                        selected: state.effectivePowerProfile == "balanced",
+                        estimate: modelEstimate?.balanced,
+                        bullets: [
+                            "16K–24K (2×) adaptive context budget",
+                            "Batch 256 · Flash Attention · 5m TTL",
+                            "Best daily mix of RAM, speed & quality"
+                        ]
+                    )
+                }
+                Text("Applied directly via LM Studio REST: context_length, eval_batch_size, flash_attention, offload_kv_cache_to_gpu, and idle TTL. KV quantization figures are modeled RAM estimates.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.textTertiary)
             }
         }
     }
@@ -327,32 +357,52 @@ struct OptimizationEngineView: View {
     private func presetTile(
         id: String,
         title: String,
+        badge: String,
         icon: String,
         tint: Color,
         selected: Bool,
+        estimate: ProfileEstimate?,
         bullets: [String]
     ) -> some View {
         Button {
             state.applyOptimizationPreset(id)
         } label: {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 7) {
                 HStack(spacing: 6) {
                     Image(systemName: icon)
                         .foregroundStyle(tint)
                     Text(title)
-                        .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                        .font(.system(size: 13, weight: .semibold, design: .rounded))
                         .foregroundStyle(Theme.textPrimary)
                         .lineLimit(1)
                     Spacer()
                     if selected {
                         Image(systemName: "checkmark.circle.fill")
                             .foregroundStyle(tint)
+                    } else {
+                        StatusPill(text: badge, color: tint)
                     }
                 }
-                VStack(alignment: .leading, spacing: 3) {
+                if let est = estimate {
+                    HStack(spacing: 8) {
+                        Text("\(est.context / 1024)K ctx · ~\(String(format: "%.1f", Double(est.estimate_mb) / 1024.0)) GB")
+                            .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(Theme.textPrimary)
+                        if est.savings_mb > 0 {
+                            Text("saves ~\(est.savings_mb) MB")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(Theme.success)
+                        } else {
+                            Text("FP16 full KV")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(tint)
+                        }
+                    }
+                }
+                VStack(alignment: .leading, spacing: 2.5) {
                     ForEach(bullets, id: \.self) { b in
                         Text("• \(b)")
-                            .font(.system(size: 12))
+                            .font(.system(size: 11.5))
                             .foregroundStyle(Theme.textSecondary)
                             .lineLimit(1)
                     }
@@ -426,9 +476,10 @@ struct OptimizationEngineView: View {
 
                 if let est = modelEstimate {
                     HStack(spacing: 10) {
-                        estimatePill(title: "Eco (Min RAM)", est: est.eco, tint: Theme.success, active: state.effectivePowerProfile == "eco")
-                        estimatePill(title: "Balanced 2×", est: est.balanced, tint: Theme.vizAmber, active: state.effectivePowerProfile == "balanced")
-                        estimatePill(title: "Performance 2×", est: est.performance, tint: Theme.vizCyan, active: state.effectivePowerProfile == "performance")
+                        estimatePill(title: "Less RAM", est: est.ultra_low_ram ?? est.eco, tint: Theme.success, active: state.effectivePowerProfile == "ultra_low_ram")
+                        estimatePill(title: "Speed", est: est.speed ?? est.performance, tint: Theme.vizCyan, active: state.effectivePowerProfile == "speed")
+                        estimatePill(title: "Best Results", est: est.quality ?? est.performance, tint: Theme.vizPurple, active: state.effectivePowerProfile == "quality")
+                        estimatePill(title: "All-Round", est: est.balanced, tint: Theme.vizAmber, active: state.effectivePowerProfile == "balanced")
                     }
                 }
 
