@@ -86,11 +86,12 @@ build_command() {
 
   case "$cap" in
     model_load)
-      local ctx par ttl mpath mrt low_ram power_profile flash_attn eval_bs offload_kv fa_int kv_int
+      local ctx par ttl mpath mrt low_ram power_profile flash_attn eval_bs offload_kv kv_quant fa_int kv_int
       low_ram=$(jq -r '.low_ram // false' <<<"$payload")
       power_profile=$(jq -r '.power_profile // "balanced"' <<<"$payload")
       flash_attn=$(jq -r 'if .flash_attention == null then true else .flash_attention end' <<<"$payload")
       offload_kv=$(jq -r 'if .offload_kv_cache_to_gpu == null then true else .offload_kv_cache_to_gpu end' <<<"$payload")
+      kv_quant=$(jq -r '.kv_cache_quantization // "auto"' <<<"$payload")
       eval_bs=$(jq -r '.eval_batch_size // empty' <<<"$payload")
       if ! is_int "${eval_bs:-}"; then
         case "$power_profile" in
@@ -149,6 +150,7 @@ build_command() {
         CMD=(python3 -I "${SCRIPTS_DIR}/lms_load_optimized.py" \
              --model "$model" --context "$ctx" --parallel "$par" --ttl "$ttl" \
              --eval-batch-size "$eval_bs" --flash-attention "$fa_int" --offload-kv "$kv_int" \
+             --kv-quant "$kv_quant" --power-profile "$power_profile" \
              --lms-exec "$_lms_exec" --host "${LMS_HOST:-127.0.0.1}" --port "${LMS_PORT:-1234}")
       fi
       RESULT_KIND="model"

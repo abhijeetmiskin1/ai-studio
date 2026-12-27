@@ -121,8 +121,78 @@ class TestOptimizationProfilesEndToEnd(unittest.TestCase):
         ok, code, out = studio_engine.engine_action("show", self.MODEL)
         self.assertTrue(ok)
         self.assertEqual(code, 0)
-        for token in ("Less RAM (Ultra)", "All-Round (Def)", "Speed (Max tok/s)", "Best Results"):
+        for token in ("Auto-Tune Pick", "Less RAM (Ultra)", "All-Round (Def)", "Speed (Max tok/s)", "Best Results"):
             self.assertIn(token, out)
+
+    def test_studio_api_respects_advanced_overrides_and_kv_quant(self):
+        h = _FakeStudioHandler({
+            "power_profile": "balanced",
+            "context": 32768,
+            "eval_batch_size": 1024,
+            "ttl": 1800,
+            "kv_cache_quantization": "q4_0",
+            "flash_attention": False,
+            "offload_kv_cache_to_gpu": False,
+            "unload_others": False,
+        })
+        res = h.model_action(f"/api/models/{self.MODEL}/load")
+        p = res["payload"]
+        self.assertEqual(p["context"], 32768)
+        self.assertEqual(p["eval_batch_size"], 1024)
+        self.assertEqual(p["ttl"], 1800)
+        self.assertEqual(p["kv_cache_quantization"], "q4_0")
+        self.assertFalse(p["flash_attention"])
+        self.assertFalse(p["offload_kv_cache_to_gpu"])
+        self.assertFalse(p["unload_others"])
+
+    def test_lms_load_optimized_sends_ttl_kv_and_falls_back_cleanly(self):
+        import lms_load_optimized
+        with tempfile.TemporaryDirectory() as tmpdir:
+            with patch.object(lms_load_optimized, "STUDIO", tmpdir):
+                # Simulate LM Studio rejecting extended kv_cache_quantization (422) then accepting core payload (200)
+                calls = []
+                def _fake_post(host, port, payload):
+                    calls.append(dict(payload))
+                    if "kv_cache_quantization" in payload:
+                        return False, 422, "unknown field"
+                    return True, 200, json.dumps({"load_config": payload})
+
+                with patch.object(lms_load_optimized, "_post_rest_payload", side_effect=_fake_post):
+                    ok, _ = lms_load_optimized.load_model_optimized(
+                        model=self.MODEL,
+                        context=16384,
+                        eval_batch_size=1024,
+                        flash_attention=True,
+                        offload_kv_cache_to_gpu=True,
+                        ttl=600,
+                        kv_cache_quantization="q8_0",
+                        power_profile="speed",
+                    )
+                    self.assertTrue(ok)
+                    self.assertEqual(len(calls), 2)
+                    self.assertEqual(calls[0]["ttl"], 600)
+                    self.assertEqual(calls[0]["kv_cache_quantization"], "q8_0")
+                    self.assertNotIn("kv_cache_quantization", calls[1])
+
+                receipt_path = os.path.join(tmpdir, "logs", "last_load_config.json")
+                self.assertTrue(os.path.isfile(receipt_path))
+                with open(receipt_path, encoding="utf-8") as rf:
+                    receipt = json.load(rf)
+                self.assertEqual(receipt["method"], "rest_core_fallback")
+                self.assertEqual(receipt["requested"]["ttl"], 600)
+                self.assertEqual(receipt["requested"]["kv_cache_quantization"], "q8_0")
+
+    def test_auto_tune_selects_safe_profile_for_hardware(self):
+        with patch.object(studio_engine.model_discovery, "detect_hardware_profile", return_value={"ram_total_gb": 16.0, "ram_available_gb": 7.0}):
+            with patch.object(studio_engine, "_detect_metal_wired_limit_gb", return_value=(10.7, False)):
+                tuned = studio_engine.auto_tune_for_model(self.MODEL)
+                self.assertIn(tuned["recommended_profile"], ("ultra_low_ram", "balanced"))
+                self.assertTrue(tuned["fits_safely"])
+        with patch.object(studio_engine.model_discovery, "detect_hardware_profile", return_value={"ram_total_gb": 36.0, "ram_available_gb": 24.0}):
+            with patch.object(studio_engine, "_detect_metal_wired_limit_gb", return_value=(27.0, False)):
+                tuned = studio_engine.auto_tune_for_model(self.MODEL)
+                self.assertEqual(tuned["recommended_profile"], "quality")
+                self.assertTrue(tuned["fits_safely"])
 
 
 if __name__ == "__main__":
