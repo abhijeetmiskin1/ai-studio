@@ -3527,6 +3527,78 @@ def get_catalog_payload(
     }
 
 
+# ---------------------------------------------------------------------------
+# Hugging Face Download Resilience & Diagnostics
+# ---------------------------------------------------------------------------
+
+def hf_download_diagnostics(
+    target_size_gb: float = 0.0,
+    target_dir: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Check HF download timeout/Xet/hf_transfer env knobs, hf CLI availability, and 2x free-disk margin."""
+    check_path = Path(target_dir).expanduser() if target_dir else Path.home()
+    if not check_path.exists():
+        check_path = Path.home()
+    usage = shutil.disk_usage(str(check_path))
+    disk_free_gb = round(usage.free / (1000 ** 3), 2)
+    disk_total_gb = round(usage.total / (1000 ** 3), 2)
+
+    size_gb = max(0.0, float(target_size_gb or 0.0))
+    required_free_gb = round(size_gb * 2.0, 2) if size_gb > 0 else 0.0
+    disk_safe = disk_free_gb >= required_free_gb
+
+    hf_cli = shutil.which("hf") or shutil.which("huggingface-cli")
+    has_hf_transfer = False
+    try:
+        __import__("hf_transfer")
+        has_hf_transfer = True
+    except Exception:
+        has_hf_transfer = False
+
+    current_env = {
+        "HF_HUB_DOWNLOAD_TIMEOUT": os.environ.get("HF_HUB_DOWNLOAD_TIMEOUT", ""),
+        "HF_HUB_ETAG_TIMEOUT": os.environ.get("HF_HUB_ETAG_TIMEOUT", ""),
+        "HF_HUB_DISABLE_XET": os.environ.get("HF_HUB_DISABLE_XET", ""),
+        "HF_HUB_ENABLE_HF_TRANSFER": os.environ.get("HF_HUB_ENABLE_HF_TRANSFER", ""),
+    }
+
+    recommended_env: Dict[str, str] = {
+        "HF_HUB_DOWNLOAD_TIMEOUT": "60",
+        "HF_HUB_ETAG_TIMEOUT": "900",
+    }
+    if 0.0 < size_gb < 50.0:
+        recommended_env["HF_HUB_DISABLE_XET"] = "1"
+    if has_hf_transfer:
+        recommended_env["HF_HUB_ENABLE_HF_TRANSFER"] = "1"
+
+    warnings: List[str] = []
+    if size_gb > 0 and not disk_safe:
+        warnings.append(
+            f"Low free disk space: {disk_free_gb:.1f} GB free, but downloading a {size_gb:.1f} GB model safely requires >= {required_free_gb:.1f} GB (2x safety margin for partial shards + cache)."
+        )
+    if not current_env["HF_HUB_DOWNLOAD_TIMEOUT"]:
+        warnings.append("HF_HUB_DOWNLOAD_TIMEOUT is unset (default 10s can drop on large GGUF/MLX shards; recommend 60).")
+    if not current_env["HF_HUB_ETAG_TIMEOUT"]:
+        warnings.append("HF_HUB_ETAG_TIMEOUT is unset (recommend 900 for slow/resumed metadata checks).")
+    if not hf_cli:
+        warnings.append("Neither 'hf' nor 'huggingface-cli' found on PATH; install huggingface_hub for 'hf cache verify'.")
+
+    return {
+        "ok": disk_safe,
+        "target_size_gb": size_gb,
+        "required_free_gb_2x": required_free_gb,
+        "disk_free_gb": disk_free_gb,
+        "disk_total_gb": disk_total_gb,
+        "disk_safe": disk_safe,
+        "hf_cli_path": hf_cli,
+        "hf_transfer_installed": has_hf_transfer,
+        "verify_command": "hf cache verify" if (hf_cli and os.path.basename(hf_cli) == "hf") else "huggingface-cli scan-cache",
+        "current_env": current_env,
+        "recommended_env": recommended_env,
+        "warnings": warnings,
+    }
+
+
 if __name__ == "__main__":
     import sys
     cmd = sys.argv[1] if len(sys.argv) > 1 else "summary"
@@ -3540,6 +3612,9 @@ if __name__ == "__main__":
     elif cmd == "variants":
         repo = sys.argv[2] if len(sys.argv) > 2 else "bartowski/Qwen2.5-7B-Instruct-GGUF"
         print(json.dumps(resolve_repo_variants(repo), indent=2))
+    elif cmd == "hf_diagnostics":
+        sz = float(sys.argv[2]) if len(sys.argv) > 2 else 0.0
+        print(json.dumps(hf_download_diagnostics(target_size_gb=sz), indent=2))
     else:
         payload = get_catalog_payload()
         print(f"Hardware: {payload['hardware']['cpu_model']} | {payload['hardware']['ram_total_gb']} GB RAM | {payload['hardware']['disk_free_gb']} GB free")

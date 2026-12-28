@@ -190,12 +190,57 @@ def _macos_ge(macos_ver: str, major: int, minor: int) -> bool:
         return False
 
 
+SSD_KV_CACHE_POLICY: Dict[str, Any] = {
+    "max_disk_fraction": 0.10,
+    "min_free_disk_fraction": 0.05,
+    "ttl_hours": 24,
+    "default_cache_dir": os.path.expanduser("~/Library/Caches/AIStudio/kv_ssd_cache"),
+}
+
+
+def detect_ssd_kv_cache_backends(hw: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Probe oMLX & vllm-mlx SSD-tiered paged KV cache backends and compute safe disk cap."""
+    hw = hw or model_discovery.detect_hardware_profile()
+    disk_total = float(hw.get("disk_total_gb", 0.0) or 0.0)
+    disk_free = float(hw.get("disk_free_gb", 0.0) or 0.0)
+    min_reserve = round(disk_total * SSD_KV_CACHE_POLICY["min_free_disk_fraction"], 2) if disk_total > 0 else 10.0
+    max_cap_by_total = round(disk_total * SSD_KV_CACHE_POLICY["max_disk_fraction"], 2) if disk_total > 0 else 20.0
+    available_above_reserve = max(0.0, round(disk_free - min_reserve, 2))
+    recommended_cap_gb = round(min(max_cap_by_total, available_above_reserve), 2)
+
+    omlx_bin = _find_binary(["omlx"])
+    vllm_mlx_bin = _find_binary(["vllm-mlx"])
+    omlx_up = _tcp_open("127.0.0.1", 8000) and bool(omlx_bin)
+    vllm_mlx_up = (_tcp_open("127.0.0.1", 8001) or (_tcp_open("127.0.0.1", 8000) and not omlx_bin)) and bool(vllm_mlx_bin)
+    cache_dir = SSD_KV_CACHE_POLICY["default_cache_dir"]
+    return {
+        "policy": dict(SSD_KV_CACHE_POLICY),
+        "recommended_ssd_cap_gb": recommended_cap_gb,
+        "disk_safe": recommended_cap_gb >= 2.0,
+        "omlx": {
+            "installed": bool(omlx_bin),
+            "binary": omlx_bin,
+            "running": omlx_up,
+            "endpoint": "127.0.0.1:8000/v1",
+            "launch_hint": f"omlx serve --host 127.0.0.1 --port 8000 --paged-ssd-cache-dir '{cache_dir}'",
+        },
+        "vllm_mlx": {
+            "installed": bool(vllm_mlx_bin),
+            "binary": vllm_mlx_bin,
+            "running": vllm_mlx_up,
+            "endpoint": "127.0.0.1:8001/v1",
+            "launch_hint": f"vllm-mlx serve <model> --host 127.0.0.1 --port 8001 --ssd-cache-dir '{cache_dir}'",
+        },
+    }
+
+
 def get_backend_capability_matrix(hw: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
     """Declares honest capabilities, requirements, and live status for every candidate backend."""
     hw = hw or model_discovery.detect_hardware_profile()
     raw_rt = hw.get("runtimes", {})
     runtimes = raw_rt if isinstance(raw_rt, dict) else {r["id"]: r for r in raw_rt if isinstance(r, dict) and "id" in r}
     native_eng = StudioNativeEngineAdapter().detect_installation()
+    ssd_kv = detect_ssd_kv_cache_backends(hw)
     gmlx_bin = _find_binary(["gmlx"])
     llama_bin = _find_binary(["llama-server", "llama-cli"])
     ollama_bin = _find_binary(["ollama"])
@@ -253,6 +298,54 @@ def get_backend_capability_matrix(hw: Optional[Dict[str, Any]] = None) -> List[D
             "vision_support": True,
             "performance_profile": "Peak native Metal memory bandwidth on Apple Silicon when weights fit in RAM.",
             "known_limitations": ["Apple Silicon only", "Requires MLX-converted safetensors (not raw GGUF without mlx-kquant/gmlx)"],
+        },
+        {
+            "id": "omlx",
+            "name": "oMLX (SSD-Tiered Paged KV Cache)",
+            "repo": "jundot/omlx",
+            "license": "Apache-2.0",
+            "installed": ssd_kv["omlx"]["installed"],
+            "running": ssd_kv["omlx"]["running"],
+            "endpoint": ssd_kv["omlx"]["endpoint"],
+            "supported_architectures": ["MLX LLMs & VLMs (Qwen, Gemma, Llama, DeepSeek, Mistral)"],
+            "supported_quantizations": ["MLX affine 2/3/4/6/8-bit", "FP16", "BF16"],
+            "required_mlx_version": ">=0.30.0",
+            "required_macos_version": "14.0+",
+            "supported_hardware": "Apple Silicon only (M1-M5 unified memory + NVMe SSD)",
+            "context_limitations": f"RAM + SSD paged KV cache (bounded cap {ssd_kv['recommended_ssd_cap_gb']} GB, 24h TTL)",
+            "kv_cache_quant_support": True,
+            "prompt_caching": True,
+            "ssd_kv_cache": True,
+            "ssd_kv_cache_cap_gb": ssd_kv["recommended_ssd_cap_gb"],
+            "speculative_decoding": False,
+            "moe_disk_streaming": False,
+            "vision_support": True,
+            "performance_profile": "Persists long coding-agent prompt prefixes to NVMe SSD across restarts with bounded disk cap.",
+            "known_limitations": ["Optional external server (Apple Silicon MLX models only)", "Respect 10% disk / >=5% free safety cap"],
+        },
+        {
+            "id": "vllm_mlx",
+            "name": "vllm-mlx (Continuous Batching + SSD KV)",
+            "repo": "waybarrios/vllm-mlx",
+            "license": "Apache-2.0",
+            "installed": ssd_kv["vllm_mlx"]["installed"],
+            "running": ssd_kv["vllm_mlx"]["running"],
+            "endpoint": ssd_kv["vllm_mlx"]["endpoint"],
+            "supported_architectures": ["MLX LLMs & VLMs (Qwen, Gemma, Llama, DeepSeek)"],
+            "supported_quantizations": ["MLX affine 4/6/8-bit", "FP16", "BF16"],
+            "required_mlx_version": ">=0.30.0",
+            "required_macos_version": "14.0+",
+            "supported_hardware": "Apple Silicon only (M1-M5 unified memory + NVMe SSD)",
+            "context_limitations": f"Continuous batching + --ssd-cache-dir (bounded cap {ssd_kv['recommended_ssd_cap_gb']} GB, 24h TTL)",
+            "kv_cache_quant_support": True,
+            "prompt_caching": True,
+            "ssd_kv_cache": True,
+            "ssd_kv_cache_cap_gb": ssd_kv["recommended_ssd_cap_gb"],
+            "speculative_decoding": True,
+            "moe_disk_streaming": False,
+            "vision_support": True,
+            "performance_profile": "High-concurrency MLX serving with prefix caching and SSD spillover for multi-agent coding sessions.",
+            "known_limitations": ["Optional external server (Apple Silicon MLX models only)"],
         },
         {
             "id": "gmlx",
@@ -652,6 +745,28 @@ def recommend_backend_for_model(
 # ---------------------------------------------------------------------------
 
 TRENDING_REPOS: List[Dict[str, Any]] = [
+    {
+        "repo": "jundot/omlx",
+        "category": "Apple Silicon SSD-Tiered Paged KV Cache",
+        "license": "Apache-2.0",
+        "approx_stars": "v0.8.5 (Dec 2026)",
+        "platforms": "macOS Apple Silicon (MLX)",
+        "review_status": "Recommended Optional",
+        "security_status": "Reviewed: Apache-2.0, loopback OpenAI-compatible MLX server with bounded SSD KV cache",
+        "auto_install": False,
+        "notes": "Persists coding-agent prompt prefixes on NVMe SSD across restarts (10% disk cap / 24h TTL).",
+    },
+    {
+        "repo": "waybarrios/vllm-mlx",
+        "category": "Apple Silicon Continuous Batching + SSD KV",
+        "license": "Apache-2.0",
+        "approx_stars": "v0.6.0 (Dec 2026)",
+        "platforms": "macOS Apple Silicon (MLX)",
+        "review_status": "Recommended Optional",
+        "security_status": "Reviewed: Apache-2.0, OpenAI-compatible continuous batching MLX server",
+        "auto_install": False,
+        "notes": "Supports --ssd-cache-dir and prefix caching for multi-agent local coding workloads.",
+    },
     {
         "repo": "asher/gmlx",
         "category": "Apple Silicon GGUF + MLX Engine",

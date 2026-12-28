@@ -747,7 +747,33 @@ def _compact_tool_schema(node):
     return out
 
 
-def _compact_tools_list(tools, max_tokens, aggressive=False):
+_ROUTER_STOPWORDS = {
+    "the", "and", "for", "with", "that", "this", "from", "into", "your", "have",
+    "what", "when", "where", "which", "please", "help", "can", "you", "about",
+    "make", "need", "want", "just", "some", "more", "then", "than", "here",
+}
+
+
+def _extract_latest_user_keywords(messages):
+    if not isinstance(messages, list):
+        return set()
+    latest = ""
+    for m in reversed(messages):
+        if _is_valid_user_query(m):
+            c = m.get("content")
+            if isinstance(c, str):
+                latest = c
+            elif isinstance(c, list):
+                latest = _extract_text_from_blocks(c)
+            break
+    if not latest:
+        return set()
+    tokens = re.findall(r"[a-z0-9_]{3,}", latest.lower())
+    return {tok for tok in tokens if tok not in _ROUTER_STOPWORDS}
+
+
+def route_tools_for_turn(tools, messages, max_tokens, aggressive=False):
+    """Score and select the most relevant tools for the current user turn within max_tokens."""
     if not isinstance(tools, list) or not tools or max_tokens <= 0:
         return []
     desc_cap = 48 if aggressive else 120
@@ -766,13 +792,27 @@ def _compact_tools_list(tools, max_tokens, aggressive=False):
         compacted.append({"type": t.get("type", "function"), "function": new_fn})
     if _est_tokens_obj(compacted) <= max_tokens:
         return compacted
-    # Prioritize core coding tools first so essential file/shell/search tools survive tight contexts.
+
+    keywords = _extract_latest_user_keywords(messages)
+
     def _score(item):
-        name = str((item.get("function") or {}).get("name") or "").lower()
+        fn = item.get("function") or {}
+        name = str(fn.get("name") or "").lower()
+        desc = str(fn.get("description") or "").lower()
+        rel = 0
+        for kw in keywords:
+            if kw in name:
+                rel += 3
+            elif kw in desc:
+                rel += 1
+        core_rank = len(_CORE_TOOL_HINTS)
         for idx, hint in enumerate(_CORE_TOOL_HINTS):
             if hint in name:
-                return (0, idx, len(name))
-        return (1, 0, len(name))
+                core_rank = idx
+                break
+        is_core = 0 if core_rank < len(_CORE_TOOL_HINTS) else 1
+        return (-rel, is_core, core_rank, len(name))
+
     compacted.sort(key=_score)
     kept = []
     used = 0
@@ -782,6 +822,40 @@ def _compact_tools_list(tools, max_tokens, aggressive=False):
             kept.append(item)
             used += cost
     return kept
+
+
+def _compact_tools_list(tools, max_tokens, aggressive=False, messages=None):
+    return route_tools_for_turn(tools, messages or [], max_tokens, aggressive=aggressive)
+
+
+def prune_stale_tool_outputs(messages, protect_recent_tool_turns=2, min_prune_chars=600):
+    """Stage-1 prune-before-compact: shrink older oversized role='tool' outputs while keeping recent ones intact."""
+    if not isinstance(messages, list) or not messages:
+        return [], 0, 0
+    tool_indices = [idx for idx, m in enumerate(messages) if isinstance(m, dict) and m.get("role") == "tool"]
+    protected = set(tool_indices[-max(0, int(protect_recent_tool_turns)):]) if protect_recent_tool_turns > 0 else set()
+    out = []
+    pruned_count = 0
+    saved_tokens = 0
+    for idx, m in enumerate(messages):
+        if not isinstance(m, dict):
+            continue
+        item = dict(m)
+        if idx in tool_indices and idx not in protected:
+            content = item.get("content")
+            if isinstance(content, str) and len(content) > min_prune_chars:
+                before_tok = _est_tokens_obj(content)
+                line_count = content.count("\n") + 1
+                head = content[:160].replace("\n", " ").strip()
+                item["content"] = (
+                    "[Old tool output pruned to preserve context: %d chars, %d lines — preview: %s...]"
+                    % (len(content), line_count, head)
+                )
+                after_tok = _est_tokens_obj(item["content"])
+                saved_tokens += max(0, before_tok - after_tok)
+                pruned_count += 1
+        out.append(item)
+    return out, pruned_count, saved_tokens
 
 
 def _flatten_text_content_list(content):
@@ -886,7 +960,7 @@ def normalize_openai_messages(req):
 
 
 def fit_openai_request_to_context(req, n_ctx, aggressive=False):
-    """Fit an OpenAI chat completion request within n_ctx tokens so local models don't 400 or Jinja-500."""
+    """Fit an OpenAI chat completion request within n_ctx tokens using prune-before-compact + per-turn tool routing."""
     if not isinstance(req, dict):
         return req, False
     normalize_openai_messages(req)
@@ -911,7 +985,21 @@ def fit_openai_request_to_context(req, n_ctx, aggressive=False):
     out = dict(req)
     requested_out = int(out.get("max_tokens") or 32768)
 
-    # 1. Compact or cap tools
+    # Stage 1: Prune stale oversized tool outputs before dropping turns or compacting tools.
+    pruned_msgs, pruned_count, _ = prune_stale_tool_outputs(
+        out.get("messages") or [],
+        protect_recent_tool_turns=1 if aggressive else 2,
+        min_prune_chars=300 if aggressive else 600,
+    )
+    if pruned_count > 0:
+        out["messages"] = pruned_msgs
+        pruned_total = _est_tokens_obj(out.get("messages")) + _est_tokens_obj(out.get("tools"))
+        if not aggressive and pruned_total <= prompt_budget:
+            remaining_for_out = max(256, n_ctx - pruned_total - 128)
+            out["max_tokens"] = max(256, min(requested_out, remaining_for_out))
+            return out, True
+
+    # Stage 2: Route & compact tools using latest user turn relevance + core coding tool hints
     tools = out.get("tools")
     tool_tokens = 0
     if isinstance(tools, list) and tools:
@@ -921,7 +1009,7 @@ def fit_openai_request_to_context(req, n_ctx, aggressive=False):
             out.pop("tools", None)
             out.pop("tool_choice", None)
         else:
-            kept_tools = _compact_tools_list(tools, tool_budget, aggressive=aggressive)
+            kept_tools = route_tools_for_turn(tools, out.get("messages") or [], tool_budget, aggressive=aggressive)
             if kept_tools:
                 out["tools"] = kept_tools
                 tool_tokens = _est_tokens_obj(kept_tools)
@@ -929,7 +1017,7 @@ def fit_openai_request_to_context(req, n_ctx, aggressive=False):
                 out.pop("tools", None)
                 out.pop("tool_choice", None)
 
-    # 2. Compact system prompt & conversation messages
+    # Stage 3: Compact system prompt & conversation messages
     msg_budget = max(512, prompt_budget - tool_tokens)
     messages = [dict(m) for m in (out.get("messages") or []) if isinstance(m, dict)]
     sys_texts = []
