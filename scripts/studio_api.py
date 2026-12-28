@@ -41,6 +41,7 @@ import studio_diagnostics
 import model_discovery
 import advanced_inference
 import studio_engine
+import otel_spans
 
 HOST = "127.0.0.1"
 REMOTE_ENABLED = os.environ.get("AI_STUDIO_REMOTE_ENABLED", "0") == "1"
@@ -1090,6 +1091,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if export_flag:
                 bundle["exported_path"] = studio_diagnostics.export_diagnostics(bundle, studio_root=STUDIO)
             return self.send_json(200, {"ok": True, "diagnostics": bundle})
+
+        if path == "/api/telemetry/spans":
+            if self.scope_denied("status:read"): return
+            limit = self.int_param("limit", 50, 1, 500)
+            model_f = self.param("model", "").strip() or None
+            phase_f = self.param("phase", "").strip() or None
+            spans = otel_spans.query_recent_spans(db_path=DB, limit=limit, model=model_f, phase=phase_f)
+            return self.send_json(200, {"ok": True, "schema": otel_spans.OTEL_SCHEMA_VERSION, "spans": spans})
+
+        if path == "/api/telemetry/summary":
+            if self.scope_denied("status:read"): return
+            return self.send_json(200, otel_spans.summarize_spans(db_path=DB))
+
+        if path == "/api/telemetry/otlp":
+            if self.scope_denied("status:read"): return
+            limit = self.int_param("limit", 100, 1, 500)
+            return self.send_json(200, otel_spans.export_otlp_json(db_path=DB, limit=limit))
 
         if path == "/api/memory":
             if self.scope_denied("status:read"): return

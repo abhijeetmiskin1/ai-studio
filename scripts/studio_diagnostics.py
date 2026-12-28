@@ -109,7 +109,7 @@ def _db_health(db_path: str) -> dict:
         jmode = c.execute("PRAGMA journal_mode").fetchone()[0]
         sync = c.execute("PRAGMA synchronous").fetchone()[0]
         counts = {}
-        for tbl in ("jobs", "events", "usage_events", "request_logs", "model_leases", "documents", "chunks", "mcp_servers"):
+        for tbl in ("jobs", "events", "usage_events", "request_logs", "model_leases", "documents", "chunks", "mcp_servers", "otel_spans"):
             try:
                 counts[tbl] = c.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0]
             except Exception:
@@ -323,6 +323,7 @@ def collect_diagnostics(studio_root: str = None, db_path: str = None, probe_serv
         "database": dbh,
         "security_hygiene": sec,
         "multimodal_rag": mm,
+        "observability": {"otel_spans_enabled": True, "schema": "otel-genai-1.0"},
         "services": services,
         "recommendations": recommendations,
     }

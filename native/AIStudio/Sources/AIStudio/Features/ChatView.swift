@@ -2354,7 +2354,12 @@ struct ChatAssistantMessageView: View {
                 }
 
                 if hasText {
-                    ChatMarkdownView(text: message.content)
+                    if isActive {
+                        StreamingMarkdownTextView(text: message.content)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        ChatMarkdownView(text: message.content)
+                    }
                 }
 
                 if isActive && hasText {

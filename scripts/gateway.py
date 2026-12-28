@@ -41,6 +41,7 @@ if _SCRIPT_DIR not in sys.path:
     sys.path.insert(0, _SCRIPT_DIR)
 from model_estimation import estimate_model, recommended_context_for_model
 from lms_load_optimized import load_model_optimized
+import otel_spans
 
 HOST = "127.0.0.1"
 UPSTREAM_HOST = os.environ.get("AI_STUDIO_UPSTREAM_HOST", HOST)
@@ -1804,15 +1805,36 @@ class Handler(http.server.BaseHTTPRequestHandler):
             total_tokens = (in_tok + completion) if usage and isinstance(in_tok, int) and isinstance(completion, int) else None
             errcat = None if state == "COMPLETED" else ("cancelled" if state == "CANCELLED" else "runtime")
             runtime_name = runtime_override or ("mlx" if "mlx" in model.lower() else "llama.cpp")
+            end_ts = utc()
+            ttft_ms_val = int(ttft * 1000) if ttft is not None else None
+            total_ms_val = int(duration * 1000)
             c.execute(
                 "INSERT OR IGNORE INTO usage_events(id,job_id,started_at,completed_at,model,instance,runtime,capability,client,source,status,input_tokens,output_tokens,reasoning_tokens,cached_tokens,total_tokens,ttft_ms,queue_ms,load_ms,infer_ms,e2e_ms,tps,prompt_tps,est_mem_mb,peak_mem_mb,error_category,cancelled,measurement,meta_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                ("u-" + gid, gid, t_start, utc(), model, model, runtime_name, "chat_gateway",
+                ("u-" + gid, gid, t_start, end_ts, model, model, runtime_name, "chat_gateway",
                  getattr(self, "client_name", None), "gateway", state, in_tok, out_tok, reas,
                  None, total_tokens,
-                 int(ttft * 1000) if ttft is not None else None, 0, None,
-                 int(duration * 1000), int(duration * 1000), tps, None, est_mb, None,
+                 ttft_ms_val, 0, None,
+                 total_ms_val, total_ms_val, tps, None, est_mb, None,
                  errcat, 1 if state == "CANCELLED" else 0,
                  "exact" if usage else "partial", "{}"))
+            try:
+                otel_spans.record_phase_spans(
+                    c,
+                    job_id=gid,
+                    model=model,
+                    runtime=runtime_name,
+                    client=getattr(self, "client_name", None) or "local",
+                    status=state,
+                    started_at=t_start or end_ts,
+                    ended_at=end_ts,
+                    total_ms=total_ms_val,
+                    ttft_ms=ttft_ms_val,
+                    input_tokens=in_tok,
+                    output_tokens=out_tok,
+                    attributes={"ai_studio.stream": bool(is_stream), "ai_studio.est_mem_mb": est_mb},
+                )
+            except Exception:
+                pass
             c.commit()
         except Exception as exc:
             try:
