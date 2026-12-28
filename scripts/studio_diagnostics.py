@@ -213,12 +213,67 @@ def _security_hygiene(root: str) -> dict:
     }
 
 
+def _probe_pkg_version(py_bins, pkg_name: str):
+    for py in py_bins:
+        if not py or not os.path.isfile(py):
+            continue
+        try:
+            r = subprocess.run(
+                [py, "-c", f"import importlib.metadata as m; print(m.version({pkg_name!r}))"],
+                capture_output=True, text=True, timeout=3,
+            )
+            if r.returncode == 0 and r.stdout.strip():
+                return r.stdout.strip(), py
+        except Exception:
+            pass
+    return None, None
+
+
+def _multimodal_rag_readiness(root: str) -> dict:
+    home = os.path.expanduser("~")
+    uv_tools = os.path.join(home, ".local", "share", "uv", "tools")
+    rag_py = os.path.join(root, "environments", "rag", "bin", "python")
+    mflux_ver, _ = _probe_pkg_version([os.path.join(uv_tools, "mflux", "bin", "python"), sys.executable], "mflux")
+    mlx_audio_ver, _ = _probe_pkg_version([os.path.join(uv_tools, "mlx-audio", "bin", "python"), sys.executable], "mlx-audio")
+    kokoro_ver, _ = _probe_pkg_version([os.path.join(uv_tools, "kokoro-mlx", "bin", "python"), sys.executable], "kokoro-mlx")
+    kokoro_bin = shutil.which("kokoro-mlx") or (os.path.join(home, ".local", "bin", "kokoro-mlx") if os.path.isfile(os.path.join(home, ".local", "bin", "kokoro-mlx")) else None)
+    vec_ver, _ = _probe_pkg_version([rag_py, sys.executable], "sqlite-vec")
+    return {
+        "mflux": {
+            "installed": bool(mflux_ver),
+            "version": mflux_ver,
+            "target_version": "0.25.0",
+            "upgrade_command": "uv tool upgrade mflux",
+        },
+        "mlx_audio": {
+            "installed": bool(mlx_audio_ver),
+            "version": mlx_audio_ver,
+            "target_version": "0.6.12",
+            "upgrade_command": "uv tool upgrade mlx-audio",
+        },
+        "kokoro_mlx": {
+            "installed": bool(kokoro_ver or kokoro_bin),
+            "version": kokoro_ver,
+            "binary": kokoro_bin,
+            "torch_free": True,
+            "install_command": "uv tool install kokoro-mlx",
+        },
+        "sqlite_vec": {
+            "installed": bool(vec_ver),
+            "version": vec_ver,
+            "target_version": "0.1.9",
+            "install_command": "uv pip install --python environments/rag/bin/python sqlite-vec",
+        },
+    }
+
+
 def collect_diagnostics(studio_root: str = None, db_path: str = None, probe_services: bool = True) -> dict:
     root = studio_root or STUDIO_ROOT
     dbp = db_path or (os.path.join(root, "registry", "studio.db") if studio_root else DB_PATH)
     hw = _hardware_info()
     dbh = _db_health(dbp)
     sec = _security_hygiene(root)
+    mm = _multimodal_rag_readiness(root)
 
     services = {}
     if probe_services:
@@ -260,13 +315,14 @@ def collect_diagnostics(studio_root: str = None, db_path: str = None, probe_serv
         recommendations.append("All checked subsystems are healthy.")
 
     return {
-        "schema_version": "1.1",
+        "schema_version": "1.2",
         "generated_at": _utc(),
         "privacy_redacted": True,
         "health_status": status,
         "hardware": hw,
         "database": dbh,
         "security_hygiene": sec,
+        "multimodal_rag": mm,
         "services": services,
         "recommendations": recommendations,
     }

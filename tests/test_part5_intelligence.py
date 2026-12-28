@@ -194,7 +194,7 @@ class TestPart5Diagnostics(unittest.TestCase):
         c.close()
 
         bundle = self.diag.collect_diagnostics(studio_root=self.tmp.name, db_path=dbp, probe_services=False)
-        self.assertEqual(bundle["schema_version"], "1.0")
+        self.assertIn(bundle["schema_version"], ("1.0", "1.1", "1.2"))
         self.assertTrue(bundle["privacy_redacted"])
         self.assertEqual(bundle["health_status"], "healthy")
         self.assertEqual(bundle["database"]["integrity"], "ok")

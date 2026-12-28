@@ -62,6 +62,40 @@ class _ClosingConnection(sqlite3.Connection):
                 pass
 
 
+def _try_load_sqlite_vec(c):
+    """Load sqlite-vec extension if installed in this Python runtime."""
+    try:
+        import sqlite_vec  # type: ignore
+        c.enable_load_extension(True)
+        sqlite_vec.load(c)
+        c.enable_load_extension(False)
+        return True
+    except Exception:
+        try:
+            c.enable_load_extension(False)
+        except Exception:
+            pass
+        return False
+
+
+def _pack_vec0(vec):
+    return struct.pack(f"<{len(vec)}f", *vec)
+
+
+def _ensure_vec_table(c, dim):
+    if not dim or dim <= 0:
+        return False
+    try:
+        row = c.execute("SELECT value FROM rag_meta WHERE key='vec_dim'").fetchone()
+        if row and int(row["value"]) != int(dim):
+            return False
+        c.execute(f"CREATE VIRTUAL TABLE IF NOT EXISTS chunks_vec USING vec0(chunk_id INTEGER PRIMARY KEY, embedding float[{int(dim)}])")
+        c.execute("INSERT OR REPLACE INTO rag_meta(key, value) VALUES('vec_dim', ?)", (str(int(dim)),))
+        return True
+    except Exception:
+        return False
+
+
 def conn():
     c = sqlite3.connect(DB, timeout=15, factory=_ClosingConnection)
     c.row_factory = sqlite3.Row
@@ -75,6 +109,7 @@ def init_db(c):
     c.execute("CREATE TABLE IF NOT EXISTS documents(id INTEGER PRIMARY KEY AUTOINCREMENT, collection TEXT NOT NULL, path TEXT NOT NULL, sha256 TEXT NOT NULL, size INTEGER, nchunks INTEGER, added_at TEXT, UNIQUE(collection,sha256))")
     c.execute("CREATE TABLE IF NOT EXISTS chunks(id INTEGER PRIMARY KEY AUTOINCREMENT, doc_id INTEGER NOT NULL, ordinal INTEGER NOT NULL, text TEXT NOT NULL, emb BLOB)")
     c.execute("CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(text)")
+    c.execute("CREATE TABLE IF NOT EXISTS rag_meta(key TEXT PRIMARY KEY, value TEXT)")
     c.commit()
 
 
@@ -229,12 +264,14 @@ def cmd_ingest(path, collection, allow_offline=True):
     digest = hashlib.sha256(raw).hexdigest()
     c = conn()
     init_db(c)
+    vec_loaded = _try_load_sqlite_vec(c)
+    vec_used = False
     existing = c.execute(
         "SELECT id FROM documents WHERE collection=? AND sha256=?",
         (collection, digest)).fetchone()
     if existing:
         print(json.dumps({"ok": True, "duplicate": True, "doc_id": existing["id"],
-                          "path": real}))
+                          "path": real, "vector_backend": "sqlite-vec" if vec_loaded else "pure-python-cosine"}))
         c.close()
         return 0
     cur = c.execute(
@@ -242,6 +279,7 @@ def cmd_ingest(path, collection, allow_offline=True):
         (collection, real, digest, len(raw), len(chunks), utc()))
     doc_id = cur.lastrowid
     embedded = True
+    vec_ready = False
     for start in range(0, len(chunks), EMBED_BATCH):
         batch = chunks[start:start + EMBED_BATCH]
         vecs = None
@@ -261,12 +299,23 @@ def cmd_ingest(path, collection, allow_offline=True):
                 (doc_id, start + offset, piece, blob))
             c.execute("INSERT INTO chunks_fts(rowid,text) VALUES(?,?)",
                       (cur2.lastrowid, piece))
+            if vec is not None and vec_loaded:
+                if not vec_ready:
+                    vec_ready = _ensure_vec_table(c, len(vec))
+                if vec_ready:
+                    try:
+                        c.execute("INSERT OR REPLACE INTO chunks_vec(chunk_id, embedding) VALUES(?, ?)",
+                                  (cur2.lastrowid, _pack_vec0(vec)))
+                        vec_used = True
+                    except Exception:
+                        pass
     c.commit()
     c.close()
     print(json.dumps({
         "ok": True, "doc_id": doc_id, "path": real,
         "chunks": len(chunks), "collection": collection,
         "index_mode": "hybrid_vector_fts5" if embedded else "fts5_bm25_only",
+        "vector_backend": "sqlite-vec" if vec_used else "pure-python-cosine",
     }))
     return 0
 
@@ -280,6 +329,7 @@ def retrieve(text, collection, k, mode="hybrid", rrf_k=RRF_K):
     """
     c = conn()
     init_db(c)
+    vec_loaded = _try_load_sqlite_vec(c)
     rows = c.execute(
         "SELECT c.id, c.ordinal, c.text, c.emb, d.path FROM chunks c JOIN documents d ON d.id=c.doc_id WHERE d.collection=?",
         (collection,)).fetchall()
@@ -312,14 +362,34 @@ def retrieve(text, collection, k, mode="hybrid", rrf_k=RRF_K):
     vec_sims = {}
     vec_ranks = {}
     if qvec is not None:
-        sim_pairs = []
-        for r in rows:
-            sim = cosine(qvec, unpack(r["emb"])) if r["emb"] is not None else 0.0
-            vec_sims[r["id"]] = sim
-            sim_pairs.append((sim, r["id"]))
-        sim_pairs.sort(key=lambda x: -x[0])
-        for idx, (_, rid) in enumerate(sim_pairs, start=1):
-            vec_ranks[rid] = idx
+        used_vec0 = False
+        if vec_loaded:
+            try:
+                top_k = max(20, min(len(rows), k * 8))
+                vrows = c.execute(
+                    "SELECT chunk_id, distance FROM chunks_vec WHERE embedding MATCH ? AND k = ? ORDER BY distance ASC",
+                    (_pack_vec0(qvec), top_k),
+                ).fetchall()
+                rank = 1
+                for vr in vrows:
+                    cid = vr["chunk_id"]
+                    if cid in allowed_ids:
+                        dist = float(vr["distance"])
+                        vec_sims[cid] = max(0.0, 1.0 / (1.0 + dist))
+                        vec_ranks[cid] = rank
+                        rank += 1
+                used_vec0 = bool(vec_ranks)
+            except Exception:
+                used_vec0 = False
+        if not used_vec0:
+            sim_pairs = []
+            for r in rows:
+                sim = cosine(qvec, unpack(r["emb"])) if r["emb"] is not None else 0.0
+                vec_sims[r["id"]] = sim
+                sim_pairs.append((sim, r["id"]))
+            sim_pairs.sort(key=lambda x: -x[0])
+            for idx, (_, rid) in enumerate(sim_pairs, start=1):
+                vec_ranks[rid] = idx
 
     scored = []
     for r in rows:
@@ -500,12 +570,45 @@ def cmd_list():
     return 0
 
 
+def cmd_status():
+    c = conn()
+    init_db(c)
+    vec_loaded = _try_load_sqlite_vec(c)
+    docs = c.execute("SELECT COUNT(*) FROM documents").fetchone()[0]
+    chunks = c.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
+    vec_dim_row = c.execute("SELECT value FROM rag_meta WHERE key='vec_dim'").fetchone()
+    vec_rows = 0
+    if vec_loaded:
+        try:
+            vec_rows = c.execute("SELECT COUNT(*) FROM chunks_vec").fetchone()[0]
+        except Exception:
+            vec_rows = 0
+    c.close()
+    print(json.dumps({
+        "ok": True,
+        "db": DB,
+        "documents": docs,
+        "chunks": chunks,
+        "sqlite_vec_available": vec_loaded,
+        "chunks_vec_rows": vec_rows,
+        "vec_dim": int(vec_dim_row["value"]) if vec_dim_row else None,
+        "vector_backend": "sqlite-vec" if vec_loaded else "pure-python-cosine",
+    }, indent=2))
+    return 0
+
+
 def cmd_remove(doc_id):
     c = conn()
     init_db(c)
+    vec_loaded = _try_load_sqlite_vec(c)
     ids = [r["id"] for r in c.execute("SELECT id FROM chunks WHERE doc_id=?", (doc_id,))]
     for i in ids:
         c.execute("DELETE FROM chunks_fts WHERE rowid=?", (i,))
+        if vec_loaded:
+            try:
+                c.execute("DELETE FROM chunks_vec WHERE chunk_id=?", (i,))
+            except Exception:
+                pass
     c.execute("DELETE FROM chunks WHERE doc_id=?", (doc_id,))
     c.execute("DELETE FROM documents WHERE id=?", (doc_id,))
     c.commit()
@@ -540,6 +643,8 @@ def main():
                         int(arg("--k", "5")), arg("--mode", "hybrid"))
     if cmd == "list":
         return cmd_list()
+    if cmd == "status":
+        return cmd_status()
     if cmd == "remove":
         return cmd_remove(int(arg("--id", required=True)))
     print(__doc__)

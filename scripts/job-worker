@@ -274,8 +274,20 @@ PYEOF
           af_bella|af_heart|af_alloy|af_aoede|am_adam|am_michael|if_sara|zf_xiaoxiao|zf_xiaobei|zf_xiaoni|zm_yunxia|em_santa|pm_alex) ;;
           *) voice="af_bella" ;;
         esac
+        local kokoro_bin=""
+        if [ -x "${HOME}/.local/bin/kokoro-mlx" ]; then
+          kokoro_bin="${HOME}/.local/bin/kokoro-mlx"
+        elif command -v kokoro-mlx >/dev/null 2>&1; then
+          kokoro_bin="$(command -v kokoro-mlx)"
+        fi
+        if [ -n "$kokoro_bin" ]; then
+          CMD=("$kokoro_bin" --text "$(jq -r '.text' <<<"$payload")" --voice "$voice" --lang "$lang" --output "${OUTPATH}.wav")
+        else
+          CMD=("$MLXAUDIO" -m mlx_audio.tts.generate --model "$tts_model" --text "$(jq -r '.text' <<<"$payload")" --voice "$voice" --lang_code "$lang" --output_path "${OUTROOT}/audio" --file_prefix "$id")
+        fi
+      else
+        CMD=("$MLXAUDIO" -m mlx_audio.tts.generate --model "$tts_model" --text "$(jq -r '.text' <<<"$payload")" --voice "$voice" --lang_code "$lang" --output_path "${OUTROOT}/audio" --file_prefix "$id")
       fi
-      CMD=("$MLXAUDIO" -m mlx_audio.tts.generate --model "$tts_model" --text "$(jq -r '.text' <<<"$payload")" --voice "$voice" --lang_code "$lang" --output_path "${OUTROOT}/audio" --file_prefix "$id")
       RESULT_KIND="tts"
       ;;
     stt)
