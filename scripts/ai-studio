@@ -624,7 +624,9 @@ cmd_transcribe() {
 
 cmd_calc() {
   local MP="${STUDIO}/environments/math/bin/python"
-  [ -x "$MP" ] || { echo "math environment missing"; return 2; }
+  [ -x "$MP" ] || MP="${_DEFAULT_STUDIO}/environments/math/bin/python"
+  [ -x "$MP" ] || MP="$(command -v python3 2>/dev/null || true)"
+  [ -x "$MP" ] || { echo "python3 missing"; return 2; }
   local arg="$*"
   [ -z "$arg" ] && { echo "usage: ai-studio calc \"17*23+9\" | '<json request>'"; return 2; }
   case "$arg" in
@@ -642,7 +644,8 @@ cmd_calc_start() {
   rm -f "$RUN/calc.pid"
   local MP="${STUDIO}/environments/math/bin/python"
   [ -x "$MP" ] || MP="${_DEFAULT_STUDIO}/environments/math/bin/python"
-  [ -x "$MP" ] || { echo "math environment missing (optional)"; return 0; }
+  [ -x "$MP" ] || MP="$(command -v python3 2>/dev/null || true)"
+  [ -x "$MP" ] || { echo "python3 missing (optional)"; return 0; }
   AI_STUDIO_ROOT="$STUDIO" AI_STUDIO_CALC_PORT="$CALC_PORT" AI_STUDIO_CALC_TOKEN_FILE="${STUDIO}/config/api_token" nohup "$MP" -I "${SCRIPTS_DIR}/calc_service.py" > "${STUDIO}/logs/calc.log" 2>&1 &
   echo $! > "$RUN/calc.pid"
   sleep 1

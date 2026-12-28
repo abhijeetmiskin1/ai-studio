@@ -1680,7 +1680,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send_json(400, {"ok": False, "error": "json object required"})
             conn = None
             try:
-                conn = http.client.HTTPConnection(HOST, CALC_PORT, timeout=10)
+                conn = http.client.HTTPConnection(HOST, CALC_PORT, timeout=3)
                 conn.request("POST", "/calc", body=json.dumps(body),
                              headers={"Content-Type": "application/json",
                                       "Authorization": "Bearer " + token(),
@@ -1688,7 +1688,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 raw = conn.getresponse().read()
                 return self.send_json(200, json.loads(raw))
             except Exception:
-                return self.send_json(503, {"ok": False, "error": "calc service unavailable"})
+                try:
+                    import calc_engine
+                    return self.send_json(200, calc_engine.exec_request(body))
+                except Exception as exc:
+                    if type(exc).__name__ == "CalcError":
+                        return self.send_json(400, {"ok": False, "error": str(exc)})
+                    return self.send_json(503, {"ok": False, "error": "calc service unavailable"})
             finally:
                 if conn is not None:
                     try:
