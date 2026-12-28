@@ -134,7 +134,7 @@ def _detect_runtimes() -> Dict[str, Dict[str, Any]]:
     ollama_path = shutil.which("ollama") or (
         "/Applications/Ollama.app" if Path("/Applications/Ollama.app").exists() else None
     )
-    hf_path = shutil.which("hf") or shutil.which("huggingface-cli")
+    hf_path = _find_hf_cli()
 
     def _py_mod(name: str) -> bool:
         try:
@@ -3531,6 +3531,27 @@ def get_catalog_payload(
 # Hugging Face Download Resilience & Diagnostics
 # ---------------------------------------------------------------------------
 
+def _find_hf_cli() -> Optional[str]:
+    for name in ("hf", "huggingface-cli"):
+        hit = shutil.which(name)
+        if hit:
+            return hit
+    repo_root = Path(__file__).resolve().parent.parent
+    search_dirs = [
+        Path("/opt/homebrew/bin"),
+        Path("/usr/local/bin"),
+        Path.home() / ".local" / "bin",
+        repo_root / "environments" / "training" / "bin",
+        repo_root / "candidate" / "environments" / "training" / "bin",
+    ]
+    for d in search_dirs:
+        for name in ("hf", "huggingface-cli"):
+            p = d / name
+            if p.is_file() and os.access(str(p), os.X_OK):
+                return str(p)
+    return None
+
+
 def hf_download_diagnostics(
     target_size_gb: float = 0.0,
     target_dir: Optional[str] = None,
@@ -3547,7 +3568,7 @@ def hf_download_diagnostics(
     required_free_gb = round(size_gb * 2.0, 2) if size_gb > 0 else 0.0
     disk_safe = disk_free_gb >= required_free_gb
 
-    hf_cli = shutil.which("hf") or shutil.which("huggingface-cli")
+    hf_cli = _find_hf_cli()
     has_hf_transfer = False
     try:
         __import__("hf_transfer")
